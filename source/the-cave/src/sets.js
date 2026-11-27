@@ -55,7 +55,7 @@ export const STOPS = [
   { n: 20, name: 'The Blue Beam', ep: 7, p: [88.5, 0.3, 0.5] },
   { n: 21, name: 'The Sharp Rock', ep: 7, p: [88, 0.3, 6] },
   { n: 22, name: 'The Swarm', ep: 8, p: [84, 0.3, 10] },
-  { n: 23, name: 'Mia’s Secret', ep: 8, p: [79, 0.3, 12] },
+  { n: 23, name: 'They’re Gaining!', ep: 8, p: [79, 0.3, 12] },
   { n: 24, name: 'The Crash', ep: 8, p: [75, 0.3, 10] },
 ];
 // the route, drawn episode by episode (Leo's side is told as a memory, so it runs alongside the main tunnel; the angry wave is a long throw)

@@ -14,10 +14,10 @@ const star = n => { S.stars[n] = 1; save(); sfx('great'); };
 const visits = n => (S.stops[n] && S.stops[n].visits) || 0;
 const finish = n => { const v = visits(n) + 1; S.stops[n] = Object.assign(S.stops[n] || {}, { done: 1, t: Date.now(), visits: v }); if (MODE.captain && MODE.perfect) { S.captain = S.captain || {}; S.captain[n] = 1; } save(); };
 const pickV = (n, pool) => pool[visits(n) % pool.length];
-const fadeIn = (col = '#C4CBD0', ms = 1400) => { const v = h('div', { class: 'veil', style: { background: col } }); document.body.append(v); setTimeout(() => { v.classList.add('out'); setTimeout(() => v.remove(), ms); }, 200); };
+export const fadeIn = (col = '#C4CBD0', ms = 1400) => { const v = h('div', { class: 'veil', style: { background: col } }); document.body.append(v); setTimeout(() => { v.classList.add('out'); setTimeout(() => v.remove(), ms); }, 200); };
 
 // ---- the boat on its route: d = distance along the route; it glides toward dMax at speed sp (and bobs on the swell)
-function sailing(G, d0 = 0) {
+export function sailing(G, d0 = 0) {
   const { B, route: R, RL } = G; const st = { d: d0, sp: 0, dMax: d0, roll: 0, yawOff: 0, bob: 1 };
   const pp = new THREE.Vector3(), tg = new THREE.Vector3();
   const place = t => { const u = Math.min(1, st.d / RL); R.getPointAt(u, pp); R.getTangentAt(u, tg);
@@ -29,24 +29,24 @@ function sailing(G, d0 = 0) {
   return st;
 }
 // the kids row: arms pull, paddles dip, a splash now and then on each side
-function rowing(G, who = ['leo', 'mia']) {
+export function rowing(G, who = ['leo', 'mia']) {
   const cs = who.map(n => G.k[n]); cs.forEach(c => { c.pose('row'); c.g.position.y = 0.2; }); who.forEach(n => { G.paddles[n].visible = true; }); let last = 0;
   const off = onTick(t => { if (t - last > 0.75) { last = t; sfx('splash'); } });
   return () => { off(); cs.forEach(c => c.pose('sit')); who.forEach(n => { G.paddles[n].visible = false; }); };
 }
 // seated in the boat: legs folded, sitting low on the cart's floor
-const seat = c => { c.pose('sit'); c.g.position.y = 0.2; };   // (cart floor at 0.4, rim at about 1.0: a seated child shows from the chest up)
-const standUp = c => { c.pose('idle'); c.g.position.y = 0.45; };
+export const seat = c => { c.pose('sit'); c.g.position.y = 0.2; };   // (cart floor at 0.4, rim at about 1.0: a seated child shows from the chest up)
+export const standUp = c => { c.pose('idle'); c.g.position.y = 0.45; };
 // a camera that rides with the boat: back / side / up from the boat, looking ahead
-function ride(st, { back = 8, side = 4, up = 3.2, ahead = 6, across = 0, y = 0.9, snap = true } = {}) {
+export function ride(st, { back = 8, side = 4, up = 3.2, ahead = 6, across = 0, y = 0.9, snap = true } = {}) {
   const cam = new THREE.Vector3(), look = new THREE.Vector3(), { pp, tg } = st;
   const f = () => { cam.copy(pp).addScaledVector(tg, -back).add(new THREE.Vector3(-tg.z * side, up, tg.x * side)); look.copy(pp).addScaledVector(tg, ahead).add(new THREE.Vector3(-tg.z * across, 0, tg.x * across)).setY(y); return [cam, look]; };
   if (snap) { f(); setCam(cam.toArray(), look.toArray()); } followCam(f);   // (snap: start right there, no swoop through the boat)
 }
 // a fixed shot placed relative to the boat (boat-local offsets: x right, y up, z forward)
-const boatShot = (G, [x, y, z], [lx, ly, lz], fov = 46) => { const B = G.B.g; B.updateMatrixWorld(true); const p = B.localToWorld(new THREE.Vector3(x, y, z)), l = B.localToWorld(new THREE.Vector3(lx, ly, lz)); cut(p.toArray(), l.toArray(), fov); return [p, l]; };
-const boatDolly = (G, [x, y, z], [lx, ly, lz], ms = 6000) => { const B = G.B.g; B.updateMatrixWorld(true); const p = B.localToWorld(new THREE.Vector3(x, y, z)), l = B.localToWorld(new THREE.Vector3(lx, ly, lz)); dolly(p.toArray(), l.toArray(), ms); };
-const boatFly = (G, [x, y, z], [lx, ly, lz], ms = 1400) => { const B = G.B.g; B.updateMatrixWorld(true); const p = B.localToWorld(new THREE.Vector3(x, y, z)), l = B.localToWorld(new THREE.Vector3(lx, ly, lz)); return flyCam(p.toArray(), l.toArray(), ms); };
+export const boatShot = (G, [x, y, z], [lx, ly, lz], fov = 46) => { const B = G.B.g; B.updateMatrixWorld(true); const p = B.localToWorld(new THREE.Vector3(x, y, z)), l = B.localToWorld(new THREE.Vector3(lx, ly, lz)); cut(p.toArray(), l.toArray(), fov); return [p, l]; };
+export const boatDolly = (G, [x, y, z], [lx, ly, lz], ms = 6000) => { const B = G.B.g; B.updateMatrixWorld(true); const p = B.localToWorld(new THREE.Vector3(x, y, z)), l = B.localToWorld(new THREE.Vector3(lx, ly, lz)); dolly(p.toArray(), l.toArray(), ms); };
+export const boatFly = (G, [x, y, z], [lx, ly, lz], ms = 1400) => { const B = G.B.g; B.updateMatrixWorld(true); const p = B.localToWorld(new THREE.Vector3(x, y, z)), l = B.localToWorld(new THREE.Vector3(lx, ly, lz)); return flyCam(p.toArray(), l.toArray(), ms); };
 // the gem's place: in Leo's hand (held up), or set on the boat's front rim so they can both row
 function gemTo(G, where) {
   const { gem, k, B } = G; gem.visible = true; if (G._gemOff) G._gemOff();
@@ -54,7 +54,7 @@ function gemTo(G, where) {
   G.w.add(gem); const hand = new THREE.Vector3(); G._gemOff = onTick(() => { k.leo.AR.updateMatrixWorld(true); k.leo.AR.localToWorld(hand.set(0, -0.5, 0.08)); gem.position.copy(hand); });
 }
 // Mia, sad: drooping face, head down, a tear running down her cheek now and then (undo() lifts her face again)
-function sadMia(G) { const m = G.k.mia; m.forceFace = 'sad'; m.head.rotation.x = 0.32;
+export function sadMia(G) { const m = G.k.mia; m.forceFace = 'sad'; m.head.rotation.x = 0.32;
   const tear = new THREE.Mesh(new THREE.SphereGeometry(0.03, 8, 6), new THREE.MeshBasicMaterial({ color: 0x9FDFFF })); tear.scale.y = 1.5; m.head.add(tear);
   const off = onTick(t => { const k2 = (t * 0.45) % 1; tear.position.set(-0.13, 0.02 - k2 * 0.2, 0.33); tear.visible = k2 < 0.8; });
   return () => { off(); m.head.remove(tear); m.forceFace = null; m.head.rotation.x = 0; }; }

@@ -297,6 +297,10 @@ export const CARDS = {
   beam: { ep: 7, line: 'The little stone shoots a straight, glowing beam of blue light.', tip: 'beam = a long, straight line of light', more: ['A {_} of sunlight came through the window.', 'The flashlight made a bright {_}.'] },
   paddle: { ep: 7, line: 'He uses his paddle to turn the boat as fast as he can.', tip: 'paddle = a short oar you use to move a boat', more: ['Dip the {_} into the water.', 'Mia dropped her {_} in the boat.'] },
   trail: { ep: 7, line: 'A shiny fin cuts through the sea, leaving a long trail in the water.', tip: 'trail = a line or mark left behind by something moving', more: ['The snail left a shiny {_}.', 'We followed the {_} into the woods.'] },
+  swarm: { ep: 8, line: 'It is a giant swarm of swordfish!', tip: 'swarm = a big group of animals moving together', more: ['A {_} of bees flew out of the tree.', 'A {_} of ants ran over our picnic.'] },
+  horn: { ep: 8, line: 'The fish hit the boat with their sharp, long horns.', tip: 'horn = a hard, pointy part on an animal’s head', more: ['A rhino has a {_} on its nose.', 'The goat bumped the gate with its {_}.'] },
+  fault: { ep: 8, line: '“It is all my fault,” she cries.', tip: 'fault = when something bad happened because of you', more: ['It was not your {_} that it rained.', 'Toby broke the cup. It was his {_}.'] },
+  escape: { ep: 8, line: 'Thinking they have nowhere to escape, Mia makes a brave choice.', tip: 'escape = to get away from danger', more: ['The bird tried to {_} from the cat.', 'We ran inside to {_} the rain.'] },
   flush: { ep: 2, line: 'The water helped them flush out of the dark cave.', tip: 'flush = wash out fast with water', more: ['The rain will {_} the mud off the rocks.', 'The waves {_} the sand away.'] },
 };
 export const cardSrc = w => CARD_IMG[w] || `cave-cards/ep${CARDS[w].ep}/${w}.webp`;
@@ -358,7 +362,7 @@ export function openBinder(onClose) {
   const ov = h('div', { class: 'binder', onclick: e => { if (e.target === ov) close(); } },
     h('div', { class: 'binder-page' }, h('button', { class: 'btn ghost close', onclick: () => close() }, '✕'),
       h('h2', {}, 'My Word Cards'), h('div', { class: 'binder-sub' }, due.length ? `✨ ${due.length} card${due.length > 1 ? 's' : ''} ready to polish. Polish cards to make them Silver, then Gold!` : 'Cards go Bronze → Silver → Gold when you polish them on later days.'),
-      ...[...new Set(Object.values(CARDS).map(c => c.ep))].filter(ep => ep <= (window.__maxEp || 99)).flatMap(ep => [h('h3', { class: 'binder-ep' }, ep === 1 ? 'Episode 1 · The Cave' : ep === 3 ? 'Episode 3 · Leo’s Side' : ep === 4 ? 'Episode 4 · The Lost Island' : ep === 5 ? 'Episode 5 · Guard of the Stones' : ep === 6 ? 'Episode 6 · The Old Man' : ep === 7 ? 'Episode 7 · Out of the Fog' : `Episode ${ep} · The Cave ${ep}`),
+      ...[...new Set(Object.values(CARDS).map(c => c.ep))].filter(ep => ep <= (window.__maxEp || 99)).flatMap(ep => [h('h3', { class: 'binder-ep' }, ep === 1 ? 'Episode 1 · The Cave' : ep === 3 ? 'Episode 3 · Leo’s Side' : ep === 4 ? 'Episode 4 · The Lost Island' : ep === 5 ? 'Episode 5 · Guard of the Stones' : ep === 6 ? 'Episode 6 · The Old Man' : ep === 7 ? 'Episode 7 · Out of the Fog' : ep === 8 ? 'Episode 8 · The Chase' : `Episode ${ep} · The Cave ${ep}`),
         h('div', { class: 'binder-grid' }, ...Object.entries(CARDS).filter(([w, c]) => c.ep === ep).map(([w, c]) => { const el = cardEl(w, c, S.cards[w]);
         if (S.cards[w]) el.onclick = () => { if (isDue(S.cards[w])) { ov.remove(); polish(w, () => openBinder(onClose)); } else say(`${w}. ${c.line}`, { force: true }); }; return el; }))])));
   const close = () => { ov.remove(); onClose && onClose(); };
