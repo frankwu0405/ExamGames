@@ -15,6 +15,12 @@ for(let i=0;i<300 && n<3;i++){
   const st=await p.evaluate(()=>{const r=__trip&&__trip.run; return r?{qm:!!r.qm,state:r.state}:null;}); if(!st) break;
   if(st.qm){ n++; await p.waitForTimeout(1800); await p.screenshot({path:`view/x2_q${n}_${vw}.png`});
     const sp=await p.evaluate(()=>__trip.run.P.speed.toFixed(1)); console.log('speed while reading',sp, await p.evaluate(()=>__trip.run.qm.q.q.replace(/<[^>]+>/g,'')));
+    await p.waitForTimeout(5000); const hold=await p.evaluate(()=>({sp:__trip.run.P.speed,qm:!!__trip.run.qm,left:__trip.run.qm.gates[0].pos.x-__trip.run.P.pos.x}));
+    ok(hold.qm && hold.sp<.5,'holds still while waiting ('+hold.sp.toFixed(2)+', rings '+hold.left.toFixed(0)+' ahead)');
+    if(n===2){ const ed=await p.evaluate(()=>{const qm=__trip.run.qm; const g=qm.gates.reduce((a,b)=>b.pos.z<a.pos.z?b:a); return {o:g.o,ok:g.o===qm.q.a, i:qm.gates.indexOf(g)};});
+      const L=(await p.$$('.r-gatel'))[ed.i]; if(touch) await L.tap({force:true}); else await L.click({force:true}); await p.waitForTimeout(3500);
+      console.log('edge ring picked',ed.o,ed.ok,'clue:',await p.evaluate(()=>document.querySelector('.tr-clue').textContent)); await p.screenshot({path:`view/x2_clue_${vw}.png`});
+      if(!await p.evaluate(()=>!!__trip.run.qm)) continue; }
     // tap the right label
     const idx=await p.evaluate(()=>{const qm=__trip.run.qm;return qm.gates.findIndex(g=>g.o===qm.q.a);});
     const lab=(await p.$$('.r-gatel'))[idx]; if(touch) await lab.tap({force:true}); else await lab.click({force:true});

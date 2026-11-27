@@ -25,7 +25,7 @@ const TRAVEL = (() => {
   const stripTags = s => String(s).replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
 
   /* ---------- questions that fit a flight: short, multiple choice ---------- */
-  const flyable = q => q && !q.t && !q.passage && !q.img && Array.isArray(q.o) && q.o.length >= 2 && q.o.includes(q.a) && q.o.every(o => String(o).length <= 26) && stripTags(q.q).length <= 120;
+  const flyable = q => q && !q.t && !q.passage && !q.img && Array.isArray(q.o) && q.o.length >= 2 && q.o.includes(q.a) && q.o.every(o => String(o).length <= 26) && (q.wq || stripTags(q.q).length <= 120);
   function pickQ(kind, planet) {
     const P = run.planet;
     if (kind === 'layers' && !P.own) { const k = 'sci:where:meteors'; const q = sciQ(k); if (q) { q.q = 'We are flying through the layer where meteors burn up. ' + q.q; return q; } }
@@ -122,7 +122,7 @@ const TRAVEL = (() => {
       kd: e => { if (/INPUT|TEXTAREA/.test((document.activeElement || {}).tagName || '')) return; if (e.repeat && e.code !== 'Space') return; K[e.code] = true; if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault(); if (e.code === 'KeyP' || e.code === 'Escape') pause(); const dg = /^(Digit|Numpad)([1-4])$/.exec(e.code); if (dg) pickGate(+dg[2] - 1); },
       ku: e => { K[e.code] = false; },
       mm: e => { if (e.pointerType === 'touch') return; r.mouse.x = (e.clientX / innerWidth - .5) * 2; r.mouse.y = (e.clientY / innerHeight - .5) * 2; r.mouse.moved = performance.now(); },
-      md: e => { if (e.pointerType === 'touch' || e.target.closest('button')) return; r.fire = true; },
+      md: e => { if (r.qm) { tapRing(e.clientX, e.clientY); return; } if (e.pointerType === 'touch' || e.target.closest('button')) return; r.fire = true; },
       mu: e => { if (e.pointerType === 'touch') return; r.fire = false; },
       vis: () => { if (document.hidden) pause(true); }
     };
@@ -151,7 +151,7 @@ const TRAVEL = (() => {
     if (coarse()) {
       const ring = h('div', { class: 'r-stick' }), knob = h('i'); ring.append(knob);
       const fire = h('button', { class: 'r-fire' }, 'FIRE'), boost = h('button', { class: 'r-boostb' }, '⚡'); root.append(ring, fire, boost);
-      root.addEventListener('pointerdown', e => { const s = run.stick; if (e.target === fire || e.target === boost || e.target.closest('.r-pause') || e.target.closest('.r-gatel')) return; if (e.clientX < innerWidth * .55 && s.id == null) { s.id = e.pointerId; s.ox = e.clientX; s.oy = e.clientY; ring.style.cssText = `left:${e.clientX - 70}px;top:${e.clientY - 70}px;opacity:1`; knob.style.transform = 'translate(0,0)'; try { root.setPointerCapture(e.pointerId); } catch (x) {} } });
+      root.addEventListener('pointerdown', e => { const s = run.stick; if (e.target === fire || e.target === boost || e.target.closest('.r-pause') || e.target.closest('.r-gatel')) return; if (run.qm) { tapRing(e.clientX, e.clientY); return; } if (e.clientX < innerWidth * .55 && s.id == null) { s.id = e.pointerId; s.ox = e.clientX; s.oy = e.clientY; ring.style.cssText = `left:${e.clientX - 70}px;top:${e.clientY - 70}px;opacity:1`; knob.style.transform = 'translate(0,0)'; try { root.setPointerCapture(e.pointerId); } catch (x) {} } });
       root.addEventListener('pointermove', e => { const s = run.stick; if (e.pointerId !== s.id) return; let dx = e.clientX - s.ox, dy = e.clientY - s.oy; const Lh = Math.hypot(dx, dy), m = 64; if (Lh > m) { dx *= m / Lh; dy *= m / Lh; } s.x = dx / m; s.y = -dy / m; knob.style.transform = `translate(${dx}px,${dy}px)`; });
       const end = e => { const s = run.stick; if (e.pointerId !== s.id) return; s.id = null; s.x = s.y = 0; ring.style.opacity = '0'; };
       root.addEventListener('pointerup', end); root.addEventListener('pointercancel', end);
@@ -252,13 +252,13 @@ const TRAVEL = (() => {
     const opts = shuffle([q.a, ...shuffle(q.o.filter(o => o !== q.a)).slice(0, 2)]);
     r.qm = { q, kind, opts, tries: 0, gates: [], reveal: false, ended: 0, t: 0, hold: clamp(3 + stripTags(q.q).length * .045, 3.5, 8), pick: null };
     r.ui.root.classList.add('q'); r.ui.qp.classList.remove('hidden'); r.ui.qp.innerHTML = ''; r.ui.qp.append(h('b', {}, kind === 'layers' && !r.planet.own ? '🌤 Sky question' : kind === 'planet' ? `🛬 ${r.planet.name} landing code` : '🧭 Pick the right route'), h('p', { html: q.q }), h('small', { class: 'tr-clue' }, ''));
-    SFXR.ring(); comm(kind === 'planet' ? 'Nova' : 'Bolt', `${kind === 'planet' ? 'Landing code! ' : ''}Read it. Then ${coarse() ? 'tap' : 'click'} the right answer, or steer into its ring.`);
+    SFXR.ring(); comm(kind === 'planet' ? 'Nova' : 'Bolt', `${kind === 'planet' ? 'Landing code! ' : ''}Take your time. ${coarse() ? 'Tap' : 'Click'} the right answer!`);
     placeGates();
   }
   function placeGates() {
     const r = run, P = r.P, qm = r.qm; qm.gates.forEach(g => r.scene.remove(g.g)); qm.gates = [];
-    const list = qm.reveal ? [qm.q.a] : qm.opts, n = list.length, x = P.pos.x + (qm.tries || qm.reveal ? 70 : 95), zc = clamp(P.pos.z, -LANE_Z + 40, LANE_Z - 40), yc = clamp(P.pos.y, -LANE_Y + 15, LANE_Y - 15);
-    list.forEach((o, i) => { const off = (i - (n - 1) / 2) * 34, ci = qm.opts.indexOf(o);
+    const list = qm.reveal ? [qm.q.a] : qm.opts, n = list.length, x = P.pos.x + 62, zc = P.pos.z, yc = clamp(P.pos.y, -LANE_Y + 12, LANE_Y - 12);
+    list.forEach((o, i) => { const off = (i - (n - 1) / 2) * 26, ci = qm.opts.indexOf(o);
       const g = new T.Group(), col = qm.reveal ? 0xffd23f : GATE_COLS[ci % 4];
       const ring = new T.Mesh(new T.TorusGeometry(8, .7, 10, 40), new T.MeshBasicMaterial({ color: col })), disc = new T.Mesh(new T.CircleGeometry(7.6, 32), new T.MeshBasicMaterial({ color: col, transparent: true, opacity: .2, side: T.DoubleSide, depthWrite: false, blending: T.AdditiveBlending }));
       g.add(ring, disc); g.rotation.y = Math.PI / 2; g.position.set(x, yc, zc + off); r.scene.add(g); qm.gates.push({ g, ring, o, ci, pos: g.position }); });
@@ -272,24 +272,27 @@ const TRAVEL = (() => {
     SFX.no(); qm.tries++; RFX.burst(gt.pos, 20, 0xff6a7a, 14, 1, .5);
     if (qm.tries === 1 && qm.opts.length > 2) { qm.opts = qm.opts.filter(o => o !== gt.o); r.ui.qp.querySelector('.tr-clue').textContent = '💡 Clue: ' + clueFor(q); comm('Bolt', 'Try again! One wrong ring is gone.'); }
     else { qm.reveal = true; r.ui.qp.querySelector('.tr-clue').textContent = `✔ The answer is: ${q.a}. Fly through the gold ring!`; comm('Bolt', 'We will practise that one at the colony!'); }
-    qm.pick = null; qm.hold = qm.t + 2; placeGates();
+    qm.pick = null; placeGates();
   }
   function endQ() {
     const r = run, qm = r.qm; if (!qm) return; qm.gates.forEach(g => r.scene.remove(g.g)); r.qm = null; r.ui.root.classList.remove('q'); r.ui.qp.classList.add('hidden'); r.ui.labels.forEach(l => l.style.display = 'none');
   }
+  const _ray = new T.Raycaster(), _v2 = new T.Vector2();
+  function tapRing(x, y) { const r = run, qm = r && r.qm; if (!qm || qm.pick) return false; _v2.set(x / innerWidth * 2 - 1, -y / innerHeight * 2 + 1); _ray.setFromCamera(_v2, r.cam);
+    let best = -1, bd = 1e9; qm.gates.forEach((g, i) => { const d = _ray.ray.distanceToPoint(g.pos); if (d < 11 && d < bd) { bd = d; best = i; } }); if (best >= 0) { pickGate(best); return true; } return false; }
   function pickGate(i) {
     const r = run, qm = r && r.qm; if (!qm || qm.pick || r.freeze || r.state !== 'fly') return; const g = qm.gates[i]; if (!g) return;
     qm.pick = g; qm.hold = 0; SFX.tap(); const el = r.ui.labels[i]; el.classList.add('picked');
   }
   function qTick(dt = 0) {
-    const r = run, qm = r.qm, P = r.P; if (!qm) return; qm.t += dt;
+    const r = run, qm = r.qm, P = r.P; if (!qm) return; qm.t += dt; const minTop = r.ui.qp.getBoundingClientRect().bottom + 70;
     const gx = qm.gates[0].pos.x, left = gx - P.pos.x;
     // autopilot to the picked ring; near the rings, a gentle pull so he always goes through one
-    let aim = qm.pick || (left < 30 ? qm.gates.reduce((a, g) => Math.hypot(P.pos.y - g.pos.y, P.pos.z - g.pos.z) < Math.hypot(P.pos.y - a.pos.y, P.pos.z - a.pos.z) ? g : a) : null);
+    const aim = qm.pick; P.vy = 0;
     if (!qm.pick) P.yaw *= 1 - Math.min(1, dt * 1.2); // face the rings while reading
-    if (aim) { const k = 1 - Math.exp(-(qm.pick ? 3.2 : 1.4) * dt); P.pos.y += (aim.pos.y - P.pos.y) * k; P.pos.z += (aim.pos.z - P.pos.z) * k; if (qm.pick) P.yaw *= 1 - k; }
+    if (aim) { const k = 1 - Math.exp(-3.4 * dt); P.pos.y += (aim.pos.y - P.pos.y) * k; P.pos.z += (aim.pos.z - P.pos.z) * k; if (qm.pick) P.yaw *= 1 - k; }
     qm.gates.forEach((g, i) => { g.ring.rotation.z += .02; const v = QV.copy(g.pos).setY(g.pos.y + 10.5).project(r.cam), el = r.ui.labels[i];
-      if (v.z < 1) { el.style.cssText = `display:block;left:${clamp((v.x * .5 + .5) * innerWidth, 80, innerWidth - 80)}px;top:${clamp((-v.y * .5 + .5) * innerHeight, 260, innerHeight - 140)}px`; el.className = 'r-gatel g' + (qm.reveal ? 1 : g.ci % 4) + (qm.pick === g ? ' picked' : ''); el.textContent = (qm.reveal ? '✔ ' : '') + g.o; } else el.style.display = 'none'; });
+      if (v.z < 1) { el.style.cssText = `display:block;left:${clamp((v.x * .5 + .5) * innerWidth, 80, innerWidth - 80)}px;top:${clamp((-v.y * .5 + .5) * innerHeight, minTop, innerHeight - 120)}px`; el.className = 'r-gatel g' + (qm.reveal ? 1 : g.ci % 4) + (qm.pick === g ? ' picked' : ''); el.textContent = (qm.reveal ? '✔ ' : '') + g.o; } else el.style.display = 'none'; });
     for (let i = qm.gates.length; i < r.ui.labels.length; i++) r.ui.labels[i].style.display = 'none';
     // keep the answer labels from covering each other: nudge them apart left/right
     const vis = qm.gates.map((g, i) => r.ui.labels[i]).filter(el => el.style.display === 'block').map(el => ({ el, x: parseFloat(el.style.left), w: el.offsetWidth })).sort((a, b) => a.x - b.x);
@@ -343,10 +346,10 @@ const TRAVEL = (() => {
     if (r.seg && r.ui.seg.dataset.k !== r.seg.kind) { r.ui.seg.dataset.k = r.seg.kind; r.ui.seg.textContent = SEG_NAME[r.seg.kind]; if (r.seg.kind === 'rocks') comm('Bolt', 'Rocks ahead! Shoot the glowing blue ones for 💎.'); if (r.seg.kind === 'comets') comm('Nova', 'Comets coming at us! Dodge or shoot them!'); if (r.seg.kind === 'approach') comm('Nova', `${r.planet.name} is right there. Bring her in!`); }
     if (p >= 1 && !r.qm) { arrive(); return; }
     // ----- flight
-    const inp = flying ? readInput(r) : { sx: 0, sy: 0, fire: false, boost: false };
+    const inp = flying && !r.qm ? readInput(r) : { sx: 0, sy: 0, fire: false, boost: false };
     const wantBoost = inp.boost && !r.qm && P.boost > 4 && (P.boosting || P.boost > 14); if (wantBoost && !P.boosting) SFXR.boost(); P.boosting = wantBoost;
     P.boost = clamp(P.boost + (P.boosting ? -r.pk.boostDrain : 16) * dt, 0, 100);
-    const cruise = r.qm ? (r.qm.pick ? 38 : r.qm.t < r.qm.hold ? 0 : 7) : r.seg && r.seg.kind === 'patrol' ? 30 : r.seg && r.seg.kind === 'liftoff' ? 36 : 40;
+    const cruise = r.qm ? (r.qm.pick ? 34 : 0) : r.seg && r.seg.kind === 'patrol' ? 30 : r.seg && r.seg.kind === 'liftoff' ? 36 : 40;
     P.speed = lerp(P.speed, r.state === 'down' ? 0 : P.boosting ? 72 : cruise, 1 - Math.exp(-(P.boosting ? 3 : r.qm ? 2.6 : 1.6) * dt));
     P.steer = lerp(P.steer, inp.sx, 1 - Math.exp(-8 * dt)); P.yaw += P.steer * 1.5 * dt;
     // the lane keeps him pointed at the planet: free to steer, gently pulled back past ~50 degrees

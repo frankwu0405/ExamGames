@@ -97,7 +97,8 @@ const WORDS = [
 ];
 WORDS.forEach(v => { v.a = v.a || v.w; const re = new RegExp('\\b' + v.a + '\\b', 'i'); v.s = v.ex.replace(re, '___'); });
 const wordsNow = (L = 'all') => WORDS.filter(v => v.L <= WORDS_NOW && (L === 'all' || v.L === L));
-const WORD_KINDS = ['mn', 'fit', 'sp', 'ty', 'df'];
+/* meaning and using the word; spelling kinds (sp, ty) are kept but switched off for now */
+const WORD_KINDS = ['df', 'mn', 'fit', 'use'];
 const wordKeys = (L = 'all', kinds = WORD_KINDS) => wordsNow(L).flatMap(v => kinds.map(k => `w:${k}:${v.w}`));
 /* wrong spellings that look like real slips (drop, swap, double, vowel mix-up) */
 function slips(w) {
@@ -109,11 +110,15 @@ function slips(w) {
 function wordQ(key) {
   const [, k, w] = key.split(':'), v = WORDS.find(x => x.w === w); if (!v) return null;
   const mates = shuffle(WORDS.filter(x => x !== v && x.L === v.L)).concat(shuffle(WORDS.filter(x => x.L !== v.L && x.L <= WORDS_NOW)));
-  const gap = esc(v.s).replace('___', '<span class="gap">&nbsp;</span>'), base = { sec: 'Vocabulary', key, gen: null }, lesson = `Lesson ${v.L}`;
-  if (k === 'mn') return { ...base, kind: `${lesson} · Which word?`, q: `Which word means <b>“${esc(v.def)}”</b>?`, o: four(v.w, mates.map(x => x.w)), a: v.w, label: `${v.w}: ${v.def}`, why: v.ex, clue: `It fits here: "${v.s}"` };
-  if (k === 'df') return { ...base, kind: `${lesson} · Meaning`, q: `What does <b>${esc(v.w)}</b> mean?`, o: four(v.def, mates.map(x => x.def)), a: v.def, label: `${v.w}: ${v.def}`, why: v.ex, clue: `Think about: "${v.s.replace('___', v.a)}"` };
-  if (k === 'fit') { const same = mates.filter(x => x.pos === v.pos && (x.a !== x.w) === (v.a !== v.w)), rest = mates.filter(x => !same.includes(x));
-    return { ...base, kind: `${lesson} · Fill the gap`, q: gap, o: four(v.a, [...same, ...rest].map(x => x.a)), a: v.a, label: v.ex, why: `${v.a}: ${v.def}`, clue: `The word means: ${v.def}` }; }
+  const gap = esc(v.s).replace('___', '<span class="gap">&nbsp;</span>'), inUse = esc(v.ex).replace(new RegExp('\\b' + v.a + '\\b', 'i'), m => `<b>${m}</b>`);
+  const base = { sec: 'Vocabulary', key, gen: null, wq: 1 }, lesson = `Lesson ${v.L}`;
+  // easier wrong answers: words of a different kind (verb / noun / adjective) come first
+  const easy = [...mates.filter(x => x.pos !== v.pos), ...mates.filter(x => x.pos === v.pos)];
+  if (k === 'mn') return { ...base, kind: `${lesson} · Which word?`, q: `Which word means: <span class="w-def">${esc(v.def)}</span><span class="w-ex">“${gap}”</span>`, o: four(v.w, mates.map(x => x.w)), a: v.w, label: `${v.w}: ${v.def}`, why: v.ex, clue: `It starts with "${v.w[0]}".` };
+  if (k === 'df') return { ...base, kind: `${lesson} · Meaning`, q: `What does <b>${esc(v.w)}</b> mean?<span class="w-ex">“${inUse}”</span>`, o: four(v.def, mates.map(x => x.def)), a: v.def, label: `${v.w}: ${v.def}`, why: v.ex };
+  if (k === 'fit') return { ...base, kind: `${lesson} · Use the word`, q: `${gap}<span class="w-ex">Which word fits?</span>`, o: four(v.a, easy.map(x => x.a)), a: v.a, label: v.ex, why: `${v.a}: ${v.def}`, clue: `The word means: ${v.def}` };
+  if (k === 'use') { const wrong = easy.slice(0, 2).map(x => x.ex.replace(new RegExp('\\b' + x.a + '\\b', 'i'), v.a));
+    return { ...base, kind: `${lesson} · Use the word`, q: `Which sentence uses <b>${esc(v.a)}</b> the right way?`, o: four(v.ex, wrong), a: v.ex, label: `using "${v.a}"`, why: `${v.w}: ${v.def}` }; }
   if (k === 'sp') return { ...base, kind: `${lesson} · Spell it right`, q: clueGap(v.s, v.def), o: four(v.a, slips(v.a)), a: v.a, label: v.a, clue: `It starts with "${v.a.slice(0, 3)}"` };
   if (k === 'ty') return { ...base, kind: `${lesson} · Spelling`, t: 'type', q: `🔊 Listen and spell the word.<br><span class="clue">(${esc(v.def)})</span>`, say: `${v.w}. ${v.ex} ${v.w}.`, a: v.w, alts: [v.w], label: v.w, why: v.ex };
   return null;

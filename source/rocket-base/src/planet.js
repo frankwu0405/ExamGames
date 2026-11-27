@@ -38,7 +38,7 @@ const COLONY = (() => {
       ],
       crystals: [[24, 12], [-22, 14], [30, -14], [-30, 4], [4, -33], [-33, -28], [20, 26], [-14, 28]],
       stones: [[26, 2], [-26, -2], [0, -13]], stoneName: 'Word Stone',
-      keys: pool => wordKeys(pool), q: k => wordQ(k), flightPool: 'all', flightKinds: ['mn', 'fit', 'sp'],
+      keys: pool => wordKeys(pool), q: k => wordQ(k), flightPool: 'all', flightKinds: ['mn', 'fit'],
       look: { sky: ['1.,.84,.70', '.40,.30,.66', '.98,.80,.72'], fog: 0xf0c9b4, hemi: [0xffe6d6, 0x6a4a72, .7], sun: [0xffd2a6, 1.4, [-40, 38, 30]],
         ground: [0xc8775a, 0xe3a774, 0xf4d8a8, 0x8e6a92, 0xf7e4c4], water: 0x4b3fb8, mist: 0xffe0d0, home: 0x9fd4ff,
         deco: ['k_rock_largeA', 'k_rocks_smallA', 'n_mushroom_red', 'n_bush_large', 'n_tree_fat', 'k_rock_largeA', 'n_flower_red', 'k_rocks_smallA'], letters: true },
