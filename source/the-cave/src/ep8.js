@@ -1,13 +1,13 @@
 // Episode 8 — The Chase. Stops 22–24, in Frank's present-tense text, staged from the page-8 panels and the four covers.
 // The clear sea after the fog; a swarm of swordfish with glowing gems leaps after the boat; Mia's secret; the gem thrown away;
 // the crash on the rock; the soft sand; and the shadow.
-// Speaking is one task per stop (count with Leo · chant "Faster!" · shout "SMASH!"); the rest is tapping, choosing, spelling, flicking.
+// Speaking is one task per stop: pick the right sentence from the story, then read it aloud. Keywords: choose the word, then spell it from a letter pile with extras.
 import { S, save, sfx, wait, h } from './core.js';
 import { THREE, setCam, flyCam, followCam, stopFollow, tween, onTick, sparkles, cut, dolly, quake, camera } from './gfx.js';
 import { buildChase, CRASH_Z, SAND_Y } from './sets8.js';
 import { frost } from './effects.js';
-import { tell, beat, hideStory, hideTask, chooseWord, pick3D, order, think, offerStretch, earnCard, task, toby as tobyTip, filled, spyglass, MODE } from './ui.js';
-import { speakIt, chant } from './voice.js';
+import { tell, beat, hideStory, hideTask, chooseWord, pick3D, order, think, offerStretch, earnCard, task, toby as tobyTip, filled, spyglass, spellOn, MODE } from './ui.js';
+import { speakIt } from './voice.js';
 import { playMusic } from './music.js';
 import { sailing, rowing, seat, standUp, ride, boatShot, boatDolly, boatFly, sadMia, fadeIn } from './ep7.js';
 
@@ -70,6 +70,16 @@ function fling(prompt) {
     window.__solve = go; task(prompt, h('div', { class: 'think' }, btn), h('div', { style: { fontSize: '17px', opacity: 0.75, marginTop: '6px' } }, 'Swipe it up and away — or just tap it.'));
   });
 }
+// spelling from a pile: the word's letters plus a few look-alike extras that don't belong
+const spellPile = (word, decoys, sentence, hints) => spellOn({ prompt: 'Now spell it! Tap the letters in order — watch out, some letters don’t belong.', word, decoys, sentence, hints });
+// find the right sentence first (comprehension), then read that whole sentence out loud (the spoken task)
+async function pickRead({ prompt, options, answer, hints = [], key = [] }) {
+  await think({ prompt, options, answer, hints });
+  await speakIt({ prompt: 'Yes! Now read that whole sentence out loud, clearly:', line: answer.replace(/[“”"]/g, ''), key, hints: ['Read it slowly, word by word.', 'Look at the gray words you missed.'] });
+}
+// sitting on the sand (hips on the ground, legs out) / standing on it
+const sitSand = c => { c.pose('sit'); c.g.position.y = SAND_Y - 0.2; };
+const standSand = (c, pose = 'idle') => { c.pose(pose); c.g.position.y = SAND_Y; };
 // an opinion: every answer is fine; Toby answers it kindly
 function opinion(prompt, opts, replyOf) {
   return new Promise(res => { let done = false;
@@ -104,10 +114,7 @@ export async function stop22() {
   { const p = B.g.localToWorld(new THREE.Vector3(-5.5, 1.2, 4.5)), l = B.g.localToWorld(new THREE.Vector3(-16, 0.6, 12)); cut(p.toArray(), l.toArray(), 48); }
   tell('It is a giant {swarm} of swordfish!', { wait: false }); await wait(2600);
   await chooseWord({ prompt: 'Which word fits? A big group of animals moving together is a…', sentence: 'It is a giant {_} of swordfish!', tiles: ['swarm', 'storm', 'swing', 'swan'], answer: 'swarm', note: 'swarm = a big group of animals moving together', hints: ['A big group of bees is one too.', 'It starts with sw…'] });
-  await chooseWord(pickV(22, [
-    { prompt: 'Now, which spelling is right?', sentence: 'It is a giant {_} of swordfish!', tiles: ['swarm', 'sworm', 'swarme', 'swaurm'], answer: 'swarm', note: 'swarm: after w, ar sounds like “or” — like warm and war', hints: ['It looks like “arm”.', 's – w – a – r – m'] },
-    { prompt: 'Now, which spelling is right?', sentence: 'It is a giant {_} of swordfish!', tiles: ['swarm', 'swarn', 'swrm', 'swarrm'], answer: 'swarm', note: 'swarm · warm · war', hints: ['sw + arm.'] },
-  ]));
+  await spellPile('swarm', pickV(22, ['owe', 'eop']), 'It is a giant ______ of swordfish!', ['After w, “ar” sounds like “or”.', 's – w – a – r – m']);
   await filled('swarm'); await earnCard('swarm');
   // up close: one fish leaps right past — the gem on its forehead
   { const p = B.g.localToWorld(new THREE.Vector3(-3.5, 1.2, 1.5)), l = B.g.localToWorld(new THREE.Vector3(-9, 1.0, 7)); cut(p.toArray(), l.toArray(), 40); }
@@ -120,16 +127,20 @@ export async function stop22() {
   // Leo counts: say it with him (the one spoken task here)
   leo.pose('scared'); boatShot(G, [-3.4, 2.4, 3.6], [-0.2, 1.6, 0], 44);
   tell('“One, two, three… ten!” Leo counts in fear, watching more and more appear.', { wait: false });
-  await speakIt({ prompt: 'Count the swordfish with Leo, out loud — all the way to ten!', line: 'One, two, three, four, five, six, seven, eight, nine, ten!', key: ['one', 'five', 'ten'], hints: ['Start with “One, two, three…”', 'Keep going to ten!'] });
+  await think(pickV(22, [
+    { prompt: 'Why does Leo count “in fear”?', options: ['More and more fish keep coming.', 'He is bad at counting.', 'The fish are very small.'], answer: 'More and more fish keep coming.', hints: ['Read the end: “…watching more and more appear.”'] },
+    { prompt: '“In fear” means Leo feels…', options: ['scared', 'happy', 'sleepy'], answer: 'scared', hints: ['Look at Leo’s face.'] },
+  ]));
   SW.speed = 3; setTimeout(() => { SW.speed = 0; }, 2600); { const p = B.g.localToWorld(new THREE.Vector3(5, 5, -7)), l = B.g.localToWorld(new THREE.Vector3(-16, 0, 12)); flyCam(p.toArray(), l.toArray(), 2400); }
   await beat('More and more appear!', { min: 2400 });
   // Mia: why the gem glows
   mia.pose('scared'); mia.g.rotation.y = 0; boatShot(G, [2.6, 2.0, 3.6], [0.25, 1.6, -0.1], 40);
   tell('“The fish are after their magic stone, and that is why it glows!” Mia cried.', { wait: false });
-  await think(pickV(22, [
-    { prompt: 'Why does the gem glow brighter and brighter?', options: ['The swordfish are coming for it.', 'The sun is shining on it.', 'Leo is rubbing it.'], answer: 'The swordfish are coming for it.', hints: ['Read what Mia says.', '“The fish are after their…”'] },
-    { prompt: 'What do the swordfish want?', options: ['Their magic stone', 'The boat', 'Toby’s ball'], answer: 'Their magic stone', hints: ['Read what Mia says.', 'Look at their foreheads!'] },
+  await pickRead(pickV(22, [
+    { prompt: 'Which sentence tells WHY the gem glows? Pick it.', options: ['The fish are after their magic stone, and that is why it glows!', 'The thick fog finally clears away.', 'Each one has a glowing blue gem on its forehead.'], answer: 'The fish are after their magic stone, and that is why it glows!', hints: ['Look for the word “why”.', 'Mia says it.'], key: ['fish', 'stone', 'glows'] },
+    { prompt: 'Which sentence tells what the swordfish WANT? Pick it.', options: ['The fish are after their magic stone, and that is why it glows!', 'It is a giant swarm of swordfish!', 'In fact, it gets brighter and brighter.'], answer: 'The fish are after their magic stone, and that is why it glows!', hints: ['“after” means “trying to get”.'], key: ['fish', 'stone', 'glows'] },
   ]));
+  await think({ prompt: 'Mia says the fish are “after” their stone. Here, “after” means…', options: ['trying to get it', 'behind it in a line', 'later in the day'], answer: 'trying to get it', hints: ['They want it back!'] });
   if (await offerStretch('More words where ar says “or”.')) {
     await chooseWord(pickV(22, [
       { prompt: 'Bonus! Which word sounds like “worm” but means not cold?', sentence: 'The sun feels {_} on my face.', tiles: ['warm', 'worm', 'wurm'], answer: 'warm', note: 'swarm · warm — ar after w says “or”', hints: ['It rhymes with swarm.'] },
@@ -155,11 +166,15 @@ export async function stop23() {
   dog.pose('sit'); const stopRow = rowing(G, ['mia']); ride(st, { back: -7, side: 2.6, up: 2.8, ahead: -12, across: 0, y: 0.8 });
   const N = 8; let pulled = 0; const gap0 = sf.gap;
   const creep = onTick((t, dt) => { sf.gap = Math.max(6, sf.gap - dt * (1.2 + pulled * 0.08)); });
-  await chant({ prompt: 'Help Mia row! Say “Faster!” again and again — each time, she pulls harder!', word: 'faster', count: N, onBeat: n => { pulled = n; st.go(st.d + 4, 3 + n * 0.5); sfx('splash'); } });
+  st.go(st.d + 26, 4.2); pulled = 6;
   // and still they catch up
   st.go(st.d + 30, 4.2); await tween(2200, e => { sf.gap = Math.max(3, sf.gap - e * 6); }); creep();
   ride(st, { back: -8, side: -3, up: 2.6, ahead: -10, across: 0, y: 0.7 });
-  await beat('But the fast fish easily catch up to them.', { min: 3000 });
+  await beat('But the fast fish easily catch up to them.', { min: 2000 });
+  await pickRead(pickV(23, [
+    { prompt: 'Mia rows as hard as she can. Do they get away? Find the sentence that tells you.', options: ['But the fast fish easily catch up to them.', 'They row away and the fish give up.', 'The fish swim back to the cave.'], answer: 'But the fast fish easily catch up to them.', hints: ['Only one of these is in the story.', 'It starts with “But…”'], key: ['fast', 'fish', 'catch'] },
+    { prompt: 'Which sentence shows that rowing hard is NOT enough? Pick it.', options: ['But the fast fish easily catch up to them.', 'Mia quickly picks up her paddle.', 'Mia and Leo start to panic.'], answer: 'But the fast fish easily catch up to them.', hints: ['Look for “But”.'], key: ['fast', 'fish', 'catch'] },
+  ]));
   // BUMP! CRASH! — the horns hit the boat; boards fly off
   sf.gap = 6; st.go(st.d + 12, 0.8); const A = attackers(G, 3); let lost = 0;
   G.onHit = f => { sfx('crash'); quake(0.35, 0.06); G.splash(f.position, 1.0); if (lost < G.topBoards.length - 2 && Math.random() < 0.6) { const bd = G.topBoards[lost++]; flingAll(G, [bd], { power: 3, up: 3.5 }); } };
@@ -172,26 +187,25 @@ export async function stop23() {
   await pick3D({ prompt: 'Tap the swordfish’s long, sharp horn!', answer: 'horn', targets: [{ id: 'horn', obj: horn }, { id: 'gem', obj: fgem }, { id: 'tail', obj: tail }],
     hints: ['It is the long, pointy part at the front.', 'Look at its nose: long and sharp like a sword.'], onWrong: id => tobyTip(id === 'gem' ? 'That is its glowing gem! The horn is the long, pointy part.' : 'That is its tail! The horn is at the front.') });
   await chooseWord({ prompt: 'Which word fits?', sentence: 'They hit the boat with their sharp, long {_}s.', tiles: ['horn', 'corn', 'home', 'hose'], answer: 'horn', note: 'horn = a hard, pointy part on an animal’s head', hints: ['A rhino has one on its nose.', 'h… or… n'] });
-  await chooseWord(pickV(23, [
-    { prompt: 'Now, which spelling is right?', sentence: 'They hit the boat with their sharp, long {_}s.', tiles: ['horn', 'horne', 'hron', 'hornn'], answer: 'horn', note: 'horn: or, like corn and born', hints: ['h + or + n.'] },
-    { prompt: 'Now, which spelling is right?', sentence: 'They hit the boat with their sharp, long {_}s.', tiles: ['horn', 'haurn', 'hurn', 'horen'], answer: 'horn', note: 'horn · corn · torn — all or', hints: ['Like corn.'] },
-  ]));
+  await spellPile('horn', pickV(23, ['ua', 'ue']), 'They hit the boat with their sharp, long ______s.', ['h + or + n', 'Like corn and born.']);
   await filled('horn'); await earnCard('horn');
   A.hold(null); G.onHit = f => { sfx('crash'); quake(0.5, 0.08); G.splash(f.position, 1.0); if (lost < G.topBoards.length && Math.random() < 0.7) { const bd = G.topBoards[lost++]; flingAll(G, [bd], { power: 3, up: 3.5 }); } };
   boatShot(G, [2.6, 3.0, -3.2], [0, 0.6, 0.4], 46); sfx('crash');
   await beat('The small boat cracks loudly and is almost falling apart.', { min: 3600 });
+  await think(pickV(23, [
+    { prompt: '“Almost falling apart” means the boat is…', options: ['nearly breaking into pieces', 'going very fast', 'already at the beach'], answer: 'nearly breaking into pieces', hints: ['Look at the planks flying off!'] },
+    { prompt: 'Why is the boat cracking?', options: ['The swordfish keep hitting it with their horns.', 'It hit a big rock.', 'Toby is jumping in it.'], answer: 'The swordfish keep hitting it with their horns.', hints: ['What are the fish doing?'] },
+  ]));
   // Mia, heartbroken
   stopRow(); G.onHit = null; A.stop(); sf.gap = 9; seat(mia); const unSad = sadMia(G); leo.pose('scared');
   boatShot(G, [2.4, 2.0, 3.2], [0.2, 1.3, -0.15], 38); boatDolly(G, [2.1, 1.9, 2.8], [0.2, 1.3, -0.15], 7000);
   await beat('Mia looks at the scared boy and the broken wood.');
   tell('“It is all my {fault},” she cries. “The gem, the monster, all of this!”', { wait: false });
   await chooseWord({ prompt: 'Which word fits?', sentence: '“It is all my {_},” she cries.', tiles: ['fault', 'fall', 'salt', 'false'], answer: 'fault', note: 'fault = when something bad happened because of you', hints: ['Mia thinks she made this happen.', 'f… au… lt'] });
-  await chooseWord(pickV(23, [
-    { prompt: 'Now, which spelling is right?', sentence: '“It is all my {_},” she cries.', tiles: ['fault', 'falt', 'fawlt', 'faut'], answer: 'fault', note: 'fault: au says “aw”, like sauce and haul', hints: ['a and u together.', 'f – a – u – l – t'] },
-    { prompt: 'Now, which spelling is right?', sentence: '“It is all my {_},” she cries.', tiles: ['fault', 'foult', 'faulte', 'fualt'], answer: 'fault', note: 'fault · sauce · haul — au says “aw”', hints: ['Like sauce.'] },
-  ]));
+  await spellPile('fault', pickV(23, ['owe', 'ore']), '“It is all my ______,” she cries.', ['au says “aw”, like sauce.', 'f – a – u – l – t']);
   await filled('fault'); await earnCard('fault');
   // what does she think? (every answer is fine)
+  await think({ prompt: 'Mia says, “The gem, the monster, all of this!” What is she sad about?', options: ['All the trouble since she took the gem', 'Losing her paddle', 'Being hungry'], answer: 'All the trouble since she took the gem', hints: ['The gem, Varn, the fog, the fish… what started it all?'] });
   await opinion('Is it really all Mia’s fault? What do YOU think?', ['Yes, a little.', 'No, not all of it.', 'Everyone makes mistakes.'],
     o => o === 'Yes, a little.' ? 'Maybe a little… but she is brave to say so. Saying sorry is a good start!' : o === 'No, not all of it.' ? 'You are kind! The fish want their stone — Mia didn’t make them fast!' : 'Yes! What matters is what we do next.');
   unSad(); hideStory(); finish(23);
@@ -211,22 +225,17 @@ export async function stop24() {
   unSad(); leo.pose('wow');
   boatShot(G, [-2.2, 2.1, 3.4], [-0.3, 1.6, 0], 40);
   await think(pickV(24, [
-    { prompt: 'How many gems did Mia take from the cave?', options: ['Two', 'One', 'Ten'], answer: 'Two', hints: ['“I took … gems from the cave!”'] },
-    { prompt: 'Why did Mia take a gem?', options: ['She wanted to bring one home.', 'She wanted to feed the fish.', 'Leo asked her to.'], answer: 'She wanted to bring one home.', hints: ['“I wanted to bring one…”'] },
+    { prompt: 'In Episode 7, Leo thought the gem fell into his pocket in the water. Was he right?', options: ['No — Mia hid it there.', 'Yes — it fell in from the sea.', 'No — Varn put it there.'], answer: 'No — Mia hid it there.', hints: ['Read Mia’s secret again.'] },
+    { prompt: 'Why did Mia keep her secret until now?', options: ['She was scared to tell the truth.', 'She forgot about the gem.', 'Leo told her not to say it.'], answer: 'She was scared to tell the truth.', hints: ['Think about how she felt after lying to Varn.'] },
   ]));
-  await think(pickV(24, [
-    { prompt: 'Where did Mia hide the gem?', options: ['In Leo’s pocket', 'In Toby’s collar', 'Under the boat'], answer: 'In Leo’s pocket', hints: ['Remember Episode 7: where did the light come from?'] },
-    { prompt: 'So how did the gem get into Leo’s pocket?', options: ['Mia hid it there.', 'It fell in from the sea.', 'Varn put it there.'], answer: 'Mia hid it there.', hints: ['Leo thought it fell in… but read Mia’s secret!'] },
-  ]));
+  await think({ prompt: 'Mia took TWO gems. Where is the other one now?', options: ['We don’t know yet — maybe she still has it!', 'In Leo’s pocket', 'With the swordfish'], answer: 'We don’t know yet — maybe she still has it!', hints: ['She hid ONE in Leo’s pocket… and the other?'] });
   // nowhere to run
   { const p = B.g.localToWorld(new THREE.Vector3(5, 4.5, -9)), l = B.g.localToWorld(new THREE.Vector3(0, 0.5, 1)); cut(p.toArray(), l.toArray(), 48); }
   tell('Thinking they have nowhere to {escape}, Mia makes a brave choice.', { wait: false }); await wait(2000);
   await chooseWord({ prompt: 'Which word fits? To get away from danger is to…', sentence: 'They have nowhere to {_}.', tiles: ['escape', 'escort', 'estate', 'cape'], answer: 'escape', note: 'escape = to get away from danger', hints: ['To run away and get free.', 'es… cape'] });
-  await chooseWord(pickV(24, [
-    { prompt: 'Now, which spelling is right?', sentence: 'They have nowhere to {_}.', tiles: ['escape', 'eskape', 'escap', 'escaip'], answer: 'escape', note: 'escape: es + cape — the e at the end makes the a say its name', hints: ['It ends like cape.', 'e – s – c – a – p – e'] },
-    { prompt: 'Now, which spelling is right?', sentence: 'They have nowhere to {_}.', tiles: ['escape', 'esscape', 'escaype', 'iscape'], answer: 'escape', note: 'escape · cape · grape — a_e', hints: ['es + cape.'] },
-  ]));
+  await spellPile('escape', pickV(24, ['ki', 'kai']), 'They have nowhere to ______.', ['es + cape', 'The e at the end makes the a say its name.']);
   await filled('escape'); await earnCard('escape');
+  await think({ prompt: 'Why is it a BRAVE choice?', options: ['She gives up the gem she wanted, to keep everyone safe.', 'She jumps into the sea.', 'She fights the swordfish.'], answer: 'She gives up the gem she wanted, to keep everyone safe.', hints: ['What did Mia want to bring home?'] });
   // she grabs the gem…
   standUp(mia); mia.pose('reach'); boatShot(G, [0.6, 2.3, 4.4], [0, 1.6, 0], 42);
   tell('She grabs the gem from Leo and throws it far away into the water.', { wait: false });
@@ -252,7 +261,10 @@ export async function stop24() {
   const dHit = G.dAt(CRASH_Z + 2.6); st.go(G.dAt(CRASH_Z + 9), 7.5);
   while (st.d < G.dAt(CRASH_Z + 9.5)) await wait(50);
   st.go(G.dAt(CRASH_Z + 6), 0.4); boatShot(G, [0.2, 1.9, -3.2], [0, 1.6, 6], 50);
-  await speakIt({ prompt: 'The rock! Shout it as loud as you can:', line: 'SMASH!', mode: 'shout', need: ['smash'], hints: ['Say: SMASH!'] });
+  await pickRead(pickV(24, [
+    { prompt: 'Why are they still in danger? Pick the sentence that tells you.', options: ['They got away from the fish, but their boat is moving too fast.', 'The swordfish quickly rush after the glowing light.', 'She grabs the gem from Leo.'], answer: 'They got away from the fish, but their boat is moving too fast.', hints: ['Look for “but”.'], key: ['fish', 'boat', 'fast'] },
+    { prompt: 'What did the swordfish do when Mia threw the gem? Pick it.', options: ['The swordfish quickly rush after the glowing light.', 'The swordfish jump into the boat.', 'The swordfish swim home to the cave.'], answer: 'The swordfish quickly rush after the glowing light.', hints: ['Where did the light go?'] , key: ['swordfish', 'rush', 'light'] },
+  ]));
   // CRASH: everything flies
   st.go(dHit, 9); while (st.d < dHit - 0.05) await wait(30); st.sp = 0; st.bob = 0;
   sfx('crash'); setTimeout(() => sfx('crash'), 160); quake(1.2, 0.18);
@@ -267,12 +279,12 @@ export async function stop24() {
     return tween(1900 + i * 200, e => { c.g.position.set(p0.x + (lx - p0.x) * e, p0.y + (SAND_Y - p0.y) * e + Math.sin(e * Math.PI) * (4.2 - i * 0.6), p0.z + (lz - p0.z) * e); c.g.rotation.x = e < 1 ? e * 6.28 * (i % 2 ? -1 : 1) : 0; }); });
   tell('SMASH! They crash into a big rock and fly out of the boat!', { wait: false });
   await Promise.all(flights); sfx('fall');
-  ['leo', 'mia', 'toby'].forEach(n => { const c = k[n]; c.g.rotation.set(0, 0, 0); c.g.position.y = SAND_Y; });
+  ['leo', 'mia', 'toby'].forEach(n => { const c = k[n]; c.g.rotation.set(0, 0, 0); c.g.position.y = SAND_Y; }); leo.forceFace = 'scared'; mia.forceFace = 'sad';
   await wait(1400);
   // ---- the beach (the panel): Mia sitting, hands on her face; Leo kneeling beside her; Toby; the broken boat behind
-  playMusic('cave'); leo.pose('sit'); mia.pose('sit'); dog.pose('sit');
+  playMusic('cave'); sitSand(leo); sitSand(mia); dog.pose('sit'); leo.forceFace = 'sad'; mia.forceFace = 'sad';
   // (they sit facing up the beach, the sea, the rock and the broken boat behind them)
-  leo.g.position.set(0.5, SAND_Y - 0.4, CRASH_Z - 8.1); mia.g.position.set(-0.6, SAND_Y - 0.42, CRASH_Z - 8.4); dog.g.position.set(1.6, SAND_Y, CRASH_Z - 8.0);
+  leo.g.position.set(0.5, SAND_Y - 0.2, CRASH_Z - 8.1); mia.g.position.set(-0.6, SAND_Y - 0.2, CRASH_Z - 8.4); dog.g.position.set(1.6, SAND_Y, CRASH_Z - 8.0);
   [leo, mia, dog].forEach(c => { c.g.rotation.y = Math.PI - 0.15; }); leo.g.rotation.y = Math.PI + 0.5;
   cut([0.4, 1.5, CRASH_Z - 13.2], [0.2, 0.8, CRASH_Z - 7.5], 44); dolly([0.3, 1.4, CRASH_Z - 12.4], [0.2, 0.8, CRASH_Z - 7.5], 9000);
   await beat('Mia, Leo, and Toby fall onto the soft sand.');
@@ -285,16 +297,17 @@ export async function stop24() {
   ]));
   cut([0.2, 1.3, CRASH_Z - 11.8], [0.0, 0.85, CRASH_Z - 7.8], 40);
   await beat('They really have no way home now.');
-  const unSad2 = sadMia(G); mia.holding = true; sfx('whine');
+  mia.forceFace = null; const unSad2 = sadMia(G); mia.holding = true; sfx('whine');
   await beat('Mia starts crying loudly.');
   await beat('“I am so sorry, Leo. I should have been honest with Varn. I am the reason we cannot go home.”', { min: 4600 });
   await think({ prompt: 'Leo wants to help Mia feel better. What could he say?', options: ['“It’s okay, Mia. We are in this together.”', '“Stop crying!”', '“This is all your fault.”'], answer: '“It’s okay, Mia. We are in this together.”', hints: ['Which words are kind?'] });
-  leo.pose('reach'); leo.g.rotation.y = Math.PI + 1.2;
+  // Leo gets up on his knees beside her and reaches over to comfort her
+  leo.g.position.x = -0.05; leo.g.position.z = CRASH_Z - 8.9; standSand(leo, 'reach'); leo.g.position.y = SAND_Y - 0.25; leo.g.rotation.y = Math.PI + 1.1;
   await beat('Leo tries to comfort her.');
   // ---- the shadow
   playMusic('cave'); sfx('rumble');
   await tween(3200, e => { G.shadow.material.opacity = e * 0.55; G.shadow.position.z = CRASH_Z + 10 - e * 18; G.dim(e); });
-  [leo, mia, dog].forEach(c => { c.g.rotation.y = 0; c.head.rotation.x = -0.45; }); unSad2(); mia.holding = false; mia.pose('scared'); leo.pose('scared'); dog.pose('bark'); sfx('bark');
+  [leo, mia, dog].forEach(c => { c.g.rotation.y = 0; c.head.rotation.x = -0.45; }); unSad2(); mia.holding = false; standSand(mia, 'scared'); standSand(leo, 'scared'); leo.forceFace = null; mia.forceFace = null; dog.pose('bark'); sfx('bark');
   cut([0.3, 0.7, CRASH_Z - 11.5], [0.2, 3.2, CRASH_Z - 2], 56);
   await beat('But then, a huge shadow blocks the bright sunlight.', { min: 3600 });
   frost(true, 2600); sfx('glow');
