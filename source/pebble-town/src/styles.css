@@ -584,3 +584,12 @@ body.wb-open #pip{z-index:27}
 .wi-part:disabled{cursor:default} .wi-part:not(:disabled):hover{transform:translateY(-2px)}
 .wi-round{display:flex;gap:14px;font-family:var(--display);font-size:18px;color:var(--ink2)} .wi-streak{color:#E2711D}
 .wb-sheet.busy .wi-tabs,.wb-sheet.busy .wi-build{pointer-events:none;opacity:.6}
+
+/* go-to bar: browse the town or an island */
+.go-bar{display:flex;gap:8px}
+.go-btn{display:inline-flex;align-items:center;gap:6px;height:46px;padding:0 12px;font:700 16px var(--display);color:var(--ink);background:var(--paper);border:3px solid var(--ink);border-radius:16px;box-shadow:0 4px 0 var(--ink);cursor:pointer}
+.go-btn span{font-size:20px}
+.go-btn.on{background:#FFD95A}
+.go-btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+.go-btn[hidden]{display:none}
+@media (max-width:900px){.go-btn small{display:none}.go-btn{padding:0 10px}}

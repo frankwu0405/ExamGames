@@ -634,7 +634,7 @@ export function focus(area, { close = true } = {}) {
   const endPos = target.clone().add(new THREE.Vector3(dir.x, Math.max(0.55, dir.y), dir.z).normalize().multiplyScalar(dist));
   return fly(endPos, target, 1100);
 }
-export function overview(ms = 1100) { return fly(new THREE.Vector3(0, 31 * SP, 43 * SP), new THREE.Vector3(0, -0.5, 1.5 * SP), ms); }
+export function overview(ms = 1100) { viewing = 'home'; if (controls) controls.minDistance = 16; return fly(new THREE.Vector3(0, 31 * SP, 43 * SP), new THREE.Vector3(0, -0.5, 1.5 * SP), ms); }
 function fly(endPos, endTarget, ms) {
   if (flightDone) flightDone();
   return new Promise(res => { const sp = camera.position.clone(), st = controls.target.clone(), t0 = performance.now(); flightDone = res;
@@ -929,3 +929,18 @@ export function isleView(key) { const I = ISLES[key], p = I.pos, r = I.r;
     : { pos: new THREE.Vector3(p.x - r * 0.4, p.y + r * 1.25, p.z + r * 2.0), target: new THREE.Vector3(p.x, p.y + 0.5, p.z + 1) }; }
 export function isleFly(key, ms = 1600) { const v = isleView(key); return fly(v.pos, v.target, ms); }
 export function wordIsleView() { return isleView('word'); }
+// Browse an island like the main one: fly over it and orbit/zoom around its middle (it grows, so measure what is built).
+const _bb = new THREE.Box3(), _tb = new THREE.Box3();
+function isleBounds(key) { const I = ISLES[key]; _bb.makeEmpty(); I.group.updateMatrixWorld(true);
+  I.group.traverse(o => { if (!o.isMesh || !o.geometry) return; let v = true; for (let q = o; q && q !== I.group; q = q.parent) if (!q.visible) { v = false; break; } if (!v) return;
+    if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); _tb.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld); if (_tb.max.y - _tb.min.y > 40) return; _bb.union(_tb); });
+  if (_bb.isEmpty()) return { c: I.pos.clone(), r: I.r }; const c = _bb.getCenter(new THREE.Vector3()), sz = _bb.getSize(new THREE.Vector3()); c.y = I.pos.y + 0.8; return { c, r: Math.max(sz.x, sz.z) / 2 }; }
+export let viewing = 'home';
+export function visit(key, ms = 1400, far = false) {
+  viewing = key;
+  if (key === 'home') { controls.minDistance = 16; return overview(ms); }
+  const { c, r } = isleBounds(key); controls.minDistance = 9;
+  const dir = new THREE.Vector3().subVectors(camera.position, controls.target); dir.y = 0; if (dir.lengthSq() < 1) dir.set(0, 0, 1); dir.normalize();
+  const dist = Math.min(controls.maxDistance - 2, Math.max(far ? 44 : 30, r * 2.3));
+  const pos = c.clone().addScaledVector(dir, dist * 0.78); pos.y += dist * 0.62;
+  return fly(pos, c, ms); }

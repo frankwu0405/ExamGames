@@ -2,7 +2,7 @@
 import { runClear, clearQ, replayOops, oopsFixed, protectStorage, unpackSave, writeSave, S, save, load, h, $, wait, sfx, say, hush, pip, pipMount, pipVisible, audioInit, musicStart, musicStop, giveCoins, confetti, burst, renderCoins, streakHit, streakReset, PIP_SVG, speakBtn, SPEAKER_SVG } from './core.js';
 import { caveView, flyIntoCave, setCameraAt } from './town3d.js';
 import { cloudsIn, cloudsCovered, cloudsOut } from './clouds.js';
-import { T, initTown, labelsVisible, setProgress, setWords, setDecor, focus, overview, pauseTown, setIdleSpin, setLabelHTML, lighthouseOn, trainRunning, setSky, PLACE_NAMES, TOWN_WORDS, DECOR_LIST, decorThumb, decorFull, focusSpot } from './town3d.js';
+import { T, initTown, labelsVisible, setProgress, setWords, setDecor, focus, overview, pauseTown, setIdleSpin, setLabelHTML, lighthouseOn, trainRunning, setSky, PLACE_NAMES, TOWN_WORDS, DECOR_LIST, decorThumb, decorFull, focusSpot, visit, viewing } from './town3d.js';
 import { SPELLING, SENTENCES, GRAMMAR } from './data.js';
 import * as F from './folk.js';
 import * as ST from './story.js';
@@ -165,11 +165,16 @@ function buildHud() {
   const menuBtn = h('button', { class: 'btn icon paper menu-btn', 'aria-label': 'Settings', onclick: e => { e.stopPropagation(); sfx('tap'); tray.classList.toggle('hidden'); refreshReadBtn(); } }, '⚙️');
   const closeTray = () => tray.classList.add('hidden');
   addEventListener('pointerdown', e => { if (!tray.contains(e.target) && e.target !== menuBtn) closeTray(); });
+  // where to look: the town or one of the islands (browse it like the main island)
+  const goBtn = (k, icon, label) => h('button', { class: 'go-btn', 'data-k': k, onclick: () => { if (busy || current) return; sfx('tap'); goTo(k); } }, h('span', {}, icon), h('small', {}, label));
+  const goBar = h('div', { class: 'go-bar' }, goBtn('home', '🏠', 'Town'), goBtn('word', '📖', 'Word Island'), goBtn('grammar', '✏️', 'Grammar Isle'));
+  const refreshGo = () => { for (const b of goBar.children) { const k = b.dataset.k; b.classList.toggle('on', viewing === k); b.hidden = k === 'grammar' && !WBR.bridgeDone('word'); } };
+  setInterval(refreshGo, 400); setTimeout(refreshGo, 0);
   // game dock: the things she does in town
   const dockBtn = (icon, label, fn, cls = '', extra = null) => h('button', { class: 'dock-btn ' + cls, onclick: fn }, h('span', { class: 'dock-ic' }, icon), h('small', {}, label), extra);
   const hud = h('div', { id: 'hud' },
     h('div', { class: 'hud-top' },
-      h('div', { class: 'hud-row' }, h('div', { class: 'chip' }, h('span', { class: 'hud-name' }, S.name || ''))),
+      h('div', { class: 'hud-row' }, h('div', { class: 'chip' }, h('span', { class: 'hud-name' }, S.name || '')), goBar),
       h('div', { class: 'hud-row' }, h('div', { class: 'chip' }, h('i', { class: 'coin' }), h('span', { class: 'coin-count' }, String(S.coins))), h('div', { class: 'menu-wrap' }, menuBtn, tray))),
     h('div', { class: 'dock' },
       dockBtn('🌉', 'Bridge', () => window.dispatchEvent(new Event('bridge')), 'bridge-btn'),
@@ -405,8 +410,13 @@ const runBridge = key => { busy = true; WBR.openBridge(key, HOOKS).then(async ()
 window.addEventListener('bridge', () => { if (busy || current) return; sfx('pop'); const k = WBR.nextBridge(); if (!k) { pip('All the bridges are built! Visit the islands.', { hold: 3500 }); return; } runBridge(k); });
 window.addEventListener('isle', e => { if (busy || current) return; sfx('pop'); const k = e.detail;
   if (!WBR.bridgeDone(k)) return runBridge(k);
-  if (k === 'word') return window.dispatchEvent(new Event('workshop'));
-  pip('Grammar Isle is open! New grammar lessons are coming soon.', { hold: 3500 }); });
+  goTo(k); });
+async function goTo(k) {
+  if (k !== 'home' && viewing === k) return;
+  await visit(k, 1400, k !== 'home' && !WBR.bridgeDone(k));
+  if (k === 'word') pip(WBR.bridgeDone('word') ? 'Welcome to Word Island! Drag to look around. Tap 🔨 Word Workshop to build.' : 'That is Word Island. Build the bridge 🌉 to get there!', { hold: 4000 });
+  else if (k === 'grammar') pip(WBR.bridgeDone('grammar') ? 'Grammar Isle! New grammar lessons are coming soon.' : 'That is Grammar Isle. Build the bridge 🌉 to get there!', { hold: 4000 });
+}
 window.addEventListener('wordisle', () => window.dispatchEvent(new CustomEvent('isle', { detail: 'word' })));
 window.addEventListener('workshop', () => { if (busy || current) return; sfx('pop');
   if (!WBR.bridgeDone('word')) { pip('First build the bridge to Word Island!', { hold: 3000 }); return; }
