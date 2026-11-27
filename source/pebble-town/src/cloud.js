@@ -11,7 +11,7 @@ let lastSent = '', timer = 0;
 // How much she has done. Only grows while she plays, so it tells which copy is ahead (timestamps can't: an old device saves "newer").
 export const progressOf = o => { if (!o) return 0; let n = 0; for (const r of Object.values(o.items || {})) n += (r.c || 0) + (r.w || 0);
   return n + ((o.wb && o.wb.marks) || '').length * 3 + (o.decor || []).length + ((o.storm && o.storm.runs) || 0); };
-export const summary = o => `${o.coins || 0} coins, ${((o.wb && o.wb.marks) || '').length}/28 bridge planks, ${Object.keys(o.items || {}).length} words practised`;
+export const summary = o => `${o.coins || 0} coins, ${((o.wb && o.wb.marks) || '').length}/28 Word Island bridge planks, ${((o.gb && o.gb.marks) || '').length}/28 Grammar Isle planks, ${Object.keys(o.items || {}).length} words practised`;
 // The copy that is ahead wins; questions she practised only on the other device are kept too.
 export function mergeSaves(win, other) { const o = JSON.parse(JSON.stringify(win)); o.items = o.items || {};
   for (const [k, r] of Object.entries((other && other.items) || {})) { const m = o.items[k]; if (!m || (r.c || 0) + (r.w || 0) > (m.c || 0) + (m.w || 0)) o.items[k] = r; } return o; }

@@ -150,7 +150,12 @@ function cloudBox() {
         btn('paper', '⬇️ Load from cloud', async () => { msg.textContent = 'Loading…'; let g;
         try { g = await fetchSave(S.cloudCode); } catch (e) { msg.textContent = e.message === 'nocode' ? 'No cloud save yet.' : 'Could not reach the cloud. Try again in a moment.'; return; }
         if (!confirm(`Cloud copy:\n${summary(g.save)}\n(saved ${new Date(g.t).toLocaleString()})\n\nThis device:\n${summary(S)}\n\nReplace this device's progress with the cloud copy?`)) { msg.textContent = 'Nothing changed.'; return; }
-        writeSave(g.save); location.reload(); })),
+        writeSave(g.save); location.reload(); }),
+        // the progress this device had before its last load / name switch / restore (kept automatically)
+        (() => { let prev = null; try { prev = JSON.parse(localStorage.getItem('pebbleTown_v1_before_restore') || 'null'); } catch (e) { }
+          return prev && prev.items ? btn('paper', '↩️ Undo the last load', () => {
+            if (!confirm(`Before the last load, this device had:\n${prev.name || '?'}: ${summary(prev)}\n\nNow it has:\n${S.name}: ${summary(S)}\n\nGo back to the earlier progress?`)) { msg.textContent = 'Nothing changed.'; return; }
+            writeSave(prev); location.reload(); }) : ''; })()),
       h('p', { style: { margin: '8px 0 0', fontSize: '15px' } }, 'This device: ' + summary(S)));
   };
   draw(); return h('div', {}, out, msg);
