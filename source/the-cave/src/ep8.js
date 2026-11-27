@@ -128,7 +128,7 @@ export async function stop22() {
   tell('She sees something coming from afar.', { wait: false });
   await spyglass({ prompt: 'What does Mia see? Drag to look around. Find it far away on the water!', target: SW.marker, hints: ['Look to the left, far out on the water.', 'Look for lots of little splashes and blue lights.'] });
   // the reveal: low on the water, the swarm leaping toward us
-  SW.at.copy(B.g.localToWorld(new THREE.Vector3(-17, 0, 12))); SW.speed = 2.5; SW.spread = 0.9; playMusic('danger');
+  SW.at.copy(B.g.localToWorld(new THREE.Vector3(-26, 0, 18))); SW.speed = 2.5; setTimeout(() => { SW.speed = 0; }, 2500); SW.spread = 0.9; playMusic('danger');
   { const p = B.g.localToWorld(new THREE.Vector3(-5.5, 1.2, 4.5)), l = B.g.localToWorld(new THREE.Vector3(-16, 0.6, 12)); cut(p.toArray(), l.toArray(), 48); }
   tell('It is a giant {swarm} of swordfish!', { wait: false }); await wait(2600);
   await chooseWord({ prompt: 'Which word fits? A big group of animals moving together is a…', sentence: 'It is a giant {_} of swordfish!', tiles: ['swarm', 'storm', 'swing', 'swan'], answer: 'swarm', note: 'swarm = a big group of animals moving together', hints: ['A big group of bees is one too.', 'It starts with sw…'] });
@@ -149,7 +149,7 @@ export async function stop22() {
     { prompt: 'Why does Leo count “in fear”?', options: ['More and more fish keep coming.', 'He is bad at counting.', 'The fish are very small.'], answer: 'More and more fish keep coming.', hints: ['Read the end: “…watching more and more appear.”'] },
     { prompt: '“In fear” means Leo feels…', options: ['scared', 'happy', 'sleepy'], answer: 'scared', hints: ['Look at Leo’s face.'] },
   ]));
-  SW.speed = 3; setTimeout(() => { SW.speed = 0; }, 2600); { const p = B.g.localToWorld(new THREE.Vector3(5, 5, -7)), l = B.g.localToWorld(new THREE.Vector3(-16, 0, 12)); flyCam(p.toArray(), l.toArray(), 2400); }
+  SW.speed = 1.5; setTimeout(() => { SW.speed = 0; }, 2600); { const p = B.g.localToWorld(new THREE.Vector3(5, 5, -7)), l = B.g.localToWorld(new THREE.Vector3(-16, 0, 12)); flyCam(p.toArray(), l.toArray(), 2400); }
   await beat('More and more appear!', { min: 2400 });
   // Mia: why the gem glows
   mia.pose('scared'); mia.g.rotation.y = 0; boatShot(G, [2.6, 2.0, 3.6], [0.25, 1.6, -0.1], 40);
@@ -167,10 +167,10 @@ export async function stop22() {
     star(22);
   }
   // and they're off: Mia grabs her paddle, the boat leaps forward, the swarm turns after them
-  hideStory(); seat(mia); const stopRow = rowing(G, ['mia']); leo.pose('point'); SW.show(true);
-  const sf = swarmFollow(G, st, { gap: 34 }); st.bob = 1.2; st.go(st.d + 60, 5); wake(G, st); sfx('whoosh'); playMusic('danger');
+  hideStory(); seat(mia); const stopRow = rowing(G, ['mia']); leo.pose('point'); leo.forceFace = 'scared'; mia.forceFace = 'scared'; SW.show(true);
+  const sf = swarmFollow(G, st, { gap: 26 }); st.bob = 1.2; st.go(st.d + 60, 5); wake(G, st); sfx('whoosh'); playMusic('danger');
   followShot(G, [2.6, 2.6, 9], [0, 0.8, -12], 48, { to: [1.8, 2.2, 7], ms: 5000 });
-  await tween(4800, e => { sf.gap = 34 - e * 10; });
+  await tween(4800, e => { sf.gap = 26 - e * 4; });
   stopRow(); finish(22);
 }
 
@@ -180,10 +180,10 @@ export async function stop23() {
   const G = await world(), { k, B, SW } = G, { leo, mia, toby: dog } = k;
   const st = openSea(G, 10); st.bob = 1.3; st.go(G.loopRL, 2.6); wake(G, st);
   gemTo(G, 'leo'); G.GM.bright = 2; standUp(leo); leo.pose('point');
-  const sf = swarmFollow(G, st, { gap: 30 });
+  const sf = swarmFollow(G, st, { gap: 22 }); leo.forceFace = 'scared'; mia.forceFace = 'scared';
   // the swarm leaping along behind them, gaining
   followShot(G, [2.6, 2.6, 8.5], [0, 0.8, -12], 48, { to: [1.6, 2.2, 7], ms: 6000 }); fadeIn('#E6F4FA');
-  tween(6000, e => { sf.gap = 30 - e * 10; });
+  tween(6000, e => { sf.gap = 22 - e * 6; });
   await beat('As the swordfish get closer and closer, Mia and Leo start to panic.', { min: 3800 });
   leo.pose('scared'); dog.pose('bark'); sfx('bark');
   // Mia grabs her paddle and digs in: the boat surges, spray flying
@@ -193,7 +193,7 @@ export async function stop23() {
   dog.pose('sit');
   // wide from the side: the boat racing, the swarm closing the gap anyway
   followShot(G, [9, 4.5, 3], [0, 0.4, -6], 50, { to: [8, 3.5, -3], ms: 5000 });
-  await tween(4200, e => { sf.gap = 20 - e * 13; });
+  await tween(4200, e => { sf.gap = 16 - e * 9; });
   followShot(G, [-5, 1.3, -1.5], [0, 0.9, 2], 46);
   await beat('But the fast fish easily catch up to them.', { min: 2400 });
   await during(G, pickRead(pickV(23, [
@@ -224,7 +224,7 @@ export async function stop23() {
     { prompt: 'Why is the boat cracking?', options: ['The swordfish keep hitting it with their horns.', 'It hit a big rock.', 'Toby is jumping in it.'], answer: 'The swordfish keep hitting it with their horns.', hints: ['What are the fish doing?'] },
   ])), ATTACK);
   // Mia, heartbroken — the boat still racing on, the fish still bumping it
-  stopRow(); G.onHit = hit(0, 0.3); st.go(G.loopRL, 3.8); seat(mia); const unSad = sadMia(G); leo.pose('scared');
+  G.onHit = hit(0, 0.3); st.go(G.loopRL, 4.6); const unSad = sadMia(G); leo.pose('scared');   // (she keeps rowing through her tears)
   followShot(G, [3.0, 2.3, 4.4], [0.1, 1.25, -0.15], 40, { to: [2.6, 2.1, 3.6], ms: 7000 });
   await beat('Mia looks at the scared boy and the broken wood.');
   tell('“It is all my {fault},” she cries. “The gem, the monster, all of this!”', { wait: false });
@@ -235,7 +235,7 @@ export async function stop23() {
   await during(G, think({ prompt: 'Mia says, “The gem, the monster, all of this!” What is she sad about?', options: ['All the trouble since she took the gem', 'Losing her paddle', 'Being hungry'], answer: 'All the trouble since she took the gem', hints: ['The gem, Varn, the fog, the fish… what started it all?'] }), SAD);
   await during(G, opinion('Is it really all Mia’s fault? What do YOU think?', ['Yes, a little.', 'No, not all of it.', 'Everyone makes mistakes.'],
     o => o === 'Yes, a little.' ? 'Maybe a little… but she is brave to say so. Saying sorry is a good start!' : o === 'No, not all of it.' ? 'You are kind! The fish want their stone — Mia didn’t make them fast!' : 'Yes! What matters is what we do next.'), SAD);
-  G.onHit = null; A.stop(); unSad(); hideStory(); finish(23);
+  G.onHit = null; A.stop(); unSad(); stopRow(); hideStory(); finish(23);
 }
 
 // ================================================================ stop 24 — the crash
@@ -243,13 +243,14 @@ export async function stop24() {
   playMusic('danger');
   const G = await world(), { k, B, SW } = G, { leo, mia, toby: dog } = k;
   let st = openSea(G, 60); st.bob = 1.3; st.go(G.loopRL, 3.6); const wk = wake(G, st);
-  gemTo(G, 'leo'); G.GM.bright = 2; standUp(leo); leo.pose('scared');
+  gemTo(G, 'leo'); G.GM.bright = 2; standUp(leo); leo.pose('scared'); leo.forceFace = 'scared';
+  let stopRow = rowing(G, ['mia']);   // (Mia never stops rowing while she confesses)
   const sf = swarmFollow(G, st, { gap: 7 }); const A = attackers(G, 2); G.onHit = f => { sfx('crash'); quake(0.3, 0.05); G.splash(f.position, 1.0); };
   G.topBoards.slice(0, 3).forEach(bd => { bd.visible = false; });   // (the boat already lost some boards)
   const unSad = sadMia(G); followShot(G, [3.2, 2.4, 4.6], [0.1, 1.3, -0.15], 40, { to: [2.7, 2.2, 3.8], ms: 8000 }); fadeIn('#E6F4FA');
   await beat('Mia finally tells her secret.');
   await beat('“I took two gems from the cave! I wanted to bring one home, so I hid it in your pocket!” she said.', { min: 4200 });
-  unSad(); leo.pose('wow');
+  unSad(); mia.forceFace = 'scared'; leo.pose('wow'); leo.forceFace = 'surprised';
   const TALK = [[[-2.2, 2.1, 3.4], [-0.3, 1.6, 0], 40], [[2.6, 2.4, 8.5], [0, 0.8, -12], 48], [[2.4, 2.0, 3.4], [0.2, 1.4, 0], 40]];
   await during(G, think(pickV(24, [
     { prompt: 'In Episode 7, Leo thought the gem fell into his pocket in the water. Was he right?', options: ['No — Mia hid it there.', 'Yes — it fell in from the sea.', 'No — Varn put it there.'], answer: 'No — Mia hid it there.', hints: ['Read Mia’s secret again.'] },
@@ -265,7 +266,7 @@ export async function stop24() {
   await filled('escape'); await earnCard('escape');
   await during(G, think({ prompt: 'Why is it a BRAVE choice?', options: ['She gives up the gem she wanted, to keep everyone safe.', 'She jumps into the sea.', 'She fights the swordfish.'], answer: 'She gives up the gem she wanted, to keep everyone safe.', hints: ['What did Mia want to bring home?'] }), WIDE);
   // she grabs the gem…
-  standUp(mia); mia.pose('reach'); followShot(G, [0.6, 2.3, 4.4], [0, 1.6, 0], 42);
+  stopRow(); standUp(mia); mia.pose('reach'); followShot(G, [0.6, 2.3, 4.4], [0, 1.6, 0], 42);
   tell('She grabs the gem from Leo and throws it far away into the water.', { wait: false });
   await wait(700); gemTo(G, 'mia'); sfx('chime'); leo.pose('wow');
   followShot(G, [-2.2, 1.6, -2.4], [4, 1.6, 6], 46);
@@ -282,16 +283,17 @@ export async function stop24() {
   ride(st, { back: 14, side: -6, up: 8, ahead: 6, across: 4, y: 0 });
   await beat('The swordfish quickly rush after the glowing light.', { min: 3800 });
   // got away… but too fast
-  playMusic('wonder'); leo.pose('cheer'); mia.pose('idle'); dog.pose('wag'); st.go(G.loopRL, 8);
+  playMusic('wonder'); leo.forceFace = null; mia.forceFace = null; leo.pose('cheer'); seat(mia); stopRow = rowing(G, ['mia']); dog.pose('wag'); st.go(G.loopRL, 8);
   followShot(G, [1.6, 1.1, 7], [0, 1.1, 0], 46, { to: [2.4, 1.5, 9], ms: 5000 });
   await beat('They got away from the fish, but their boat is moving too fast.', { min: 3400 });
+  leo.pose('scared'); leo.forceFace = 'scared'; mia.forceFace = 'scared';
   const FAST = [[[1.6, 1.1, 7], [0, 1.1, 0], 46], [[-7, 2.5, 1], [0, 0.7, -1], 50], [[0, 3.2, -8], [0, 1.0, 6], 50]];
   await during(G, pickRead(pickV(24, [
     { prompt: 'Why are they still in danger? Pick the sentence that tells you.', options: ['They got away from the fish, but their boat is moving too fast.', 'The swordfish quickly rush after the glowing light.', 'She grabs the gem from Leo and throws it far away.'], answer: 'They got away from the fish, but their boat is moving too fast.', hints: ['Look for “but”.'], key: ['fish', 'boat', 'fast'] },
     { prompt: 'What did the swordfish do when Mia threw the gem? Pick it.', options: ['The swordfish quickly rush after the glowing light.', 'The swordfish jump into the boat.', 'The swordfish swim home to the cave.'], answer: 'The swordfish quickly rush after the glowing light.', hints: ['Where did the light go?'], key: ['swordfish', 'rush', 'light'] },
   ])), FAST);
   // the rocky beach rushes up: from behind the kids, the rock dead ahead
-  steerSwarm(); SW.show(false); wk(); st.stop(); st = sailing(G, G.dAt(CRASH_Z + 46)); st.bob = 1.2; wake(G, st);
+  steerSwarm(); SW.show(false); wk(); st.stop(); stopRow(); standUp(mia); st = sailing(G, G.dAt(CRASH_Z + 46)); st.bob = 1.2; wake(G, st);
   playMusic('danger'); leo.pose('scared'); mia.pose('scared'); dog.pose('bark'); sfx('bark');
   const dHit = G.dAt(CRASH_Z + 2.6); followShot(G, [0.2, 2.0, -3.4], [0, 1.6, 6], 50);
   st.go(dHit, 8.5);

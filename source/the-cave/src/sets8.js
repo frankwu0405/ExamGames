@@ -35,13 +35,14 @@ export async function buildChase() {
   const w = newWorld({ sky: SKY, fog: [FOGC, 80, 520], ambientI: 1.7, sunI: 1.75, sunPos: [16, 26, 10] }); const b = builder(w); setSeed(88);
   scene.background = new THREE.Color(SKY);
   // ---- the sea
-  const seaGeo = new THREE.PlaneGeometry(1000, 1000, 1, 1); seaGeo.rotateX(-Math.PI / 2);
+  const seaGeo = new THREE.PlaneGeometry(3200, 3200, 1, 1); seaGeo.rotateX(-Math.PI / 2);
   const sea = water(w, seaGeo, { deep: 0x1F7FB8, shallow: 0x56C2E2, opacity: 1, sparkle: 0.35, scale: 0.8 }); sea.position.set(0, 0, -200);
   // ---- the run: straight on from the clear water to the rocky beach (a gentle bend), ending at the rock
   const route = new THREE.CatmullRomCurve3([[0, 10], [0, -30], [-1.5, -80], [-2.5, -130], [-2, -180], [-0.6, -215], [0, CRASH_Z + 2.2]].map(([x, z]) => new THREE.Vector3(x, 0.15, z)), false, 'centripetal');
   const RL = route.getLength();
   // the open-sea chase runs on a huge circle far out from the beach, so the boat can keep racing while she answers
-  const loop = new THREE.CatmullRomCurve3(Array.from({ length: 48 }, (_, i) => { const a = i / 48 * Math.PI * 2; return new THREE.Vector3(Math.sin(a) * 330, 0.15, 520 - Math.cos(a) * 330); }), true, 'centripetal');
+  const LC = new THREE.Vector3(0, 0, CRASH_Z + 150);   // (an oval in front of the island's beach: the island stays in sight the whole chase)
+  const loop = new THREE.CatmullRomCurve3(Array.from({ length: 48 }, (_, i) => { const a = i / 48 * Math.PI * 2; return new THREE.Vector3(LC.x + Math.sin(a) * 120, 0.15, LC.z + Math.cos(a) * 70); }), true, 'centripetal');
   const loopRL = loop.getLength();
   const dAt = z => { let best = 0, bd = 1e9; for (let i = 0; i <= 800; i++) { const q = route.getPointAt(i / 800), d = Math.abs(q.z - z); if (d < bd) { bd = d; best = i / 800; } } return best * RL; };
   // ---- far hills on the horizon (the covers: low blue-green hills all round)
