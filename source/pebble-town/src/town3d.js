@@ -859,12 +859,6 @@ function buildIsles() {
     wb.box(0.9, 1.5, 0.08, 0x8A5A3B, -0.7, 0.75, 1.32); wb.box(0.8, 0.7, 0.08, 0xBFE6F5, 0.8, 1.4, 1.32, { line: 0.02 });
     const wsSign = isleSign('WORKSHOP', 2.4, 0.5); wsSign.position.set(0, 2.15, 1.34); ws.add(wsSign);
     I.workshop = ws; I.workshopHit = new THREE.Mesh(new THREE.BoxGeometry(4, 4, 3.4), new THREE.MeshBasicMaterial({ visible: false })); I.workshopHit.position.y = 1.8; ws.add(I.workshopHit);
-    // the empty lots for new homes (Lesson 11 Lane): two rows facing the plaza
-    I.lots = [[-2.6, 5.2], [0.6, 5.6], [3.8, 5.4], [7.0, 4.6], [9.6, 2.6], [-2.6, 9.0], [0.6, 9.6], [3.8, 9.4], [6.8, 8.2], [-5.8, 8.0]].map(([x, z]) => {
-      const lot = new THREE.Group(); lot.position.set(x, 0, z); g.add(lot); const lb = builder(lot);
-      const pad = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.06, 2.2), toon(0xD9C49A)); pad.position.y = 0.03; lot.add(pad);
-      lb.box(0.08, 0.7, 0.08, 0x8A5A3B, -0.9, 0.35, 0.9, { line: 0.01 }); lb.box(0.5, 0.32, 0.05, 0xFFF4D6, -0.9, 0.72, 0.92, { line: 0.01 });
-      return { x, z, g: lot }; });
     [[-11, -2], [-10, -6.5], [11.2, 1], [2.8, -11.6], [-3.4, -11.6], [11, -6], [-8.5, 9.5], [9.5, 8.5]].forEach(([x, z], i) => tree(b, x, z, i % 3 ? 0.7 : 0.2));
     // its bridge, from Pebble Town's east shore to the island's west edge, and the gate there
     const A = new THREE.Vector3(RX - 0.4, Y0 + 0.05, I.pos.z), B = new THREE.Vector3(I.pos.x - I.r + 0.4, I.pos.y + 0.05, I.pos.z);
@@ -881,6 +875,18 @@ function buildIsles() {
     const W0 = ISLES.word, A = new THREE.Vector3(W0.pos.x + 4, W0.pos.y + 0.05, W0.pos.z - W0.r + 0.4), B = new THREE.Vector3(I.pos.x - 2, I.pos.y + 0.05, I.pos.z + I.r - 0.4);
     makeBridge('grammar', A, B); BR.grammar.gate = isleGate(I, B.clone().setY(I.pos.y), new THREE.Vector3(A.x - B.x, 0, A.z - B.z).normalize(), I.name);
   }
+}
+// the island grows: a new patch of land swells out of its rim (local x, z = the patch centre), for the town to spread onto
+export function isleGrow(key, x, z, r, animate = false) {
+  const I = ISLES[key], g = I.group; const p = new THREE.Group(); p.position.set(x, 0, z); g.add(p);
+  const top = new THREE.Mesh(new THREE.CylinderGeometry(r, r * 0.9, 1.3, 24), [toon(0xA9744A), toon(I.top), toon(0xA9744A)]); top.position.y = -0.66; outline(top, 0.06); p.add(top);
+  const under = new THREE.Mesh(new THREE.ConeGeometry(r * 0.9, r * 1.2, 14), toon(0x7A5236)); under.rotation.x = Math.PI; under.position.y = -1.3 - r * 0.6; outline(under, 0.05); p.add(under);
+  // built by hand: a ring of stacked stones around the edge (a sea wall) and a sandy rim
+  const sb = builder(p); for (let k = 0; k < 18; k++) { const a = k / 18 * Math.PI * 2; sb.box(0.7, 0.45, 0.5, k % 2 ? 0x9A9488 : 0xB3AC9C, Math.cos(a) * (r - 0.15), 0.12, Math.sin(a) * (r - 0.15), { ry: -a, line: 0.02 }); }
+  const rim = new THREE.Mesh(new THREE.RingGeometry(r - 1.1, r - 0.35, 28), toon(0xEAD7A6)); rim.rotation.x = -Math.PI / 2; rim.position.y = 0.02; p.add(rim);
+  if (animate) { p.scale.set(0.01, 1, 0.01); const t0 = performance.now(); const step = () => { const q = Math.min(1, (performance.now() - t0) / 1200), e = 1 - Math.pow(1 - q, 3); p.scale.set(Math.max(0.01, e), 1, Math.max(0.01, e)); if (q < 1) requestAnimationFrame(step); }; step();
+    const w = g.localToWorld(new THREE.Vector3(x, 0, z)); dust(w.x, w.y, w.z, 30); sparkles(w.x, w.y + 1, w.z, 30); }
+  return p;
 }
 const GOLD = 0xF2C14E, WOOD = 0x8A5A3B;
 // marks: 'g' (right the first time: gold plank) or 'w' (wood) for the planks already laid

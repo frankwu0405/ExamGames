@@ -1,7 +1,7 @@
 // WORD ISLAND — life on the new island. In the Word Workshop she spells this week's words; every word builds a new home
 // (its walls are made of the word's own letter blocks), and a new neighbour moves in and starts living there.
 import { S, save, h, sfx, say, hush, pip, wait, giveCoins, confetti } from './core.js';
-import { T, ISLES, isleFly, labelsVisible, overview } from './town3d.js';
+import { T, ISLES, isleFly, isleGrow, labelsVisible, overview } from './town3d.js';
 import { person } from './folk.js';
 import * as F from './folk.js';
 import { TASK, SPELL, PLURAL } from './wordbridge.js';
@@ -24,13 +24,51 @@ const I = ISLES.word;
 const homes = {}, people = [];
 let wsLabel = null;
 const st = () => (S.wi = S.wi || { built: [] });
-const lotOf = i => I.lots[i];
 const worldAt = (x, z, y = 0) => new T.THREE.Vector3(I.pos.x + x, I.pos.y + y, I.pos.z + z);
+
+// ---- where things already stand on Word Island (island-local x, z, radius); homes find room among them
+const TAKEN = [[0, 0, 3.8], [-5.4, -9, 1.7], [-1.8, -9.8, 1.7], [1.8, -9.8, 1.7], [5.4, -9, 1.7], [8.8, -4.6, 1.8], [-8.6, 3.2, 2.2], [-6.4, -4.2, 2.6],
+  [-11, -2, 1], [-10, -6.5, 1], [11.2, 1, 1], [2.8, -11.6, 1], [-3.4, -11.6, 1], [11, -6, 1], [-8.5, 9.5, 1], [9.5, 8.5, 1], [-12.6, 0, 2.6], [4, -12.6, 2.6]].map(([x, z, r]) => ({ x, z, r }));
+const LAND = [{ x: 0, z: 0, r: 13 - 1.3 }];   // where homes may stand (grows when the island grows)
+const spots = {};                              // word -> { x, z } once placed
+const rng = seed => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const seedOf = w => [...w].reduce((a, c) => a * 31 + c.charCodeAt(0), 7) % 2147483646 + 1;
+const free = (x, z, r) => LAND.some(L => Math.hypot(x - L.x, z - L.z) < L.r - r * 0.3) && TAKEN.every(t => Math.hypot(x - t.x, z - t.z) > t.r + r + 0.25);
+// a new home goes next to the neighbours already there (or at the plaza's edge for the first), facing the plaza; same answer every time for the same order
+function placeFor(w) {
+  if (spots[w]) return spots[w];
+  const R = rng(seedOf(w)), homesNow = Object.values(spots), hr = 1.35; let best = null;
+  for (let k = 0; k < 160; k++) {
+    let x, z;
+    if (!homesNow.length || R() < 0.15) { const a = R() * Math.PI * 2, d = 4.8 + R() * 3; x = Math.cos(a) * d; z = Math.sin(a) * d + 2; }
+    else { const h0 = homesNow[Math.floor(R() * homesNow.length)], a = R() * Math.PI * 2, d = 2.9 + R() * 0.9; x = h0.x + Math.cos(a) * d; z = h0.z + Math.sin(a) * d; }
+    if (!free(x, z, hr)) continue;
+    const near = homesNow.length ? Math.min(...homesNow.map(q => Math.hypot(q.x - x, q.z - z))) : 0, score = Math.abs(near - 3.1) + Math.hypot(x, z) * 0.05 + R() * 0.4;
+    if (!best || score < best.score) best = { x, z, score };
+  }
+  if (!best) return null;
+  spots[w] = { x: best.x, z: best.z }; TAKEN.push({ x: best.x, z: best.z, r: hr }); return spots[w];
+}
+// when there's no room left for the next home, Builder Bob (from Pebble Town's Workshop) and his crew build new land
+// with sand and stones on the island's open side, away from the bridges. It only ever happens in that story moment.
+const GROW = [[15.5, 6], [12, 13.5], [4, 16], [16, -4], [-5, 15.8]];
+let grown = 0;
+function growIsland(animate) { const g = GROW[grown % GROW.length], sc = 1 + Math.floor(grown / GROW.length) * 0.35; grown++;
+  const x = g[0] * sc, z = g[1] * sc; isleGrow('word', x, z, 5.2, animate); LAND.push({ x, z, r: 5.2 - 1.1 }); return { x, z }; }
+// on load: rebuild the same land in the same order (s.grown counts how many patches were built)
+function spotFor(w) { let s = placeFor(w); while (!s && grown < (st().grown || 0)) { growIsland(false); s = placeFor(w); } return s; }
+async function buildLandScene(H) {
+  await talk('mayor', `Oh no! Word Island is full. There is no room for ${H.name}’s home.`);
+  await talk('pip', 'Builder Bob can help! He builds with sand and stones.');
+  const at = GROW[grown % GROW.length], w = worldAt(at[0], at[1]); T.fly(w.clone().add(new T.THREE.Vector3(-at[0] * 0.9, 9, -at[1] * 0.9 + 4)), w.clone(), 1400);
+  await talk('mayor', 'Builder Bob and his crew are making new land by the shore. Look!'); talkEnd();
+  sfx('build'); growIsland(true); st().grown = grown; save(); await wait(1600); sfx('great');
+  await talk('pip', `New land! Now ${H.name} can have a home here.`); talkEnd();
+}
 
 // ---- a home made of the word's own letter blocks (front row spells the word), a roof in the neighbour's colour, a door and a name sign
 function buildHome(i, animate) {
-  const H = LANE11[i], L = lotOf(i), { THREE, builder } = T; const g = new THREE.Group(); g.position.set(L.x, 0, L.z); g.rotation.y = Math.atan2(-L.x, -L.z); I.group.add(g); const b = builder(g);
-  L.g.children.forEach((c, k) => { if (k > 0) c.visible = false; });   // (the lot's little stake sign goes)
+  const H = LANE11[i], L = spotFor(H.w), { THREE, builder } = T; const g = new THREE.Group(); g.position.set(L.x, 0, L.z); g.rotation.y = Math.atan2(-L.x, -L.z); I.group.add(g); const b = builder(g);
   const letters = H.w.toUpperCase().split(''), n = letters.length, bw = Math.min(0.42, 2.0 / n), wallW = bw * n, blocks = [];
   const tex = {}; const mat = ch => tex[ch] || (tex[ch] = new THREE.MeshToonMaterial({ map: T.signTexture(ch, { w: 96, h: 96, bg: '#FFF4D6', font: 'bold 76px Chewy, "Comic Sans MS", sans-serif' }) }));
   // two layers of plain blocks behind, then the front row of letters on top of a base
@@ -53,7 +91,7 @@ function buildHome(i, animate) {
 
 // ---- neighbours: they wander round the island and say hello when tapped
 function moveIn(i, animate) {
-  const H = LANE11[i], L = lotOf(i); const P = person(H.shirt, H.hat, H.name.length * 5 + i, 1.0); const g = P.g;
+  const H = LANE11[i], L = spots[H.w]; const P = person(H.shirt, H.hat, H.name.length * 5 + i, 1.0); const g = P.g;
   g.position.copy(worldAt(L.x * 0.82, L.z * 0.82)); T.scene.add(g);
   const f = Object.assign(P, { H, to: null, wait: Math.random() * 2, phase: Math.random() * 6, speed: 0.7 + Math.random() * 0.4, bubble: null, bubbleT: 0 });
   const hit = new T.THREE.Mesh(new T.THREE.CylinderGeometry(0.6, 0.6, 2, 8), new T.THREE.MeshBasicMaterial({ visible: false })); hit.position.y = 1; g.add(hit);
@@ -82,7 +120,7 @@ function tick(t, dt) {
 // ---- on load: the homes already built and their neighbours
 export function syncWordIsle(open) {
   if (!open) return; const built = st().built;
-  LANE11.forEach((H, i) => { if (built.includes(H.w) && !homes[H.w]) { buildHome(i, false); moveIn(i, false); } });
+  built.forEach(w => { const i = LANE11.findIndex(H => H.w === w); if (i >= 0 && !homes[w]) { buildHome(i, false); moveIn(i, false); } });
   if (!wsLabel) { wsLabel = T.makeLabel('🔨 Word Workshop', 'place-label', () => window.dispatchEvent(new Event('workshop'))); T.ticks.push(tick); }
 }
 export const homesBuilt = () => st().built.length;
@@ -106,7 +144,7 @@ export async function openWorkshop(hooks) {
   document.body.append(sheet); document.body.classList.add('wb-open'); draw();
   while (!stop) {
     const i = LANE11.findIndex(H => !s.built.includes(H.w)); if (i < 0) break;
-    const H = LANE11[i], L = lotOf(i), sp = SPELL.find(x => x.w === H.w), base = PLURAL.find(p => p.w + (p.es ? 'es' : 's') === H.w);
+    const H = LANE11[i]; let L = spotFor(H.w); if (!L) { await buildLandScene(H); L = spotFor(H.w); } if (!L) break; const sp = SPELL.find(x => x.w === H.w), base = PLURAL.find(p => p.w + (p.es ? 'es' : 's') === H.w);
     // look at the empty lot
     const dl = Math.hypot(L.x, L.z) || 1, ux = L.x / dl, uz = L.z / dl; T.fly(worldAt(L.x - ux * 6.5 + uz * 1.5, L.z - uz * 6.5 - ux * 1.5, 4.2), worldAt(L.x, L.z, -0.6), 1200);   // (from the plaza side: the home's lettered front faces the plaza)
     pip(`${H.name} ${H.role} wants a home here! Spell the word to build it.`, { hold: 3000 });
