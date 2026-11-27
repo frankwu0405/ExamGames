@@ -40,6 +40,9 @@ export async function buildChase() {
   // ---- the run: straight on from the clear water to the rocky beach (a gentle bend), ending at the rock
   const route = new THREE.CatmullRomCurve3([[0, 10], [0, -30], [-1.5, -80], [-2.5, -130], [-2, -180], [-0.6, -215], [0, CRASH_Z + 2.2]].map(([x, z]) => new THREE.Vector3(x, 0.15, z)), false, 'centripetal');
   const RL = route.getLength();
+  // the open-sea chase runs on a huge circle far out from the beach, so the boat can keep racing while she answers
+  const loop = new THREE.CatmullRomCurve3(Array.from({ length: 48 }, (_, i) => { const a = i / 48 * Math.PI * 2; return new THREE.Vector3(Math.sin(a) * 330, 0.15, 520 - Math.cos(a) * 330); }), true, 'centripetal');
+  const loopRL = loop.getLength();
   const dAt = z => { let best = 0, bd = 1e9; for (let i = 0; i <= 800; i++) { const q = route.getPointAt(i / 800), d = Math.abs(q.z - z); if (d < bd) { bd = d; best = i / 800; } } return best * RL; };
   // ---- far hills on the horizon (the covers: low blue-green hills all round)
   [[-160, -420, 60, 22], [-40, -470, 50, 16], [90, -440, 70, 26], [220, -380, 55, 18], [-260, -300, 50, 20], [260, -150, 40, 14], [-250, -60, 40, 12]].forEach(([x, z, r, hgt]) => {
@@ -129,5 +132,5 @@ export async function buildChase() {
   const hemi = w.children.find(o => o.isHemisphereLight), sun = w.children.find(o => o.isDirectionalLight);
   const dim = e => { if (sun) sun.intensity = 1.75 * (1 - 0.75 * e); if (hemi) hemi.intensity = 1.7 * (1 - 0.45 * e); scene.background = new THREE.Color(SKY).lerp(new THREE.Color(0x4C6273), e * 0.7); scene.fog.color.set(FOGC).lerp(new THREE.Color(0x56697A), e * 0.7); };
 
-  return { w, b, sea, route, RL, dAt, B, k, cartG, boards, topBoards, crate, paddles, gem, gemGlow, gemLight, GM, SW, swarm, splash, rock, beach, shadow, dim };
+  return { w, b, sea, route, RL, loop, loopRL, dAt, B, k, cartG, boards, topBoards, crate, paddles, gem, gemGlow, gemLight, GM, SW, swarm, splash, rock, beach, shadow, dim };
 }

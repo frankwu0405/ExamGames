@@ -80,6 +80,24 @@ async function pickRead({ prompt, options, answer, hints = [], key = [] }) {
 // sitting on the sand (hips on the ground, legs out) / standing on it
 const sitSand = c => { c.pose('sit'); c.g.position.y = SAND_Y - 0.2; };
 const standSand = (c, pose = 'idle') => { c.pose(pose); c.g.position.y = SAND_Y; };
+// sail the open-sea circle (endless: the boat never has to stop while she answers)
+const openSea = (G, d0 = 10) => sailing(Object.assign({}, G, { route: G.loop, RL: G.loopRL }), d0);
+// spray: white splashes off the bow and the sides while the boat moves fast
+function wake(G, st) { let last = 0; const P = new THREE.Vector3(); return onTick(t => { if (st.sp < 1.5 || t - last < 0.22) return; last = t; const B = G.B.g; B.updateMatrixWorld(true);
+  const sd = Math.random() < 0.5 ? -1 : 1; G.splash(B.localToWorld(P.set(sd * 0.9, 0, 0.9 - Math.random() * 1.8)), 0.6 + st.sp * 0.08); if (Math.random() < 0.5) G.splash(B.localToWorld(P.set(0, 0, 1.2)), 0.7); }); }
+// a camera that rides with the boat at a boat-relative spot (x right, y up, z forward), ignoring the boat's rocking; optionally drifting to a second spot
+function followShot(G, cam, look, fov = 46, { to = null, ms = 6000 } = {}) {
+  camera.fov = fov; camera.updateProjectionMatrix(); const t0 = performance.now(), A = new THREE.Vector3(), L = new THREE.Vector3();
+  const f = () => { const p = G.B.g.position, a = G.B.g.rotation.y, c = Math.cos(a), s = Math.sin(a); const e = to ? Math.min(1, (performance.now() - t0) / ms) : 0;
+    const k = e * e * (3 - 2 * e), x = cam[0] + (to ? (to[0] - cam[0]) * k : 0), y = cam[1] + (to ? (to[1] - cam[1]) * k : 0), z = cam[2] + (to ? (to[2] - cam[2]) * k : 0);
+    A.set(p.x + x * c + z * s, y, p.z - x * s + z * c); L.set(p.x + look[0] * c + look[2] * s, look[1], p.z - look[0] * s + look[2] * c); return [A, L]; };
+  const [a0, l0] = f(); setCam(a0.toArray(), l0.toArray()); followCam(f);
+}
+// while she answers, the camera keeps cutting between chase angles (stop() to end it)
+const CHASE = [[[2.6, 2.4, 8.5], [0, 0.8, -12], 48], [[-7.5, 3.6, 1.5], [0, 0.6, -2], 48], [[3.4, 2.4, 5.0], [0.1, 1.2, 0], 42], [[5, 7, -12], [0, 0.4, 3], 50]];
+function director(G, shots = CHASE, period = 5200) { let i = 0, on = true; const go = () => { if (!on) return; const [c, l, fov] = shots[i++ % shots.length]; followShot(G, c, l, fov); };
+  go(); const iv = setInterval(go, period); return () => { on = false; clearInterval(iv); }; }
+const during = async (G, p, shots) => { const stop = director(G, shots); try { return await p; } finally { stop(); } };
 // an opinion: every answer is fine; Toby answers it kindly
 function opinion(prompt, opts, replyOf) {
   return new Promise(res => { let done = false;
@@ -91,7 +109,7 @@ function opinion(prompt, opts, replyOf) {
 export async function stop22() {
   playMusic('wonder');
   const G = await world(), { k, B, SW } = G, { leo, mia, toby: dog } = k;
-  const st = sailing(G, 0); st.bob = 0.6; st.go(14, 0.9);
+  const st = sailing(G, 0); st.bob = 0.6;   // (calm water after the fog: they sit still, staring)
   standUp(leo); leo.pose('point'); gemTo(G, 'leo'); G.GM.bright = 1;
   boatShot(G, [2.4, 2.1, 5.2], [-0.2, 1.5, 0], 42); fadeIn('#E6F4FA');
   boatDolly(G, [2.0, 2.0, 4.6], [-0.2, 1.55, 0], 7000);
@@ -148,125 +166,138 @@ export async function stop22() {
     ]));
     star(22);
   }
-  hideStory(); finish(22);
+  // and they're off: Mia grabs her paddle, the boat leaps forward, the swarm turns after them
+  hideStory(); seat(mia); const stopRow = rowing(G, ['mia']); leo.pose('point'); SW.show(true);
+  const sf = swarmFollow(G, st, { gap: 34 }); st.bob = 1.2; st.go(st.d + 60, 5); wake(G, st); sfx('whoosh'); playMusic('danger');
+  followShot(G, [2.6, 2.6, 9], [0, 0.8, -12], 48, { to: [1.8, 2.2, 7], ms: 5000 });
+  await tween(4800, e => { sf.gap = 34 - e * 10; });
+  stopRow(); finish(22);
 }
 
 // ================================================================ stop 23 — they're gaining
 export async function stop23() {
   playMusic('danger');
   const G = await world(), { k, B, SW } = G, { leo, mia, toby: dog } = k;
-  const st = sailing(G, G.dAt(-36)); gemTo(G, 'leo'); G.GM.bright = 2; standUp(leo); leo.pose('point');
-  const sf = swarmFollow(G, st, { gap: 34 });
-  st.go(st.d + 8, 1.6); ride(st, { back: -9, side: 3.5, up: 3.2, ahead: -12, across: 0, y: 0.8 }); fadeIn('#E6F4FA');
-  await beat('As the swordfish get closer and closer, Mia and Leo start to panic.', { min: 3600 });
-  leo.pose('scared'); mia.pose('scared'); dog.pose('bark'); sfx('bark');
-  ride(st, { back: -4.6, side: 1.4, up: 1.9, ahead: 1, across: 0, y: 1.35 });
-  await beat('Mia quickly picks up her paddle and rows as hard as she can.', { min: 2400 });
-  // FASTER! — each time she says it, Mia pulls harder and the boat surges… but the swarm keeps coming
-  dog.pose('sit'); const stopRow = rowing(G, ['mia']); ride(st, { back: -7, side: 2.6, up: 2.8, ahead: -12, across: 0, y: 0.8 });
-  const N = 8; let pulled = 0; const gap0 = sf.gap;
-  const creep = onTick((t, dt) => { sf.gap = Math.max(6, sf.gap - dt * (1.2 + pulled * 0.08)); });
-  st.go(st.d + 26, 4.2); pulled = 6;
-  // and still they catch up
-  st.go(st.d + 30, 4.2); await tween(2200, e => { sf.gap = Math.max(3, sf.gap - e * 6); }); creep();
-  ride(st, { back: -8, side: -3, up: 2.6, ahead: -10, across: 0, y: 0.7 });
-  await beat('But the fast fish easily catch up to them.', { min: 2000 });
-  await pickRead(pickV(23, [
+  const st = openSea(G, 10); st.bob = 1.3; st.go(G.loopRL, 2.6); wake(G, st);
+  gemTo(G, 'leo'); G.GM.bright = 2; standUp(leo); leo.pose('point');
+  const sf = swarmFollow(G, st, { gap: 30 });
+  // the swarm leaping along behind them, gaining
+  followShot(G, [2.6, 2.6, 8.5], [0, 0.8, -12], 48, { to: [1.6, 2.2, 7], ms: 6000 }); fadeIn('#E6F4FA');
+  tween(6000, e => { sf.gap = 30 - e * 10; });
+  await beat('As the swordfish get closer and closer, Mia and Leo start to panic.', { min: 3800 });
+  leo.pose('scared'); dog.pose('bark'); sfx('bark');
+  // Mia grabs her paddle and digs in: the boat surges, spray flying
+  const stopRow = rowing(G, ['mia']); st.go(G.loopRL, 5.2); st.roll = 0;
+  followShot(G, [3.4, 2.4, 5.0], [0.1, 1.2, 0], 42, { to: [4.2, 2.6, 2.4], ms: 5000 });
+  await beat('Mia quickly picks up her paddle and rows as hard as she can.', { min: 3000 });
+  dog.pose('sit');
+  // wide from the side: the boat racing, the swarm closing the gap anyway
+  followShot(G, [9, 4.5, 3], [0, 0.4, -6], 50, { to: [8, 3.5, -3], ms: 5000 });
+  await tween(4200, e => { sf.gap = 20 - e * 13; });
+  followShot(G, [-5, 1.3, -1.5], [0, 0.9, 2], 46);
+  await beat('But the fast fish easily catch up to them.', { min: 2400 });
+  await during(G, pickRead(pickV(23, [
     { prompt: 'Mia rows as hard as she can. Do they get away? Find the sentence that tells you.', options: ['But the fast fish easily catch up to them.', 'They row away and the fish give up.', 'The fish swim back to the cave.'], answer: 'But the fast fish easily catch up to them.', hints: ['Only one of these is in the story.', 'It starts with “But…”'], key: ['fast', 'fish', 'catch'] },
     { prompt: 'Which sentence shows that rowing hard is NOT enough? Pick it.', options: ['But the fast fish easily catch up to them.', 'Mia quickly picks up her paddle.', 'Mia and Leo start to panic.'], answer: 'But the fast fish easily catch up to them.', hints: ['Look for “But”.'], key: ['fast', 'fish', 'catch'] },
-  ]));
-  // BUMP! CRASH! — the horns hit the boat; boards fly off
-  sf.gap = 6; st.go(st.d + 12, 0.8); const A = attackers(G, 3); let lost = 0;
-  G.onHit = f => { sfx('crash'); quake(0.35, 0.06); G.splash(f.position, 1.0); if (lost < G.topBoards.length - 2 && Math.random() < 0.6) { const bd = G.topBoards[lost++]; flingAll(G, [bd], { power: 3, up: 3.5 }); } };
-  boatShot(G, [3.6, 2.6, 4.2], [0, 0.6, 0], 46);
-  tell('BUMP! CRASH! The fish begin hitting and chipping the wooden boat with their sharp, long {horn}s.', { wait: false }); await wait(3000);
-  // tap a horn (one fish holds still alongside)
-  const hf = A.list[0]; A.hold(hf); G.onHit = null; st.go(st.d + 0.5, 0.2); await wait(400);
-  boatShot(G, [-0.6, 2.6, 5.4], [-1.6, 0.4, 0.4], 46);
+  ])));
+  // BUMP! CRASH! — the horns hit the boat as it races along; boards fly off
+  sf.gap = 6; const A = attackers(G, 3); let lost = 0;
+  const hit = (maxLeft, chance) => f => { sfx('crash'); quake(0.4, 0.07); G.splash(f.position, 1.0); if (lost < G.topBoards.length - maxLeft && Math.random() < chance) { const bd = G.topBoards[lost++]; flingAll(G, [bd], { power: 3, up: 3.5 }); } };
+  G.onHit = hit(3, 0.6);
+  followShot(G, [3.6, 2.6, 4.2], [0, 0.6, 0], 46);
+  tell('BUMP! CRASH! The fish begin hitting and chipping the wooden boat with their sharp, long {horn}s.', { wait: false }); await wait(3400);
+  // one fish races alongside, horn out: tap it (the camera rides with them)
+  const hf = A.list[0]; A.hold(hf);
+  followShot(G, [-0.6, 2.6, 5.4], [-1.6, 0.4, 0.4], 46);
   const horn = hitBox(hf, [1.2, 1.2, 4.0], [0, 0.4, 4.6]), fgem = hitBox(hf, [1.4, 1.4, 1.4], [0, 0.95, 0.75]), tail = hitBox(hf, [2, 3, 2.4], [0, 0.4, -2.6]);
   await pick3D({ prompt: 'Tap the swordfish’s long, sharp horn!', answer: 'horn', targets: [{ id: 'horn', obj: horn }, { id: 'gem', obj: fgem }, { id: 'tail', obj: tail }],
     hints: ['It is the long, pointy part at the front.', 'Look at its nose: long and sharp like a sword.'], onWrong: id => tobyTip(id === 'gem' ? 'That is its glowing gem! The horn is the long, pointy part.' : 'That is its tail! The horn is at the front.') });
-  await chooseWord({ prompt: 'Which word fits?', sentence: 'They hit the boat with their sharp, long {_}s.', tiles: ['horn', 'corn', 'home', 'hose'], answer: 'horn', note: 'horn = a hard, pointy part on an animal’s head', hints: ['A rhino has one on its nose.', 'h… or… n'] });
-  await spellPile('horn', pickV(23, ['ua', 'ue']), 'They hit the boat with their sharp, long ______s.', ['h + or + n', 'Like corn and born.']);
+  A.hold(null);
+  const ATTACK = [[[3.6, 2.6, 4.2], [0, 0.6, 0], 46], [[-3.8, 2.2, -3], [0, 0.7, 0.6], 46], [[2.6, 7, -9], [0, 0.4, 2], 50]];
+  await during(G, chooseWord({ prompt: 'Which word fits?', sentence: 'They hit the boat with their sharp, long {_}s.', tiles: ['horn', 'corn', 'home', 'hose'], answer: 'horn', note: 'horn = a hard, pointy part on an animal’s head', hints: ['A rhino has one on its nose.', 'h… or… n'] }), ATTACK);
+  await during(G, spellPile('horn', pickV(23, ['ua', 'ue']), 'They hit the boat with their sharp, long ______s.', ['h + or + n', 'Like corn and born.']), ATTACK);
   await filled('horn'); await earnCard('horn');
-  A.hold(null); G.onHit = f => { sfx('crash'); quake(0.5, 0.08); G.splash(f.position, 1.0); if (lost < G.topBoards.length && Math.random() < 0.7) { const bd = G.topBoards[lost++]; flingAll(G, [bd], { power: 3, up: 3.5 }); } };
-  boatShot(G, [2.6, 3.0, -3.2], [0, 0.6, 0.4], 46); sfx('crash');
+  G.onHit = hit(0, 0.75); followShot(G, [2.6, 3.0, -3.2], [0, 0.6, 0.4], 46, { to: [3.4, 2.4, -1.5], ms: 4000 }); sfx('crash');
   await beat('The small boat cracks loudly and is almost falling apart.', { min: 3600 });
-  await think(pickV(23, [
+  await during(G, think(pickV(23, [
     { prompt: '“Almost falling apart” means the boat is…', options: ['nearly breaking into pieces', 'going very fast', 'already at the beach'], answer: 'nearly breaking into pieces', hints: ['Look at the planks flying off!'] },
     { prompt: 'Why is the boat cracking?', options: ['The swordfish keep hitting it with their horns.', 'It hit a big rock.', 'Toby is jumping in it.'], answer: 'The swordfish keep hitting it with their horns.', hints: ['What are the fish doing?'] },
-  ]));
-  // Mia, heartbroken
-  stopRow(); G.onHit = null; A.stop(); sf.gap = 9; seat(mia); const unSad = sadMia(G); leo.pose('scared');
-  boatShot(G, [2.4, 2.0, 3.2], [0.2, 1.3, -0.15], 38); boatDolly(G, [2.1, 1.9, 2.8], [0.2, 1.3, -0.15], 7000);
+  ])), ATTACK);
+  // Mia, heartbroken — the boat still racing on, the fish still bumping it
+  stopRow(); G.onHit = hit(0, 0.3); st.go(G.loopRL, 3.8); seat(mia); const unSad = sadMia(G); leo.pose('scared');
+  followShot(G, [3.0, 2.3, 4.4], [0.1, 1.25, -0.15], 40, { to: [2.6, 2.1, 3.6], ms: 7000 });
   await beat('Mia looks at the scared boy and the broken wood.');
   tell('“It is all my {fault},” she cries. “The gem, the monster, all of this!”', { wait: false });
-  await chooseWord({ prompt: 'Which word fits?', sentence: '“It is all my {_},” she cries.', tiles: ['fault', 'fall', 'salt', 'false'], answer: 'fault', note: 'fault = when something bad happened because of you', hints: ['Mia thinks she made this happen.', 'f… au… lt'] });
-  await spellPile('fault', pickV(23, ['owe', 'ore']), '“It is all my ______,” she cries.', ['au says “aw”, like sauce.', 'f – a – u – l – t']);
+  const SAD = [[[3.0, 2.3, 4.4], [0.1, 1.25, -0.15], 40], [[-2.6, 2.2, 3.0], [0.1, 1.3, 0], 40], [[6, 4, 4], [0, 0.8, -2], 50]];
+  await during(G, chooseWord({ prompt: 'Which word fits?', sentence: '“It is all my {_},” she cries.', tiles: ['fault', 'fall', 'salt', 'false'], answer: 'fault', note: 'fault = when something bad happened because of you', hints: ['Mia thinks she made this happen.', 'f… au… lt'] }), SAD);
+  await during(G, spellPile('fault', pickV(23, ['owe', 'ore']), '“It is all my ______,” she cries.', ['au says “aw”, like sauce.', 'f – a – u – l – t']), SAD);
   await filled('fault'); await earnCard('fault');
-  // what does she think? (every answer is fine)
-  await think({ prompt: 'Mia says, “The gem, the monster, all of this!” What is she sad about?', options: ['All the trouble since she took the gem', 'Losing her paddle', 'Being hungry'], answer: 'All the trouble since she took the gem', hints: ['The gem, Varn, the fog, the fish… what started it all?'] });
-  await opinion('Is it really all Mia’s fault? What do YOU think?', ['Yes, a little.', 'No, not all of it.', 'Everyone makes mistakes.'],
-    o => o === 'Yes, a little.' ? 'Maybe a little… but she is brave to say so. Saying sorry is a good start!' : o === 'No, not all of it.' ? 'You are kind! The fish want their stone — Mia didn’t make them fast!' : 'Yes! What matters is what we do next.');
-  unSad(); hideStory(); finish(23);
+  await during(G, think({ prompt: 'Mia says, “The gem, the monster, all of this!” What is she sad about?', options: ['All the trouble since she took the gem', 'Losing her paddle', 'Being hungry'], answer: 'All the trouble since she took the gem', hints: ['The gem, Varn, the fog, the fish… what started it all?'] }), SAD);
+  await during(G, opinion('Is it really all Mia’s fault? What do YOU think?', ['Yes, a little.', 'No, not all of it.', 'Everyone makes mistakes.'],
+    o => o === 'Yes, a little.' ? 'Maybe a little… but she is brave to say so. Saying sorry is a good start!' : o === 'No, not all of it.' ? 'You are kind! The fish want their stone — Mia didn’t make them fast!' : 'Yes! What matters is what we do next.'), SAD);
+  G.onHit = null; A.stop(); unSad(); hideStory(); finish(23);
 }
 
 // ================================================================ stop 24 — the crash
 export async function stop24() {
   playMusic('danger');
   const G = await world(), { k, B, SW } = G, { leo, mia, toby: dog } = k;
-  const st = sailing(G, G.dAt(-118)); gemTo(G, 'leo'); G.GM.bright = 2; standUp(leo); leo.pose('scared');
-  const sf = swarmFollow(G, st, { gap: 9 }); st.go(st.d + 10, 2.4);
-  // the boat already lost some boards
-  G.topBoards.slice(0, 3).forEach(bd => { bd.visible = false; });
-  const unSad = sadMia(G); boatShot(G, [2.4, 2.0, 3.2], [0.2, 1.35, -0.15], 38); fadeIn('#E6F4FA');
+  let st = openSea(G, 60); st.bob = 1.3; st.go(G.loopRL, 3.6); const wk = wake(G, st);
+  gemTo(G, 'leo'); G.GM.bright = 2; standUp(leo); leo.pose('scared');
+  const sf = swarmFollow(G, st, { gap: 7 }); const A = attackers(G, 2); G.onHit = f => { sfx('crash'); quake(0.3, 0.05); G.splash(f.position, 1.0); };
+  G.topBoards.slice(0, 3).forEach(bd => { bd.visible = false; });   // (the boat already lost some boards)
+  const unSad = sadMia(G); followShot(G, [3.2, 2.4, 4.6], [0.1, 1.3, -0.15], 40, { to: [2.7, 2.2, 3.8], ms: 8000 }); fadeIn('#E6F4FA');
   await beat('Mia finally tells her secret.');
   await beat('“I took two gems from the cave! I wanted to bring one home, so I hid it in your pocket!” she said.', { min: 4200 });
   unSad(); leo.pose('wow');
-  boatShot(G, [-2.2, 2.1, 3.4], [-0.3, 1.6, 0], 40);
-  await think(pickV(24, [
+  const TALK = [[[-2.2, 2.1, 3.4], [-0.3, 1.6, 0], 40], [[2.6, 2.4, 8.5], [0, 0.8, -12], 48], [[2.4, 2.0, 3.4], [0.2, 1.4, 0], 40]];
+  await during(G, think(pickV(24, [
     { prompt: 'In Episode 7, Leo thought the gem fell into his pocket in the water. Was he right?', options: ['No — Mia hid it there.', 'Yes — it fell in from the sea.', 'No — Varn put it there.'], answer: 'No — Mia hid it there.', hints: ['Read Mia’s secret again.'] },
     { prompt: 'Why did Mia keep her secret until now?', options: ['She was scared to tell the truth.', 'She forgot about the gem.', 'Leo told her not to say it.'], answer: 'She was scared to tell the truth.', hints: ['Think about how she felt after lying to Varn.'] },
-  ]));
-  await think({ prompt: 'Mia took TWO gems. Where is the other one now?', options: ['We don’t know yet — maybe she still has it!', 'In Leo’s pocket', 'With the swordfish'], answer: 'We don’t know yet — maybe she still has it!', hints: ['She hid ONE in Leo’s pocket… and the other?'] });
-  // nowhere to run
-  { const p = B.g.localToWorld(new THREE.Vector3(5, 4.5, -9)), l = B.g.localToWorld(new THREE.Vector3(0, 0.5, 1)); cut(p.toArray(), l.toArray(), 48); }
-  tell('Thinking they have nowhere to {escape}, Mia makes a brave choice.', { wait: false }); await wait(2000);
-  await chooseWord({ prompt: 'Which word fits? To get away from danger is to…', sentence: 'They have nowhere to {_}.', tiles: ['escape', 'escort', 'estate', 'cape'], answer: 'escape', note: 'escape = to get away from danger', hints: ['To run away and get free.', 'es… cape'] });
-  await spellPile('escape', pickV(24, ['ki', 'kai']), 'They have nowhere to ______.', ['es + cape', 'The e at the end makes the a say its name.']);
+  ])), TALK);
+  await during(G, think({ prompt: 'Mia took TWO gems. What happened to the other one?', options: ['Varn took it back.', 'It is in Toby’s collar.', 'It fell into the fog.'], answer: 'Varn took it back.', hints: ['Remember when Varn found out Mia lied.', 'Who wanted the gems back?'] }), TALK);
+  // nowhere to run: wide and high, the swarm all round the little boat
+  followShot(G, [5, 4.5, -9], [0, 0.5, 1], 48, { to: [7, 6, -4], ms: 7000 });
+  tell('Thinking they have nowhere to {escape}, Mia makes a brave choice.', { wait: false }); await wait(2200);
+  const WIDE = [[[5, 4.5, -9], [0, 0.5, 1], 48], [[-8, 3.5, 2], [0, 0.6, -2], 48], [[2.6, 2.4, 8.5], [0, 0.8, -12], 48]];
+  await during(G, chooseWord({ prompt: 'Which word fits? To get away from danger is to…', sentence: 'They have nowhere to {_}.', tiles: ['escape', 'escort', 'estate', 'cape'], answer: 'escape', note: 'escape = to get away from danger', hints: ['To run away and get free.', 'es… cape'] }), WIDE);
+  await during(G, spellPile('escape', pickV(24, ['ki', 'kai']), 'They have nowhere to ______.', ['es + cape', 'The e at the end makes the a say its name.']), WIDE);
   await filled('escape'); await earnCard('escape');
-  await think({ prompt: 'Why is it a BRAVE choice?', options: ['She gives up the gem she wanted, to keep everyone safe.', 'She jumps into the sea.', 'She fights the swordfish.'], answer: 'She gives up the gem she wanted, to keep everyone safe.', hints: ['What did Mia want to bring home?'] });
+  await during(G, think({ prompt: 'Why is it a BRAVE choice?', options: ['She gives up the gem she wanted, to keep everyone safe.', 'She jumps into the sea.', 'She fights the swordfish.'], answer: 'She gives up the gem she wanted, to keep everyone safe.', hints: ['What did Mia want to bring home?'] }), WIDE);
   // she grabs the gem…
-  standUp(mia); mia.pose('reach'); boatShot(G, [0.6, 2.3, 4.4], [0, 1.6, 0], 42);
+  standUp(mia); mia.pose('reach'); followShot(G, [0.6, 2.3, 4.4], [0, 1.6, 0], 42);
   tell('She grabs the gem from Leo and throws it far away into the water.', { wait: false });
   await wait(700); gemTo(G, 'mia'); sfx('chime'); leo.pose('wow');
-  { const p = B.g.localToWorld(new THREE.Vector3(-2.2, 1.6, -2.4)), l = B.g.localToWorld(new THREE.Vector3(4, 1.6, 6)); cut(p.toArray(), l.toArray(), 46); }
+  followShot(G, [-2.2, 1.6, -2.4], [4, 1.6, 6], 46);
   await fling('Help Mia throw the gem far, far away!');
   // …and throws it: a long glowing arc, a splash, a light under the water
   mia.pose('point'); sfx('whoosh'); gemTo(G, null); G.gem.visible = true; G.w.add(G.gem);
-  B.g.updateMatrixWorld(true); const g0 = G.gem.position.clone().copy(B.g.localToWorld(new THREE.Vector3(0.3, 1.9, 0))), g1 = B.g.localToWorld(new THREE.Vector3(38, 0, 18));
+  B.g.updateMatrixWorld(true); const g0 = B.g.localToWorld(new THREE.Vector3(0.3, 1.9, 0)), g1 = B.g.localToWorld(new THREE.Vector3(40, 0, 26));
+  stopFollow(); { const p = B.g.localToWorld(new THREE.Vector3(-4, 4, -6)), l = B.g.localToWorld(new THREE.Vector3(18, 2, 14)); cut(p.toArray(), l.toArray(), 52); }
   await tween(1700, e => { G.gem.position.lerpVectors(g0, g1, e); G.gem.position.y = g0.y * (1 - e) + Math.sin(e * Math.PI) * 9; });
   sfx('splash'); G.splash(g1, 2.4); G.gem.position.set(g1.x, -0.1, g1.z); G.GM.bright = 6;
-  // the swarm turns away after the light
-  sf.stop(); SW.dir.copy(g1).sub(SW.at).setY(0).normalize(); SW.speed = 14; SW.spread = 1.3;
-  st.go(st.d + 40, 5.5); ride(st, { back: 14, side: -6, up: 8, ahead: 6, across: 4, y: 0 });
+  // the swarm turns away after the light, and the boat races on
+  G.onHit = null; A.stop(); sf.stop(); SW.dir.copy(g1).sub(SW.at).setY(0).normalize(); SW.speed = 14; SW.spread = 1.3;
   const steerSwarm = onTick(() => { const d = g1.clone().sub(SW.at).setY(0); if (d.length() > 3) SW.dir.copy(d.normalize()); else SW.speed = 2; });
+  ride(st, { back: 14, side: -6, up: 8, ahead: 6, across: 4, y: 0 });
   await beat('The swordfish quickly rush after the glowing light.', { min: 3800 });
   // got away… but too fast
-  playMusic('wonder'); leo.pose('cheer'); mia.pose('idle'); dog.pose('wag');
-  st.go(G.dAt(CRASH_Z + 22), 8); ride(st, { back: 9, side: 3.6, up: 3, ahead: 10, across: 0, y: 1 });
+  playMusic('wonder'); leo.pose('cheer'); mia.pose('idle'); dog.pose('wag'); st.go(G.loopRL, 8);
+  followShot(G, [1.6, 1.1, 7], [0, 1.1, 0], 46, { to: [2.4, 1.5, 9], ms: 5000 });
   await beat('They got away from the fish, but their boat is moving too fast.', { min: 3400 });
-  // the rock, dead ahead: slow-motion, the one spoken task here
-  playMusic('danger'); steerSwarm(); leo.pose('scared'); mia.pose('scared'); dog.pose('bark'); sfx('bark');
-  const dHit = G.dAt(CRASH_Z + 2.6); st.go(G.dAt(CRASH_Z + 9), 7.5);
-  while (st.d < G.dAt(CRASH_Z + 9.5)) await wait(50);
-  st.go(G.dAt(CRASH_Z + 6), 0.4); boatShot(G, [0.2, 1.9, -3.2], [0, 1.6, 6], 50);
-  await pickRead(pickV(24, [
-    { prompt: 'Why are they still in danger? Pick the sentence that tells you.', options: ['They got away from the fish, but their boat is moving too fast.', 'The swordfish quickly rush after the glowing light.', 'She grabs the gem from Leo.'], answer: 'They got away from the fish, but their boat is moving too fast.', hints: ['Look for “but”.'], key: ['fish', 'boat', 'fast'] },
-    { prompt: 'What did the swordfish do when Mia threw the gem? Pick it.', options: ['The swordfish quickly rush after the glowing light.', 'The swordfish jump into the boat.', 'The swordfish swim home to the cave.'], answer: 'The swordfish quickly rush after the glowing light.', hints: ['Where did the light go?'] , key: ['swordfish', 'rush', 'light'] },
-  ]));
+  const FAST = [[[1.6, 1.1, 7], [0, 1.1, 0], 46], [[-7, 2.5, 1], [0, 0.7, -1], 50], [[0, 3.2, -8], [0, 1.0, 6], 50]];
+  await during(G, pickRead(pickV(24, [
+    { prompt: 'Why are they still in danger? Pick the sentence that tells you.', options: ['They got away from the fish, but their boat is moving too fast.', 'The swordfish quickly rush after the glowing light.', 'She grabs the gem from Leo and throws it far away.'], answer: 'They got away from the fish, but their boat is moving too fast.', hints: ['Look for “but”.'], key: ['fish', 'boat', 'fast'] },
+    { prompt: 'What did the swordfish do when Mia threw the gem? Pick it.', options: ['The swordfish quickly rush after the glowing light.', 'The swordfish jump into the boat.', 'The swordfish swim home to the cave.'], answer: 'The swordfish quickly rush after the glowing light.', hints: ['Where did the light go?'], key: ['swordfish', 'rush', 'light'] },
+  ])), FAST);
+  // the rocky beach rushes up: from behind the kids, the rock dead ahead
+  steerSwarm(); SW.show(false); wk(); st.stop(); st = sailing(G, G.dAt(CRASH_Z + 46)); st.bob = 1.2; wake(G, st);
+  playMusic('danger'); leo.pose('scared'); mia.pose('scared'); dog.pose('bark'); sfx('bark');
+  const dHit = G.dAt(CRASH_Z + 2.6); followShot(G, [0.2, 2.0, -3.4], [0, 1.6, 6], 50);
+  st.go(dHit, 8.5);
+  while (st.d < G.dAt(CRASH_Z + 14)) await wait(30);
+  while (st.d < dHit - 0.05) await wait(30); stopFollow(); st.sp = 0; st.bob = 0;
   // CRASH: everything flies
-  st.go(dHit, 9); while (st.d < dHit - 0.05) await wait(30); st.sp = 0; st.bob = 0;
   sfx('crash'); setTimeout(() => sfx('crash'), 160); quake(1.2, 0.18);
   { const p = new THREE.Vector3(9, 3.2, CRASH_Z - 2), l = new THREE.Vector3(0, 1.4, CRASH_Z + 2); cut(p.toArray(), l.toArray(), 50); }
   const fwd = new THREE.Vector3(0, 0, -1);

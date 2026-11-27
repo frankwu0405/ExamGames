@@ -22,7 +22,7 @@ export function sailing(G, d0 = 0) {
   const pp = new THREE.Vector3(), tg = new THREE.Vector3();
   const place = t => { const u = Math.min(1, st.d / RL); R.getPointAt(u, pp); R.getTangentAt(u, tg);
     B.g.position.set(pp.x, 0.15 + Math.sin(t * 1.6) * 0.06 * st.bob, pp.z); B.g.rotation.set(Math.sin(t * 1.3) * 0.04 * st.bob, Math.atan2(tg.x, tg.z) + st.yawOff, Math.sin(t * 1.7) * 0.05 * st.bob + st.roll); G.W.at.copy(pp); };
-  onTick((t, dt) => { st.d = Math.min(st.dMax, st.d + st.sp * dt); place(t); }); place(0);
+  st.stop = onTick((t, dt) => { st.d = Math.min(st.dMax, st.d + st.sp * dt); place(t); }); place(0);
   st.pp = pp; st.tg = tg;
   st.to = async (to, speed = 2.4) => { st.dMax = to; st.sp = speed; while (st.d < to - 0.05) await wait(50); };
   st.go = (to, speed = 2.4) => { st.dMax = to; st.sp = speed; };
