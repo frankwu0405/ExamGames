@@ -10,11 +10,18 @@ const fields = o => ({ fields: Object.fromEntries(Object.entries(o).map(([k, v])
 let lastSent = '', timer = 0;
 // How much she has done. Only grows while she plays, so it tells which copy is ahead (timestamps can't: an old device saves "newer").
 export const progressOf = o => { if (!o) return 0; let n = 0; for (const r of Object.values(o.items || {})) n += (r.c || 0) + (r.w || 0);
-  return n + ((o.wb && o.wb.marks) || '').length * 3 + (o.decor || []).length + ((o.storm && o.storm.runs) || 0); };
+  return n + ((o.wb && o.wb.marks) || '').length * 3 + ((o.gb && o.gb.marks) || '').length * 3 + Object.keys((o.wi && o.wi.parts) || {}).length * 2 + (o.decor || []).length + ((o.storm && o.storm.runs) || 0); };
 export const summary = o => `${o.coins || 0} coins, ${((o.wb && o.wb.marks) || '').length}/28 Word Island bridge planks, ${((o.gb && o.gb.marks) || '').length}/28 Grammar Isle planks, ${Object.keys(o.items || {}).length} words practised`;
 // The copy that is ahead wins; questions she practised only on the other device are kept too.
 export function mergeSaves(win, other) { const o = JSON.parse(JSON.stringify(win)); o.items = o.items || {};
-  for (const [k, r] of Object.entries((other && other.items) || {})) { const m = o.items[k]; if (!m || (r.c || 0) + (r.w || 0) > (m.c || 0) + (m.w || 0)) o.items[k] = r; } return o; }
+  for (const [k, r] of Object.entries((other && other.items) || {})) { const m = o.items[k]; if (!m || (r.c || 0) + (r.w || 0) > (m.c || 0) + (m.w || 0)) o.items[k] = r; }
+  if (!other) return o;
+  // bridges: never go backwards, whichever copy won
+  for (const b of ['wb', 'gb']) if (other[b] && ((other[b].marks || '').length > ((o[b] && o[b].marks) || '').length)) o[b] = JSON.parse(JSON.stringify(other[b]));
+  // Word Island: keep everything either copy has built or unlocked
+  if (other.wi) { const w = o.wi = o.wi || {}; for (const f of ['ok', 'parts', 'decor', 'land']) { w[f] = w[f] || {}; for (const [k, v] of Object.entries(other.wi[f] || {})) if (typeof v !== 'number' ? !w[f][k] : !(w[f][k] >= v)) w[f][k] = v; } }
+  if (other.story) { o.story = o.story || {}; for (const [k, v] of Object.entries(other.story)) if (!o.story[k]) o.story[k] = v; }
+  return o; }
 async function cloudAhead() { try { const g = await fetchSave(S.cloudCode); return progressOf(g.save) > progressOf(S) ? g : null; } catch (e) { return null; } }
 export async function syncNow(force) {
   if (!S.cloudCode || cloud.busy) return false;
@@ -48,7 +55,7 @@ document.addEventListener('visibilitychange', async () => { if (!S.cloudCode) re
 const blank = () => !S.coins && !Object.keys(S.items || {}).length && !(S.decor || []).length;
 export async function cloudStart(confirmFn) {
   const id = idFor(S.name); if (!id || S.cloudOff === id) return false;
-  if (S.cloudCode === id && !blank()) { const g = await cloudAhead(); if (g) { writeSave(mergeSaves(g.save, S)); location.reload(); return true; } syncNow(true); return false; }
+  if (S.cloudCode === id && !blank()) { const g = await cloudAhead(); if (g) { writeSave(mergeSaves(g.save, S)); location.reload(); return true; } syncNow(); return false; }
   try {
     const { save: o, t } = await fetchSave(id).catch(e => { if (e.message === 'nocode') return { save: null }; throw e; });
     if (!o) { S.cloudCode = id; save(); syncNow(true); return false; }                       // no cloud copy yet: start one
@@ -57,7 +64,7 @@ export async function cloudStart(confirmFn) {
       if (confirmFn(o, t)) { writeSave(o); location.reload(); return true; }
       S.cloudOff = id; save(); return false;                                                 // she chose to keep this game: leave the cloud copy alone
     }
-    S.cloudCode = id; save(); syncNow(true); return false;
+    S.cloudCode = id; save(); syncNow(); return false;                                       // guarded: never pushes over a cloud copy with more progress
   } catch (e) { return false; }                                                              // offline: try again next time
 }
 
@@ -67,7 +74,7 @@ export async function switchPlayer(n) {
   const nm = n.charAt(0).toUpperCase() + n.slice(1), nid = idFor(nm), oid = idFor(S.name);
   if (!nid || !oid || nid === oid || blank()) return false;
   const on = S.name;
-  try { if (S.cloudCode === oid) await syncNow(true); } catch (e) { /* offline is fine */ }
+  try { if (S.cloudCode === oid) await syncNow(); } catch (e) { /* offline is fine */ }
   let g = null, off = false;
   try { g = await fetchSave(nid); } catch (e) { if (e.message !== 'nocode') off = true; }
   const fresh = f => { writeSave({ name: nm, items: {}, cloudCode: '', cloudOff: f ? nid : '' }); location.reload(); return true; };
