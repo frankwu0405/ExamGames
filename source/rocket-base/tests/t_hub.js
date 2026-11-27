@@ -1,0 +1,23 @@
+const {open,login,dialogs,ok}=require('./lib');
+(async()=>{
+const old={name:'Tester',stars:120,gems:30,story:{intro:1,toured:1,finale:0,quests:3},settings:{view:'sky',music:false},base:{lvl:1,items:[],drill:{}}};
+const {b,p,errs}=await open({save:old});
+await login(p); await p.waitForTimeout(1500);
+ok(await p.evaluate(()=>STORY_BUSY),'escape scene runs for an existing player');
+await p.screenshot({path:'view/h_esc1.png'});
+const done=await dialogs(p,60); ok(done,'scene finishes');
+await p.waitForTimeout(1500); await p.screenshot({path:'view/h_after.png'});
+ok(await p.evaluate(()=>S.home.escaped===1&&S.gems===150&&S.stars===120),'stars moved into crystals once, stars kept as score');
+ok(await p.evaluate(()=>!document.querySelector('.st-label:not(.shed):not(.krix)')||[...document.querySelectorAll('#labels .st-label:not(.shed)')].every(e=>e.style.display==='none'||getComputedStyle(e).display==='none')),'station signs hidden');
+ok(await p.evaluate(()=>document.querySelectorAll('.dock .dock-btn').length===3),'dock has 3 buttons');
+ok(await p.evaluate(()=>/shed/i.test(document.querySelector('.goal-line').textContent)),'goal line points to the shed');
+await p.evaluate(()=>HUB.enter('control')); await p.waitForTimeout(800);
+ok(await p.evaluate(()=>!document.querySelector('.screen')),'stations are suspended');
+await p.evaluate(()=>openTrip()); await p.waitForTimeout(800); await p.screenshot({path:'view/h_trip.png'});
+ok(!!(await p.$('.trip-menu .tm-go')),'trip menu opens');
+await p.evaluate(()=>document.querySelector('.trip-menu .rm-x').click());
+await p.evaluate(()=>WALK.set(true)); await p.waitForTimeout(500);
+await p.evaluate(()=>{const s=HOME.spot();WALK.pos.set(s.x*.78,0,s.z*.78);}); await p.waitForTimeout(2200);
+ok(await p.evaluate(()=>document.querySelector('.act-btn b').textContent),'walk action near shed: '+await p.evaluate(()=>document.querySelector('.act-btn b').textContent));
+await p.screenshot({path:'view/h_walkshed.png'});
+console.log([...new Set(errs)]); await b.close();})();
