@@ -142,8 +142,8 @@ async function askQ(hold, q, { num, total } = {}) {
   hold.append(h('div', { class: 'secrow' }, h('span', { class: 'secchip s-' + q.sec.toLowerCase() }, q.sec), h('span', { class: 'kind' }, q.kind + (num ? ` · Question ${num} of ${total}` : ''))));
   if (q.passage) hold.append(h('div', { class: 'minipassage' }, h('b', {}, q.passage.title), q.passage.paras.map(t => h('p', {}, t))));
   if (q.img) hold.append(h('div', { class: 'telescope', style: { width: 'min(230px,50vw)' } }, h('img', { src: q.img, alt: '' })));
-  hold.append(h('div', { class: 'prompt' }, speakBtn(() => plainText(q.q)), h('span', { html: q.q })));
-  readOut(plainText(q.q));
+  hold.append(h('div', { class: 'prompt' }, speakBtn(() => q.say || plainText(q.q)), h('span', { html: q.q })));
+  if (q.say) setTimeout(() => speak(q.say), 250); else readOut(plainText(q.q));
   let ok; let picked = null;
   if (!q.t) {
     const long = q.o.some(o => o.length > 28);

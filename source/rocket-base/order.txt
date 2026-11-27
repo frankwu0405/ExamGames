@@ -17,6 +17,7 @@ ride
 hub
 base
 walk
+words
 travel
 planet
 home

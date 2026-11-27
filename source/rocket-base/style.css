@@ -967,3 +967,6 @@ body.sheet-open #bubble{display:none!important}
 .rideui.trip .r-bar>div{width:min(200px,18vw)}
 .rideui.trip.q .tr-layer{display:none}
 .rideui.trip.touch .r-comm{left:max(14px,env(safe-area-inset-left,0px));transform:none;top:auto;bottom:22px;max-width:min(330px,34vw)}
+.rideui.trip .r-gatel{pointer-events:auto;cursor:pointer;transition:filter .15s}
+.rideui.trip .r-gatel:hover{filter:brightness(1.08)}
+.rideui.trip .r-gatel.picked{outline:4px solid #fff;outline-offset:3px;box-shadow:0 0 24px #fff}

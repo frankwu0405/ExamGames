@@ -4,8 +4,11 @@
    hoverbike shed he flies to new planets and builds colonies there.
    ========================================================= */
 const PLANETS = [
-  { id: 'nimbus', name: 'Nimbus', ic: '☁️', subject: 'Science', topic: 'Air & water', col: ['#cfeeff', '#7fc4f0', '#3f86c9'], ring: false },
+  { id: 'lexi', name: 'Lexi', ic: '📖', subIc: '📚', subject: 'Vocabulary', get topic() { return `Lessons 8–${WORDS_NOW}`; }, col: ['#ffe2c4', '#f0a070', '#8a4fb8'], spots: 'rgba(90,50,140,.4)', own: true, bands: ['#fff3e0', '#ffd0a8', '#a070d0'] },
+  { id: 'nimbus', name: 'Nimbus', ic: '☁️', subIc: '🔬', subject: 'Science', topic: 'Air & water', col: ['#cfeeff', '#7fc4f0', '#3f86c9'], ring: false, old: true },
 ];
+/* old-review planets stay on the map only once he has been there */
+const planetsShown = () => PLANETS.filter(p => !p.old || (S.colony && S.colony[p.id] && S.colony[p.id].visits));
 const planetById = id => PLANETS.find(p => p.id === id);
 function colonyOf(id) { S.colony = S.colony || {}; const c = S.colony[id] || (S.colony[id] = {}); for (const [k, v] of Object.entries({ built: {}, stage: {}, paid: {}, residents: 0, visits: 0, stones: {}, best: {} })) if (c[k] == null) c[k] = v; return c; }
 
@@ -40,11 +43,11 @@ const HOME = (() => {
 
   /* ---------- the one goal line ---------- */
   function goal() {
-    const p = PLANETS[0], c = colonyOf(p.id), next = typeof COLONY !== 'undefined' ? COLONY.nextBuild(p.id) : null;
+    const list = planetsShown(), p = list.find(q => COLONY.nextBuild(q.id) || !colonyOf(q.id).residents) || list[0], c = colonyOf(p.id), next = COLONY.nextBuild(p.id);
     if (!S.home.trips) return { ic: '🏍', t: `Go to the hoverbike shed and fly to ${p.name}!` };
     if (next) return { ic: '🏗️', t: `${p.name}: build the ${next.name} (${next.cost}💎 · you have ${S.gems || 0}💎)` };
     if (!c.residents) return { ic: '🏠', t: `${p.name}: welcome the new residents!` };
-    return { ic: '🌟', t: `${p.name} colony is complete! New planets are coming.` };
+    return { ic: '🌟', t: `${p.name} colony is complete! New lessons will add more.` };
   }
   function refreshGoal() { if (!goalEl) return; const g = goal(); goalEl.innerHTML = ''; goalEl.append(h('span', {}, g.ic), h('b', {}, g.t)); }
 
@@ -55,7 +58,7 @@ const HOME = (() => {
     x.beginPath(); x.arc(c, c, R, 0, 7); x.fillStyle = g; x.fill(); x.save(); x.clip();
     let s = 5; const rnd = () => (s = (s * 9301 + 49297) % 233280) / 233280;
     for (let i = 0; i < 9; i++) { x.fillStyle = 'rgba(255,255,255,.55)'; x.beginPath(); x.ellipse(c + (rnd() - .5) * R * 1.6, c + (rnd() - .5) * R * 1.6, R * (.25 + rnd() * .5), R * (.05 + rnd() * .08), (rnd() - .5) * .5, 0, 7); x.fill(); }
-    for (let i = 0; i < 4; i++) { x.fillStyle = 'rgba(40,120,170,.45)'; x.beginPath(); x.ellipse(c + (rnd() - .5) * R, c + (rnd() - .5) * R, R * (.12 + rnd() * .2), R * (.08 + rnd() * .1), rnd() * 3, 0, 7); x.fill(); }
+    for (let i = 0; i < 4; i++) { x.fillStyle = p.spots || 'rgba(40,120,170,.45)'; x.beginPath(); x.ellipse(c + (rnd() - .5) * R, c + (rnd() - .5) * R, R * (.12 + rnd() * .2), R * (.08 + rnd() * .1), rnd() * 3, 0, 7); x.fill(); }
     const sh = x.createRadialGradient(c + R * .5, c + R * .5, R * .2, c, c, R * 1.05); sh.addColorStop(0, 'rgba(0,0,0,0)'); sh.addColorStop(1, 'rgba(0,0,30,.55)'); x.fillStyle = sh; x.fillRect(0, 0, size, size); x.restore();
     x.strokeStyle = 'rgba(255,255,255,.6)'; x.lineWidth = 3; x.beginPath(); x.arc(c, c, R + 3, 0, 7); x.stroke();
     return cv;
@@ -64,9 +67,9 @@ const HOME = (() => {
     if (STORY_BUSY || CUR || document.querySelector('.trip-menu')) return; audioInit(); SFX.tap();
     const el = h('div', { class: 'trip-menu' }), close = () => el.remove();
     const cards = h('div', { class: 'tm-cards' });
-    for (const p of PLANETS) {
-      const c = colonyOf(p.id), n = typeof COLONY !== 'undefined' ? COLONY.builtCount(p.id) : 0, tot = typeof COLONY !== 'undefined' ? COLONY.total() : 5;
-      cards.append(h('div', { class: 'tm-card' }, planetArt(p), h('b', {}, p.ic + ' ' + p.name), h('span', { class: 'tm-sub' }, `🔬 ${p.subject} · ${p.topic}`),
+    for (const p of planetsShown()) {
+      const c = colonyOf(p.id), n = typeof COLONY !== 'undefined' ? COLONY.builtCount(p.id) : 0, tot = COLONY.total(p.id);
+      cards.append(h('div', { class: 'tm-card' }, planetArt(p), h('b', {}, p.ic + ' ' + p.name), h('span', { class: 'tm-sub' }, `${p.subIc} ${p.subject} · ${p.topic}`),
         h('span', { class: 'tm-prog' }, h('i', { style: { width: (n / tot * 100) + '%' } })), h('small', {}, `🏗️ ${n} of ${tot} buildings` + (c.residents ? ` · 👩‍🚀 ${c.residents}` : '')),
         h('button', { class: 'btn orange tm-go', onclick: () => { close(); TRAVEL.start(p.id); } }, 'Fly! 🏍')));
     }
