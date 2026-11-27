@@ -1,0 +1,22 @@
+const {open,login,dialogs,ok}=require('./lib');
+(async()=>{
+const sv={name:'Tester',stars:40,gems:30,story:{intro:1,toured:1,finale:0,quests:3},home:{escaped:1,starsMoved:40,trips:1},settings:{view:'sky',music:false},base:{lvl:1,items:[],drill:{}}};
+const {b,p,errs}=await open({save:sv,vw:1024,vh:768,touch:true});
+await login(p); await p.waitForTimeout(2500); await dialogs(p);
+await p.evaluate(()=>COLONY.enter('lexi')); await p.waitForTimeout(6000);
+ok(await p.evaluate(()=>__colony.C.view==='sky'),'starts in sky view');
+await p.screenshot({path:'view/s1_sky.png'});
+const scr=async(x,y,z)=>p.evaluate(([x,y,z])=>{const v=new THREE.Vector3(x,y,z).project(__colony.C.cam);return [(v.x+1)/2*innerWidth,(1-v.y)/2*innerHeight];},[x,y,z]);
+const cr=await p.evaluate(()=>{const q=__colony.C.crystals[0];return [q.x,q.m.position.y+1,q.z];});
+const g0=await p.evaluate(()=>S.gems); const [cx,cy]=await scr(...cr); await p.touchscreen.tap(cx,cy); await p.waitForTimeout(600);
+ok(await p.evaluate(()=>S.gems)===g0+3,'tap a crystal from the sky collects it');
+const pad=await p.evaluate(()=>{const b=COLONY.DEFS.lexi.builds[0];return [b.at[0],1,b.at[1]];}); const [px,py]=await scr(...pad); await p.touchscreen.tap(px,py); await p.waitForTimeout(1500);
+ok(!!(await p.$('.build-sheet')),'tap the blueprint opens the build questions'); await p.screenshot({path:'view/s2_build.png'});
+await p.tap('.bs-x'); await p.waitForTimeout(1200);
+await p.tap('.co-view'); await p.waitForTimeout(2000);
+ok(await p.evaluate(()=>__colony.C.view==='walk'),'toggle to walk view'); await p.screenshot({path:'view/s3_walk.png'});
+await p.tap('.co-view'); await p.waitForTimeout(1500);
+ok(await p.evaluate(()=>__colony.C.view==='sky'),'toggle back to sky');
+const bk=await p.evaluate(()=>{const v=__colony.C.bikeAt;return [v.x,v.y,v.z];}); const [bx,by]=await scr(...bk); await p.touchscreen.tap(bx,by); await p.waitForTimeout(4000);
+ok(await p.evaluate(()=>!window.__colony),'tap the bike flies home');
+console.log([...new Set(errs)]); await b.close();})();

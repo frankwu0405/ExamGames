@@ -984,6 +984,8 @@ body.sheet-open #bubble{display:none!important}
 .quest-hold .w-def{display:inline-block;padding:2px 12px;border-radius:12px;background:#fff5d6;border:2px dashed #e0b040}
 .tr-q-panel .gap,.quest-hold .w-ex .gap{display:inline-block;min-width:3.2em;border-bottom:4px solid #e07a20;margin:0 4px;vertical-align:baseline}
 .tr-q-panel .w-ex b,.quest-hold .w-ex b{color:#c2410c}
+.colonyui .co-view{position:absolute;right:max(14px,env(safe-area-inset-right,0px));bottom:calc(14px + env(safe-area-inset-bottom,0px));pointer-events:auto}
+.colonyui .co-view.hidden{display:none}
 </style></head>
 <body>
 <div id="space"></div><div id="labels"></div><div id="hud"></div>
@@ -7573,7 +7575,7 @@ const COLONY = (() => {
     const bike = BIKE.build({ paint: suit, laser: (LASERS.find(p => p.id === R.laser) || LASERS[0]).c, name: S.name }); bike.root.scale.setScalar(.95); scene.add(bike.root);
     const bikeAt = V3(4.5, 0, 11.5); bikeAt.y = W.hgt(bikeAt.x, bikeAt.z) + 1.1;
     C = { id, D, c, W, scene, cam, gl, saved, me, bike, bikeAt, pos: V3(1.5, 0, 7.5), face: Math.PI, speed: 0, target: null, keys: {}, stick: { x: 0, y: 0, id: null }, yaw: Math.PI / 2 + .3, pitch: .42, dist: 14,
-      sites: {}, crystals: [], stones: [], residents: [], t: 0, mode: 'land', landT: 0, cur: null, ui: null, over: false, trip, puffs: [], camLook: V3(), asked: new Set() };
+      sites: {}, crystals: [], stones: [], residents: [], t: 0, mode: 'land', landT: 0, cur: null, ui: null, over: false, trip, puffs: [], camLook: V3(), asked: new Set(), view: S.settings.coView || (S.settings.view === 'walk' ? 'walk' : 'sky'), skyDist: 72, skyPitch: .92, ptrs: new Map() };
     // buildings and blueprints
     for (const b of avail(D)) spawnSite(b);
     // crystals to collect and Data Stones (fresh each visit)
@@ -7616,13 +7618,14 @@ const COLONY = (() => {
     const gemsEl = h('span', {}, S.gems || 0), goal = h('div', { class: 'co-goal' }), prog = h('div', { class: 'co-prog' });
     const act = h('button', { class: 'act-btn co-act hidden', onclick: () => { if (C.cur) { SFX.tap(); C.cur.run(); } } }, h('span', {}, ''), h('b', {}, ''));
     const label = h('div', { class: 'co-label hidden' });
-    const root = h('div', { class: 'colonyui' }, h('div', { class: 'co-tl' }, h('div', { class: 'chip gem' }, '💎 ', gemsEl), prog), goal, label, act);
+    const viewB = h('button', { class: 'dock-btn co-view', onclick: () => { SFX.tap(); setView(C.view === 'sky' ? 'walk' : 'sky'); } }, h('span', { class: 'dock-ic' }, ''), h('small', {}, ''));
+    const root = h('div', { class: 'colonyui' }, h('div', { class: 'co-tl' }, h('div', { class: 'chip gem' }, '💎 ', gemsEl), prog), goal, label, act, viewB);
     let stick = null;
     if (coarse()) { const knob = h('i'); stick = h('div', { class: 'w-stick co-stick' }, knob); root.append(stick); const s = C.stick;
       stick.addEventListener('pointerdown', e => { s.id = e.pointerId; const r = stick.getBoundingClientRect(); s.ox = r.left + r.width / 2; s.oy = r.top + r.height / 2; stick.setPointerCapture(e.pointerId); mv(e); });
       const mv = e => { if (e.pointerId !== s.id) return; let dx = e.clientX - s.ox, dy = e.clientY - s.oy; const L = Math.hypot(dx, dy), m = 52; if (L > m) { dx *= m / L; dy *= m / L; } s.x = dx / m; s.y = -dy / m; knob.style.transform = `translate(${dx}px,${dy}px)`; };
       stick.addEventListener('pointermove', mv); const end = e => { if (e.pointerId !== s.id) return; s.id = null; s.x = s.y = 0; knob.style.transform = ''; }; stick.addEventListener('pointerup', end); stick.addEventListener('pointercancel', end); }
-    document.body.append(root); C.ui = { root, gemsEl, goal, prog, act, label, stick }; refreshUI();
+    document.body.append(root); C.ui = { root, gemsEl, goal, prog, act, label, stick, viewB }; setView(C.view, true); refreshUI();
   }
   function refreshUI() {
     const ui = C.ui, n = builtCount(C.id), next = nextBuild(C.id); ui.gemsEl.textContent = S.gems || 0;
@@ -7630,10 +7633,21 @@ const COLONY = (() => {
     ui.goal.innerHTML = ''; ui.goal.append(next ? h('span', {}, h('i', {}, next.ic), h('b', {}, `Next: ${next.name}`), h('em', {}, `${next.cost}💎` + ((S.gems || 0) < next.cost && !C.c.paid[next.id] ? ` · collect ${next.cost - (S.gems || 0)} more` : ''))) : h('span', {}, h('i', {}, '🌟'), h('b', {}, C.c.residents ? 'Colony complete!' : 'Welcome the residents!')));
   }
   function comm(text, ms = 4200) { bolt(text, { ms }); }
+  /* sky view: see the whole colony from above and tap things; walk view: be the cadet */
+  function setView(v, quiet) {
+    C.view = v; S.settings.coView = v; save(); const b = C.ui.viewB; b.firstChild.textContent = v === 'sky' ? '🚶' : '🛰️'; b.lastChild.textContent = v === 'sky' ? 'Walk' : 'Sky view';
+    document.body.classList.toggle('co-sky', v === 'sky'); C.target = null;
+    if (!quiet) comm(v === 'sky' ? 'Sky view! Tap a building, a crystal or a stone.' : 'Walk view! Walk up to things and press the yellow button.', 3500);
+  }
+  const tapList = () => [C.W.ground, ...Object.values(C.sites).map(s => s.M.g), ...Object.values(C.sites).map(s => s.bp.g), ...C.crystals.filter(q => !q.taken).map(q => q.m), ...C.stones.map(q => q.g), C.bike.root];
+  function skyTap(x, y) {
+    mv2.set(x / innerWidth * 2 - 1, -y / innerHeight * 2 + 1); ray.setFromCamera(mv2, C.cam); const hit = ray.intersectObjects(tapList(), true)[0]; if (!hit) return;
+    const a = nearest(hit.point.x, hit.point.z, 2.5); if (a) { SFX.tap(); a.run(); } else { C.target = V3(hit.point.x, 0, hit.point.z); SFX.tap(); }
+  }
 
   /* ---------- what is he next to? ---------- */
-  function nearest() {
-    let best = null, bd = 1e9; const add = (x, z, r, a) => { const d = Math.hypot(C.pos.x - x, C.pos.z - z) - r; if (d < bd) { bd = d; best = a; } };
+  function nearest(px = C.pos.x, pz = C.pos.z, reach = 2) {
+    let best = null, bd = 1e9; const add = (x, z, r, a) => { const d = Math.hypot(px - x, pz - z) - r; if (d < bd) { bd = d; best = a; } };
     add(C.bikeAt.x, C.bikeAt.z, 1.8, { ic: '🏍', label: 'Fly home', run: leave });
     const next = nextBuild(C.id);
     for (const b of avail(C.D)) { const s = C.sites[b.id]; if (C.c.built[b.id]) { add(b.at[0], b.at[1], 4.6, { ic: b.ic, label: b.name, run: () => comm(b.says) }); continue; }
@@ -7642,7 +7656,7 @@ const COLONY = (() => {
     for (const q of C.crystals) if (!q.taken) add(q.x, q.z, 1.4, { ic: '💎', label: 'Collect crystals', run: () => collect(q) });
     for (const q of C.stones) if (!q.done) add(q.x, q.z, 1.2, { ic: '🪨', label: 'Data Stone · answer for 💎', run: () => stone(q) });
     if (homesBuilt() && !C.c.residents) add(C.D.builds[0].at[0], C.D.builds[0].at[1], 6, { ic: '👋', label: 'Call the residents', run: welcome });
-    return bd < 2 ? best : null;
+    return bd < reach ? best : null;
   }
   function collect(q) {
     q.taken = true; C.scene.remove(q.m); C.scene.remove(q.halo); addGems(3); SND.play('gem', .6) || SFX.coin(); flash('+3 💎'); puff(V3(q.x, 1, q.z), 0x9ffcff); refreshUI();
@@ -7669,7 +7683,7 @@ const COLONY = (() => {
   }
   async function startBuild(b) {
     if (C.sheet || C.mode !== 'walk') return; const c = C.c;
-    if (!c.paid[b.id]) { if ((S.gems || 0) < b.cost) { SFX.no(); comm(`You need ${b.cost - (S.gems || 0)} more 💎. Collect crystals or answer a Data Stone!`); return; } addGems(-b.cost); c.paid[b.id] = 1; save(); SND.play('coin', .5); refreshUI(); }
+    if (!c.paid[b.id]) { if ((S.gems || 0) < b.cost) { SFX.no(); comm(`You need ${b.cost - (S.gems || 0)} more 💎. Collect crystals or answer a ${C.D.stoneName}!`); return; } addGems(-b.cost); c.paid[b.id] = 1; save(); SND.play('coin', .5); refreshUI(); }
     const site = C.sites[b.id]; C.mode = 'build'; frameSite(b);
     const sh = sheet(`${b.ic} ${b.name}`, 'Each right answer builds one part.'); let mistakes = c.best[b.id + ':m'] || 0, asked = 0;
     const drawDots = () => { sh.dots.innerHTML = ''; for (let i = 0; i < 3; i++) sh.dots.append(h('i', { class: i < site.stage ? 'on' : '' })); }; drawDots();
@@ -7734,15 +7748,16 @@ const COLONY = (() => {
     const on = C.on = {
       kd: e => { if (/INPUT|TEXTAREA/.test((document.activeElement || {}).tagName || '')) return; C.keys[e.code] = true; if ((e.code === 'Space' || e.code === 'Enter' || e.code === 'KeyE') && !e.repeat && C.cur && !C.sheet && C.mode === 'walk') { e.preventDefault(); C.cur.run(); } },
       ku: e => { C.keys[e.code] = false; },
-      pd: e => { if (e.target !== C.gl.domElement) return; C.drag = { x: e.clientX, y: e.clientY, yaw: C.yaw, pitch: C.pitch, moved: 0 }; },
-      pm: e => { const d = C.drag; if (!d) return; const dx = e.clientX - d.x, dy = e.clientY - d.y; d.moved = Math.max(d.moved, Math.abs(dx) + Math.abs(dy)); C.yaw = d.yaw - dx * .006; C.pitch = clamp(d.pitch + dy * .004, .15, 1.0); },
-      pu: e => { const d = C.drag; C.drag = null; if (!d || d.moved > 8 || C.mode !== 'walk' || C.sheet) return;
+      pd: e => { if (e.target !== C.gl.domElement) return; C.ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (C.ptrs.size === 2) { const [a, b] = [...C.ptrs.values()]; C.pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), dist: C.skyDist }; C.drag = null; return; } C.drag = { x: e.clientX, y: e.clientY, yaw: C.yaw, pitch: C.view === 'sky' ? C.skyPitch : C.pitch, moved: 0 }; },
+      pm: e => { if (C.ptrs.has(e.pointerId)) C.ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (C.pinch && C.ptrs.size === 2) { const [a, b] = [...C.ptrs.values()]; C.skyDist = clamp(C.pinch.dist * C.pinch.d / Math.max(20, Math.hypot(a.x - b.x, a.y - b.y)), 40, 100); return; } const d = C.drag; if (!d) return; if (C.view === 'sky') { const dx = e.clientX - d.x, dy = e.clientY - d.y; d.moved = Math.max(d.moved, Math.abs(dx) + Math.abs(dy)); C.yaw = d.yaw - dx * .006; C.skyPitch = clamp(d.pitch + dy * .003, .55, 1.3); return; } const dx = e.clientX - d.x, dy = e.clientY - d.y; d.moved = Math.max(d.moved, Math.abs(dx) + Math.abs(dy)); C.yaw = d.yaw - dx * .006; C.pitch = clamp(d.pitch + dy * .004, .15, 1.0); },
+      pu: e => { C.ptrs.delete(e.pointerId); if (C.ptrs.size < 2) C.pinch = null; const d = C.drag; C.drag = null; if (!d || d.moved > 8 || C.mode !== 'walk' || C.sheet) return; if (C.view === 'sky') { skyTap(e.clientX, e.clientY); return; }
         mv2.set(e.clientX / innerWidth * 2 - 1, -e.clientY / innerHeight * 2 + 1); ray.setFromCamera(mv2, C.cam); const hit = ray.intersectObject(C.W.ground)[0]; if (hit) { C.target = V3(hit.point.x, 0, hit.point.z); SFX.tap(); } },
-      rs: () => resize()
+      rs: () => resize(),
+      wh: e => { if (C.view !== 'sky' || C.sheet) return; C.skyDist = clamp(C.skyDist + e.deltaY * .05, 40, 100); }
     };
-    addEventListener('keydown', on.kd); addEventListener('keyup', on.ku); addEventListener('pointerdown', on.pd); addEventListener('pointermove', on.pm); addEventListener('pointerup', on.pu); addEventListener('resize', on.rs);
+    addEventListener('keydown', on.kd); addEventListener('keyup', on.ku); addEventListener('pointerdown', on.pd); addEventListener('pointermove', on.pm); addEventListener('pointerup', on.pu); addEventListener('resize', on.rs); addEventListener('wheel', on.wh, { passive: true });
   }
-  function unbind() { const o = C.on; removeEventListener('keydown', o.kd); removeEventListener('keyup', o.ku); removeEventListener('pointerdown', o.pd); removeEventListener('pointermove', o.pm); removeEventListener('pointerup', o.pu); removeEventListener('resize', o.rs); }
+  function unbind() { const o = C.on; removeEventListener('keydown', o.kd); removeEventListener('keyup', o.ku); removeEventListener('pointerdown', o.pd); removeEventListener('pointermove', o.pm); removeEventListener('pointerup', o.pu); removeEventListener('resize', o.rs); removeEventListener('wheel', o.wh); document.body.classList.remove('co-sky'); }
   function resize() { if (!C) return; C.cam.aspect = innerWidth / innerHeight; C.cam.updateProjectionMatrix(); C.gl.setPixelRatio(QUAL.pr()); C.gl.setSize(innerWidth, innerHeight, false); }
   function puff(p, col, n = 30) {
     const geo = new T.BufferGeometry(), pos = new Float32Array(n * 3), v = []; for (let i = 0; i < n; i++) { pos.set([p.x, p.y, p.z], i * 3); v.push(V3((Math.random() - .5) * 8, 2 + Math.random() * 5, (Math.random() - .5) * 8)); }
@@ -7780,24 +7795,24 @@ const COLONY = (() => {
     for (const r of C.residents) residentTick(r, dt);
     for (let i = C.puffs.length - 1; i >= 0; i--) { const b = C.puffs[i]; b.life -= dt * 1.2; const pa = b.pts.geometry.attributes.position; for (let k = 0; k < b.v.length; k++) { b.v[k].y -= dt * 4; pa.array[k * 3] += b.v[k].x * dt; pa.array[k * 3 + 1] += b.v[k].y * dt; pa.array[k * 3 + 2] += b.v[k].z * dt; } pa.needsUpdate = true; b.pts.material.opacity = Math.max(0, b.life); if (b.life <= 0) { C.scene.remove(b.pts); b.pts.geometry.dispose(); C.puffs.splice(i, 1); } }
     // camera: follows him, or frames a building while it goes up
-    const o = C.camOver, tx = o ? o.x : C.pos.x, tz = o ? o.z : C.pos.z, ty = o ? W.hgt(o.x, o.z) + 2.5 : C.pos.y + 1.5, dist = o ? o.dist : C.dist, pitch = o ? o.pitch : C.pitch;
+    const sky = C.view === 'sky' && !C.camOver, o = C.camOver || (sky ? { x: 0, z: -6, dist: C.skyDist, pitch: C.skyPitch, sky: 1 } : null), tx = o ? o.x : C.pos.x, tz = o ? o.z : C.pos.z, ty = o ? W.hgt(o.x, o.z) + 2.5 : C.pos.y + 1.5, dist = o ? o.dist : C.dist, pitch = o ? o.pitch : C.pitch;
     const want = tA.set(tx + Math.cos(C.yaw) * Math.cos(pitch) * dist, ty + Math.sin(pitch) * dist, tz + Math.sin(C.yaw) * Math.cos(pitch) * dist);
-    if (C.mode === 'land' && C.landT < .1) C.cam.position.copy(want); else C.cam.position.lerp(want, 1 - Math.exp(-(o ? 3 : 6) * dt));
+    if (C.mode === 'land' && C.landT < .1) C.cam.position.copy(want); else C.cam.position.lerp(want, 1 - Math.exp(-(o && !o.sky ? 3 : 6) * dt));
     C.camLook.lerp(tB.set(tx, ty - (C.sheet ? 4.5 : 0), tz), 1 - Math.exp(-6 * dt)); C.cam.lookAt(C.camLook);
     if (!C.sheet && C.mode === 'walk') C.camOver = null;
     // action button + floating label
-    const n = C.mode === 'walk' && !C.sheet ? nearest() : null, ui = C.ui;
+    const n = C.mode === 'walk' && !C.sheet && C.view === 'walk' ? nearest() : null, ui = C.ui;
     if ((n && n.label) !== (C.cur && C.cur.label)) { if (n) { ui.act.firstChild.textContent = n.ic; ui.act.lastChild.textContent = n.label; } } C.cur = n; ui.act.classList.toggle('hidden', !n);
-    if (ui.stick) ui.stick.classList.toggle('hidden', !!C.sheet || C.mode !== 'walk');
+    if (ui.stick) ui.stick.classList.toggle('hidden', !!C.sheet || C.mode !== 'walk' || C.view === 'sky'); ui.viewB.classList.toggle('hidden', !!C.sheet || C.mode !== 'walk');
     const next = nextBuild(C.id); if (next && C.mode === 'walk' && !C.sheet) { const v = tA.set(next.at[0], W.hgt(next.at[0], next.at[1]) + 7, next.at[1]).project(C.cam); const vis = v.z < 1; ui.label.classList.toggle('hidden', !vis); if (vis) { ui.label.style.left = ((v.x + 1) / 2 * innerWidth) + 'px'; ui.label.style.top = ((1 - v.y) / 2 * innerHeight) + 'px'; ui.label.innerHTML = `${next.ic} <b>${next.name}</b><small>${C.c.paid[next.id] ? 'Keep building!' : next.cost + '💎'}</small>`; } } else ui.label.classList.add('hidden');
     ui.gemsEl.textContent = S.gems || 0;
   }
   function arrivalTalk() {
     const tr = C.trip, next = nextBuild(C.id);
     if (tr) bigToast(`🛬 Trip: +${tr.gems} 💎 · ${tr.right}/${tr.total} right`);
-    setTimeout(() => { if (!C) return; if (C.c.visits <= 1) comm(`Welcome to ${planetById(C.id).name}! Walk to the glowing blueprint to build the ${next.name}.`, 6500);
-      else if (next) comm(`Next: the ${next.name}. ${(S.gems || 0) < next.cost && !C.c.paid[next.id] ? 'Collect crystals and answer Data Stones for 💎.' : 'Walk to the glowing blueprint!'}`, 6000);
-      else if (!C.c.residents) comm('The homes are ready. Go to the landing pad and call the residents!', 6000); else comm('Your colony is busy and happy!', 4000); }, 1600);
+    setTimeout(() => { if (!C) return; if (C.c.visits <= 1) comm(`Welcome to ${planetById(C.id).name}! ${C.view === 'sky' ? 'Tap' : 'Walk to'} the glowing blueprint to build the ${next.name}.`, 6500);
+      else if (next) comm(`Next: the ${next.name}. ${(S.gems || 0) < next.cost && !C.c.paid[next.id] ? `Collect crystals and answer ${C.D.stoneName}s for 💎.` : (C.view === 'sky' ? 'Tap' : 'Walk to') + ' the glowing blueprint!'}`, 6000);
+      else if (!C.c.residents) comm(`The homes are ready. ${C.view === 'sky' ? 'Tap' : 'Go to'} the landing pad and call the residents!`, 6000); else comm('Your colony is busy and happy!', 4000); }, 1600);
   }
   return { enter, nextBuild, builtCount, total, flightQ, DEFS, get C() { return C; } };
 })();

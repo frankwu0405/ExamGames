@@ -979,3 +979,5 @@ body.sheet-open #bubble{display:none!important}
 .quest-hold .w-def{display:inline-block;padding:2px 12px;border-radius:12px;background:#fff5d6;border:2px dashed #e0b040}
 .tr-q-panel .gap,.quest-hold .w-ex .gap{display:inline-block;min-width:3.2em;border-bottom:4px solid #e07a20;margin:0 4px;vertical-align:baseline}
 .tr-q-panel .w-ex b,.quest-hold .w-ex b{color:#c2410c}
+.colonyui .co-view{position:absolute;right:max(14px,env(safe-area-inset-right,0px));bottom:calc(14px + env(safe-area-inset-bottom,0px));pointer-events:auto}
+.colonyui .co-view.hidden{display:none}
