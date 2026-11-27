@@ -73,8 +73,8 @@ const SENTENCES = [
   'The bright sun gives us heat.', 'Do you have a good idea?', 'The zoo is a fun place to see animals.', 'We have to stay inside when it rains.', 'You can buy many things in a store.',
   'May I have another cookie?', 'The water is cool.', 'I will invite my friend to my party.', 'The children swim in the pool.', 'My uncle tells funny stories.',
 ];
-const VOCAB = ['heat', 'idea', 'place', 'stay', 'things', 'another', 'cool', 'invite', 'pool', 'uncle'];
-const FILL = [
+export const VOCAB = ['heat', 'idea', 'place', 'stay', 'things', 'another', 'cool', 'invite', 'pool', 'uncle'];
+export const FILL = [
   ['The bright sun gives us ___.', 'heat'], ['Do you have a good ___?', 'idea'], ['The zoo is a fun ___ to see animals.', 'place'], ['We have to ___ inside when it rains.', 'stay'],
   ['You can buy many ___ in a store.', 'things'], ['May I have ___ cookie?', 'another'], ['The water is ___.', 'cool'], ['I will ___ my friend to my party.', 'invite'],
   ['The children swim in the ___.', 'pool'], ['My ___ tells funny stories.', 'uncle'],

@@ -1,169 +1,275 @@
-// WORD ISLAND — life on the new island. In the Word Workshop she spells this week's words; every word builds a new home
-// (its walls are made of the word's own letter blocks), and a new neighbour moves in and starts living there.
-import { S, save, h, sfx, say, hush, pip, wait, giveCoins, confetti } from './core.js';
+// WORD ISLAND — a town that grows one neighbourhood per lesson.
+// Each lesson, Builder Bob builds a new piece of land out from the island (always away from Pebble Town), and that week's
+// neighbourhood grows on it: 2–3 buildings whose parts are the spelling words, decorations unlocked by the vocab words, and
+// the 2–3 neighbours who move in when their building is finished.
+// The loop: PRACTISE (repeatable rounds, coins for every right answer, streak bonuses) → a word answered right twice unlocks
+// its part or decoration → coins BUILD it → finished buildings bring their owner to live there.
+import { S, save, h, sfx, say, hush, pip, wait, giveCoins, confetti, renderCoins } from './core.js';
 import { T, ISLES, isleFly, isleGrow, labelsVisible, overview } from './town3d.js';
 import { person } from './folk.js';
 import * as F from './folk.js';
-import { TASK, SPELL, PLURAL } from './wordbridge.js';
+import { TASK, SPELL, PLURAL, FILL, VOCAB } from './wordbridge.js';
 import { talk, talkEnd } from './story.js';
+import { shuffle } from './mathgen.js';
 
-// Lesson 11 Lane: one home per spelling word, each with the neighbour who moves in
-export const LANE11 = [
-  { w: 'bells', name: 'Bella', role: 'the bell ringer', shirt: 0xFFC94A, hat: 'bow', roof: 0xFFC94A, line: 'Ding dong! I ring my bells every morning.' },
-  { w: 'ducks', name: 'Dan', role: 'the duck keeper', shirt: 0x4FB3D9, hat: 'cap', roof: 0x4FB3D9, line: 'My ducks swim in the pool. Quack!' },
-  { w: 'bikes', name: 'Bix', role: 'the bike fixer', shirt: 0xEF5B4C, hat: 'helmet', roof: 0xEF5B4C, line: 'I fix bikes. A fixed bike is faster!' },
-  { w: 'eggs', name: 'Mrs. Egg', role: 'the cook', shirt: 0xFFFDF4, hat: 'chef', roof: 0xF08A2E, line: 'Would you like another egg?' },
-  { w: 'boxes', name: 'Max', role: 'the mail carrier', shirt: 0xC98B4F, hat: 'cap', roof: 0xC98B4F, line: 'So many boxes! Box, boxes!' },
-  { w: 'grapes', name: 'Grace', role: 'the grape farmer', shirt: 0x7A5BA6, hat: 'straw', roof: 0x7A5BA6, line: 'My grapes are sweeter than candy!' },
-  { w: 'dishes', name: 'Dee', role: 'the café owner', shirt: 0x4CA7A0, hat: 'bun', roof: 0x4CA7A0, line: 'Come to my café! I wash all the dishes.' },
-  { w: 'names', name: 'Ned', role: 'the sign maker', shirt: 0x3B5EA8, hat: 'hat', roof: 0x3B5EA8, line: 'I write everyone’s names on their doors.' },
-  { w: 'dresses', name: 'Daisy', role: 'the dress maker', shirt: 0xF49AA4, hat: 'bow', roof: 0xF49AA4, line: 'My dresses are prettier than ever!' },
-  { w: 'wishes', name: 'Uncle Wim', role: 'the wish keeper', shirt: 0x9C8A7A, hat: 'top', roof: 0x5DBA6B, line: 'Make a wish! I keep everyone’s wishes safe.' },
+const PART_COST = 30, DECOR_COST = 20, NEED = 2;   // coins per part / decoration; right answers needed to unlock a word
+// ---------------------------------------------------------------- the neighbourhoods
+export const HOODS = [
+  { lesson: 11, name: 'Market Corner', at: [22, 1.5], R: 9.5, seed: 2.6,
+    buildings: [
+      { id: 'market', name: 'The Market', at: [-3.6, -3.2], parts: ['grapes', 'eggs', 'dishes', 'boxes'],
+        keeper: { name: 'Mrs. Egg', role: 'the market cook', shirt: 0xFFFDF4, hat: 'chef', line: 'Fresh eggs and sweet grapes! Would you like another?' } },
+      { id: 'park', name: 'Pond Park', at: [1.2, 4.6], parts: ['ducks', 'bikes', 'wishes'],
+        keeper: { name: 'Dan', role: 'the park keeper', shirt: 0x4FB3D9, hat: 'cap', line: 'The ducks love the pond. Make a wish at the well!' } },
+      { id: 'shop', name: 'Daisy’s Dress Shop', at: [4.6, -3.6], parts: ['dresses', 'names', 'bells'],
+        keeper: { name: 'Daisy', role: 'the dress maker', shirt: 0xF49AA4, hat: 'bow', line: 'Ding! My door bell rings when friends come in.' } },
+    ],
+    decor: [
+      { w: 'pool', name: 'a swimming pool', at: [-5.6, 3.2] }, { w: 'cool', name: 'a cool lemonade cart', at: [0.4, -0.2] },
+      { w: 'invite', name: 'party flags and a WELCOME sign', at: [0.6, -4.6] }, { w: 'uncle', name: 'Uncle’s bench and tree', at: [6.4, 1.8] },
+      { w: 'another', name: 'another flower garden', at: [-6.4, -0.6] },
+    ] },
 ];
+const PART_NAMES = { grapes: 'grape stall', eggs: 'egg stall', dishes: 'dish stall', boxes: 'box stall + roof', ducks: 'duck pond', bikes: 'bike path', wishes: 'wishing well', dresses: 'dress shop', names: 'name sign', bells: 'bell tower' };
 const I = ISLES.word;
-const homes = {}, people = [];
+const st = () => { const s = (S.wi = S.wi || {}); s.ok = s.ok || {}; s.parts = s.parts || {}; s.decor = s.decor || {}; s.land = s.land || {}; return s; };
+const unlocked = w => (st().ok[w] || 0) >= NEED;
+
+// ---------------------------------------------------------------- 3D: the neighbourhood's land, buildings, parts and decorations
+const made = {}, people = [];
 let wsLabel = null;
-const st = () => (S.wi = S.wi || { built: [] });
-const worldAt = (x, z, y = 0) => new T.THREE.Vector3(I.pos.x + x, I.pos.y + y, I.pos.z + z);
-
-// ---- where things already stand on Word Island (island-local x, z, radius); homes find room among them
-const TAKEN = [[0, 0, 3.8], [-5.4, -9, 1.7], [-1.8, -9.8, 1.7], [1.8, -9.8, 1.7], [5.4, -9, 1.7], [8.8, -4.6, 1.8], [-8.6, 3.2, 2.2], [-6.4, -4.2, 2.6],
-  [-11, -2, 1], [-10, -6.5, 1], [11.2, 1, 1], [2.8, -11.6, 1], [-3.4, -11.6, 1], [11, -6, 1], [-8.5, 9.5, 1], [9.5, 8.5, 1], [-12.6, 0, 2.6], [4, -12.6, 2.6]].map(([x, z, r]) => ({ x, z, r }));
-const LAND = [{ x: 0, z: 0, r: 13 - 1.3 }];   // where homes may stand (grows when the island grows)
-const spots = {};                              // word -> { x, z } once placed
-const rng = seed => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-const seedOf = w => [...w].reduce((a, c) => a * 31 + c.charCodeAt(0), 7) % 2147483646 + 1;
-const free = (x, z, r) => LAND.some(L => Math.hypot(x - L.x, z - L.z) < L.r - r * 0.3) && TAKEN.every(t => Math.hypot(x - t.x, z - t.z) > t.r + r + 0.25);
-// a new home goes next to the neighbours already there (or at the plaza's edge for the first), facing the plaza; same answer every time for the same order
-function placeFor(w) {
-  if (spots[w]) return spots[w];
-  const R = rng(seedOf(w)), homesNow = Object.values(spots), hr = 1.35; let best = null;
-  for (let k = 0; k < 160; k++) {
-    let x, z;
-    if (!homesNow.length || R() < 0.15) { const a = R() * Math.PI * 2, d = 4.8 + R() * 3; x = Math.cos(a) * d; z = Math.sin(a) * d + 2; }
-    else { const h0 = homesNow[Math.floor(R() * homesNow.length)], a = R() * Math.PI * 2, d = 2.9 + R() * 0.9; x = h0.x + Math.cos(a) * d; z = h0.z + Math.sin(a) * d; }
-    if (!free(x, z, hr)) continue;
-    const near = homesNow.length ? Math.min(...homesNow.map(q => Math.hypot(q.x - x, q.z - z))) : 0, score = Math.abs(near - 3.1) + Math.hypot(x, z) * 0.05 + R() * 0.4;
-    if (!best || score < best.score) best = { x, z, score };
-  }
-  if (!best) return null;
-  spots[w] = { x: best.x, z: best.z }; TAKEN.push({ x: best.x, z: best.z, r: hr }); return spots[w];
+const hoodG = {};
+const V = (x, y, z) => new T.THREE.Vector3(x, y, z);
+function hoodGroup(H, animate) {
+  if (hoodG[H.lesson]) return hoodG[H.lesson];
+  isleGrow('word', H.at[0], H.at[1], H.R, H.seed, animate);
+  const g = new T.THREE.Group(); g.position.set(H.at[0], 0, H.at[1]); I.group.add(g); hoodG[H.lesson] = g;
+  // a little cobbled street through the middle
+  const road = new T.THREE.Mesh(new T.THREE.CircleGeometry(2.4, 24), T.toon(0xE9DCC0)); road.rotation.x = -Math.PI / 2; road.position.y = 0.03; g.add(road);
+  return g;
 }
-// when there's no room left for the next home, Builder Bob (from Pebble Town's Workshop) and his crew build new land
-// with sand and stones on the island's open side, away from the bridges. It only ever happens in that story moment.
-const GROW = [[15.5, 6], [12, 13.5], [4, 16], [16, -4], [-5, 15.8]];
-let grown = 0;
-function growIsland(animate) { const g = GROW[grown % GROW.length], sc = 1 + Math.floor(grown / GROW.length) * 0.35; grown++;
-  const x = g[0] * sc, z = g[1] * sc; isleGrow('word', x, z, 5.2, animate); LAND.push({ x, z, r: 5.2 - 1.1 }); return { x, z }; }
-// on load: rebuild the same land in the same order (s.grown counts how many patches were built)
-function spotFor(w) { let s = placeFor(w); while (!s && grown < (st().grown || 0)) { growIsland(false); s = placeFor(w); } return s; }
-async function buildLandScene(H) {
-  await talk('mayor', `Oh no! Word Island is full. There is no room for ${H.name}’s home.`);
-  await talk('pip', 'Builder Bob can help! He builds with sand and stones.');
-  const at = GROW[grown % GROW.length], w = worldAt(at[0], at[1]); T.fly(w.clone().add(new T.THREE.Vector3(-at[0] * 0.9, 9, -at[1] * 0.9 + 4)), w.clone(), 1400);
-  await talk('mayor', 'Builder Bob and his crew are making new land by the shore. Look!'); talkEnd();
-  sfx('build'); growIsland(true); st().grown = grown; save(); await wait(1600); sfx('great');
-  await talk('pip', `New land! Now ${H.name} can have a home here.`); talkEnd();
+const facing = (x, z) => Math.atan2(-x, -z);   // things face the middle of their neighbourhood
+function bGroup(H, B) { const key = 'b:' + B.id; if (made[key]) return made[key]; const g = new T.THREE.Group(); g.position.set(B.at[0], 0, B.at[1]); g.rotation.y = facing(B.at[0], B.at[1]); hoodGroup(H).add(g); made[key] = g; return g; }
+const awning = (b, x, w, col) => { for (let k = 0; k < 4; k++) b.box(w / 4, 0.08, 0.9, k % 2 ? 0xFFFDF4 : col, x - w / 2 + w / 8 + k * w / 4, 1.75, 0.55, { rx: 0.28, line: 0.01 }); };
+// each part: draws itself into the building's group
+const PARTS = {
+  // The Market: a wooden platform with four stalls under striped awnings, and a big roof once the box stall is in
+  grapes: b => { frame(b); stall(b, -1.9, 0x7A5BA6); for (let k = 0; k < 7; k++) b.ball(0.13, 0x7A5BA6, -2.2 + (k % 4) * 0.18, 1.0 + Math.floor(k / 4) * 0.16, 0.3, { line: 0.01 }); },
+  eggs: b => { frame(b); stall(b, -0.65, 0xFFC94A); b.cyl(0.35, 0.28, 0.25, 0xC98B4F, -0.65, 0.98, 0.3, { seg: 10, line: 0.01 }); for (let k = 0; k < 5; k++) { const e = b.ball(0.1, 0xFFFDF4, -0.85 + k * 0.1, 1.15, 0.3, { line: 0.01 }); e.scale.y = 1.3; } },
+  dishes: b => { frame(b); stall(b, 0.6, 0x4FB3D9); for (let k = 0; k < 4; k++) b.cyl(0.22, 0.22, 0.04, 0xFFFDF4, 0.45 + (k % 2) * 0.35, 0.92 + Math.floor(k / 2) * 0.06, 0.3, { seg: 12, line: 0.01 }); },
+  boxes: b => { frame(b); stall(b, 1.85, 0xC98B4F); [[1.7, 0.95, 0.25], [2.0, 0.95, 0.3], [1.85, 1.2, 0.28]].forEach(([x, y, z]) => b.box(0.28, 0.24, 0.28, 0xC98B4F, x, y, z, { line: 0.01 }));
+    b.box(5.2, 0.16, 2.4, 0xC2513F, 0, 2.45, -0.1, { line: 0.03 }); b.cone(2.9, 0.9, 0xC2513F, 0, 3.0, -0.1, { seg: 4, ry: Math.PI / 4 }).scale.z = 0.5; sign(b, 'MARKET', 0, 2.3, 1.12, 1.8); },
+  // Pond Park: a pond with ducks and a duck house, a bike path with a rack, and a wishing well
+  ducks: b => { const w = new T.THREE.Mesh(new T.THREE.CircleGeometry(1.6, 24), T.toon(0x4FB3D9)); w.rotation.x = -Math.PI / 2; w.position.set(-1.2, 0.05, 0); b.g.add(w);
+    for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2; b.box(0.36, 0.2, 0.28, 0xB3AC9C, -1.2 + Math.cos(a) * 1.7, 0.1, Math.sin(a) * 1.7, { ry: -a, line: 0.01 }); }
+    [[-1.5, 0.3], [-0.8, -0.4], [-1.0, 0.6]].forEach(([x, z]) => { b.ball(0.16, 0xFFFDF4, x, 0.18, z, { line: 0.01 }); b.ball(0.09, 0xFFFDF4, x, 0.34, z + 0.12, { line: 0.01 }); b.cone(0.05, 0.1, 0xF08A2E, x, 0.33, z + 0.24, { rx: Math.PI / 2, line: 0 }); });
+    b.box(0.6, 0.4, 0.5, 0xF7DDA8, -2.8, 0.2, -1.1, { line: 0.02 }); b.cone(0.5, 0.35, 0x4FB3D9, -2.8, 0.58, -1.1, { seg: 4, ry: Math.PI / 4 }); },
+  bikes: b => { const path = new T.THREE.Mesh(new T.THREE.PlaneGeometry(4.6, 0.9), T.toon(0xD9C49A)); path.rotation.x = -Math.PI / 2; path.position.set(0.4, 0.04, 1.7); b.g.add(path);
+    b.box(1.4, 0.06, 0.06, 0x8D8D99, 1.4, 0.5, 0.9, { line: 0 }); [0.9, 1.9].forEach(x => { [-0.22, 0.22].forEach(dx => { const wh = new T.THREE.Mesh(new T.THREE.TorusGeometry(0.2, 0.035, 6, 14), T.toon(0x2E2A4F)); wh.position.set(x + dx, 0.22, 0.9); b.g.add(wh); });
+      b.box(0.46, 0.05, 0.05, x === 0.9 ? 0xEF5B4C : 0x5DBA6B, x, 0.35, 0.9, { line: 0 }); b.box(0.05, 0.22, 0.05, 0x2E2A4F, x + 0.15, 0.45, 0.9, { line: 0 }); }); },
+  wishes: b => { b.cyl(0.55, 0.6, 0.6, 0xB3AC9C, 2.2, 0.3, -0.6, { seg: 12 }); b.cyl(0.42, 0.42, 0.05, 0x2E4F8A, 2.2, 0.6, -0.6, { seg: 12, line: 0 });
+    b.box(0.08, 1.1, 0.08, 0x8A5A3B, 1.75, 1.0, -0.6); b.box(0.08, 1.1, 0.08, 0x8A5A3B, 2.65, 1.0, -0.6); b.cone(0.8, 0.5, 0xC2513F, 2.2, 1.75, -0.6, { seg: 4, ry: Math.PI / 4 }); b.cyl(0.12, 0.1, 0.16, 0xC98B4F, 2.2, 1.05, -0.6, { seg: 8, line: 0.01 }); },
+  // Daisy's Dress Shop: the shop with dresses in the window → its big name sign → a bell tower on top
+  dresses: b => { b.box(3.0, 2.2, 2.2, 0xFBE3E6, 0, 1.1, -0.2); b.box(3.2, 0.18, 2.4, 0xF49AA4, 0, 2.28, -0.2, { line: 0.02 }); b.box(0.6, 1.1, 0.06, 0x8A5A3B, 0.9, 0.55, 0.92, { line: 0.01 });
+    b.box(1.5, 1.0, 0.06, 0xBFE6F5, -0.55, 1.0, 0.92, { line: 0.02 }); [-0.95, -0.15].forEach((x, k) => { b.cone(0.22, 0.6, k ? 0xF49AA4 : 0x7A5BA6, x, 0.85, 0.98, { seg: 8, line: 0.01 }); b.ball(0.08, 0xF7DDA8, x, 1.2, 0.98, { line: 0.01 }); });
+    awning(b, -0.55, 1.6, 0xF49AA4); },
+  names: b => { b.cone(2.3, 1.1, 0xF49AA4, 0, 2.9, -0.2, { seg: 4, ry: Math.PI / 4 }).scale.z = 0.75; sign(b, 'DAISY’S DRESSES', 0, 1.95, 0.95, 2.6); },
+  bells: b => { b.box(0.7, 0.7, 0.7, 0xFFF4D6, 0, 3.6, -0.2); b.cone(0.6, 0.6, 0xF49AA4, 0, 4.25, -0.2, { seg: 4, ry: Math.PI / 4 }); b.cone(0.22, 0.32, 0xFFC94A, 0, 3.55, 0.16, { seg: 10, line: 0.01 }); b.ball(0.06, 0xFFC94A, 0.9, 1.32, 1.0, { line: 0.01 }); },
+};
+// signs of what's coming: a building site (rope barrier, cones, lumber and bricks, a name board) until the building is finished,
+// and a covered crate where a decoration will go
+function site(H, B) { const key = 's:' + B.id; if (made[key] || bDone(B)) return; const g = new T.THREE.Group(); bGroup(H, B).add(g); made[key] = g; const b = T.builder(g);
+  const W = B.id === 'park' ? 3.4 : 2.8, D2 = B.id === 'park' ? 2.6 : 1.6;
+  [[-W, -D2], [W, -D2], [W, D2], [-W, D2]].forEach(([x, z]) => b.box(0.1, 0.7, 0.1, 0x8A5A3B, x, 0.35, z, { line: 0.01 }));
+  [[-W, -D2, W, -D2], [W, -D2, W, D2], [W, D2, -W, D2], [-W, D2, -W, -D2]].forEach(([x1, z1, x2, z2]) => { const len = Math.hypot(x2 - x1, z2 - z1); b.box(len, 0.04, 0.04, 0xF2C14E, (x1 + x2) / 2, 0.6, (z1 + z2) / 2, { ry: -Math.atan2(z2 - z1, x2 - x1), line: 0 }); });
+  [[W + 0.5, D2 + 0.3], [-W - 0.4, D2 + 0.4]].forEach(([x, z]) => { b.cone(0.2, 0.55, 0xF08A2E, x, 0.28, z, { seg: 10, line: 0.01 }); b.cyl(0.14, 0.16, 0.08, 0xFFFDF4, x, 0.3, z, { seg: 10, line: 0 }); });
+  for (let k = 0; k < 4; k++) b.box(1.6, 0.12, 0.26, k % 2 ? 0xC98B4F : 0xB8763F, -W + 1.2, 0.08 + k * 0.13, -D2 + 0.6 + (k % 2) * 0.05, { ry: (k % 2) * 0.12, line: 0.01 });
+  for (let k = 0; k < 6; k++) b.box(0.3, 0.16, 0.16, 0xC2513F, W - 1.1 + (k % 3) * 0.32, 0.08 + Math.floor(k / 3) * 0.17, -D2 + 0.5, { line: 0.01 });
+  b.box(0.08, 1.2, 0.08, 0x8A5A3B, 0, 0.6, D2 + 0.25, { line: 0.01 }); const sg = T.isleSign(B.name, 1.9, 0.5); sg.position.set(0, 1.3, D2 + 0.3); g.add(sg);
 }
-
-// ---- a home made of the word's own letter blocks (front row spells the word), a roof in the neighbour's colour, a door and a name sign
-function buildHome(i, animate) {
-  const H = LANE11[i], L = spotFor(H.w), { THREE, builder } = T; const g = new THREE.Group(); g.position.set(L.x, 0, L.z); g.rotation.y = Math.atan2(-L.x, -L.z); I.group.add(g); const b = builder(g);
-  const letters = H.w.toUpperCase().split(''), n = letters.length, bw = Math.min(0.42, 2.0 / n), wallW = bw * n, blocks = [];
-  const tex = {}; const mat = ch => tex[ch] || (tex[ch] = new THREE.MeshToonMaterial({ map: T.signTexture(ch, { w: 96, h: 96, bg: '#FFF4D6', font: 'bold 76px Chewy, "Comic Sans MS", sans-serif' }) }));
-  // two layers of plain blocks behind, then the front row of letters on top of a base
-  b.box(wallW + 0.1, 0.12, 1.7, 0xD9C49A, 0, 0.06, 0, { line: 0.01 });
-  for (let row = 0; row < 3; row++) for (let k = 0; k < n; k++) {
-    const front = row === 1, m = new THREE.Mesh(new THREE.BoxGeometry(bw * 0.96, bw * 0.96 * 1.4, 1.5), front ? [smat(H.roof), smat(H.roof), smat(0xFFF4D6), smat(0xFFF4D6), mat(letters[k]), smat(0xFFF4D6)] : smat(row % 2 ? 0xFFF4D6 : 0xF7DDA8));
-    m.position.set(-wallW / 2 + bw * (k + 0.5), 0.12 + bw * 1.4 * (row + 0.5), 0); T.outline(m, 0.015); g.add(m); blocks.push(m); }
-  const top = 0.12 + bw * 1.4 * 3;
-  const roof = b.cone(Math.max(wallW, 1.6) * 0.78, 1.0, H.roof, 0, top + 0.5, 0, { seg: 4, ry: Math.PI / 4 }); roof.scale.z = 0.75;
-  b.box(0.36, 0.6, 0.06, 0x8A5A3B, wallW / 2 - 0.3, 0.42, 0.78, { line: 0.01 });
-  const sign = T.isleSign(H.name, 1.4, 0.32); sign.position.set(0, top + 0.12, 0.79); g.add(sign);
-  homes[H.w] = { g, blocks, roof, sign, at: worldAt(L.x, L.z) };
-  if (!animate) return Promise.resolve();
-  // animated: the letter blocks drop in one by one (the word is said as it forms), then the roof
-  [...blocks, roof, sign].forEach(m => m.visible = false);
-  return (async () => { for (let k = 0; k < blocks.length; k++) { const m = blocks[k], y0 = m.position.y; m.visible = true; m.position.y = y0 + 4; sfx('pop');
-      const t0 = performance.now(); await new Promise(r => { const step = () => { const q = Math.min(1, (performance.now() - t0) / 220); m.position.y = y0 + 4 * (1 - q * q); if (q < 1) requestAnimationFrame(step); else r(); }; step(); }); }
-    roof.visible = true; sign.visible = true; sfx('build'); const p = worldAt(L.x, L.z); T.dust(p.x, p.y + 0.2, p.z, 20); T.sparkles(p.x, p.y + 2, p.z, 26); })();
+function clearSite(B) { const g = made['s:' + B.id]; if (g) { g.parent.remove(g); made['s:' + B.id] = null; } }
+function crate(H, D) { const key = 'c:' + D.w; if (made[key] || st().decor[D.w]) return; const g = new T.THREE.Group(); g.position.set(D.at[0], 0, D.at[1]); hoodGroup(H).add(g); made[key] = g; const b = T.builder(g);
+  b.box(0.6, 0.5, 0.6, 0xC98B4F, 0, 0.25, 0, { line: 0.02 }); b.box(0.66, 0.08, 0.66, 0x5DBA6B, 0, 0.52, 0, { line: 0.01 }); b.box(0.06, 0.52, 0.62, 0x8A5A3B, 0, 0.26, 0, { line: 0 }); }
+function frame(b) { if (b.g.userData.framed) return; b.g.userData.framed = true; b.box(5.0, 0.2, 2.2, 0xC98B4F, 0, 0.1, 0, { line: 0.02 }); [[-2.4, 0.95], [2.4, 0.95], [-2.4, -0.95], [2.4, -0.95]].forEach(([x, z]) => b.box(0.14, 2.2, 0.14, 0x8A5A3B, x, 1.2, z)); }
+function stall(b, x, col) { b.box(1.1, 0.7, 0.8, 0xF7DDA8, x, 0.55, 0.2, { line: 0.02 }); awning(b, x, 1.2, col); }
+function sign(b, txt, x, y, z, w) { const s = T.isleSign(txt, w, w * 0.22); s.position.set(x, y, z); b.g.add(s); return s; }
+const DECOR = {
+  pool: b => { b.box(2.6, 0.22, 1.7, 0xFFFDF4, 0, 0.11, 0, { line: 0.02 }); const w = new T.THREE.Mesh(new T.THREE.PlaneGeometry(2.2, 1.3), T.toon(0x56C2E2)); w.rotation.x = -Math.PI / 2; w.position.y = 0.23; b.g.add(w); b.box(0.06, 0.5, 0.06, 0x8D8D99, 1.15, 0.45, 0.6, { line: 0 }); b.box(0.6, 0.05, 0.5, 0xEF5B4C, -0.6, 0.27, 0.95, { line: 0.01 }); },
+  cool: b => { b.box(1.0, 0.6, 0.6, 0xFFC94A, 0, 0.5, 0, { line: 0.02 }); [-0.35, 0.35].forEach(x => { const wh = new T.THREE.Mesh(new T.THREE.TorusGeometry(0.16, 0.04, 6, 12), T.toon(0x2E2A4F)); wh.position.set(x, 0.18, 0.32); b.g.add(wh); });
+    b.box(0.05, 0.9, 0.05, 0x8A5A3B, 0, 1.2, 0, { line: 0 }); b.cone(0.7, 0.3, 0xEF5B4C, 0, 1.7, 0, { seg: 8 }); b.cyl(0.08, 0.07, 0.2, 0xFFF59A, -0.2, 0.9, 0.1, { seg: 8, line: 0.01 }); },
+  invite: b => { b.box(0.1, 2.4, 0.1, 0x8A5A3B, -2.2, 1.2, 0); b.box(0.1, 2.4, 0.1, 0x8A5A3B, 2.2, 1.2, 0); sign(b, 'WELCOME!', 0, 1.6, 0.06, 2.4);
+    for (let k = 0; k < 9; k++) b.cone(0.13, 0.26, [0xEF5B4C, 0xFFC94A, 0x4FB3D9][k % 3], -2 + k * 0.5, 2.2 - Math.sin(k / 8 * Math.PI) * 0.25, 0, { rx: Math.PI, seg: 3, line: 0.01 }); },
+  uncle: b => { b.box(1.4, 0.08, 0.45, 0xC98B4F, 0, 0.45, 0, { line: 0.02 }); b.box(1.4, 0.4, 0.06, 0xC98B4F, 0, 0.7, -0.2, { line: 0.02 }); [-0.6, 0.6].forEach(x => b.box(0.08, 0.42, 0.4, 0x6B4A33, x, 0.21, 0)); T.tree(b, 1.4, -0.8, 0.2); },
+  another: b => { for (let k = 0; k < 9; k++) { const x = (k % 3 - 1) * 0.55, z = (Math.floor(k / 3) - 1) * 0.55; b.cyl(0.03, 0.03, 0.35, 0x5DBA6B, x, 0.18, z, { seg: 5, line: 0 }); b.ball(0.13, [0xEF5B4C, 0xFFC94A, 0xF49AA4, 0x7A5BA6][k % 4], x, 0.4, z, { line: 0.01 }); } b.box(1.9, 0.12, 1.9, 0x8C6A48, 0, 0.06, 0, { line: 0.01 }); },
+};
+function addPart(H, B, w, animate) {
+  const g = bGroup(H, B), sub = new T.THREE.Group(); g.add(sub); const b = T.builder(sub); b.g = sub; b.g.userData = g.userData; PARTS[w](Object.assign(b, { g: sub }));
+  // frame() marks the building (not the part) as framed
+  if (animate) pop(sub, g);
 }
+function addDecor(H, D, animate) {
+  const g = new T.THREE.Group(); g.position.set(D.at[0], 0, D.at[1]); g.rotation.y = facing(D.at[0], D.at[1]); hoodGroup(H).add(g); const b = T.builder(g); b.g = g; DECOR[D.w](b); made['d:' + D.w] = g; if (animate) pop(g, g);
+}
+function pop(m, anchor) { m.scale.setScalar(0.01); sfx('build'); const t0 = performance.now(); const step = () => { const q = Math.min(1, (performance.now() - t0) / 700); m.scale.setScalar(Math.max(0.01, q + Math.sin(q * Math.PI) * 0.18)); if (q < 1) requestAnimationFrame(step); }; step();
+  const w = anchor.getWorldPosition(V(0, 0, 0)); T.dust(w.x, w.y + 0.2, w.z, 18); T.sparkles(w.x, w.y + 1.5, w.z, 22); }
 
-// ---- neighbours: they wander round the island and say hello when tapped
-function moveIn(i, animate) {
-  const H = LANE11[i], L = spots[H.w]; const P = person(H.shirt, H.hat, H.name.length * 5 + i, 1.0); const g = P.g;
-  g.position.copy(worldAt(L.x * 0.82, L.z * 0.82)); T.scene.add(g);
-  const f = Object.assign(P, { H, to: null, wait: Math.random() * 2, phase: Math.random() * 6, speed: 0.7 + Math.random() * 0.4, bubble: null, bubbleT: 0 });
-  const hit = new T.THREE.Mesh(new T.THREE.CylinderGeometry(0.6, 0.6, 2, 8), new T.THREE.MeshBasicMaterial({ visible: false })); hit.position.y = 1; g.add(hit);
-  f.label = T.makeLabel(H.name, 'speech-label', () => hello(f)); f.label.style.display = 'none';
-  people.push(f);
-  if (animate) { g.scale.setScalar(0.01); const t0 = performance.now(); const step = () => { const q = Math.min(1, (performance.now() - t0) / 600); g.scale.setScalar(Math.max(0.01, q + Math.sin(q * Math.PI) * 0.3)); if (q < 1) requestAnimationFrame(step); }; step(); }
+// ---------------------------------------------------------------- neighbours: they wander their neighbourhood and say hello when tapped
+function moveIn(H, B, animate) {
+  if (made['p:' + B.id]) return; const K = B.keeper, P = person(K.shirt, K.hat, K.name.length * 7, 1.0); const g = P.g; made['p:' + B.id] = P;
+  const c = hoodGroup(H).localToWorld(V(B.at[0] * 0.5, 0, B.at[1] * 0.5)); g.position.copy(c); T.scene.add(g);
+  const f = Object.assign(P, { K, H, to: null, wait: Math.random() * 2, phase: Math.random() * 6, speed: 0.6 + Math.random() * 0.3, bubble: null, bubbleT: 0 });
+  f.label = T.makeLabel(K.name, 'speech-label', () => hello(f)); people.push(f);
+  if (animate) pop(g, g);
   return f;
 }
-function hello(f, text) { if (f.bubble) f.bubble.remove(); f.bubble = T.makeLabel(text || f.H.line, 'speech-label', () => {}); f.bubbleT = 4; f.wait = 4; f.to = null; say(text || f.H.line); }
+function hello(f, text) { if (f.bubble) f.bubble.remove(); const t = text || f.K.line; f.bubble = T.makeLabel(t, 'speech-label', () => {}); f.bubbleT = 4.5; f.wait = 4.5; f.to = null; say(t); }
 function tick(t, dt) {
-  const R = I.r * 0.82;
   for (const f of people) {
-    const g = f.g;
-    if (f.wait > 0) { f.wait -= dt; f.L.rotation.x *= 0.8; f.R.rotation.x *= 0.8; f.AL.rotation.x *= 0.8; f.AR.rotation.x *= 0.8; if (f.wait <= 0) { const a = Math.random() * Math.PI * 2, r = 3.6 + Math.random() * (R - 4); f.to = worldAt(Math.cos(a) * r, Math.sin(a) * r); } }
+    const g = f.g, home = hoodGroup(f.H);
+    if (f.wait > 0) { f.wait -= dt; f.L.rotation.x *= 0.8; f.R.rotation.x *= 0.8; f.AL.rotation.x *= 0.8; f.AR.rotation.x *= 0.8; if (f.wait <= 0) { const a = Math.random() * Math.PI * 2, r = Math.random() * 2.2; f.to = home.localToWorld(V(Math.cos(a) * r, 0, Math.sin(a) * r)); } }
     else if (f.to) { const dx = f.to.x - g.position.x, dz = f.to.z - g.position.z, d = Math.hypot(dx, dz);
-      if (d < 0.2) { f.to = null; f.wait = 1.5 + Math.random() * 4; }
+      if (d < 0.2) { f.to = null; f.wait = 2 + Math.random() * 5; }
       else { const sp = f.speed * dt; g.position.x += dx / d * sp; g.position.z += dz / d * sp; g.rotation.y = Math.atan2(dx, dz); f.phase += dt * f.speed * 9; const sw = Math.sin(f.phase) * 0.55; f.L.rotation.x = sw; f.R.rotation.x = -sw; f.AL.rotation.x = -sw * 0.8; f.AR.rotation.x = sw * 0.8; } }
-    g.position.y = I.pos.y;
-    const v = g.position.clone(); v.y += 2.1;
-    if (f.bubble) { f.bubbleT -= dt; if (f.bubbleT <= 0) { f.bubble.remove(); f.bubble = null; } else T.placeLabel(f.bubble, v.clone().add(new T.THREE.Vector3(0, 0.3, 0))); }
+    g.position.y = I.pos.y; const v = g.position.clone(); v.y += 2.1;
+    if (f.bubble) { f.bubbleT -= dt; if (f.bubbleT <= 0) { f.bubble.remove(); f.bubble = null; } else T.placeLabel(f.bubble, v.clone().add(V(0, 0.3, 0))); }
     f.label.style.display = f.bubble ? 'none' : ''; if (!f.bubble) T.placeLabel(f.label, v);
   }
-  if (wsLabel) T.placeLabel(wsLabel, worldAt(-6.4, -4.2, 4.6));
+  if (wsLabel) T.placeLabel(wsLabel, I.group.localToWorld(V(-6.4, 4.6, -4.2)));
 }
+const bDone = B => B.parts.every(w => st().parts[w]);
 
-// ---- on load: the homes already built and their neighbours
+// ---------------------------------------------------------------- on load: rebuild what she has built
 export function syncWordIsle(open) {
-  if (!open) return; const built = st().built;
-  built.forEach(w => { const i = LANE11.findIndex(H => H.w === w); if (i >= 0 && !homes[w]) { buildHome(i, false); moveIn(i, false); } });
+  if (!open) return; const s = st();
+  HOODS.forEach(H => { if (!s.land[H.lesson]) return; hoodGroup(H, false);
+    H.buildings.forEach(B => { B.parts.forEach(w => { if (s.parts[w] && !made['x:' + w]) { made['x:' + w] = 1; addPart(H, B, w, false); } }); if (bDone(B)) { clearSite(B); moveIn(H, B, false); } else site(H, B); });
+    H.decor.forEach(D => { if (s.decor[D.w] && !made['d:' + D.w]) addDecor(H, D, false); else crate(H, D); }); });
   if (!wsLabel) { wsLabel = T.makeLabel('🔨 Word Workshop', 'place-label', () => window.dispatchEvent(new Event('workshop'))); T.ticks.push(tick); }
 }
-export const homesBuilt = () => st().built.length;
+export const homesBuilt = () => Object.keys(st().parts).length;
 
-// ---- the Word Workshop: spell the word from a pile of letters (some don't belong), then add its ending; then the home goes up
-export async function openWorkshop(hooks) {
-  const s = st(); hush(); hooks.hud(false); labelsVisible(false); F.folkLabels(false);
-  await isleFly('word', 1600);
-  if (!S.story) S.story = {};
-  if (!S.story.wiIntro) { S.story.wiIntro = 1; save();
-    await talk('mayor', 'Welcome to Word Island! Pebble Town is getting full.');
-    await talk('mayor', 'Many friends want to live here. Every word you spell in the Word Workshop builds a new home.');
-    await talk('pip', 'Let’s build homes and invite new neighbours!'); talkEnd(); }
-  let stop = false;
-  const title = h('span', { class: 'wb-title' }, 'Word Workshop · Lesson 11 Lane');
-  const strip = h('div', { class: 'wb-strip' });
-  const draw = () => { strip.innerHTML = ''; LANE11.forEach(H => strip.append(h('span', { class: 'wi-home' + (s.built.includes(H.w) ? ' on' : '') }, s.built.includes(H.w) ? '🏠' : '▫️'))); };
-  const restBtn = h('button', { class: 'btn small paper', onclick: () => { stop = true; sfx('pop'); if (wake) wake(); } }, 'Done');
-  const body = h('div', { class: 'wb-body' }); let wake = null;
-  const sheet = h('div', { class: 'wb-sheet' }, h('div', { class: 'wb-head' }, title, strip, restBtn), body);
-  document.body.append(sheet); document.body.classList.add('wb-open'); draw();
-  while (!stop) {
-    const i = LANE11.findIndex(H => !s.built.includes(H.w)); if (i < 0) break;
-    const H = LANE11[i]; let L = spotFor(H.w); if (!L) { await buildLandScene(H); L = spotFor(H.w); } if (!L) break; const sp = SPELL.find(x => x.w === H.w), base = PLURAL.find(p => p.w + (p.es ? 'es' : 's') === H.w);
-    // look at the empty lot
-    const dl = Math.hypot(L.x, L.z) || 1, ux = L.x / dl, uz = L.z / dl; T.fly(worldAt(L.x - ux * 6.5 + uz * 1.5, L.z - uz * 6.5 - ux * 1.5, 4.2), worldAt(L.x, L.z, -0.6), 1200);   // (from the plaza side: the home's lettered front faces the plaza)
-    pip(`${H.name} ${H.role} wants a home here! Spell the word to build it.`, { hold: 3000 });
-    body.innerHTML = '';
-    const ok1 = await Promise.race([TASK.spell(body, sp), new Promise(r => { wake = () => r(null); })]); if (ok1 === null) break;
-    if (base) { body.innerHTML = ''; const ok2 = await Promise.race([TASK.plural(body, base), new Promise(r => { wake = () => r(null); })]); if (ok2 === null) break; }
-    body.innerHTML = ''; wake = null;
-    await buildHome(i, true); s.built.push(H.w); save(); draw(); giveCoins(5);
-    const f = moveIn(i, true); await wait(700); sfx('great'); confetti(innerWidth / 2, innerHeight / 3, 40);
-    hello(f, `Hi! I’m ${H.name}, ${H.role}. ${H.line}`); pip(`Welcome, ${H.name}! ${s.built.length} of ${LANE11.length} homes built.`, { mood: 'happy', hold: 3200 });
-    await wait(3600);
+// ---------------------------------------------------------------- the practice round: quick repeated questions on this lesson's words
+const SP11 = SPELL.slice(10), FILL11 = FILL.slice(5), VOC11 = VOCAB.slice(5);
+function roundItems(H) {
+  const s = st(), weight = w => 1 / (1 + (s.ok[w] || 0)) + (s.miss && s.miss[w] ? 0.6 : 0);   // words she knows less come up more
+  const pickW = (list, key) => { const ws = list.map(x => [x, weight(key(x))]); let tot = ws.reduce((a, b) => a + b[1], 0), r = Math.random() * tot; for (const [x, wt] of ws) { r -= wt; if (r <= 0) return x; } return ws[0][0]; };
+  const out = [];
+  for (let k = 0; k < 6; k++) {
+    const kind = ['spell', 'plural', 'vocab', 'spell', 'vocab', 'plural'][k];
+    if (kind === 'spell') { const it = pickW(SP11, x => x.w); out.push({ kind, w: it.w, it }); }
+    else if (kind === 'plural') { const sp = pickW(SP11, x => x.w), p = PLURAL.find(q => q.w + (q.es ? 'es' : 's') === sp.w); out.push(p ? { kind, w: sp.w, it: p } : { kind: 'spell', w: sp.w, it: sp }); }
+    else { const f = pickW(FILL11, x => x[1]); out.push({ kind, w: f[1], it: { type: 'fill', t: f[0], ans: f[1], pool: VOC11 } }); }
   }
+  return out;
+}
+async function practiceRound(H, body, coinsEl, cancel) {
+  const s = st(); let streak = 0, earned = 0; const items = roundItems(H);
+  for (let k = 0; k < items.length; k++) {
+    const q = items[k]; body.innerHTML = '';
+    body.append(h('div', { class: 'wi-round' }, `Question ${k + 1} of ${items.length}`, h('span', { class: 'wi-streak' }, streak >= 2 ? `🔥 ${streak} in a row!` : '')));
+    const host = h('div', { class: 'wb-body' }); body.append(host);
+    const run = q.kind === 'spell' ? TASK.spell(host, q.it) : q.kind === 'plural' ? TASK.plural(host, q.it) : TASK.sent(host, q.it);
+    const first = await Promise.race([run, cancel]); if (first === null) return earned;
+    const was = unlocked(q.w);
+    if (first) { s.ok[q.w] = (s.ok[q.w] || 0) + 1; streak++; if (s.miss) delete s.miss[q.w]; } else { streak = 0; s.miss = s.miss || {}; s.miss[q.w] = 1; }
+    const c = (first ? 3 : 1) + (streak && streak % 3 === 0 ? 3 : 0); earned += c; giveCoins(c, coinsEl); save();
+    if (!was && unlocked(q.w)) { sfx('great'); pip(`New! “${q.w}” unlocked ${PART_NAMES[q.w] ? 'the ' + PART_NAMES[q.w] : 'a decoration'}!`, { mood: 'happy', hold: 2600 }); await wait(900); }
+  }
+  return earned;
+}
+
+// ---------------------------------------------------------------- the Word Workshop panel: Practise · Build
+export async function openWorkshop(hooks) {
+  const s = st(), H = HOODS[0]; hush(); hooks.hud(false); labelsVisible(false); F.folkLabels(false);
+  await isleFly('word', 1600);
+  S.story = S.story || {};
+  // today's ten little houses become the start of Market Corner (nothing she did is lost)
+  if (s.built && s.built.length && !s.v2) {
+    const M = H.buildings[0]; s.built.forEach(w => { s.ok[w] = Math.max(s.ok[w] || 0, M.parts.includes(w) ? NEED : 1); }); M.parts.forEach(w => { s.parts[w] = 1; });
+    s.v2 = 1; s.migrated = 1; delete s.built; save();
+    await talk('mayor', `${S.name}, your words brought ten friends to Word Island. Thank you!`);
+    await talk('mayor', 'Ten tiny houses are too crowded, so let’s build a real neighbourhood: Market Corner.');
+    await talk('pip', 'All your work today built its first building: The Market! Mrs. Egg is moving in.'); talkEnd();
+  } else if (!S.story.wiIntro) {
+    S.story.wiIntro = 1; s.v2 = 1; save();
+    await talk('mayor', 'Welcome to Word Island! Every lesson, a new neighbourhood grows here.');
+    await talk('pip', 'Practise the words to earn coins. Then build!'); talkEnd();
+  }
+  // the land for this lesson's neighbourhood: Builder Bob builds it out from the shore, away from Pebble Town
+  if (!s.land[H.lesson]) {
+    await talk('mayor', `This week’s neighbourhood is ${H.name}. But there is no room for it yet.`);
+    await talk('pip', 'Builder Bob can help! He builds new land with sand and stones.');
+    const c = I.group.localToWorld(V(H.at[0], 0, H.at[1])); T.fly(c.clone().add(V(-14, 12, 14)), c.clone(), 1400);
+    await talk('mayor', 'Builder Bob and his crew are building it by the shore. Look!'); talkEnd();
+    hoodGroup(H, true); s.land[H.lesson] = 1; save(); await wait(1700); sfx('great');
+    await talk('pip', `New land! This is where ${H.name} will grow.`); talkEnd();
+  }
+  syncWordIsle(true);
+  if (s.migrated === 1) { s.migrated = 2; save(); const M = H.buildings[0], g = bGroup(H, M), wp = g.getWorldPosition(V(0, 0, 0));
+    await T.fly(wp.clone().add(V(-5, 6, 8)), wp.clone().add(V(0, -0.8, 0)), 1200); sfx('fanfare'); confetti(innerWidth / 2, innerHeight / 3, 60);
+    const f = made['p:' + M.id]; if (f) hello(f, `Hi, ${S.name}! I’m ${M.keeper.name}. ${M.keeper.line}`);
+    await talk('pip', 'The other friends are waiting in Pebble Town. Practise the words to build their homes!'); talkEnd(); }
+  const c0 = I.group.localToWorld(V(H.at[0], 0, H.at[1])); T.fly(c0.clone().add(V(-6, 13, 15)), c0.clone().add(V(0, -2.5, 0)), 1200);
+
+  let wake = null, tab = 'build';
+  const coinsEl = h('span', { class: 'wi-coins' }, `🪙 ${S.coins || 0}`);
+  const tabsEl = h('div', { class: 'wi-tabs' });
+  const body = h('div', { class: 'wb-body' });
+  const doneBtn = h('button', { class: 'btn small paper', onclick: () => { sfx('pop'); if (wake) wake(); else close(); } }, 'Done');
+  const sheet = h('div', { class: 'wb-sheet' }, h('div', { class: 'wb-head' }, h('span', { class: 'wb-title' }, `Word Workshop · ${H.name}`), tabsEl, coinsEl, doneBtn), body);
+  document.body.append(sheet); document.body.classList.add('wb-open');
+  let closed; const closedP = new Promise(r => { closed = r; });
+  const close = () => closed();
+  const refreshCoins = () => { coinsEl.textContent = `🪙 ${S.coins || 0}`; };
+  const drawTabs = () => { tabsEl.innerHTML = ''; [['practice', '✏️ Practise'], ['build', '🔨 Build']].forEach(([k, t]) => tabsEl.append(h('button', { class: 'wi-tab' + (tab === k ? ' on' : ''), onclick: () => { if (wake) return; tab = k; show(); } }, t))); };
+  const show = () => { drawTabs(); refreshCoins(); body.innerHTML = ''; tab === 'build' ? drawBuild() : drawPractice(); };
+  function drawPractice() {
+    body.append(h('p', { class: 'wi-note' }, 'A quick round of 6 questions on this week’s words. Every right answer earns coins — right the first time earns more, and 3 in a row is a bonus! Get a word right twice to unlock what it builds.'),
+      h('button', { class: 'btn green', onclick: async () => {
+        sheet.classList.add('busy'); const cancel = new Promise(r => { wake = () => r(null); });
+        const got = await practiceRound(H, body, coinsEl, cancel); wake = null; sheet.classList.remove('busy'); refreshCoins();
+        body.innerHTML = ''; body.append(h('p', { class: 'wi-note big' }, `Round done! +${got} coins.`), h('div', { class: 'wi-row' }, h('button', { class: 'btn green', onclick: () => { show(); body.querySelector('.btn.green') && body.querySelector('.btn.green').click(); } }, 'Another round'), h('button', { class: 'btn paper', onclick: () => { tab = 'build'; show(); } }, 'Go build')));
+      } }, 'Start a round'));
+  }
+  function drawBuild() {
+    const list = h('div', { class: 'wi-build' });
+    H.buildings.forEach(B => {
+      const row = h('div', { class: 'wi-b' }, h('div', { class: 'wi-bname' }, B.name + (bDone(B) ? ` ✓ · ${B.keeper.name} lives here` : '')));
+      const nextIdx = B.parts.findIndex(w => !s.parts[w]);
+      B.parts.forEach((w, k) => {
+        const built = s.parts[w], open = unlocked(w), isNext = k === nextIdx, canPay = (S.coins || 0) >= PART_COST;
+        row.append(h('button', { class: 'wi-part' + (built ? ' built' : open ? '' : ' locked'), disabled: built || !open || !isNext || !canPay,
+          title: built ? 'Built' : !open ? `Practise “${w}” to unlock` : !isNext ? 'Build the parts in order' : '',
+          onclick: () => buyPart(B, w) }, h('b', {}, w), h('small', {}, built ? '✓ built' : !open ? `🔒 practise (${s.ok[w] || 0}/${NEED})` : !isNext ? 'next…' : `🪙 ${PART_COST}`)));
+      });
+      list.append(row);
+    });
+    const drow = h('div', { class: 'wi-b' }, h('div', { class: 'wi-bname' }, 'Decorations'));
+    H.decor.forEach(D => { const built = s.decor[D.w], open = unlocked(D.w), canPay = (S.coins || 0) >= DECOR_COST;
+      drow.append(h('button', { class: 'wi-part' + (built ? ' built' : open ? '' : ' locked'), disabled: built || !open || !canPay, onclick: () => buyDecor(D) }, h('b', {}, D.w), h('small', {}, built ? '✓ ' + D.name : !open ? `🔒 practise (${s.ok[D.w] || 0}/${NEED})` : `🪙 ${DECOR_COST} · ${D.name}`))); });
+    list.append(drow); body.append(list);
+    if ((S.coins || 0) < PART_COST) body.append(h('p', { class: 'wi-note' }, 'Need more coins? Practise a round!'));
+  }
+  async function buyPart(B, w) {
+    if ((S.coins || 0) < PART_COST) return; S.coins -= PART_COST; renderCoins(); s.parts[w] = 1; made['x:' + w] = 1; save(); refreshCoins(); sheet.classList.add('busy');
+    const g = bGroup(H, B), wp = g.getWorldPosition(V(0, 0, 0)), dir = wp.clone().sub(I.group.localToWorld(V(H.at[0], 0, H.at[1]))).setY(0).normalize();
+    await T.fly(wp.clone().addScaledVector(dir, 8).add(V(0, 5.5, 0)), wp.clone().add(V(0, -1.2, 0)), 900);
+    addPart(H, B, w, true); say(w); await wait(1300);
+    if (bDone(B)) { clearSite(B); const f = moveIn(H, B, true); await wait(600); sfx('fanfare'); confetti(innerWidth / 2, innerHeight / 3, 60); F.cheerAll(4);
+      await talk('mayor', `${B.name} is finished! ${B.keeper.name}, ${B.keeper.role}, moves in.`); talkEnd(); hello(f, `Hi, ${S.name}! I’m ${B.keeper.name}. ${B.keeper.line}`); giveCoins(10); await wait(1500); }
+    if (H.buildings.every(bDone) && !s.hoodDone) { s.hoodDone = 1; save(); await talk('mayor', `${H.name} is a real neighbourhood now. Look at all your neighbours!`); talkEnd(); }
+    sheet.classList.remove('busy'); T.fly(c0.clone().add(V(-6, 13, 15)), c0.clone().add(V(0, -2.5, 0)), 1000); show();
+  }
+  async function buyDecor(D) {
+    if ((S.coins || 0) < DECOR_COST) return; S.coins -= DECOR_COST; renderCoins(); s.decor[D.w] = 1; save(); refreshCoins(); sheet.classList.add('busy');
+    const wp = hoodGroup(H).localToWorld(V(D.at[0], 0, D.at[1])); await T.fly(wp.clone().add(V(-4, 5, 6)), wp.clone().add(V(0, -1, 0)), 900);
+    { const c = made['c:' + D.w]; if (c) { c.parent.remove(c); made['c:' + D.w] = null; } } addDecor(H, D, true); say(D.w); await wait(1300); sheet.classList.remove('busy'); T.fly(c0.clone().add(V(-6, 13, 15)), c0.clone().add(V(0, -2.5, 0)), 1000); show();
+  }
+  show();
+  await closedP;
   sheet.remove(); document.body.classList.remove('wb-open');
-  if (s.built.length >= LANE11.length && !s.laneDone) { s.laneDone = 1; save(); await isleFly('word', 1800); F.cheerAll(6);
-    await talk('mayor', 'Lesson 11 Lane is full of new neighbours! Word Island is a real town now.'); talkEnd(); giveCoins(20); }
   await overview(1200); labelsVisible(true); F.folkLabels(true); hooks.hud(true);
 }
-// the smat helper (shared toon materials) lives in town3d; a small local copy keeps this file self-contained
-const _m = {}; function smat(c) { return _m[c] || (_m[c] = T.toon(c)); }
 
 // ---- the next island appears: Grammar Isle (once the Word Island bridge is done)
 export async function grammarIntro(hooks) {

@@ -789,7 +789,7 @@ export function setCameraAt(pos, target) { camera.position.copy(pos); controls.t
 // that is built plank by plank in the Bridge Builder (wordbridge.js): 28 planks, a post pair with a lantern after every 4.
 export const WB_N = 28, WB_POSTS = 7;
 export const ISLES = {
-  word: { name: 'Word Island', pos: new THREE.Vector3(RX + 30, Y0 - 0.5, 3), r: 13, top: 0x9BD36A },
+  word: { name: 'Word Island', pos: new THREE.Vector3(RX + 30, Y0 - 0.5, 3), r: 13.4, seed: 1.3, top: 0x9BD36A },
   grammar: { name: 'Grammar Isle', pos: new THREE.Vector3(RX + 36, Y0 - 0.7, -40), r: 11, top: 0xA8D9A0 },
 };
 export const WORD_ISLE = ISLES.word;
@@ -797,10 +797,18 @@ const BR = {};   // bridges by island key
 const isleTile = ch => new THREE.MeshBasicMaterial({ map: signTexture(ch, { w: 128, h: 128, bg: '#FFF4D6', font: 'bold 104px Chewy, "Comic Sans MS", sans-serif' }) });
 const isleSign = (txt, w = 2.6, h = 0.6) => new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: signTexture(txt, { w: 512, h: Math.round(512 * h / w), font: 'bold 60px Chewy, "Comic Sans MS", sans-serif' }) }));
 T.isleSign = isleSign;
+// an uneven island outline (like the main island's coast): radius at angle a
+export const blobR = (R, seed, a) => R * (1 + 0.075 * Math.sin(3 * a + seed) + 0.05 * Math.sin(5 * a + seed * 1.7) + 0.03 * Math.sin(8 * a + seed * 2.3));
+function blobTop(R, seed, topCol) {
+  const sh = new THREE.Shape(); for (let i = 0; i <= 72; i++) { const a = i / 72 * Math.PI * 2, r = blobR(R, seed, a); const x = Math.cos(a) * r, z = Math.sin(a) * r; i ? sh.lineTo(x, -z) : sh.moveTo(x, -z); }
+  const geo = new THREE.ExtrudeGeometry(sh, { depth: 1.4, bevelEnabled: true, bevelThickness: 0.12, bevelSize: 0.25, bevelSegments: 1, curveSegments: 4 }); geo.rotateX(-Math.PI / 2); geo.translate(0, -1.4, 0);
+  const m = new THREE.Mesh(geo, [toon(topCol), toon(0xA9744A)]); m.receiveShadow = true; outline(m, 0.06); return m;
+}
 // a floating island: grassy top, rocky cone underneath; returns its group (local y = 0 is the grass)
 function isleBase(I) {
   const g = new THREE.Group(); g.position.copy(I.pos); scene.add(g); const b = builder(g); I.group = g; I.b = b;
-  const top = new THREE.Mesh(new THREE.CylinderGeometry(I.r, I.r * 0.92, 1.4, 36), [toon(0xA9744A), toon(I.top), toon(0xA9744A)]); top.position.y = -0.7; top.receiveShadow = true; outline(top, 0.07); g.add(top);
+  if (I.seed != null) g.add(blobTop(I.r, I.seed, I.top));
+  else { const top = new THREE.Mesh(new THREE.CylinderGeometry(I.r, I.r * 0.92, 1.4, 36), [toon(0xA9744A), toon(I.top), toon(0xA9744A)]); top.position.y = -0.7; top.receiveShadow = true; outline(top, 0.07); g.add(top); }
   const under = new THREE.Mesh(new THREE.ConeGeometry(I.r * 0.92, I.r * 1.1, 20), toon(0x7A5236)); under.rotation.x = Math.PI; under.position.y = -1.4 - I.r * 0.55; outline(under, 0.05); g.add(under);
   for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2; b.ball(0.9, 0x8C6A48, Math.cos(a) * I.r * 0.62, -3.5 - (i % 3), Math.sin(a) * I.r * 0.62); }
   // fog over the island until its bridge is done
@@ -859,9 +867,9 @@ function buildIsles() {
     wb.box(0.9, 1.5, 0.08, 0x8A5A3B, -0.7, 0.75, 1.32); wb.box(0.8, 0.7, 0.08, 0xBFE6F5, 0.8, 1.4, 1.32, { line: 0.02 });
     const wsSign = isleSign('WORKSHOP', 2.4, 0.5); wsSign.position.set(0, 2.15, 1.34); ws.add(wsSign);
     I.workshop = ws; I.workshopHit = new THREE.Mesh(new THREE.BoxGeometry(4, 4, 3.4), new THREE.MeshBasicMaterial({ visible: false })); I.workshopHit.position.y = 1.8; ws.add(I.workshopHit);
-    [[-11, -2], [-10, -6.5], [11.2, 1], [2.8, -11.6], [-3.4, -11.6], [11, -6], [-8.5, 9.5], [9.5, 8.5]].forEach(([x, z], i) => tree(b, x, z, i % 3 ? 0.7 : 0.2));
+    [[-10, -2.5], [-9.4, -6.5], [10.2, 1], [2.8, -10.6], [-3.4, -10.6], [10, -6], [-8, 8.6], [8.6, 8]].forEach(([x, z], i) => tree(b, x, z, i % 3 ? 0.7 : 0.2));
     // its bridge, from Pebble Town's east shore to the island's west edge, and the gate there
-    const A = new THREE.Vector3(RX - 0.4, Y0 + 0.05, I.pos.z), B = new THREE.Vector3(I.pos.x - I.r + 0.4, I.pos.y + 0.05, I.pos.z);
+    const A = new THREE.Vector3(RX - 0.4, Y0 + 0.05, I.pos.z), B = new THREE.Vector3(I.pos.x - blobR(I.r, I.seed, Math.PI) + 0.5, I.pos.y + 0.05, I.pos.z);
     makeBridge('word', A, B); BR.word.gate = isleGate(I, B.clone().setY(I.pos.y), new THREE.Vector3(-1, 0, 0), I.name);
   }
   // ---- Grammar Isle: big, bigger, biggest — houses, trees and flowers in size order, word signs, a little stage
@@ -872,20 +880,21 @@ function buildIsles() {
     b.box(4.2, 0.4, 2.6, 0xC98B4F, -4, 0.2, 4.4); b.box(4.4, 0.12, 2.8, 0x8A5A3B, -4, 0.46, 4.4);   // a little stage
     const st = isleSign('ADJECTIVES', 3.2, 0.6); st.position.set(-4, 2.4, 3.2); g.add(st); b.box(0.12, 2.2, 0.12, 0x8A5A3B, -5.6, 1.1, 3.2); b.box(0.12, 2.2, 0.12, 0x8A5A3B, -2.4, 1.1, 3.2);
     [[-8, -2], [8, -4], [0, -8.5], [-6.5, -7], [6, -8], [3, 7.5]].forEach(([x, z], i) => tree(b, x, z, i % 2 ? 0.7 : 0.2));
-    const W0 = ISLES.word, A = new THREE.Vector3(W0.pos.x + 4, W0.pos.y + 0.05, W0.pos.z - W0.r + 0.4), B = new THREE.Vector3(I.pos.x - 2, I.pos.y + 0.05, I.pos.z + I.r - 0.4);
+    const W0 = ISLES.word, aN = Math.atan2(W0.r - 0.4, 4), A = new THREE.Vector3(W0.pos.x + 4, W0.pos.y + 0.05, W0.pos.z - blobR(W0.r, W0.seed, aN) * Math.sin(aN) + 0.5), B = new THREE.Vector3(I.pos.x - 2, I.pos.y + 0.05, I.pos.z + I.r - 0.4);
     makeBridge('grammar', A, B); BR.grammar.gate = isleGate(I, B.clone().setY(I.pos.y), new THREE.Vector3(A.x - B.x, 0, A.z - B.z).normalize(), I.name);
   }
 }
 // the island grows: a new patch of land swells out of its rim (local x, z = the patch centre), for the town to spread onto
-export function isleGrow(key, x, z, r, animate = false) {
+export function isleGrow(key, x, z, R, seed = 2.1, animate = false) {
   const I = ISLES[key], g = I.group; const p = new THREE.Group(); p.position.set(x, 0, z); g.add(p);
-  const top = new THREE.Mesh(new THREE.CylinderGeometry(r, r * 0.9, 1.3, 24), [toon(0xA9744A), toon(I.top), toon(0xA9744A)]); top.position.y = -0.66; outline(top, 0.06); p.add(top);
-  const under = new THREE.Mesh(new THREE.ConeGeometry(r * 0.9, r * 1.2, 14), toon(0x7A5236)); under.rotation.x = Math.PI; under.position.y = -1.3 - r * 0.6; outline(under, 0.05); p.add(under);
-  // built by hand: a ring of stacked stones around the edge (a sea wall) and a sandy rim
-  const sb = builder(p); for (let k = 0; k < 18; k++) { const a = k / 18 * Math.PI * 2; sb.box(0.7, 0.45, 0.5, k % 2 ? 0x9A9488 : 0xB3AC9C, Math.cos(a) * (r - 0.15), 0.12, Math.sin(a) * (r - 0.15), { ry: -a, line: 0.02 }); }
-  const rim = new THREE.Mesh(new THREE.RingGeometry(r - 1.1, r - 0.35, 28), toon(0xEAD7A6)); rim.rotation.x = -Math.PI / 2; rim.position.y = 0.02; p.add(rim);
-  if (animate) { p.scale.set(0.01, 1, 0.01); const t0 = performance.now(); const step = () => { const q = Math.min(1, (performance.now() - t0) / 1200), e = 1 - Math.pow(1 - q, 3); p.scale.set(Math.max(0.01, e), 1, Math.max(0.01, e)); if (q < 1) requestAnimationFrame(step); }; step();
-    const w = g.localToWorld(new THREE.Vector3(x, 0, z)); dust(w.x, w.y, w.z, 30); sparkles(w.x, w.y + 1, w.z, 30); }
+  const top = blobTop(R, seed, I.top); top.position.y = -0.02; p.add(top);
+  const under = new THREE.Mesh(new THREE.ConeGeometry(R * 0.85, R * 1.1, 16), toon(0x7A5236)); under.rotation.x = Math.PI; under.position.y = -1.4 - R * 0.55; outline(under, 0.05); p.add(under);
+  // built by hand: stacked stones and a sandy edge, only along the new shore (not where it joins the old land)
+  const sb = builder(p); for (let k = 0; k < 30; k++) { const a = k / 30 * Math.PI * 2, r = blobR(R, seed, a) - 0.2, wx = x + Math.cos(a) * r, wz = z + Math.sin(a) * r;
+    if (Math.hypot(wx, wz) < blobR(I.r, I.seed || 0, Math.atan2(wz, wx)) + 0.4) continue;
+    sb.box(0.6, 0.26, 0.42, k % 2 ? 0x9A9488 : 0xB3AC9C, Math.cos(a) * r, 0.05, Math.sin(a) * r, { ry: -a, line: 0.02 }); }
+  if (animate) { p.scale.set(0.01, 1, 0.01); const t0 = performance.now(); const step = () => { const q = Math.min(1, (performance.now() - t0) / 1400), e = 1 - Math.pow(1 - q, 3); p.scale.set(Math.max(0.01, e), 1, Math.max(0.01, e)); if (q < 1) requestAnimationFrame(step); }; step();
+    const w = g.localToWorld(new THREE.Vector3(x, 0, z)); dust(w.x, w.y, w.z, 40); sparkles(w.x, w.y + 1, w.z, 30); }
   return p;
 }
 const GOLD = 0xF2C14E, WOOD = 0x8A5A3B;
