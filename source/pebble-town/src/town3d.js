@@ -663,7 +663,7 @@ export function initTown(el, opts) {
   hemi = new THREE.HemisphereLight(0xEAF6FF, 0x8C7A5B, 1.35); scene.add(hemi);
   sun = new THREE.DirectionalLight(0xFFF2DA, 2.1); sun.position.set(-18 * SP, 32, 14 * SP); sun.castShadow = true; sun.shadow.mapSize.set(3072, 3072);
   Object.assign(sun.shadow.camera, { left: -28 * SP, right: 28 * SP, top: 22 * SP, bottom: -22 * SP, near: 1, far: 110 }); sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0.03; scene.add(sun);
-  buildIsland(); buildPlaces(); buildTrain(); buildClouds(); buildWordObjects(); buildSkyIsland(opts.onCave); buildWordIsland();
+  buildIsland(); buildPlaces(); buildTrain(); buildClouds(); buildWordObjects(); buildSkyIsland(opts.onCave); buildIsles();
   for (const pl of PLOTS) { const P = places[pl.area]; P.label = makeLabel(pl.name, 'place-label', () => onPick(pl.area)); P.labelPos = new THREE.Vector3(P.group.position.x, P.height + (pl.area === 'bridge' ? 1.2 : 1.6), P.group.position.z); }
   // tap vs drag
   let down = null; const ray = new THREE.Raycaster(), mv = new THREE.Vector2();
@@ -726,7 +726,7 @@ export function setSky(mode) {
 }
 export const T = {
   THREE, get scene() { return scene; }, get camera() { return camera; }, get controls() { return controls; }, get renderer() { return renderer; },
-  places, PLOTS, decorObs, Y0, RX, RZ, SP, riverXAt, insideIsland, builder, outline, toon, raycastTargets, ticks, sparkles, dust, makeLabel, placeLabel, fly, waterMat,
+  places, PLOTS, decorObs, Y0, RX, RZ, SP, riverXAt, insideIsland, builder, outline, toon, raycastTargets, ticks, sparkles, dust, makeLabel, placeLabel, fly, waterMat, signTexture, tree,
 };
 
 // ---------------------------------------------------------------- the sky island with The Cave on it (a door to the story page)
@@ -785,91 +785,132 @@ export function caveView() { const m = CAVE.mouth.getWorldPosition(new THREE.Vec
 export function flyIntoCave(ms = 1500) { const m = CAVE.mouth.getWorldPosition(new THREE.Vector3()); const d = new THREE.Vector3(Math.sin(FACE), 0, Math.cos(FACE)); return fly(m.clone().addScaledVector(d, 0.4).add(new THREE.Vector3(0, 0.6, 0)), m.clone().addScaledVector(d, -2).add(new THREE.Vector3(0, 0.6, 0)), ms); }
 export function setCameraAt(pos, target) { camera.position.copy(pos); controls.target.copy(target); controls.update(); }
 
-// ---------------------------------------------------------------- Word Island: a new island across a long broken bridge.
-// The bridge is built plank by plank in the Bridge Builder (wordbridge.js): 28 planks, a post pair with a lantern after every 4.
+// ---------------------------------------------------------------- the new islands (Word Island, Grammar Isle…), each reached by a long bridge
+// that is built plank by plank in the Bridge Builder (wordbridge.js): 28 planks, a post pair with a lantern after every 4.
 export const WB_N = 28, WB_POSTS = 7;
-export const WORD_ISLE = { pos: new THREE.Vector3(RX + 26, Y0 - 0.5, 3), label: null };
-const WB = { planks: [], posts: [], ropes: [], fogMat: null, gate: null, a: null, b: null };
-const WB_Z = 3, WB_SAG = 1.3;
-function wbPoint(t) { const { a, b } = WB; return new THREE.Vector3(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t - WB_SAG * Math.sin(Math.PI * t), WB_Z); }
-function buildWordIsland() {
-  const g = new THREE.Group(); g.position.copy(WORD_ISLE.pos); scene.add(g); const b = builder(g);
-  const top = new THREE.Mesh(new THREE.CylinderGeometry(8, 7.2, 1.4, 22), [toon(0xA9744A), toon(0x9BD36A), toon(0xA9744A)]); top.position.y = -0.7; outline(top, 0.07); g.add(top);
-  const under = new THREE.Mesh(new THREE.ConeGeometry(7.2, 9, 16), toon(0x7A5236)); under.rotation.x = Math.PI; under.position.y = -5.9; outline(under, 0.05); g.add(under);
-  for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI * 2; b.ball(0.8, 0x8C6A48, Math.cos(a) * 5, -3.5 - (i % 3), Math.sin(a) * 5); }
-  // four letter-tile houses that spell WORD
-  const tile = ch => new THREE.MeshBasicMaterial({ map: signTexture(ch, { w: 128, h: 128, bg: '#FFF4D6', font: 'bold 104px Chewy, "Comic Sans MS", sans-serif' }) });
-  [['W', -3.6, -1.8, 0xEF5B4C], ['O', -1.2, -2.6, 0xFFC94A], ['R', 1.2, -2.6, 0x4FB3D9], ['D', 3.6, -1.8, 0x7A5BA6]].forEach(([ch, x, z, c], i) => {
-    const hgt = 1.8 + (i % 2) * 0.5; b.box(1.8, hgt, 1.8, 0xFFF4D6, x, hgt / 2, z); b.cone(1.5, 1.2, c, x, hgt + 0.6, z, { seg: 4, ry: Math.PI / 4 });
-    const f = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 1.3), tile(ch)); f.position.set(x, hgt * 0.55, z + 0.91); g.add(f); });
-  // a tower of stacked books and a giant open book
-  [0xEF5B4C, 0x4FB3D9, 0xFFC94A, 0x5DBA6B, 0x7A5BA6, 0xF08A2E].forEach((c, i) => { b.box(2.2 - i * 0.12, 0.55, 1.6 - i * 0.08, c, 5.4, 0.28 + i * 0.56, 0.6, { ry: (i % 2 ? 0.25 : -0.15) }); b.box(2.0 - i * 0.12, 0.42, 0.06, 0xFFFDF4, 5.4, 0.28 + i * 0.56, 0.6 + (0.81 - i * 0.04), { ry: (i % 2 ? 0.25 : -0.15), line: 0 }); });
-  b.cone(0.9, 1.3, 0xEF5B4C, 5.4, 3.95, 0.6, { seg: 6 });
-  b.box(1.9, 0.18, 2.6, 0xFFFDF4, -4.2, 0.5, 3.6, { rz: 0.28 }); b.box(1.9, 0.18, 2.6, 0xFFFDF4, -2.4, 0.5, 3.6, { rz: -0.28 }); b.box(0.2, 0.3, 2.7, 0xB82E3A, -3.3, 0.3, 3.6, { line: 0.02 });
-  [[0.5, -4.6], [3.2, -4.4], [-2.6, -5], [5.6, -3.2]].forEach(([x, z], i) => tree(b, x, z, i % 2 ? 0.7 : 0.2));
-  // the gate at the island end of the bridge (closed until the bridge is done)
-  const gate = new THREE.Group(); gate.position.set(-7.2, 0, 0); g.add(gate); const gb = builder(gate);
+export const ISLES = {
+  word: { name: 'Word Island', pos: new THREE.Vector3(RX + 30, Y0 - 0.5, 3), r: 13, top: 0x9BD36A },
+  grammar: { name: 'Grammar Isle', pos: new THREE.Vector3(RX + 36, Y0 - 0.7, -40), r: 11, top: 0xA8D9A0 },
+};
+export const WORD_ISLE = ISLES.word;
+const BR = {};   // bridges by island key
+const isleTile = ch => new THREE.MeshBasicMaterial({ map: signTexture(ch, { w: 128, h: 128, bg: '#FFF4D6', font: 'bold 104px Chewy, "Comic Sans MS", sans-serif' }) });
+const isleSign = (txt, w = 2.6, h = 0.6) => new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: signTexture(txt, { w: 512, h: Math.round(512 * h / w), font: 'bold 60px Chewy, "Comic Sans MS", sans-serif' }) }));
+T.isleSign = isleSign;
+// a floating island: grassy top, rocky cone underneath; returns its group (local y = 0 is the grass)
+function isleBase(I) {
+  const g = new THREE.Group(); g.position.copy(I.pos); scene.add(g); const b = builder(g); I.group = g; I.b = b;
+  const top = new THREE.Mesh(new THREE.CylinderGeometry(I.r, I.r * 0.92, 1.4, 36), [toon(0xA9744A), toon(I.top), toon(0xA9744A)]); top.position.y = -0.7; top.receiveShadow = true; outline(top, 0.07); g.add(top);
+  const under = new THREE.Mesh(new THREE.ConeGeometry(I.r * 0.92, I.r * 1.1, 20), toon(0x7A5236)); under.rotation.x = Math.PI; under.position.y = -1.4 - I.r * 0.55; outline(under, 0.05); g.add(under);
+  for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2; b.ball(0.9, 0x8C6A48, Math.cos(a) * I.r * 0.62, -3.5 - (i % 3), Math.sin(a) * I.r * 0.62); }
+  // fog over the island until its bridge is done
+  I.fogMat = new THREE.MeshBasicMaterial({ color: 0xF4F7FA, transparent: true, opacity: 0.72, depthWrite: false });
+  const puffs = []; for (let i = 0; i < 16; i++) { const a = Math.random() * Math.PI * 2, r = Math.random() * I.r * 0.85; const m = new THREE.Mesh(new THREE.SphereGeometry(1.8 + Math.random() * 1.6, 12, 8), I.fogMat);
+    m.position.set(Math.cos(a) * r, 1.4 + Math.random() * 2.4, Math.sin(a) * r); m.scale.y = 0.6; g.add(m); puffs.push([m, m.position.x, Math.random() * 6]); }
+  I.label = makeLabel(I.name + ' 🔒', 'place-label', () => window.dispatchEvent(new CustomEvent('isle', { detail: I.key })));
+  const lp = new THREE.Vector3(I.pos.x, I.pos.y + 6.5, I.pos.z);
+  ticks.push(t => { puffs.forEach(([m, x, ph]) => { m.position.x = x + Math.sin(t * 0.25 + ph) * 0.6; }); placeLabel(I.label, lp); });
+  return g;
+}
+// a gate standing at a world point, its doorway facing along dir (toward the bridge)
+function isleGate(I, at, dir, label) {
+  const gate = new THREE.Group(); gate.position.copy(at); gate.rotation.y = Math.atan2(-dir.z, dir.x); scene.add(gate); const gb = builder(gate);
   gb.box(0.35, 2.6, 0.35, 0x8A5A3B, 0, 1.3, -1.1); gb.box(0.35, 2.6, 0.35, 0x8A5A3B, 0, 1.3, 1.1); gb.box(0.5, 0.7, 2.9, 0xFFF4D6, 0, 2.75, 0);
-  const sign = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 0.6), new THREE.MeshBasicMaterial({ map: signTexture('WORD ISLAND', { w: 512, h: 120, font: 'bold 64px Chewy, "Comic Sans MS", sans-serif' }) })); sign.position.set(-0.26, 2.75, 0); sign.rotation.y = -Math.PI / 2; gate.add(sign);
+  const sign = isleSign(label.toUpperCase()); sign.position.set(-0.26, 2.75, 0); sign.rotation.y = -Math.PI / 2; gate.add(sign);
   const doors = [-1, 1].map(sd => { const d = new THREE.Group(); d.position.set(0, 0, sd * 0.95); gate.add(d); builder(d).box(0.14, 1.9, 0.92, 0xC98B4F, 0, 0.95, -sd * 0.46, { line: 0.03 }); return d; });
-  WB.gate = { gate, doors };
-  // fog over the island; it thins as the bridge grows
-  WB.fogMat = new THREE.MeshBasicMaterial({ color: 0xF4F7FA, transparent: true, opacity: 0.72, depthWrite: false });
-  const puffs = []; for (let i = 0; i < 12; i++) { const a = -Math.PI * 0.9 + Math.random() * Math.PI * 1.1, r = 3 + Math.random() * 5; const m = new THREE.Mesh(new THREE.SphereGeometry(1.6 + Math.random() * 1.4, 12, 8), WB.fogMat);
-    m.position.set(Math.cos(a) * r + 2, 1.2 + Math.random() * 2.4, Math.sin(a) * r - 1.5); m.scale.y = 0.6; g.add(m); puffs.push([m, m.position.x, Math.random() * 6]); }
-  // the bridge, in world space
-  WB.a = new THREE.Vector3(RX - 0.4, Y0 + 0.05, WB_Z); WB.b = new THREE.Vector3(WORD_ISLE.pos.x - 7.6, WORD_ISLE.pos.y + 0.05, WB_Z);
-  const bg = new THREE.Group(); scene.add(bg); const bb = builder(bg);
-  const stub = (x0, x1, y) => { for (let x = x0; x <= x1 + 0.01; x += 0.62) bb.box(0.5, 0.12, 1.6, 0x8A5A3B, x, y, WB_Z, { line: 0.02 }); };
-  stub(WB.a.x - 1.6, WB.a.x - 0.2, WB.a.y); stub(WB.b.x + 0.2, WB.b.x + 1.4, WB.b.y);
-  const post = (p, lit) => { const grp = new THREE.Group(); grp.position.copy(p); bg.add(grp); const pb = builder(grp, true);
+  return { gate, doors };
+}
+// a long rope bridge from A to B (world points on the two islands' edges), hidden plank by plank until built
+function makeBridge(key, A, B, { sag = 1.3 } = {}) {
+  const d = new THREE.Vector3().subVectors(B, A).setY(0), len = d.length(); d.normalize(); const n = new THREE.Vector3(-d.z, 0, d.x);
+  const W = { key, a: A.clone(), b: B.clone(), dir: d, n, len, sag, planks: [], posts: [], ropes: [], side: 1 };
+  W.point = t => new THREE.Vector3(A.x + (B.x - A.x) * t, A.y + (B.y - A.y) * t - sag * Math.sin(Math.PI * t), A.z + (B.z - A.z) * t);
+  const bg = new THREE.Group(); scene.add(bg); const yaw = Math.atan2(-d.z, d.x);
+  const plank = (len2, p, slope, col = 0x8A5A3B) => { const m = new THREE.Mesh(new THREE.BoxGeometry(len2, 0.12, 1.6), toon(col)); m.position.copy(p); m.rotation.order = 'YZX'; m.rotation.set(0, yaw, slope); m.castShadow = true; outline(m, 0.02); bg.add(m); return m; };
+  // short stubs of old planks at both ends
+  for (let k = 0; k < 3; k++) { plank(0.5, A.clone().addScaledVector(d, -0.3 - k * 0.62), 0); plank(0.5, B.clone().addScaledVector(d, 0.3 + k * 0.62), 0); }
+  const seg = len / WB_N;
+  for (let i = 0; i < WB_N; i++) { const p = W.point((i + 0.5) / WB_N), p0 = W.point(i / WB_N), p1 = W.point((i + 1) / WB_N);
+    const m = plank(seg * 0.82, p, Math.atan2(p1.y - p0.y, Math.hypot(p1.x - p0.x, p1.z - p0.z))); m.visible = false; m.userData.home = p.clone(); W.planks.push(m); }
+  const post = p => { const grp = new THREE.Group(); grp.position.copy(p); grp.rotation.y = yaw; bg.add(grp); const pb = builder(grp, true);
     [-0.88, 0.88].forEach(z => { pb.box(0.18, 1.5, 0.18, 0x6B4A33, 0, 0.55, z); pb.box(0.34, 0.34, 0.34, 0xFFF4D6, 0, 1.45, z, { line: 0.03 }); pb.cone(0.3, 0.3, 0xEF5B4C, 0, 1.76, z, { seg: 4, ry: Math.PI / 4, line: 0.02 }); });
-    const glow = []; grp.traverse(m => { if (m.isMesh && m.material.color && m.material.color.getHex() === 0xFFF4D6) glow.push(m.material); });
-    grp.userData.lit = on => glow.forEach(mt => { mt.emissive = new THREE.Color(on ? 0xFFC94A : 0x000000); mt.emissiveIntensity = on ? 0.9 : 0; });
-    grp.userData.lit(lit); return grp; };
-  post(new THREE.Vector3(WB.a.x - 0.2, WB.a.y, 0).setZ(WB_Z), true);
-  const segLen = (WB.b.x - WB.a.x) / WB_N;
-  for (let i = 0; i < WB_N; i++) {
-    const t = (i + 0.5) / WB_N, p = wbPoint(t), p0 = wbPoint(i / WB_N), p1 = wbPoint((i + 1) / WB_N);
-    const m = new THREE.Mesh(new THREE.BoxGeometry(segLen * 0.82, 0.12, 1.6), toon(0x8A5A3B)); m.position.copy(p); m.rotation.z = Math.atan2(p1.y - p0.y, p1.x - p0.x);
-    m.castShadow = true; outline(m, 0.02); m.visible = false; m.userData.home = p.clone(); bg.add(m); WB.planks.push(m);
+    grp.traverse(m => { if (m.isMesh && m.material.color && m.material.color.getHex() === 0xFFF4D6) { m.material.emissive = new THREE.Color(0xFFC94A); m.material.emissiveIntensity = 0.9; } }); return grp; };
+  post(A.clone().addScaledVector(d, -0.2));
+  for (let k = 1; k <= WB_POSTS; k++) { const p = W.point(k / WB_POSTS), q = W.point((k - 1) / WB_POSTS); const g2 = post(p); g2.visible = false; W.posts.push(g2);
+    W.ropes.push([-0.88, 0.88].map(z => { const r = new THREE.Mesh(new THREE.BoxGeometry(p.distanceTo(q), 0.05, 0.05), smat(0xD8C49A)); r.position.copy(p).add(q).multiplyScalar(0.5).addScaledVector(n, z); r.position.y += 1.05;
+      r.rotation.order = 'YZX'; r.rotation.set(0, yaw, Math.atan2(p.y - q.y, Math.hypot(p.x - q.x, p.z - q.z))); r.visible = false; bg.add(r); return r; })); }
+  BR[key] = W; return W;
+}
+function buildIsles() {
+  // ---- Word Island: the WORD houses, the plaza with the ink fountain, the Word Workshop, the book tower, the open book, and room for new homes
+  { const I = ISLES.word; I.key = 'word'; const g = isleBase(I), b = I.b;
+    const plaza = new THREE.Mesh(new THREE.CylinderGeometry(3.4, 3.4, 0.08, 32), toon(0xF2E2BE)); plaza.position.set(0, 0.04, 0); g.add(plaza);
+    b.cyl(0.9, 1.1, 0.7, 0x4FB3D9, 0, 0.35, 0, { seg: 16 }); b.cyl(0.6, 0.6, 0.12, 0x2E2A4F, 0, 0.72, 0, { seg: 16, line: 0 });     // the ink pot
+    b.cone(0.12, 2.2, 0xFFFDF4, 0.25, 1.6, 0, { rz: -0.35, seg: 6 }); b.box(0.5, 1.1, 0.06, 0xFFFDF4, 0.55, 2.3, 0, { rz: -0.35 });   // the quill
+    [['W', -5.4, -9, 0xEF5B4C], ['O', -1.8, -9.8, 0xFFC94A], ['R', 1.8, -9.8, 0x4FB3D9], ['D', 5.4, -9, 0x7A5BA6]].forEach(([ch, x, z, c], i) => {
+      const hgt = 2 + (i % 2) * 0.5; b.box(2, hgt, 2, 0xFFF4D6, x, hgt / 2, z); b.cone(1.65, 1.3, c, x, hgt + 0.65, z, { seg: 4, ry: Math.PI / 4 });
+      const f = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 1.4), isleTile(ch)); f.position.set(x, hgt * 0.55, z + 1.01); g.add(f); });
+    [0xEF5B4C, 0x4FB3D9, 0xFFC94A, 0x5DBA6B, 0x7A5BA6, 0xF08A2E, 0x4FB3D9].forEach((c, i) => { b.box(2.4 - i * 0.12, 0.6, 1.8 - i * 0.08, c, 8.8, 0.3 + i * 0.61, -4.6, { ry: (i % 2 ? 0.25 : -0.15) }); });
+    b.cone(1, 1.4, 0xEF5B4C, 8.8, 5.0, -4.6, { seg: 6 });
+    b.box(2.2, 0.2, 3, 0xFFFDF4, -9.6, 0.5, 3.2, { rz: 0.28 }); b.box(2.2, 0.2, 3, 0xFFFDF4, -7.6, 0.5, 3.2, { rz: -0.28 }); b.box(0.2, 0.3, 3.1, 0xB82E3A, -8.6, 0.3, 3.2, { line: 0.02 });
+    // the Word Workshop: a little print shop with a big letter press and a chimney
+    const ws = new THREE.Group(); ws.position.set(-6.4, 0, -4.2); ws.rotation.y = 0.5; g.add(ws); const wb = builder(ws);
+    wb.box(3.4, 2.4, 2.6, 0xF7DDA8, 0, 1.2, 0); wb.box(3.8, 0.3, 3, 0xC2513F, 0, 2.55, 0); wb.cone(2.4, 1.2, 0xC2513F, 0, 3.3, 0, { seg: 4, ry: Math.PI / 4 }); wb.box(0.5, 1.4, 0.5, 0x8C6A48, 1.1, 3.6, -0.4);
+    wb.box(0.9, 1.5, 0.08, 0x8A5A3B, -0.7, 0.75, 1.32); wb.box(0.8, 0.7, 0.08, 0xBFE6F5, 0.8, 1.4, 1.32, { line: 0.02 });
+    const wsSign = isleSign('WORKSHOP', 2.4, 0.5); wsSign.position.set(0, 2.15, 1.34); ws.add(wsSign);
+    I.workshop = ws; I.workshopHit = new THREE.Mesh(new THREE.BoxGeometry(4, 4, 3.4), new THREE.MeshBasicMaterial({ visible: false })); I.workshopHit.position.y = 1.8; ws.add(I.workshopHit);
+    // the empty lots for new homes (Lesson 11 Lane): two rows facing the plaza
+    I.lots = [[-2.6, 5.2], [0.6, 5.6], [3.8, 5.4], [7.0, 4.6], [9.6, 2.6], [-2.6, 9.0], [0.6, 9.6], [3.8, 9.4], [6.8, 8.2], [-5.8, 8.0]].map(([x, z]) => {
+      const lot = new THREE.Group(); lot.position.set(x, 0, z); g.add(lot); const lb = builder(lot);
+      const pad = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.06, 2.2), toon(0xD9C49A)); pad.position.y = 0.03; lot.add(pad);
+      lb.box(0.08, 0.7, 0.08, 0x8A5A3B, -0.9, 0.35, 0.9, { line: 0.01 }); lb.box(0.5, 0.32, 0.05, 0xFFF4D6, -0.9, 0.72, 0.92, { line: 0.01 });
+      return { x, z, g: lot }; });
+    [[-11, -2], [-10, -6.5], [11.2, 1], [2.8, -11.6], [-3.4, -11.6], [11, -6], [-8.5, 9.5], [9.5, 8.5]].forEach(([x, z], i) => tree(b, x, z, i % 3 ? 0.7 : 0.2));
+    // its bridge, from Pebble Town's east shore to the island's west edge, and the gate there
+    const A = new THREE.Vector3(RX - 0.4, Y0 + 0.05, I.pos.z), B = new THREE.Vector3(I.pos.x - I.r + 0.4, I.pos.y + 0.05, I.pos.z);
+    makeBridge('word', A, B); BR.word.gate = isleGate(I, B.clone().setY(I.pos.y), new THREE.Vector3(-1, 0, 0), I.name);
   }
-  for (let k = 1; k <= WB_POSTS; k++) { const p = wbPoint(k / WB_POSTS); const g2 = post(p, true); g2.visible = false; WB.posts.push(g2);
-    const q = wbPoint((k - 1) / WB_POSTS); const ropes = [-0.88, 0.88].map(z => { const len = p.distanceTo(q); const r = new THREE.Mesh(new THREE.BoxGeometry(len, 0.05, 0.05), smat(0xD8C49A));
-      r.position.set((p.x + q.x) / 2, (p.y + q.y) / 2 + 1.05, WB_Z + z); r.rotation.z = Math.atan2(p.y - q.y, p.x - q.x); r.visible = false; bg.add(r); return r; }); WB.ropes.push(ropes); }
-  WORD_ISLE.label = makeLabel('Word Island 🔒', 'place-label', () => window.dispatchEvent(new Event('wordisle')));
-  const lp = new THREE.Vector3(WORD_ISLE.pos.x, WORD_ISLE.pos.y + 5.2, WORD_ISLE.pos.z);
-  ticks.push(t => { puffs.forEach(([m, x, ph]) => { m.position.x = x + Math.sin(t * 0.25 + ph) * 0.6; }); placeLabel(WORD_ISLE.label, lp); });
+  // ---- Grammar Isle: big, bigger, biggest — houses, trees and flowers in size order, word signs, a little stage
+  { const I = ISLES.grammar; I.key = 'grammar'; const g = isleBase(I), b = I.b;
+    [[-4.6, 1.4, 0xFFC94A], [-1.4, 2.0, 0x4FB3D9], [2.6, 2.8, 0xEF5B4C]].forEach(([x, s, c], i) => { b.box(1.4 * s, 1.4 * s, 1.4 * s, 0xFFF4D6, x, 0.7 * s, -3.6); b.cone(1.2 * s, 1 * s, c, x, 1.4 * s + 0.5 * s, -3.6, { seg: 4, ry: Math.PI / 4 });
+      const sg = isleSign(['big', 'bigger', 'biggest'][i], 1.6, 0.4); sg.position.set(x, 0.35, -3.6 + 0.7 * s + 0.02); g.add(sg); });
+    [[5.6, 0.6], [6.8, 0.9], [8.2, 1.3]].forEach(([x, s]) => { const t = new THREE.Group(); t.position.set(x, 0, 2.6); t.scale.setScalar(s); g.add(t); tree(builder(t), 0, 0, 0.2); });
+    b.box(4.2, 0.4, 2.6, 0xC98B4F, -4, 0.2, 4.4); b.box(4.4, 0.12, 2.8, 0x8A5A3B, -4, 0.46, 4.4);   // a little stage
+    const st = isleSign('ADJECTIVES', 3.2, 0.6); st.position.set(-4, 2.4, 3.2); g.add(st); b.box(0.12, 2.2, 0.12, 0x8A5A3B, -5.6, 1.1, 3.2); b.box(0.12, 2.2, 0.12, 0x8A5A3B, -2.4, 1.1, 3.2);
+    [[-8, -2], [8, -4], [0, -8.5], [-6.5, -7], [6, -8], [3, 7.5]].forEach(([x, z], i) => tree(b, x, z, i % 2 ? 0.7 : 0.2));
+    const W0 = ISLES.word, A = new THREE.Vector3(W0.pos.x + 4, W0.pos.y + 0.05, W0.pos.z - W0.r + 0.4), B = new THREE.Vector3(I.pos.x - 2, I.pos.y + 0.05, I.pos.z + I.r - 0.4);
+    makeBridge('grammar', A, B); BR.grammar.gate = isleGate(I, B.clone().setY(I.pos.y), new THREE.Vector3(A.x - B.x, 0, A.z - B.z).normalize(), I.name);
+  }
 }
 const GOLD = 0xF2C14E, WOOD = 0x8A5A3B;
-// marks: array of 'g' (right the first time: gold plank) or 'w' (wood) for the planks already laid
-export function bridgeSet(marks) {
-  WB.planks.forEach((m, i) => { m.visible = i < marks.length; if (m.visible) { m.material.color.setHex(marks[i] === 'g' ? GOLD : WOOD); m.position.copy(m.userData.home); } });
-  const posts = Math.floor(marks.length / 4);
-  WB.posts.forEach((p, k) => { p.visible = k < posts; WB.ropes[k].forEach(r => r.visible = k < posts); });
-  bridgeFog(marks.length / WB_N); bridgeGate(marks.length >= WB_N, false);
+// marks: 'g' (right the first time: gold plank) or 'w' (wood) for the planks already laid
+export function bridgeSet(key, marks) { const W = BR[key]; if (!W) return;
+  W.planks.forEach((m, i) => { m.visible = i < marks.length; if (m.visible) { m.material.color.setHex(marks[i] === 'g' ? GOLD : WOOD); m.position.copy(m.userData.home); } });
+  const posts = Math.floor(marks.length / 4); W.posts.forEach((p, k) => { p.visible = k < posts; W.ropes[k].forEach(r => r.visible = k < posts); });
+  bridgeFog(key, marks.length / WB_N); bridgeGate(key, marks.length >= WB_N, false);
 }
-export function bridgeLay(i, gold) {
-  const m = WB.planks[i]; if (!m) return Promise.resolve(); m.material.color.setHex(gold ? GOLD : WOOD); m.visible = true;
-  const home = m.userData.home, rz = m.rotation.z, t0 = performance.now();
+export function bridgeLay(key, i, gold) {
+  const W = BR[key], m = W && W.planks[i]; if (!m) return Promise.resolve(); m.material.color.setHex(gold ? GOLD : WOOD); m.visible = true;
+  const home = m.userData.home, t0 = performance.now(), rx = m.rotation.x;
   return new Promise(res => { const step = () => { const k = Math.min(1, (performance.now() - t0) / 650), e = 1 - Math.pow(1 - k, 3);
-    m.position.set(home.x, home.y + 5 * (1 - e), home.z + 2.5 * (1 - e)); m.rotation.set(1.6 * (1 - e), 0, rz);
-    if (k < 1) requestAnimationFrame(step); else { m.position.copy(home); dust(home.x, home.y + 0.1, home.z, 10); if (gold) sparkles(home.x, home.y + 0.4, home.z, 14); res(); } }; step(); });
+    m.position.copy(home).addScaledVector(W.n, 2.5 * (1 - e)); m.position.y += 5 * (1 - e); m.rotation.x = rx + 1.6 * (1 - e);
+    if (k < 1) requestAnimationFrame(step); else { m.position.copy(home); m.rotation.x = rx; dust(home.x, home.y + 0.1, home.z, 10); if (gold) sparkles(home.x, home.y + 0.4, home.z, 14); res(); } }; step(); });
 }
-export function bridgePost(k) { // k = 1..7
-  const p = WB.posts[k - 1]; if (!p) return; p.visible = true; WB.ropes[k - 1].forEach(r => r.visible = true);
+export function bridgePost(key, k) { const W = BR[key], p = W && W.posts[k - 1]; if (!p) return; p.visible = true; W.ropes[k - 1].forEach(r => r.visible = true);
   const t0 = performance.now(); p.scale.set(1, 0.01, 1); const step = () => { const q = Math.min(1, (performance.now() - t0) / 500); p.scale.y = 0.01 + 0.99 * (1 - Math.pow(1 - q, 3)); if (q < 1) requestAnimationFrame(step); }; step();
-  sparkles(p.position.x, p.position.y + 1.6, p.position.z, 24);
+  sparkles(p.position.x, p.position.y + 1.6, p.position.z, 24); }
+export function bridgeFog(key, frac) { const I = ISLES[key]; if (I && I.fogMat) { I.fogMat.opacity = 0.72 * (1 - Math.min(1, frac) * 0.85); I.fogMat.visible = frac < 1; } }
+export function bridgeGate(key, open, animate = true) {
+  const W = BR[key], I = ISLES[key]; if (!W || !W.gate) return; const target = open ? 1.45 : 0, t0 = performance.now();
+  const step = () => { const q = animate ? Math.min(1, (performance.now() - t0) / 1200) : 1; W.gate.doors.forEach((d, i) => d.rotation.y = (i ? 1 : -1) * target * q); if (q < 1) requestAnimationFrame(step); }; step();
+  if (I.label) I.label.innerHTML = open ? I.name : I.name + ' 🔒';
 }
-export function bridgeFog(frac) { if (WB.fogMat) { WB.fogMat.opacity = 0.72 * (1 - Math.min(1, frac) * 0.85); WB.fogMat.visible = frac < 1; } }
-export function bridgeGate(open, animate = true) {
-  if (!WB.gate) return; const target = open ? 1.45 : 0; const t0 = performance.now();
-  const step = () => { const q = animate ? Math.min(1, (performance.now() - t0) / 1200) : 1; WB.gate.doors.forEach((d, i) => d.rotation.y = (i ? 1 : -1) * target * q); if (q < 1) requestAnimationFrame(step); }; step();
-  if (WORD_ISLE.label) WORD_ISLE.label.innerHTML = open ? 'Word Island' : 'Word Island 🔒';
-}
-export function bridgeFocus(i, ms = 900) {
-  const p = wbPoint(Math.min(1, (i + 0.5) / WB_N));
-  return fly(new THREE.Vector3(p.x - 1.2, p.y + 5.5, WB_Z + 15), new THREE.Vector3(p.x - 0.2, p.y - 3.0, WB_Z), ms);
-}
-export function bridgeWide(ms = 1400) { const p = wbPoint(0.5); return fly(new THREE.Vector3(p.x - 4, p.y + 9, WB_Z + 24), new THREE.Vector3(p.x + 2, p.y - 3, WB_Z), ms); }
-export function wordIsleView() { const p = WORD_ISLE.pos; return { pos: new THREE.Vector3(p.x - 21, 11, p.z + 22), target: new THREE.Vector3(p.x - 6, 0.5, p.z - 0.5) }; }
+// the camera on the open-water side of the bridge, looking at plank i
+export function bridgeFocus(key, i, ms = 900) { const W = BR[key]; const p = W.point(Math.min(1, (i + 0.5) / WB_N));
+  return fly(p.clone().addScaledVector(W.dir, -1.2).addScaledVector(W.n, 15).setY(p.y + 5.5), p.clone().addScaledVector(W.dir, -0.2).setY(p.y - 3.0), ms); }
+export function bridgeWide(key, ms = 1400) { const W = BR[key]; const p = W.point(0.5); return fly(p.clone().addScaledVector(W.dir, -4).addScaledVector(W.n, 24).setY(p.y + 9), p.clone().addScaledVector(W.dir, 2).setY(p.y - 3), ms); }
+export function isleView(key) { const I = ISLES[key], p = I.pos, r = I.r;
+  return key === 'grammar' ? { pos: new THREE.Vector3(p.x + r * 1.5, p.y + r * 1.15, p.z + r * 1.9), target: new THREE.Vector3(p.x, p.y + 1, p.z) }
+    : { pos: new THREE.Vector3(p.x - r * 0.4, p.y + r * 1.25, p.z + r * 2.0), target: new THREE.Vector3(p.x, p.y + 0.5, p.z + 1) }; }
+export function isleFly(key, ms = 1600) { const v = isleView(key); return fly(v.pos, v.target, ms); }
+export function wordIsleView() { return isleView('word'); }

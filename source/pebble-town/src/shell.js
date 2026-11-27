@@ -7,6 +7,7 @@ import { SPELLING, SENTENCES, GRAMMAR } from './data.js';
 import * as F from './folk.js';
 import * as ST from './story.js';
 import * as WBR from './wordbridge.js';
+import * as WI from './wordisle.js';
 import * as G from './guide.js';
 
 const AREAS = {};
@@ -62,7 +63,7 @@ export async function boot() {
   const fromCave = new URLSearchParams(location.search).get('from') === 'cave'; const curtain = fromCave ? cloudsCovered() : null;
   try { await Promise.race([Promise.all([document.fonts.load('40px Chewy'), document.fonts.load('bold 20px Andika')]), wait(1500)]); } catch (e) { }
   townEl = h('div', { id: 'town' }); document.body.append(townEl);
-  initTown(townEl, { onPick: openArea, onWordTap: tapWord, onPerson: id => { if (!busy && !current) ST.tapPerson(id); }, onCave: goCave }); WBR.syncBridge();
+  initTown(townEl, { onPick: openArea, onWordTap: tapWord, onPerson: id => { if (!busy && !current) ST.tapPerson(id); }, onCave: goCave }); WBR.syncBridge(); WI.syncWordIsle(WBR.bridgeDone('word'));
   try { const l = document.createElement('link'); l.rel = 'prefetch'; l.href = 'cave.html'; document.head.append(l); } catch (e) { }
   T.onPersonProxy = id => { if (!busy && !current) ST.tapPerson(id); };
   F.initFolk({}); ST.setPipFace(PIP_SVG.replace('class="pip-svg"', ''));
@@ -118,7 +119,7 @@ function showTitle() {
     sfx('great'); titleEl.remove(); $('.hud-name').textContent = S.name; refreshReadBtn();
     setIdleSpin(false);
     if (!S.intro) { S.intro = true; save(); busy = true; try { await ST.opening(); if (!S.toured) await G.townTour({ placeLabel }); } finally { busy = false; } ST.topUpQuests(); }
-    else { hudEl.classList.remove('hidden'); pipVisible(true); labelsVisible(true); F.folkLabels(true); ST.refreshMission(); ST.topUpQuests(); await overview(900); if (S.toured && !S.story.wordIsle3) { busy = true; try { await ST.wordIsleIntro(); } finally { busy = false; } } if (!S.toured) { busy = true; try { await G.townTour({ placeLabel }); } finally { busy = false; } } else pip(`Welcome back, ${S.name}! ${nextGoal()}`, { hold: 6000 }); }
+    else { hudEl.classList.remove('hidden'); pipVisible(true); labelsVisible(true); F.folkLabels(true); ST.refreshMission(); ST.topUpQuests(); await overview(900); if (S.toured && !S.story.wordIsle3) { busy = true; try { await ST.wordIsleIntro(); } finally { busy = false; } } if (S.toured && WBR.bridgeDone('word') && !S.story.gramIntro) { busy = true; try { await WI.grammarIntro(HOOKS); } finally { busy = false; } } if (!S.toured) { busy = true; try { await G.townTour({ placeLabel }); } finally { busy = false; } } else pip(`Welcome back, ${S.name}! ${nextGoal()}`, { hold: 6000 }); }
     F.folkLabels(true);
   };
   input.addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
@@ -171,7 +172,8 @@ function buildHud() {
       h('div', { class: 'hud-row' }, h('div', { class: 'chip' }, h('span', { class: 'hud-name' }, S.name || ''))),
       h('div', { class: 'hud-row' }, h('div', { class: 'chip' }, h('i', { class: 'coin' }), h('span', { class: 'coin-count' }, String(S.coins))), h('div', { class: 'menu-wrap' }, menuBtn, tray))),
     h('div', { class: 'dock' },
-      dockBtn('🌉', 'Bridge', () => window.dispatchEvent(new Event('wordisle')), 'bridge-btn'),
+      dockBtn('🌉', 'Bridge', () => window.dispatchEvent(new Event('bridge')), 'bridge-btn'),
+      dockBtn('🏘', 'Homes', () => window.dispatchEvent(new Event('workshop')), 'homes-btn'),
       dockBtn('📕', 'Oops', openOops, 'oops-btn', h('b', { class: 'oops-count' }, '0')),
       dockBtn('🎨', 'Decorate', openShop, 'shop-btn'),
       dockBtn('👁', 'Look', toggleSigns, 'eye-btn')),
@@ -398,5 +400,14 @@ function oopsRound(ui, entries) {
 
 function placeLabel(area) { return () => [...document.querySelectorAll('.place-label')].find(el => el.textContent.startsWith(PLACE_NAMES[area])); }
 
-window.addEventListener('wordisle', () => { if (busy || current) return; sfx('pop'); if (WBR.bridgeDone()) { pip('Word Island is open! New lessons are coming soon.', { hold: 3500 }); return; }
-  busy = true; WBR.openBridge({ hud: v => hudEl.classList.toggle('hidden', !v) }).finally(() => { busy = false; }); });
+const HOOKS = { hud: v => hudEl.classList.toggle('hidden', !v) };
+const runBridge = key => { busy = true; WBR.openBridge(key, HOOKS).then(async () => { if (WBR.bridgeDone('word') && !S.story.gramIntro) await WI.grammarIntro(HOOKS); if (key === 'word' && WBR.bridgeDone('word')) WI.syncWordIsle(true); }).finally(() => { busy = false; }); };
+window.addEventListener('bridge', () => { if (busy || current) return; sfx('pop'); const k = WBR.nextBridge(); if (!k) { pip('All the bridges are built! Visit the islands.', { hold: 3500 }); return; } runBridge(k); });
+window.addEventListener('isle', e => { if (busy || current) return; sfx('pop'); const k = e.detail;
+  if (!WBR.bridgeDone(k)) return runBridge(k);
+  if (k === 'word') return window.dispatchEvent(new Event('workshop'));
+  pip('Grammar Isle is open! New grammar lessons are coming soon.', { hold: 3500 }); });
+window.addEventListener('wordisle', () => window.dispatchEvent(new CustomEvent('isle', { detail: 'word' })));
+window.addEventListener('workshop', () => { if (busy || current) return; sfx('pop');
+  if (!WBR.bridgeDone('word')) { pip('First build the bridge to Word Island!', { hold: 3000 }); return; }
+  WI.syncWordIsle(true); busy = true; WI.openWorkshop(HOOKS).finally(() => { busy = false; }); });

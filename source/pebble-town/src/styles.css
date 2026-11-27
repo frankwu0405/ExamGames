@@ -568,3 +568,4 @@ body.no-labels #hud .dock .oops-btn,body.no-labels #hud .dock .shop-btn{opacity:
 body.wb-open #bubble{z-index:27;max-width:340px}
 body.wb-open #pip{z-index:27}
 .wb-sheet .slot.next{border-color:var(--tomato,#EF5B4C);border-style:solid}
+.wi-home{font-size:18px;line-height:1;filter:grayscale(1);opacity:.6} .wi-home.on{filter:none;opacity:1}

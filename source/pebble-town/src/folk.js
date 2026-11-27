@@ -35,7 +35,7 @@ const HOME_LINES = {
 let folk = [], mayor = null, bridgeReady = false, onArrive = () => {}, labelsOn = true;
 const tmp = { v: null };
 
-function person(shirt, hat, seed = 0, scale = 1.45) {
+export function person(shirt, hat, seed = 0, scale = 1.45) {
   const { THREE, builder } = T; const g = new THREE.Group();
   const b = builder(g); const skin = SKIN[seed % SKIN.length], hair = HAIR[(seed * 3 + 1) % HAIR.length], pants = [0x3B4A6B, 0x55595F, 0x6B4A33, 0x2E2A4F][seed % 4];
   const leg = x => { const p = new THREE.Group(); p.position.set(x, 0.48, 0); g.add(p); builder(p).box(0.15, 0.46, 0.17, pants, 0, -0.23, 0, { line: 0.02 }); builder(p).box(0.17, 0.08, 0.24, 0x2E2A4F, 0, -0.46, 0.03, { line: 0 }); return p; };

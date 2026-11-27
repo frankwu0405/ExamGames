@@ -4,12 +4,12 @@
 import { S, save, h, sfx, say, hush, pip, mark, giveCoins, burst, shake, cheer, tryAgain, wait, speakBtn, setQ, clearQ, REPLAY, confetti } from './core.js';
 import { askChoice, askNumber } from './widgets.js';
 import { shuffle, pick } from './mathgen.js';
-import { bridgeSet, bridgeLay, bridgePost, bridgeFocus, bridgeWide, bridgeFog, bridgeGate, WB_N, labelsVisible, overview } from './town3d.js';
+import { bridgeSet, bridgeLay, bridgePost, bridgeFocus, bridgeWide, bridgeFog, bridgeGate, WB_N, labelsVisible, overview, isleFly } from './town3d.js';
 import * as F from './folk.js';
 import { talk, talkEnd } from './story.js';
 
 // ---------------------------------------------------------------- content (Grade 2, Lessons 10 & 11)
-const SPELL = [
+export const SPELL = [
   // Lesson 10
   { w: 'class', pic: '🏫', ctx: 'Our ___ has a fun teacher.' },
   { w: 'stage', pic: '🎤', ctx: 'We sing on the ___.' },
@@ -33,7 +33,7 @@ const SPELL = [
   { w: 'dresses', pic: '👗👗', ctx: 'She has three pretty ___.' },
   { w: 'wishes', pic: '🌠', ctx: 'Close your eyes and make three ___!' },
 ];
-const PLURAL = [
+export const PLURAL = [
   ['bell', '🔔', 0], ['duck', '🦆', 0], ['bike', '🚲', 0], ['egg', '🥚', 0], ['grape', '🍇', 0], ['name', '📛', 0], ['cat', '🐈', 0], ['cup', '🥤', 0],
   ['box', '📦', 1], ['dish', '🍽️', 1], ['dress', '👗', 1], ['wish', '🌠', 1], ['fox', '🦊', 1], ['bus', '🚌', 1], ['lunch', '🍱', 1], ['glass', '🥛', 1], ['brush', '🪥', 1], ['peach', '🍑', 1],
 ].map(([w, pic, es]) => ({ w, pic, es: !!es }));
@@ -83,6 +83,39 @@ const LIVING = [['🦆', 'a duck', 1], ['🌳', 'a tree', 1], ['🐕', 'a dog', 
   ['🪨', 'a rock', 0], ['🚲', 'a bike', 0], ['📦', 'a box', 0], ['🔔', 'a bell', 0], ['✏️', 'a pencil', 0], ['🧸', 'a teddy bear', 0], ['☁️', 'a cloud', 0], ['🚗', 'a car', 0]]
   .map(([e, n, l]) => ({ e, n, living: !!l }));
 
+// ---------------------------------------------------------------- Grammar Isle's bridge (Lesson 11: adjectives and comparative adjectives, with the week's other work mixed in)
+const ADJ2 = [...ADJ.slice(0, 2), { t: 'The tiny duck swims in the pool.', ans: 'tiny' }, { t: 'It is a hot day.', ans: 'hot' }, { t: 'We ate sweet grapes.', ans: 'sweet' },
+  { t: 'The bells are very loud.', ans: 'loud' }, { t: 'My uncle has a new bike.', ans: 'new' }, { t: 'She has a soft pillow.', ans: 'soft' }, { t: 'The pool is deep.', ans: 'deep' }, { t: 'I have a big box of eggs.', ans: 'big' }];
+const COMPARE2 = [...COMPARE, { t: 'An egg is small. A grape is ___.', ans: 'smaller', opts: ['smaller', 'smallest', 'more small'] }, { t: 'The pool is deep. The sea is ___.', ans: 'deeper', opts: ['deeper', 'deep', 'deepest'] },
+  { t: 'Ice is cold. Snow is ___.', ans: 'colder', opts: ['colder', 'coldest', 'cold'] }, { t: 'The bell is loud. The drum is ___.', ans: 'louder', opts: ['louder', 'loud', 'more loud'] },
+  { t: 'A dog is big. An elephant is ___.', ans: 'bigger', opts: ['bigger', 'biger', 'biggest'] }, { t: 'The sun is ___ than the moon.', ans: 'hotter', opts: ['hotter', 'hottest', 'hot'] },
+  { t: 'A car is ___ than a bike.', ans: 'faster', opts: ['faster', 'fastest', 'fast'] }, { t: 'My dress is ___ than your dress.', ans: 'longer', opts: ['longer', 'longest', 'long'] }];
+const CMP_SPELL = [
+  { w: 'bigger', pic: '🐘🐕', ctx: 'An elephant is ___ than a dog.' }, { w: 'hotter', pic: '☀️', ctx: 'The sun is ___ than a fire.' }, { w: 'colder', pic: '🧊', ctx: 'Ice is ___ than water.' },
+  { w: 'taller', pic: '🦒', ctx: 'A giraffe is ___ than a man.' }, { w: 'smaller', pic: '🐭🐈', ctx: 'A mouse is ___ than a cat.' }, { w: 'faster', pic: '🚗🚲', ctx: 'A car is ___ than a bike.' },
+  { w: 'deeper', pic: '🌊', ctx: 'The sea is ___ than the pool.' }, { w: 'louder', pic: '🥁🔔', ctx: 'A drum is ___ than a bell.' }, { w: 'longer', pic: '🐍🐛', ctx: 'A snake is ___ than a worm.' },
+];
+const GPARTS = [
+  { key: 'adj', task: 'gram', name: 'Describing Planks', pip: 'Find the describing word — the adjective!' },
+  { key: 'cmp', task: 'gram', name: 'Bigger Planks', pip: 'Compare two things: add -er!' },
+  { key: 'cmpspell', task: 'spell', name: 'Spell -er Planks', pip: 'Spell the -er words. Big → bigger has two g’s!' },
+  { key: 'plural', task: 'plural', name: 'Plural Planks', pip: 'One box, two boxes. Add s or es?' },
+  { key: 'spell11', task: 'spell', name: 'Spelling Planks', pip: 'This week’s spelling words!' },
+  { key: 'sent11', task: 'sent', name: 'Sentence Planks', pip: 'Fix this week’s sentences!' },
+  { key: 'mix', task: 'mix', name: 'Lantern Planks', pip: 'Times tables and non-living things. Light the lanterns!' },
+];
+const GPOST_LINES = ['Describing posts are up!', 'Bigger posts are up!', 'Even bigger posts!', 'Plural posts are up!', 'Spelling posts are up!', 'Sentence posts are up!', 'The last lanterns are on!'];
+function gItemsFor(key) {
+  const take = (arr, n) => shuffle(arr).slice(0, n);
+  if (key === 'adj') return take(ADJ2, 4).map(x => ({ type: 'adj', ...x }));
+  if (key === 'cmp') return take(COMPARE2, 4).map(x => ({ type: 'cmp', ...x }));
+  if (key === 'cmpspell') { const dbl = take(CMP_SPELL.filter(x => /(gg|tt)/.test(x.w)), 1), rest = take(CMP_SPELL.filter(x => !/(gg|tt)/.test(x.w)), 3); return shuffle([...dbl, ...rest]); }
+  if (key === 'spell11') return take(SPELL.slice(10), 4);
+  if (key === 'sent11') { const b = take(SENTENCES.slice(5), 2), f = take(FILL.slice(5).filter(x => !b.some(s => s.includes(x[1]))), 2); return [{ type: 'build', t: b[0] }, { type: 'fill', t: f[0][0], ans: f[0][1], pool: VOCAB.slice(5) }, { type: 'build', t: b[1] }, { type: 'fill', t: f[1][0], ans: f[1][1], pool: VOCAB.slice(5) }]; }
+  if (key === 'mix') { const m = itemsFor('math'), sc = shuffle([...take(LIVING.filter(x => x.living), 1), ...take(LIVING.filter(x => !x.living), 1)]); return [{ m: m[0] }, { s: sc[0] }, { m: m[3] }, { s: sc[1] }]; }
+  return itemsFor(key);
+}
+
 // ---------------------------------------------------------------- the seven parts
 const PARTS = [
   { key: 'spell', name: 'Spelling Planks', pip: 'Spell each word to lay a plank!' },
@@ -111,7 +144,7 @@ function itemsFor(key) {
 
 // ---------------------------------------------------------------- tasks: (host, item) => Promise<right first time>
 const blank = (t, fill) => t.replace('___', fill ? `<b class="wb-fill">${fill}</b>` : '<span class="wb-gap">?</span>');
-const TASK = {
+export const TASK = {
   spell(host, it) {
     const id = 'wb:spell:' + it.w; const full = it.ctx.replace('___', it.w);
     return new Promise(res => {
@@ -171,7 +204,7 @@ const TASK = {
     });
   },
   sent(host, it) {
-    if (it.type === 'fill') { const opts = shuffle([it.ans, ...shuffle(VOCAB.filter(v => v !== it.ans)).slice(0, 2)]);
+    if (it.type === 'fill') { const opts = shuffle([it.ans, ...shuffle((it.pool || VOCAB).filter(v => v !== it.ans)).slice(0, 2)]);
       return askChoice(host, { prompt: blank(it.t), speech: it.t.replace('___', 'blank'), options: opts, answer: it.ans, id: 'wb:fill:' + it.t, coins: 2, hint: 'Read the sentence again.' }); }
     const id = 'wb:build:' + it.t, words = it.t.split(' ');
     return new Promise(res => {
@@ -203,59 +236,75 @@ const TASK = {
       extra: h('div', { class: 'wb-pics big' }, it.e), hint: 'Living things grow, eat and breathe.', big: true });
   },
 };
-REPLAY.wb = (host, d) => TASK[d.key](host, d.item);
+TASK.mix = (host, it) => it.m ? TASK.math(host, it.m) : TASK.sci(host, it.s);
+REPLAY.wb = (host, d) => TASK[d.task || d.key](host, d.item);
 
-// ---------------------------------------------------------------- the builder
+// ---------------------------------------------------------------- the builder (one for each island's bridge)
+const BRIDGES = {
+  word: { st: 'wb', isle: 'Word Island', parts: PARTS, items: itemsFor, posts: POST_LINES },
+  grammar: { st: 'gb', isle: 'Grammar Isle', parts: GPARTS, items: gItemsFor, posts: GPOST_LINES, needs: 'word' },
+};
+export const BRIDGE_ORDER = ['word', 'grammar'];
 let open = false;
-export const bridgeDone = () => ((S.wb && S.wb.marks) || '').length >= WB_N;
-export function syncBridge() { S.wb = S.wb || { marks: '' }; bridgeSet(S.wb.marks.split('')); }
+const stOf = key => (S[BRIDGES[key].st] = S[BRIDGES[key].st] || { marks: '' });
+export const bridgeDone = (key = 'word') => stOf(key).marks.length >= WB_N;
+export const nextBridge = () => BRIDGE_ORDER.find(k => !bridgeDone(k)) || null;
+export function syncBridge() { BRIDGE_ORDER.forEach(k => bridgeSet(k, stOf(k).marks.split(''))); }
 
-export async function openBridge(hooks) {
-  if (open) return; open = true; S.wb = S.wb || { marks: '' };
+export async function openBridge(key, hooks) {
+  if (open) return; const B = BRIDGES[key]; if (B.needs && !bridgeDone(B.needs)) { pip(`First finish the bridge to ${BRIDGES[B.needs].isle}!`, { hold: 3000 }); return; }
+  open = true; const st = stOf(key);
   hush(); hooks.hud(false); labelsVisible(false); F.folkLabels(false);
   let stop = false, wake = null;
   const strip = h('div', { class: 'wb-strip' });
-  const drawStrip = () => { strip.innerHTML = ''; for (let i = 0; i < WB_N; i++) strip.append(h('i', { class: 'wbp' + (S.wb.marks[i] ? ' wbp-' + S.wb.marks[i] : '') + (i === S.wb.marks.length ? ' wbp-now' : '') + (i % 4 === 3 ? ' wbp-end' : '') })); };
+  const drawStrip = () => { strip.innerHTML = ''; for (let i = 0; i < WB_N; i++) strip.append(h('i', { class: 'wbp' + (st.marks[i] ? ' wbp-' + st.marks[i] : '') + (i === st.marks.length ? ' wbp-now' : '') + (i % 4 === 3 ? ' wbp-end' : '') })); };
   const title = h('span', { class: 'wb-title' });
   const restBtn = h('button', { class: 'btn small paper', onclick: () => { stop = true; sfx('pop'); if (wake) wake(); } }, 'Rest');
   const body = h('div', { class: 'wb-body' });
   const sheet = h('div', { class: 'wb-sheet' }, h('div', { class: 'wb-head' }, title, strip, restBtn), body);
   document.body.append(sheet); document.body.classList.add('wb-open'); drawStrip();
-  if (!S.wb.marks.length) { await bridgeWide(1400); await pip("Let's build the bridge to Word Island!", { mood: 'happy' }); await wait(1600); }
+  if (!st.marks.length) { await bridgeWide(key, 1400); await pip(`Let's build the bridge to ${B.isle}!`, { mood: 'happy' }); await wait(1600); }
   let items = null, partShown = -1;
-  while (!stop && S.wb.marks.length < WB_N) {
-    const n = S.wb.marks.length, p = Math.floor(n / 4), part = PARTS[p];
+  while (!stop && st.marks.length < WB_N) {
+    const n = st.marks.length, p = Math.floor(n / 4), part = B.parts[p], task = part.task || part.key;
     if (partShown !== p) {
-      partShown = p; items = itemsFor(part.key).slice(n % 4);
+      partShown = p; items = B.items(part.key).slice(n % 4);
       title.textContent = `Part ${p + 1} of 7 · ${part.name}`;
-      bridgeFocus(n, 1000); await banner(`Part ${p + 1}`, part.name); pip(part.pip, { hold: 2600 });
+      bridgeFocus(key, n, 1000); await banner(`Part ${p + 1}`, part.name); pip(part.pip, { hold: 2600 });
     }
-    const item = items.shift() || itemsFor(part.key)[0];
-    body.innerHTML = ''; setQ('wb', { key: part.key, item }, `${part.name}`);
-    const ok = await Promise.race([TASK[part.key](body, item), new Promise(r => { wake = () => r(null); })]);
+    const item = items.shift() || B.items(part.key)[0];
+    body.innerHTML = ''; setQ('wb', { key: part.key, task, item }, `${part.name}`);
+    const ok = await Promise.race([TASK[task](body, item), new Promise(r => { wake = () => r(null); })]);
     wake = null; clearQ(); if (ok === null) break;
-    S.wb.marks += ok ? 'g' : 'w'; save(); drawStrip();
-    sfx('hammer'); await bridgeLay(n, ok);
-    if ((n + 1) % 4 === 0) { bridgePost((n + 1) / 4); sfx('build'); bridgeFog((n + 1) / WB_N); pip(POST_LINES[p], { mood: 'happy', hold: 2000 }); await wait(1300); }
-    else bridgeFocus(n + 1, 700);
+    st.marks += ok ? 'g' : 'w'; save(); drawStrip();
+    sfx('hammer'); await bridgeLay(key, n, ok);
+    if ((n + 1) % 4 === 0) { bridgePost(key, (n + 1) / 4); sfx('build'); bridgeFog(key, (n + 1) / WB_N); pip(B.posts[p], { mood: 'happy', hold: 2000 }); await wait(1300); }
+    else bridgeFocus(key, n + 1, 700);
   }
   sheet.remove(); document.body.classList.remove('wb-open'); open = false;
-  if (S.wb.marks.length >= WB_N && !S.wb.done) { S.wb.done = 1; save(); await finish(hooks); return; }
+  if (st.marks.length >= WB_N && !st.done) { st.done = 1; save(); await finish(key, hooks); return; }
   await overview(1200); labelsVisible(true); F.folkLabels(true); hooks.hud(true);
-  if (stop) pip(`Good work! ${S.wb.marks.length} of ${WB_N} planks done.`, { hold: 3000 });
+  if (stop) pip(`Good work! ${st.marks.length} of ${WB_N} planks done.`, { hold: 3000 });
 }
 function banner(big, small) {
   const b = h('div', { class: 'wb-banner' }, h('small', {}, big), h('div', {}, small)); document.body.append(b); sfx('whoosh');
   b.animate([{ transform: 'translate(-50%,-30px) scale(.8)', opacity: 0 }, { transform: 'translate(-50%,0) scale(1)', opacity: 1 }], { duration: 400, easing: 'cubic-bezier(.3,1.6,.5,1)' });
   return wait(1500).then(() => { b.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300 }).onfinish = () => b.remove(); });
 }
-async function finish(hooks) {
-  const gold = S.wb.marks.split('').filter(c => c === 'g').length;
-  await bridgeWide(1600); bridgeGate(true); bridgeFog(1); sfx('fanfare'); F.cheerAll(8); confetti(innerWidth / 2, innerHeight / 3, 80);
+async function finish(key, hooks) {
+  const st = stOf(key), gold = st.marks.split('').filter(c => c === 'g').length;
+  await bridgeWide(key, 1600); bridgeGate(key, true); bridgeFog(key, 1); sfx('fanfare'); F.cheerAll(8); confetti(innerWidth / 2, innerHeight / 3, 80);
   for (let i = 0; i < 6; i++) setTimeout(() => F.firework && F.firework(), i * 450);
   await talk('mayor', `You did it, ${S.name}! The bridge is fixed!`);
   await talk('pip', `Look! ${gold} gold planks! Gold means right the first time.`);
-  await talk('mayor', 'Word Island is open. New lessons will come here soon!');
+  if (key === 'word') {
+    await isleFly('word', 2000);
+    await talk('mayor', 'Pebble Town is full, and many friends want to live here on Word Island.');
+    await talk('mayor', 'Every word you spell in the Word Workshop builds a new home. Let’s invite them!');
+  } else {
+    await isleFly(key, 2000);
+    await talk('mayor', `${BRIDGES[key].isle} is open! New friends will want to live here too.`);
+  }
   talkEnd(); giveCoins(30); save();
   await overview(1400); labelsVisible(true); F.folkLabels(true); hooks.hud(true);
 }
