@@ -608,3 +608,22 @@ body.wb-open #bubble{bottom:auto;top:72px;left:100px;max-width:min(430px,calc(10
 .sea-card b{font:700 22px var(--display)}
 .sea-card small{font-size:16px;opacity:.85;text-align:center}
 .sea-btns{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:8px}
+
+/* the walking avatar: joystick, mirror sheet, name tag */
+.joy{display:none;position:absolute;left:22px;bottom:22px;width:132px;height:132px;border-radius:50%;background:rgba(255,253,244,.62);border:4px solid var(--ink);box-shadow:0 5px 0 var(--ink);touch-action:none;user-select:none}
+body.walking .joy{display:block}
+.joy-knob{position:absolute;left:50%;top:50%;width:58px;height:58px;margin:-29px 0 0 -29px;border-radius:50%;background:#FFD95A;border:4px solid var(--ink);box-shadow:0 3px 0 var(--ink);pointer-events:none}
+body.walking #pip{left:172px}body.walking #bubble{left:288px}
+.dock-btn.walk-btn.on{background:#FFD95A}
+.speech-label.me-label{background:#FFD95A;font-weight:900}
+.me-sheet{position:fixed;left:50%;transform:translateX(-50%);bottom:12px;width:min(900px,calc(100vw - 24px));max-height:52vh;overflow:auto;z-index:30;background:var(--paper);border:4px solid var(--ink);border-radius:var(--wob);box-shadow:0 8px 0 var(--ink),0 18px 30px rgba(0,0,0,.3);padding:10px 16px 14px}
+.me-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.me-title{font:700 26px var(--display);color:#B82E3A}
+.me-row{display:flex;align-items:center;gap:12px;margin:6px 0}
+.me-row > b{flex:0 0 96px;font:700 18px var(--display)}
+.me-opts{display:flex;gap:8px;flex-wrap:wrap}
+.me-sw{width:40px;height:40px;border-radius:50%;border:3px solid var(--ink);cursor:pointer;box-shadow:0 3px 0 var(--ink)}
+.me-sw.on{outline:4px solid #FFD95A;outline-offset:2px}
+.me-st{font:700 16px var(--display);padding:6px 12px;border-radius:14px;border:3px solid var(--ink);background:#FFFDF4;cursor:pointer;box-shadow:0 3px 0 var(--ink)}
+.me-st.on{background:#FFD95A}.me-st.locked{opacity:.8}.me-st small{display:block;font-size:13px}
+body.me-open #hud{opacity:0;pointer-events:none}

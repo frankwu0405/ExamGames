@@ -634,6 +634,14 @@ export function focus(area, { close = true } = {}) {
   const endPos = target.clone().add(new THREE.Vector3(dir.x, Math.max(0.55, dir.y), dir.z).normalize().multiplyScalar(dist));
   return fly(endPos, target, 1100);
 }
+// walking: the avatar's controls hook into taps and the camera
+let walkHook = null, followFn = null, lastPointer = null;
+export const setWalkHook = f => { walkHook = f; }, setFollow = f => { followFn = f; };
+export const isFlying = () => !!flight;
+const _ray = new THREE.Raycaster(), _mv = new THREE.Vector2(), _pl = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), _pt = new THREE.Vector3();
+// where a tap lands on the horizontal plane at height y
+export function groundHit(e, y) { const r = renderer.domElement.getBoundingClientRect(); _mv.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); _ray.setFromCamera(_mv, camera); _pl.constant = -y; return _ray.ray.intersectPlane(_pl, _pt) ? _pt.clone() : null; }
+export function camYaw() { const d = new THREE.Vector3(); camera.getWorldDirection(d); return Math.atan2(d.x, d.z); }
 export let worldOpen = false;
 export function setWorldOpen(v) { worldOpen = !!v; if (controls) controls.maxDistance = (v ? 82 : 60) * SP; }
 export function overview(ms = 1100) { viewing = 'home'; if (controls) controls.minDistance = 16;
@@ -674,7 +682,7 @@ export function initTown(el, opts) {
   const hitAt = e => { const r = renderer.domElement.getBoundingClientRect(); mv.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); ray.setFromCamera(mv, camera); const hs = ray.intersectObjects(raycastTargets, false).filter(x => { let o = x.object; while (o.parent) o = o.parent; return o === scene; }); return hs[0] && hs[0].object.userData; };
   renderer.domElement.addEventListener('pointerdown', e => { down = { x: e.clientX, y: e.clientY }; setIdleSpin(false); });
   renderer.domElement.addEventListener('pointerup', e => { if (!down) return; const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y); down = null; if (moved > 8) return;
-    const u = hitAt(e); if (!u) return; if (u.cave) { opts.onCave && opts.onCave(); return; } if (u.person != null) onPerson(u.person); else if (u.area) onPick(u.area); else if (u.word) onWordTap(u.word); else if (u.tap) u.tap(); });
+    const u = hitAt(e); lastPointer = e; if (walkHook && walkHook(e, u)) return; if (!u) return; if (u.cave) { opts.onCave && opts.onCave(); return; } if (u.person != null) onPerson(u.person); else if (u.area) onPick(u.area); else if (u.word) onWordTap(u.word); else if (u.tap) u.tap(); });
   renderer.domElement.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse') return; const u = hitAt(e); renderer.domElement.style.cursor = u ? 'pointer' : 'grab';
     for (const k in places) if (places[k] && places[k].plot) places[k].hover = u && u.area === k ? 1 : 0; });
   const resize = () => { const w = el.clientWidth, h = el.clientHeight; renderer.setSize(w, h); camera.aspect = w / h;
@@ -687,7 +695,7 @@ function loop() {
   requestAnimationFrame(loop); if (!running) return;
   const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
   waterUniforms.uTime.value = t;
-  if (flight) flight(); else if (idleSpin) { const a = 0.0016; const p = camera.position, c = controls.target; const x = p.x - c.x, z = p.z - c.z; p.x = c.x + x * Math.cos(a) - z * Math.sin(a); p.z = c.z + x * Math.sin(a) + z * Math.cos(a); }
+  if (flight) flight(); else if (followFn && followFn(dt)) { } else if (idleSpin) { const a = 0.0016; const p = camera.position, c = controls.target; const x = p.x - c.x, z = p.z - c.z; p.x = c.x + x * Math.cos(a) - z * Math.sin(a); p.z = c.z + x * Math.sin(a) + z * Math.cos(a); }
   controls.update();
   animated.forEach(f => f(t));
   ticks.forEach(f => f(t, dt));
@@ -797,10 +805,10 @@ export const ISLES = {
   grammar: { name: 'Grammar Isle', pos: new THREE.Vector3(RX + 36, Y0 - 0.7, -40), r: 11, top: 0xA8D9A0 },
 };
 export const WORD_ISLE = ISLES.word;
-const BR = {};   // bridges by island key
+export const BR = {};   // bridges by island key
 const isleTile = ch => new THREE.MeshBasicMaterial({ map: signTexture(ch, { w: 128, h: 128, bg: '#FFF4D6', font: 'bold 104px Chewy, "Comic Sans MS", sans-serif' }) });
 const isleSign = (txt, w = 2.6, h = 0.6) => new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: signTexture(txt, { w: 512, h: Math.round(512 * h / w), font: 'bold 60px Chewy, "Comic Sans MS", sans-serif' }) }));
-T.isleSign = isleSign; T.isleTap = isleTap; T.viewingNow = () => viewing;
+T.isleSign = isleSign; T.isleTap = isleTap; T.viewingNow = () => viewing; T.FILLERS = FILLERS; T.BR = BR; T.walkObs = [];
 // an uneven island outline (like the main island's coast): radius at angle a
 export const blobR = (R, seed, a) => R * (1 + 0.075 * Math.sin(3 * a + seed) + 0.05 * Math.sin(5 * a + seed * 1.7) + 0.03 * Math.sin(8 * a + seed * 2.3));
 function blobTop(R, seed, topCol) {
@@ -873,6 +881,7 @@ function buildIsles() {
     I.workshop = ws; isleTap(ws, [4, 4, 3.4], [0, 1.8, 0], tapEvt('word', 'workshop'));
     isleTap(g, [12, 2.8, 2.6], [0, 1.4, -9.4], tapEvt('word', 'houses')); isleTap(g, [2.8, 5.6, 2.4], [8.8, 2.8, -4.6], tapEvt('word', 'tower'));
     isleTap(g, [2.4, 2.6, 2.4], [0, 1.3, 0], tapEvt('word', 'fountain')); isleTap(g, [4.8, 1.2, 3.6], [-8.6, 0.6, 3.2], tapEvt('word', 'book'));
+    [[0, 0, 1.5], [-5.4, -9, 1.5], [-1.8, -9.8, 1.5], [1.8, -9.8, 1.5], [5.4, -9, 1.5], [8.8, -4.6, 1.7], [-8.6, 3.2, 1.9], [-6.4, -4.2, 2.5], [-10, -2.5, 0.8], [-9.4, -6.5, 0.8], [10.2, 1, 0.8], [2.8, -10.6, 0.8], [-3.4, -10.6, 0.8], [10, -6, 0.8], [-8, 8.6, 0.8], [8.6, 8, 0.8]].forEach(([x, z, r]) => T.walkObs.push({ key: 'word', x, z, r }));
     [[-10, -2.5], [-9.4, -6.5], [10.2, 1], [2.8, -10.6], [-3.4, -10.6], [10, -6], [-8, 8.6], [8.6, 8]].forEach(([x, z], i) => tree(b, x, z, i % 3 ? 0.7 : 0.2));
     // its bridge, from Pebble Town's east shore to the island's west edge, and the gate there
     const A = new THREE.Vector3(RX - 0.4, Y0 + 0.05, I.pos.z), B = new THREE.Vector3(I.pos.x - blobR(I.r, I.seed, Math.PI) + 0.5, I.pos.y + 0.05, I.pos.z);
@@ -885,6 +894,7 @@ function buildIsles() {
     [[5.6, 0.6], [6.8, 0.9], [8.2, 1.3]].forEach(([x, s]) => { const t = new THREE.Group(); t.position.set(x, 0, 2.6); t.scale.setScalar(s); g.add(t); tree(builder(t), 0, 0, 0.2); });
     b.box(4.2, 0.4, 2.6, 0xC98B4F, -4, 0.2, 4.4); b.box(4.4, 0.12, 2.8, 0x8A5A3B, -4, 0.46, 4.4);   // a little stage
     isleTap(g, [10, 3.8, 3.4], [-1, 1.9, -3.6], tapEvt('grammar', 'houses')); isleTap(g, [4.6, 1.6, 3], [-4, 0.8, 4.4], tapEvt('grammar', 'stage'));
+    [[-4.6, -3.6, 1.8], [-1.4, -3.6, 2.2], [2.6, -3.6, 2.7], [-4, 4.4, 2.4], [5.6, 2.6, 0.8], [6.8, 2.6, 1.0], [8.2, 2.6, 1.3], [-8, -2, 0.8], [8, -4, 0.8], [0, -8.5, 0.8], [-6.5, -7, 0.8], [6, -8, 0.8], [3, 7.5, 0.8]].forEach(([x, z, r]) => T.walkObs.push({ key: 'grammar', x, z, r }));
     const st = isleSign('ADJECTIVES', 3.2, 0.6); st.position.set(-4, 2.4, 3.2); g.add(st); b.box(0.12, 2.2, 0.12, 0x8A5A3B, -5.6, 1.1, 3.2); b.box(0.12, 2.2, 0.12, 0x8A5A3B, -2.4, 1.1, 3.2);
     [[-8, -2], [8, -4], [0, -8.5], [-6.5, -7], [6, -8], [3, 7.5]].forEach(([x, z], i) => tree(b, x, z, i % 2 ? 0.7 : 0.2));
     const W0 = ISLES.word, aN = Math.atan2(W0.r - 0.4, 4), A = new THREE.Vector3(W0.pos.x + 4, W0.pos.y + 0.05, W0.pos.z - blobR(W0.r, W0.seed, aN) * Math.sin(aN) + 0.5), B = new THREE.Vector3(I.pos.x - 2, I.pos.y + 0.05, I.pos.z + I.r - 0.4);
@@ -893,7 +903,7 @@ function buildIsles() {
 }
 // the island grows: a new patch of land swells out of its rim (local x, z = the patch centre), for the town to spread onto
 export function isleGrow(key, x, z, R, seed = 2.1, animate = false) {
-  const I = ISLES[key], g = I.group; const p = new THREE.Group(); p.position.set(x, 0, z); g.add(p);
+  const I = ISLES[key], g = I.group; (I.patches = I.patches || []).push({ x, z, R, seed }); const p = new THREE.Group(); p.position.set(x, 0, z); g.add(p);
   const top = blobTop(R, seed, I.top); top.position.y = -0.02; p.add(top);
   const under = new THREE.Mesh(new THREE.ConeGeometry(R * 0.85, R * 1.1, 16), toon(0x7A5236)); under.rotation.x = Math.PI; under.position.y = -1.4 - R * 0.55; outline(under, 0.05); p.add(under);
   // built by hand: stacked stones and a sandy edge, only along the new shore (not where it joins the old land)
@@ -937,7 +947,7 @@ export function isleView(key) { const I = ISLES[key], p = I.pos, r = I.r;
 export function isleFly(key, ms = 1600) { const v = isleView(key); return fly(v.pos, v.target, ms); }
 export function wordIsleView() { return isleView('word'); }
 // An invisible tap target on an island: tapping it runs fn (islands are explored by tapping, like the places on the main island).
-export function isleTap(parent, size, pos, fn) { const m = new THREE.Mesh(new THREE.BoxGeometry(size[0], size[1], size[2]), new THREE.MeshBasicMaterial({ visible: false })); m.position.set(pos[0], pos[1], pos[2]); m.userData.tap = fn; parent.add(m); raycastTargets.push(m); return m; }
+export function isleTap(parent, size, pos, fn) { const m = new THREE.Mesh(new THREE.BoxGeometry(size[0], size[1], size[2]), new THREE.MeshBasicMaterial({ visible: false })); m.position.set(pos[0], pos[1], pos[2]); m.userData.tap = fn; m.userData.obj = m; parent.add(m); raycastTargets.push(m); return m; }
 const tapEvt = (key, what) => () => window.dispatchEvent(new CustomEvent('isletap', { detail: { key, what } }));
 // Browse an island like the main one: fly over it and orbit/zoom around its middle (it grows, so measure what is built).
 const _bb = new THREE.Box3(), _tb = new THREE.Box3();

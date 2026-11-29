@@ -49,7 +49,7 @@ function hoodGroup(H, animate) {
   return g;
 }
 const facing = (x, z) => Math.atan2(-x, -z);   // things face the middle of their neighbourhood
-function bGroup(H, B) { const key = 'b:' + B.id; if (made[key]) return made[key]; const g = new T.THREE.Group(); g.position.set(B.at[0], 0, B.at[1]); g.rotation.y = facing(B.at[0], B.at[1]); hoodGroup(H).add(g); made[key] = g; return g; }
+function bGroup(H, B) { const key = 'b:' + B.id; if (made[key]) return made[key]; T.walkObs.push({ key: 'word', x: H.at[0] + B.at[0], z: H.at[1] + B.at[1], r: 3.0 }); const g = new T.THREE.Group(); g.position.set(B.at[0], 0, B.at[1]); g.rotation.y = facing(B.at[0], B.at[1]); hoodGroup(H).add(g); made[key] = g; return g; }
 const awning = (b, x, w, col) => { for (let k = 0; k < 4; k++) b.box(w / 4, 0.08, 0.9, k % 2 ? 0xFFFDF4 : col, x - w / 2 + w / 8 + k * w / 4, 1.75, 0.55, { rx: 0.28, line: 0.01 }); };
 // each part: draws itself into the building's group
 const PARTS = {

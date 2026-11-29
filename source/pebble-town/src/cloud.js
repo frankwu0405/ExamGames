@@ -20,6 +20,7 @@ export function mergeSaves(win, other) { const o = JSON.parse(JSON.stringify(win
   for (const b of ['wb', 'gb']) if (other[b] && ((other[b].marks || '').length > ((o[b] && o[b].marks) || '').length)) o[b] = JSON.parse(JSON.stringify(other[b]));
   // Word Island: keep everything either copy has built or unlocked
   if (other.wi) { const w = o.wi = o.wi || {}; for (const f of ['ok', 'parts', 'decor', 'land']) { w[f] = w[f] || {}; for (const [k, v] of Object.entries(other.wi[f] || {})) if (typeof v !== 'number' ? !w[f][k] : !(w[f][k] >= v)) w[f][k] = v; } }
+  if (other.me) { if (!o.me) o.me = JSON.parse(JSON.stringify(other.me)); else o.me.own = [...new Set([...(o.me.own || []), ...(other.me.own || [])])]; }
   if (other.story) { o.story = o.story || {}; for (const [k, v] of Object.entries(other.story)) if (!o.story[k]) o.story[k] = v; }
   return o; }
 async function cloudAhead() { try { const g = await fetchSave(S.cloudCode); return progressOf(g.save) > progressOf(S) ? g : null; } catch (e) { return null; } }
