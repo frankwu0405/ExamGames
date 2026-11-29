@@ -100,6 +100,7 @@ export function spawn() {
   const [i, j] = cellOf(x, z); const found = walkAt(x, z, 0.3) != null ? [x, z] : (() => { for (let r = 1; r < 8; r++) for (let a = 0; a < 16; a++) { const px = x + Math.cos(a / 16 * 6.283) * r * 0.7, pz = z + Math.sin(a / 16 * 6.283) * r * 0.7; if (walkAt(px, pz, 0.3) != null) return [px, pz]; } return [x, z]; })();
   pos.x = found[0]; pos.z = found[1]; pos.y = walkAt(pos.x, pos.z, 0) ?? T.Y0; pos.yaw = 0.6; build();
 }
+export function placeAt(x, z) { spawn(); const f = walkAt(x, z, 0.2) != null ? [x, z] : (ringPoints(x, z, 0.4)[0] || [x, z]); pos.x = f[0]; pos.z = f[1]; pos.y = walkAt(pos.x, pos.z, 0) ?? T.Y0; pos.yaw = 0; path = []; goalCb = null; const m = me(); m.x = pos.x; m.z = pos.z; save(); }
 export const avatarPos = () => ({ x: pos.x, y: pos.y, z: pos.z });
 export const isOn = () => on;
 
@@ -158,6 +159,7 @@ function onTap(e, u) {
   if (u && u.me) { openMe(); return true; }
   if (u && u.cave) return false;
   if (u && u.person != null) { const pp = F.personPos(u.person); if (pp) { goNear(pp.x, pp.z, 1.4, () => hooks.onPerson(u.person)); return true; } }
+  if (u && u.area === 'home') { goTo(T.HOME.x, T.HOME.z, () => hooks.onPick('home')); return true; }
   if (u && u.area) { const pl = T.PLOTS.find(p => p.area === u.area); if (pl) { goNear(pl.x, pl.z, pl.r + 0.7, () => hooks.onPick(u.area)); return true; } }
   if (u && u.tap && u.obj) { const w = u.obj.getWorldPosition(new THREE.Vector3()); goNear(w.x, w.z, 2.4, u.tap); return true; }
   // the ground
@@ -183,19 +185,19 @@ export async function setOn(v) {
   if (on) { spawn(); const yw = camYaw(), t = new THREE.Vector3(pos.x, pos.y + 1.3, pos.z); await T.fly(t.clone().add(new THREE.Vector3(-Math.sin(yw) * 17, 14, -Math.cos(yw) * 17)), t, 900);
     if (!S.story.walkIntro) { S.story.walkIntro = 1; save(); pip('Tap the ground to walk, or use the stick! Tap a building to go there.', { hold: 5000 }); } }
 }
-export function toPlace(area) { if (!on) { hooks.onPick(area); return; } const pl = T.PLOTS.find(p => p.area === area); if (pl) goNear(pl.x, pl.z, pl.r + 0.7, () => hooks.onPick(area)); }
+export function toPlace(area) { if (!on) { hooks.onPick(area); return; } if (area === 'home') { goTo(T.HOME.x, T.HOME.z, () => hooks.onPick('home')); return; } const pl = T.PLOTS.find(p => p.area === area); if (pl) goNear(pl.x, pl.z, pl.r + 0.7, () => hooks.onPick(area)); }
 
 // ---------------------------------------------------------------- the mirror: change how she looks
 let sheet = null;
-export async function openMe() {
-  if (sheet || hooks.busy()) return; spawn(); sfx('pop'); const m = me(); path = []; goalCb = null;
+export async function openMe(opts = {}) {
+  const room = !!opts.room; if (sheet || hooks.busy()) return; if (!room) spawn(); sfx('pop'); const m = me(); path = []; goalCb = null;
   const yawToCam = () => Math.atan2(T.camera.position.x - pos.x, T.camera.position.z - pos.z);
-  const wasOn = on, c = T.controls; const t = new THREE.Vector3(pos.x, pos.y + 1.6, pos.z);
+  const wasOn = on, c = T.controls; const t = new THREE.Vector3(pos.x, pos.y + 1.0, pos.z);
   document.body.classList.add('me-open'); const prevMin = c.minDistance; c.minDistance = 4;
   const sw = (cur, col, fn) => h('button', { class: 'me-sw' + (cur === col ? ' on' : ''), style: { background: '#' + col.toString(16).padStart(6, '0') }, 'aria-label': 'colour', onclick: () => { sfx('tap'); fn(col); render(); } });
   const row = (title, ...els) => h('div', { class: 'me-row' }, h('b', {}, title), h('div', { class: 'me-opts' }, ...els));
   const body = h('div', { class: 'me-body' });
-  const apply = () => { build(); pos.yaw = yawToCam(); av.g.rotation.y = pos.yaw; save(); };
+  const apply = () => { if (room) { hooks.roomRebuild(); save(); return; } build(); pos.yaw = yawToCam(); av.g.rotation.y = pos.yaw; save(); };
   const render = () => { body.innerHTML = ''; body.append(
     row('Skin', ...F.SKINS.map(c => sw(m.skin, c, v => { m.skin = v; apply(); }))),
     row('Hair', ...HAIRC.map(c => sw(m.hair, c, v => { m.hair = v; apply(); }))),
@@ -205,9 +207,10 @@ export async function openMe() {
     row('Trousers', ...PANTS.map(c => sw(m.pants, c, v => { m.pants = v; apply(); })))); };
   sheet = h('div', { class: 'me-sheet' }, h('div', { class: 'me-head' }, h('span', { class: 'me-title' }, `${S.name || 'Me'}’s look`), h('button', { class: 'btn small green', onclick: () => close() }, 'Done')), body);
   document.body.append(sheet); render();
-  await T.fly(t.clone().add(new THREE.Vector3(Math.sin(pos.yaw) * 0, 0.6, 0)).add(new THREE.Vector3(Math.sin(yawToCam()) * 5.2, 0.8, Math.cos(yawToCam()) * 5.2)), t, 900); pos.yaw = yawToCam();
+  if (room) await hooks.roomLook(true); else { await T.fly(t.clone().add(new THREE.Vector3(Math.sin(pos.yaw) * 0, 0.6, 0)).add(new THREE.Vector3(Math.sin(yawToCam()) * 5.2, 0.8, Math.cos(yawToCam()) * 5.2)), t, 900); pos.yaw = yawToCam(); }
   let closed; const done = new Promise(r => { closed = r; }); const close = () => { sfx('pop'); closed(); }; await done;
   sheet.remove(); sheet = null; document.body.classList.remove('me-open'); c.minDistance = prevMin; save();
+  if (room) { await hooks.roomLook(false); return; }
   if (wasOn) { const t2 = new THREE.Vector3(pos.x, pos.y + 1.3, pos.z); await T.fly(t2.clone().add(new THREE.Vector3(-Math.sin(camYaw()) * 17, 14, -Math.cos(camYaw()) * 17)), t2, 800); }
 }
 

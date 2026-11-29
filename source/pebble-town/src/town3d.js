@@ -221,6 +221,27 @@ function buildPlaces() {
     const beam = new THREE.Mesh(new THREE.ConeGeometry(1.6, 9, 20, 1, true), new THREE.MeshBasicMaterial({ color: 0xFFF3B0, transparent: true, opacity: 0.0, depthWrite: false, side: THREE.DoubleSide }));
     beam.rotation.z = Math.PI / 2; beam.position.x = 4.5; const pivot = new THREE.Group(); pivot.position.y = 7.2; pivot.add(beam); g.add(pivot);
     places.__beam = { pivot, beam };
+    // the cottage built against the tower: this is Qin's home (tap the door)
+    const cx = -0.3, cz = 3.2;
+    b.box(3.9, 0.3, 3.1, 0xB7B1A6, cx, 0.15, cz);                                   // stone footing
+    b.box(3.6, 2.0, 2.8, 0xFFE3B3, cx, 1.3, cz);                                    // walls
+    b.roof(4.3, 3.3, 1.5, 0xC2513F, cx, 2.3, cz, { ry: 0 });                        // pitched roof, gable to the front
+    b.box(0.9, 1.45, 0.12, 0x6B4A33, cx, 1.02, cz + 1.43); b.ball(0.07, 0xFFC94A, cx + 0.28, 1.0, cz + 1.52, { line: 0 });
+    b.box(1.1, 0.12, 0.5, 0xFFFDF4, cx, 1.8, cz + 1.65, { rx: 0.25 });             // little porch roof over the door
+    for (const wx of [-1.15, 0.55]) { b.box(0.75, 0.75, 0.1, 0xFFFDF4, cx + wx, 1.55, cz + 1.43); b.box(0.6, 0.6, 0.12, 0xFFE08A, cx + wx, 1.55, cz + 1.44, { line: 0.02 }); b.box(0.05, 0.6, 0.14, 0xFFFDF4, cx + wx, 1.55, cz + 1.45, { line: 0 }); }
+    b.box(0.55, 1.5, 0.55, 0x9C5B45, cx + 1.1, 3.0, cz - 0.3);                      // chimney
+    const smoke = []; for (let i = 0; i < 3; i++) { const m = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 6), new THREE.MeshBasicMaterial({ color: 0xFFFFFF, transparent: true, opacity: 0.6, depthWrite: false })); m.userData.ph = i / 3; g.add(m); smoke.push(m); }
+    ticks.push(t => { for (const m of smoke) { const k = (t * 0.28 + m.userData.ph) % 1; m.position.set(cx + 1.1 + k * 0.7, 3.9 + k * 1.8, cz - 0.3); m.scale.setScalar(0.6 + k * 1.3); m.material.opacity = 0.55 * (1 - k); } });
+    // sign, path, fence, flowers
+    b.cyl(0.05, 0.05, 1.0, 0x8A5A3B, cx + 1.8, 0.5, cz + 2.5, { line: 0 }); const hs = b.box(1.0, 0.42, 0.07, 0xFFF4D6, cx + 1.8, 1.15, cz + 2.5);
+    const hf = new THREE.Mesh(new THREE.PlaneGeometry(0.92, 0.34), new THREE.MeshBasicMaterial({ map: signTexture('HOME', { font: 'bold 70px Chewy, sans-serif', w: 256, h: 96 }) })); hf.position.z = 0.04; hs.add(hf);
+    for (let i = 0; i < 4; i++) b.box(0.7, 0.05, 0.5, 0xD8D2C4, cx + (i % 2 ? 0.08 : -0.08), 0.06, cz + 1.9 + i * 0.55, { line: 0.02 });
+    for (const sx of [-1, 1]) for (let i = 0; i < 4; i++) { const fx = cx + sx * (0.9 + i * 0.45); b.box(0.12, 0.5, 0.06, 0xFFFDF4, fx, 0.3, cz + 3.1, { line: 0.02 }); }
+    b.box(1.8, 0.07, 0.05, 0xFFFDF4, cx - 1.7, 0.42, cz + 3.1, { line: 0.02 }); b.box(1.8, 0.07, 0.05, 0xFFFDF4, cx + 1.7, 0.42, cz + 3.1, { line: 0.02 });
+    for (const [fx, c] of [[-1.5, 0xEF5B4C], [-1.1, 0xFFC94A], [1.2, 0xF49AA4], [1.65, 0xFFFDF4]]) { b.ball(0.16, 0x3E9B5C, cx + fx, 0.14, cz + 1.85, { line: 0 }); b.ball(0.1, c, cx + fx, 0.34, cz + 1.85, { line: 0 }); }
+    const door = new THREE.Mesh(new THREE.BoxGeometry(4.2, 3.2, 3.2), new THREE.MeshBasicMaterial({ visible: false })); door.position.set(cx, 1.6, cz + 0.4); door.userData.area = 'home'; g.add(door); raycastTargets.push(door);
+    T.HOME = { x: by('storm').x + cx, z: by('storm').z + cz + 4.4, doorZ: by('storm').z + cz + 1.5 };
+    decorObs.push({ x: by('storm').x + cx - 1.2, z: by('storm').z + cz, r: 1.3 }, { x: by('storm').x + cx + 0.9, z: by('storm').z + cz, r: 1.3 });
   }, 8.8);
   // Science Lab — white lab with an observatory dome, telescope and a sun sign
   makePlace(by('science'), (b, g) => {
@@ -542,12 +563,13 @@ export const decorDebug = () => ({ res: RESERVED && RESERVED.map(q => +q.rr.toFi
 export const decorFull = kind => { const d = DECOR_BY[kind]; return !d || decorPlaced.filter(p => p.kind === kind).length >= d.max || (d.zone === 'ground' ? (d.r && !spotFor(d.r, BIG.includes(kind))) : !zoneSpot(d)); };
 // little 3D pictures for the shop
 let thumbR = null; const thumbCache = {};
-export function decorThumb(kind) {
+export const decorThumb = kind => groupThumb('d:' + kind, () => buildDecor(kind, null));
+export function groupThumb(kind, make) {
   if (thumbCache[kind]) return thumbCache[kind];
   try {
     if (!thumbR) { thumbR = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); thumbR.setPixelRatio(1); thumbR.setSize(150, 150); }
     const sc = new THREE.Scene(); sc.add(new THREE.HemisphereLight(0xEAF6FF, 0x8C7A5B, 1.6)); const sun = new THREE.DirectionalLight(0xFFF2DA, 2.2); sun.position.set(-6, 10, 8); sc.add(sun);
-    const g = buildDecor(kind, null); sc.add(g);
+    const g = make(); sc.add(g);
     const box = new THREE.Box3().setFromObject(g), c = box.getCenter(new THREE.Vector3()), rad = box.getSize(new THREE.Vector3()).length() / 2;
     const cam = new THREE.PerspectiveCamera(30, 1, 0.1, 400); cam.position.copy(c).add(new THREE.Vector3(0.75, 0.5, 1.2).normalize().multiplyScalar(rad / Math.sin(Math.PI / 12) * 0.95)); cam.lookAt(c);
     thumbR.render(sc, cam); return thumbCache[kind] = thumbR.domElement.toDataURL();
@@ -808,7 +830,7 @@ export const WORD_ISLE = ISLES.word;
 export const BR = {};   // bridges by island key
 const isleTile = ch => new THREE.MeshBasicMaterial({ map: signTexture(ch, { w: 128, h: 128, bg: '#FFF4D6', font: 'bold 104px Chewy, "Comic Sans MS", sans-serif' }) });
 const isleSign = (txt, w = 2.6, h = 0.6) => new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: signTexture(txt, { w: 512, h: Math.round(512 * h / w), font: 'bold 60px Chewy, "Comic Sans MS", sans-serif' }) }));
-T.isleSign = isleSign; T.isleTap = isleTap; T.viewingNow = () => viewing; T.FILLERS = FILLERS; T.BR = BR; T.walkObs = [];
+T.isleSign = isleSign; T.isleTap = isleTap; T.viewingNow = () => viewing; T.FILLERS = FILLERS; T.groupThumb = groupThumb; T.BR = BR; T.walkObs = [];
 // an uneven island outline (like the main island's coast): radius at angle a
 export const blobR = (R, seed, a) => R * (1 + 0.075 * Math.sin(3 * a + seed) + 0.05 * Math.sin(5 * a + seed * 1.7) + 0.03 * Math.sin(8 * a + seed * 2.3));
 function blobTop(R, seed, topCol) {

@@ -7,6 +7,7 @@ import { SPELLING, SENTENCES, GRAMMAR } from './data.js';
 import * as F from './folk.js';
 import * as ST from './story.js';
 import * as WALK from './walk.js';
+import * as HOME from './home.js';
 import * as WBR from './wordbridge.js';
 import * as WI from './wordisle.js';
 import * as G from './guide.js';
@@ -68,7 +69,7 @@ export async function boot() {
   try { const l = document.createElement('link'); l.rel = 'prefetch'; l.href = 'cave.html'; document.head.append(l); } catch (e) { }
   T.onPersonProxy = id => { if (!busy && !current) ST.tapPerson(id); };
   F.initFolk({}); ST.setPipFace(PIP_SVG.replace('class="pip-svg"', ''));
-  WALK.initWalk({ busy: () => busy || !!current, onPick: openArea, onPerson: id => { if (!busy && !current) ST.tapPerson(id); } });
+  WALK.initWalk({ busy: () => busy || !!current, roomRebuild: HOME.rebuildAvatar, roomLook: HOME.roomLook, onPick: openArea, onPerson: id => { if (!busy && !current) ST.tapPerson(id); } });
   if (S.intro) WALK.spawn();
   ST.initStory({ chip: missionChip, chapterPanel, progressOf, hud: v => { hudEl.classList.toggle('hidden', !v); pipVisible(v); }, sync: () => { syncTown(false); syncPeople(false); },
     festivalTown: () => { Object.keys(PLACE_NAMES).forEach(a => setProgress(a, 1, true)); setWords(TOWN_WORDS, true); F.syncFolk(() => 1, { bridge: 1 }); } });
@@ -186,12 +187,13 @@ function buildHud() {
       h('div', { class: 'hud-row' }, h('div', { class: 'chip' }, h('i', { class: 'coin' }), h('span', { class: 'coin-count' }, String(S.coins))), h('div', { class: 'menu-wrap' }, menuBtn, tray))),
     h('div', { class: 'dock' },
       dockBtn('🚶', 'Walk', () => { if (busy || current) return; sfx('tap'); WALK.setOn(!WALK.isOn()); }, 'walk-btn'),
+      dockBtn('🏠', 'Home', () => { if (busy || current) return; HOME.enter(); }, 'home-btn'),
       dockBtn('🗺', 'Islands', () => { if (busy || current) return; openSeaChart(); }, 'isle-btn', dockDot),
       dockBtn('📕', 'Oops', openOops, 'oops-btn', h('b', { class: 'oops-count' }, '0')),
       dockBtn('🎨', 'Decorate', openShop, 'shop-btn'),
       dockBtn('👁', 'Look', toggleSigns, 'eye-btn')),
     h('div', { class: 'hud-bottom' }, 'Tap a place to play!'));
-  hud.append(WALK.joystickEl());
+  hud.append(WALK.joystickEl()); HOME.initHome(hud, { busy: () => busy || !!current, openOops: () => openOops(), openSeaChart: () => openSeaChart() });
   ST.missionBanner(hud); setTimeout(() => { refreshOops(); refreshReadBtn(); }, 0); setInterval(refreshOops, 2500);
   return hud;
 }
@@ -202,6 +204,7 @@ const noteIcon = () => S.settings.music ? '<svg viewBox="0 0 32 32"><path d="M12
 export async function openArea(id) {
   if (current || busy) return;
   if (id === 'storm') return lighthouse();
+  if (id === 'home') return HOME.enter();
   const A = AREAS[id]; if (!A) return;
   audioInit(); sfx('whoosh'); hush(); current = A; S.lastArea = id; save();
   snapshot();
