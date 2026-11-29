@@ -87,7 +87,7 @@ let av = null, label = null, ring = null, shadow = null, on = false, path = [], 
 const pos = { x: 0, z: 0, y: 0, yaw: 0 };
 function build() {
   const m = me(); if (av) { T.scene.remove(av.g); }
-  const P = F.person(m.shirt, m.hat, 0, 1.5, { skin: m.skin, hair: m.hair, pants: m.pants }); av = P;
+  const P = F.person(m.shirt, m.hat, 0, 1.5 * F.PS, { skin: m.skin, hair: m.hair, pants: m.pants }); av = P;
   P.g.position.set(pos.x, pos.y, pos.z); P.g.rotation.y = pos.yaw; T.scene.add(P.g);
   if (!shadow) { shadow = new THREE.Mesh(new THREE.CircleGeometry(0.5, 20), new THREE.MeshBasicMaterial({ color: 0x1E2148, transparent: true, opacity: 0.22, depthWrite: false })); shadow.rotation.x = -Math.PI / 2; T.scene.add(shadow); }
   if (!ring) { ring = new THREE.Mesh(new THREE.RingGeometry(0.62, 0.78, 28), new THREE.MeshBasicMaterial({ color: 0xFFD95A, transparent: true, opacity: 0.95, depthWrite: false })); ring.rotation.x = -Math.PI / 2; T.scene.add(ring); }
@@ -120,7 +120,7 @@ function update(dt) {
   av.L.rotation.x += (sw - av.L.rotation.x) * k; av.R.rotation.x += (-sw - av.R.rotation.x) * k; av.AL.rotation.x += (-sw * 0.8 - av.AL.rotation.x) * k; av.AR.rotation.x += (sw * 0.8 - av.AR.rotation.x) * k;
   av.g.position.set(pos.x, pos.y + (moving ? Math.abs(Math.sin(phase)) * 0.07 : 0), pos.z); av.g.rotation.y = pos.yaw;
   shadow.position.set(pos.x, pos.y + 0.03, pos.z); ring.position.set(pos.x, pos.y + 0.05, pos.z); ring.visible = true; ring.scale.setScalar(1 + Math.sin(performance.now() / 260) * 0.05);
-  if (label) T.placeLabel(label, new THREE.Vector3(pos.x, pos.y + 3.3, pos.z));
+  if (label) T.placeLabel(label, new THREE.Vector3(pos.x, pos.y + 2.75, pos.z));
   if (mark) { markT -= dt; mark.material.opacity = Math.max(0, markT / 0.9); mark.scale.setScalar(1 + (1 - markT / 0.9) * 0.6); if (markT <= 0) mark.visible = false; }
   if (moving !== wasMoving) { wasMoving = moving; if (!moving && on) { const m = me(); m.x = pos.x; m.z = pos.z; save(); } }
 }

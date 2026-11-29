@@ -116,7 +116,7 @@ function pop(m, anchor) { m.scale.setScalar(0.01); sfx('build'); const t0 = perf
 
 // ---------------------------------------------------------------- neighbours: they wander their neighbourhood and say hello when tapped
 function moveIn(H, B, animate) {
-  if (made['p:' + B.id]) return; const K = B.keeper, P = person(K.shirt, K.hat, K.name.length * 7, 1.0); const g = P.g; made['p:' + B.id] = P;
+  if (made['p:' + B.id]) return; const K = B.keeper, P = person(K.shirt, K.hat, K.name.length * 7, 0.95); const g = P.g; made['p:' + B.id] = P;
   const c = hoodGroup(H).localToWorld(V(B.at[0] * 0.5, 0, B.at[1] * 0.5)); g.position.copy(c); T.scene.add(g);
   const f = Object.assign(P, { K, H, to: null, wait: Math.random() * 2, phase: Math.random() * 6, speed: 0.6 + Math.random() * 0.3, bubble: null, bubbleT: 0 });
   f.label = T.makeLabel(K.name, 'speech-label', () => hello(f)); people.push(f);

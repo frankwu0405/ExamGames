@@ -117,7 +117,7 @@ function addItem(it, drop) {
 }
 function buildAvatar() {
   const m = WALK.me(); if (avG && RG) RG.remove(avG);
-  const P = F.person(m.shirt, m.hat, 0, 1.5, { skin: m.skin, hair: m.hair, pants: m.pants }); avP = P; avG = P.g; avG.userData.me = true;
+  const P = F.person(m.shirt, m.hat, 0, 1.5 * F.PS, { skin: m.skin, hair: m.hair, pants: m.pants }); avP = P; avG = P.g; avG.userData.me = true;
   if (!avShadow) { avShadow = new THREE.Mesh(new THREE.CircleGeometry(0.5, 20), new THREE.MeshBasicMaterial({ color: 0x1E2148, transparent: true, opacity: 0.2, depthWrite: false })); avShadow.rotation.x = -Math.PI / 2; }
   avG.position.set(av.x, 0.0, av.z); avG.rotation.y = av.yaw; if (RG) RG.add(avG);
 }

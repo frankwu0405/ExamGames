@@ -36,7 +36,8 @@ let folk = [], mayor = null, bridgeReady = false, onArrive = () => {}, labelsOn 
 const tmp = { v: null };
 
 export const SKINS = SKIN, HAIRS = HAIR;
-export function person(shirt, hat, seed = 0, scale = 1.45, over = {}) {
+export const PS = 0.78;   // residents are drawn a bit smaller so houses and islands feel big enough
+export function person(shirt, hat, seed = 0, scale = 1.45 * PS, over = {}) {
   const { THREE, builder } = T; const g = new THREE.Group();
   const b = builder(g); const skin = over.skin != null ? over.skin : SKIN[seed % SKIN.length], hair = over.hair != null ? over.hair : HAIR[(seed * 3 + 1) % HAIR.length], pants = over.pants != null ? over.pants : [0x3B4A6B, 0x55595F, 0x6B4A33, 0x2E2A4F][seed % 4];
   const leg = x => { const p = new THREE.Group(); p.position.set(x, 0.48, 0); g.add(p); builder(p).box(0.15, 0.46, 0.17, pants, 0, -0.23, 0, { line: 0.02 }); builder(p).box(0.17, 0.08, 0.24, 0x2E2A4F, 0, -0.46, 0.03, { line: 0 }); return p; };
@@ -124,7 +125,7 @@ function tick(t, dt) {
   const { places, PLOTS } = T;
   for (const f of folk) {
     const g = f.g;
-    if (f.pop != null) { f.pop += dt * 2.2; const k = Math.min(1, f.pop); g.scale.setScalar(1.45 * (k + Math.sin(k * Math.PI) * 0.35)); g.position.y = T.Y0 + Math.sin(k * Math.PI) * 1.2; if (k >= 1) { f.pop = null; g.scale.setScalar(1.45); } continue; }
+    if (f.pop != null) { f.pop += dt * 2.2; const k = Math.min(1, f.pop); g.scale.setScalar(1.45 * PS * (k + Math.sin(k * Math.PI) * 0.35)); g.position.y = T.Y0 + Math.sin(k * Math.PI) * 1.2; if (k >= 1) { f.pop = null; g.scale.setScalar(1.45); } continue; }
     if (f.cheer > 0) { f.cheer -= dt; g.position.y = T.Y0 + Math.abs(Math.sin(t * 9 + f.id)) * 0.5; f.AL.rotation.z = -2.6; f.AR.rotation.z = 2.6; f.L.rotation.x = f.R.rotation.x = 0; if (f.cheer <= 0) { g.position.y = T.Y0; f.AL.rotation.z = f.AR.rotation.z = 0; } continue; }
     if (f.frozen) continue;
     if (f.wait > 0) {
@@ -157,7 +158,7 @@ function tick(t, dt) {
   }
   // labels (quest marks and speech bubbles)
   for (const f of folk) {
-    const v = new T.THREE.Vector3(f.g.position.x, f.g.position.y + 2.55, f.g.position.z);
+    const v = new T.THREE.Vector3(f.g.position.x, f.g.position.y + 2.55 * PS * 1.05, f.g.position.z);
     if (f.mark) { f.mark.style.display = labelsOn ? '' : 'none'; if (labelsOn) T.placeLabel(f.mark, v); }
     if (f.bubble) { f.bubbleT -= dt; if (f.bubbleT <= 0) { f.bubble.remove(); f.bubble = null; } else T.placeLabel(f.bubble, v.add(new T.THREE.Vector3(0, f.mark ? 0.9 : 0, 0))); }
   }
@@ -205,7 +206,7 @@ export function freezeAll(on) { folk.forEach(f => f.frozen = on); }
 export function scatterAll() { // the storm blows everyone away
   return new Promise(res => { const t0 = performance.now(); const start = folk.map(f => ({ x: f.g.position.x, z: f.g.position.z }));
     const step = () => { const k = Math.min(1, (performance.now() - t0) / 1600);
-      folk.forEach((f, i) => { f.g.position.y = T.Y0 + k * k * 18; f.g.position.x = start[i].x + k * 10; f.g.rotation.z = k * 6; f.g.scale.setScalar(1.25 * (1 - k * 0.7)); });
+      folk.forEach((f, i) => { f.g.position.y = T.Y0 + k * k * 18; f.g.position.x = start[i].x + k * 10; f.g.rotation.z = k * 6; f.g.scale.setScalar(1.25 * PS * (1 - k * 0.7)); });
       if (k < 1) requestAnimationFrame(step); else { folk.forEach(f => { T.scene.remove(f.g); if (f.mark) f.mark.remove(); if (f.bubble) f.bubble.remove(); }); T.raycastTargets.splice(0, T.raycastTargets.length, ...T.raycastTargets.filter(h => h.userData.person == null)); folk = []; res(); } };
     step(); });
 }
