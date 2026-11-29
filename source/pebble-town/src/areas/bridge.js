@@ -52,14 +52,15 @@ function buildBridge(host, s) {
       placed.length === toks.length ? check.removeAttribute('disabled') : check.setAttribute('disabled', ''); };
     for (const t of shuffle([...toks, ...decoys])) { const b = h('button', { class: 'plank' + (/^[.?!]$/.test(t) ? ' mark' : '') }, t); b.onclick = () => { if (b.classList.contains('used') || placed.length >= toks.length) return; b.classList.add('used'); placed.push({ t, el: b }); sfx('place'); draw(); }; pile.append(b); }
     peek.onclick = () => { peeked = true; sfx('flip'); peek.setAttribute('disabled', ''); const p = h('div', { class: 'sentence-card' }, s.t); hint.after(p); setTimeout(() => p.remove(), 1600); };
+    let fin = false;
     check.onclick = async () => {
-      const got = placed.map(p => p.t); const ok = got.join(' ') === toks.join(' ');
-      if (ok) { const first = tries === 0 && !peeked; mark('sb:' + s.id, true, first); if (first) giveCoins(3, deck); sfx('great'); burst(deck, cheer()); walker.style.left = 'calc(100% + 20px)'; await wait(2300); res(first); return; }
+      if (fin) return; const got = placed.map(p => p.t); const ok = got.join(' ') === toks.join(' ');
+      if (ok) { fin = true; const first = tries === 0 && !peeked; mark('sb:' + s.id, true, first); if (first) giveCoins(3, deck); sfx('great'); burst(deck, cheer()); walker.style.left = 'calc(100% + 20px)'; await wait(2300); res(first); return; }
       tries++; sfx('bad'); shake(deck); if (tries === 1) mark('sb:' + s.id, false, true, got.join(' '));
       const bad = [...deck.children].filter((el, i) => got[i] !== toks[i]); bad.forEach(el => el.classList.add('bad'));
       const tips = []; if (got[0] !== toks[0]) tips.push(got[0] && got[0].toLowerCase() === toks[0].toLowerCase() ? 'Start with a BIG letter.' : 'Which word is first?');
       if (got[got.length - 1] !== toks[toks.length - 1]) tips.push(toks[toks.length - 1] === '?' ? 'It asks. Use ?' : 'It tells. Use .');
-      if (tries >= 3) { pip('Here it is. Read it!'); deck.innerHTML = ''; toks.forEach(t => deck.append(h('span', { class: 'plank placed' }, t))); await wait(2600); res(false); return; }
+      if (tries >= 3) { fin = true; pip('Here it is. Read it!'); deck.innerHTML = ''; toks.forEach(t => deck.append(h('span', { class: 'plank placed' }, t))); await wait(2600); res(false); return; }
       pip(tips.join(' ') || 'Tap the red planks. Try again!');
     };
     if (window.__TEST) window.__solve = () => { toks.forEach(t => { const b = [...pile.children].find(x => x.textContent === t && !x.classList.contains('used')); b && b.click(); }); check.click(); window.__solve = null; };
@@ -116,14 +117,15 @@ function writeTask(host, s) {
     say(s.t, { force: true }); setTimeout(() => box.focus(), 300);
     box.addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
     const norm = x => x.replace(/[’‘]/g, "'").replace(/\s+/g, ' ').trim();
+    let fin = false;
     async function go() {
-      const v = norm(box.value); if (!v) return;
-      if (v === s.t) { mark('sw:' + s.id, true, tries === 0); if (tries === 0) giveCoins(3, box); sfx('great'); confetti(innerWidth / 2, innerHeight / 2, 30); out.innerHTML = `<span class="ok">${s.t}</span>`; burst(box, cheer()); await wait(1300); res(tries === 0); return; }
+      const v = norm(box.value); if (!v || fin) return;
+      if (v === s.t) { fin = true; mark('sw:' + s.id, true, tries === 0); if (tries === 0) giveCoins(3, box); sfx('great'); confetti(innerWidth / 2, innerHeight / 2, 30); out.innerHTML = `<span class="ok">${s.t}</span>`; burst(box, cheer()); await wait(1300); res(tries === 0); return; }
       tries++; sfx('bad'); shake(box); if (tries === 1) mark('sw:' + s.id, false, true, v);
       out.innerHTML = ''; const a = v.split(' '), b = s.t.split(' '), wrap = h('div');
       b.forEach((word, i) => { const mine = a[i]; wrap.append(mine === undefined ? h('span', { class: 'miss' }, '___') : h('span', { class: mine === word ? 'ok' : 'no' }, mine), ' '); });
       out.append(wrap);
-      if (tries >= 3) { out.append(h('div', { class: 'ok', style: { marginTop: '8px' } }, s.t)); await wait(2500); res(false); }
+      if (tries >= 3) { fin = true; out.append(h('div', { class: 'ok', style: { marginTop: '8px' } }, s.t)); await wait(2500); res(false); }
       else pip('Fix the red words!');
     }
   });

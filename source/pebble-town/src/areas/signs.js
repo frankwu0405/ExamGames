@@ -67,13 +67,14 @@ function build(scene, s) {
     const refresh = () => { slots.forEach((sl, i) => { sl.textContent = placed[i] ? placed[i].ch : ''; sl.className = 'slot' + (placed[i] ? ' filled' : '') + (i === placed.indexOf(null) ? ' next' : ''); }); placed.includes(null) ? check.setAttribute('disabled', '') : check.removeAttribute('disabled'); };
     slots.forEach((sl, i) => sl.onclick = () => { if (!placed[i]) return; placed[i].el.classList.remove('used'); placed[i] = null; sfx('tap'); refresh(); });
     for (const ch of shuffle([...w, ...decoys])) { const t = h('button', { class: 'tile' }, ch); t.onclick = () => { if (t.classList.contains('used')) return; const i = placed.indexOf(null); if (i < 0) return; placed[i] = { ch, el: t }; t.classList.add('used'); sfx('place'); refresh(); }; tiles.append(t); }
+    let fin = false;
     check.onclick = async () => {
-      const got = placed.map(p => p.ch).join('');
-      if (got === w) { slots.forEach(x => x.classList.add('good')); mark(sp(w), true, tries === 0); if (tries === 0) giveCoins(2, board); burst(board, cheer()); await wait(700); res(tries === 0); return; }
+      if (fin) return; const got = placed.map(p => p.ch).join('');
+      if (got === w) { fin = true; slots.forEach(x => x.classList.add('good')); mark(sp(w), true, tries === 0); if (tries === 0) giveCoins(2, board); burst(board, cheer()); await wait(700); res(tries === 0); return; }
       tries++; sfx('bad'); shake(board); if (tries === 1) mark(sp(w), false, true, got);
       slots.forEach((x, i) => { if (placed[i].ch !== w[i]) { x.classList.add('bad'); } });
       if (tries === 1) { pip('Tap the red letters. Try again!'); }
-      else { pip(`${[...w].join(' - ')}`); slots.forEach((x, i) => { x.textContent = w[i]; x.className = 'slot filled good'; }); await wait(1800); res(false); }
+      else { fin = true; pip(`${[...w].join(' - ')}`); slots.forEach((x, i) => { x.textContent = w[i]; x.className = 'slot filled good'; }); await wait(1800); res(false); }
     };
     if (window.__TEST) window.__solve = () => { [...w].forEach(c => { const t = [...tiles.children].find(x => x.textContent === c && !x.classList.contains('used')); t && t.click(); }); check.click(); window.__solve = null; };
     refresh(); scene.append(h('div', { class: 'sub' }, `Make the word. (${w.length} letters)`), board, tiles, check);
@@ -85,7 +86,7 @@ function fixSign(scene, s) {
   return new Promise(res => {
     const w = s.w; const bad = misspell(w, 1, true)[0];
     if (!bad) { build(scene, s).then(res); return; }
-    const pos = [...bad].findIndex((c, i) => c !== w[i]); let first = true, found = false;
+    const pos = [...bad].findIndex((c, i) => c !== w[i]); let first = true, found = false, ended = false;
     const letters = [...bad].map((c, i) => h('button', { class: 'slot filled' }, c));
     const board = h('div', { class: 'signboard' }, h('div', { class: 'slots' }, ...letters));
     const opts = h('div', { class: 'tiles' }); const info = h('div', { class: 'sub' }, 'One letter is wrong. Tap it!');
@@ -94,7 +95,7 @@ function fixSign(scene, s) {
       if (i === pos) { found = true; el.classList.add('bad'); sfx('pop'); info.textContent = 'Yes! Now pick the right letter.';
         const choices = shuffle([w[i], ...shuffle('aeioukcdtgpnmlrs'.split('').filter(c => c !== w[i] && c !== bad[i])).slice(0, 2), bad[i]]);
         for (const c of choices) { const t = h('button', { class: 'tile' }, c); t.onclick = async () => {
-          if (c === w[i]) { el.textContent = c; el.className = 'slot filled good'; sfx('good'); mark(sp(w), true, first); if (first) giveCoins(2, board); burst(board, cheer()); await wait(800); res(first); }
+          if (ended) return; if (c === w[i]) { ended = true; el.textContent = c; el.className = 'slot filled good'; sfx('good'); mark(sp(w), true, first); if (first) giveCoins(2, board); burst(board, cheer()); await wait(800); res(first); }
           else { sfx('bad'); shake(t); t.classList.add('used'); if (first) mark(sp(w), false, true, bad); first = false; }
         }; opts.append(t); }
       } else { sfx('bad'); shake(el); if (first) mark(sp(w), false, true, bad); first = false; pip('That one is OK. Look again!'); }

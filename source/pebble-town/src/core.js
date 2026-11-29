@@ -263,7 +263,10 @@ export const tryAgain = () => TRY[Math.floor(Math.random() * TRY.length)];
 let coinEl;
 export function bindCoinCounter(el) { coinEl = el; renderCoins(); }
 export function renderCoins() { document.querySelectorAll('.coin-count').forEach(e => e.textContent = S.coins); }
+let lastGive = { n: 0, el: null, t: 0 };
 export function giveCoins(n, fromEl) {
+  // backstop: the same reward from the same spot within 2s is a double-tap, not a second answer
+  const now = Date.now(); if (fromEl && lastGive.el === fromEl && lastGive.n === n && now - lastGive.t < 2000) return; lastGive = { n, el: fromEl, t: now };
   S.coins += n; save();
   const target = document.querySelector('.screen:not(.hidden) .coin-count') || document.querySelector('#hud .coin-count');
   const tr = target ? target.getBoundingClientRect() : { left: innerWidth - 80, top: 20, width: 20, height: 20 };

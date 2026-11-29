@@ -212,7 +212,7 @@ export const TASK = {
       host.append(h('div', { class: 'prompt' }, speakBtn(it.t), h('span', {}, 'Put the words in order.')));
       const line = h('div', { class: 'wb-line' }), bank = h('div', { class: 'wb-words' });
       const check = async () => {
-        if (line.children.length < words.length) return;
+        if (done || line.children.length < words.length) return;
         const got = [...line.children].map(b => b.textContent).join(' ');
         if (got === it.t) { done = true; line.classList.add('good'); sfx('good'); burst(line, cheer()); mark(id, true, first); if (first) giveCoins(3, line); say(it.t); await wait(1300); res(first); return; }
         sfx('bad'); shake(line); if (first) mark(id, false, true, got); first = false; pip('Listen and try again.', { speech: 'Listen. ' + it.t });
