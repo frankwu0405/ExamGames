@@ -183,17 +183,16 @@ function buildHud() {
   const dockBtn = (icon, label, fn, cls = '', extra = null) => h('button', { class: 'dock-btn ' + cls, onclick: fn }, h('span', { class: 'dock-ic' }, icon), h('small', {}, label), extra);
   const hud = h('div', { id: 'hud' },
     h('div', { class: 'hud-top' },
-      h('div', { class: 'hud-row' }, h('div', { class: 'chip' }, h('span', { class: 'hud-name' }, S.name || '')), goBar),
+      h('div', { class: 'hud-row' }, h('button', { class: 'chip me-chip', 'aria-label': 'Change my look', onclick: async () => { if (busy || current || HOME.isLookout()) return; if (HOME.isIn()) { WALK.openMe({ room: true }); return; } await WALK.openMe(); if (!WALK.isOn()) visit('home'); } }, h('span', { class: 'hud-name' }, S.name || ''), h('i', { class: 'me-pen' }, '✎')), goBar),
       h('div', { class: 'hud-row' }, h('div', { class: 'chip' }, h('i', { class: 'coin' }), h('span', { class: 'coin-count' }, String(S.coins))), h('div', { class: 'menu-wrap' }, menuBtn, tray))),
     h('div', { class: 'dock' },
       dockBtn('🚶', 'Walk', () => { if (busy || current) return; sfx('tap'); WALK.setOn(!WALK.isOn()); }, 'walk-btn'),
-      dockBtn('🏠', 'Home', () => { if (busy || current) return; HOME.enter(); }, 'home-btn'),
       dockBtn('🗺', 'Islands', () => { if (busy || current) return; openSeaChart(); }, 'isle-btn', dockDot),
       dockBtn('📕', 'Oops', openOops, 'oops-btn', h('b', { class: 'oops-count' }, '0')),
       dockBtn('🎨', 'Decorate', openShop, 'shop-btn'),
       dockBtn('👁', 'Look', toggleSigns, 'eye-btn')),
     h('div', { class: 'hud-bottom' }, 'Tap a place to play!'));
-  hud.append(WALK.joystickEl()); HOME.initHome(hud, { busy: () => busy || !!current, openOops: () => openOops(), openSeaChart: () => openSeaChart() });
+  HOME.initHome(hud, { busy: () => busy || !!current, openOops: () => openOops(), openSeaChart: () => openSeaChart() });
   ST.missionBanner(hud); setTimeout(() => { refreshOops(); refreshReadBtn(); }, 0); setInterval(refreshOops, 2500);
   return hud;
 }

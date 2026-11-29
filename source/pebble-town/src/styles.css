@@ -647,3 +647,7 @@ body:not(.home-in) .home-lock{display:none!important}
 body.lookout .lk-only{display:flex!important}
 body.lookout .home-dock .dock-btn:not(.lk-only),body.lookout .home-sel,body.lookout .home-lock{display:none!important}
 body.lookout .joy{display:block!important}
+
+.me-chip{cursor:pointer;font:inherit;color:inherit;display:inline-flex;align-items:center;gap:8px;pointer-events:auto}
+.me-pen{font-style:normal;font-size:15px;opacity:.55}
+body.lookout .me-chip{pointer-events:none}

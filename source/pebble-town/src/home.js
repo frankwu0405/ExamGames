@@ -215,7 +215,7 @@ function addItem(it, drop, R = curRoom()) {
   const p = { it, g, sh, R, drop: drop ? { t: 0 } : null, ring: null }; g.userData.p = p; placed.push(p); if (drop) g.position.y = 6; return p;
 }
 function buildAvatar() {
-  const m = WALK.me(); const old = avG; const P = F.person(m.shirt, m.hat, 0, 1.5 * F.PS, { skin: m.skin, hair: m.hair, pants: m.pants }); avP = P; avG = P.g; avG.userData.me = true;
+  const m = WALK.me(); const old = avG; const P = F.person(m.shirt, m.hat, 0, 1.5 * F.PS, { skin: m.skin, hair: m.hair, pants: m.pants }); avP = P; avG = P.g; 
   avG.position.set(av.x, av.y, av.z); avG.rotation.y = av.yaw; if (old && old.parent) old.parent.remove(old); SH.add(avG);
   if (lk && lk.g) { const o = lk; T.scene.remove(o.g); lk = makeLk(); lk.px = o.px; lk.pz = o.pz; lk.g.position.copy(o.g.position); lk.g.rotation.y = o.g.rotation.y; T.scene.add(lk.g); }
 }
@@ -265,7 +265,7 @@ const aim = e => { const r = canvasEl().getBoundingClientRect(); mv.set(((e.clie
 const shown = o => { while (o) { if (o.visible === false) return false; o = o.parent; } return true; };
 function pick(e) {
   aim(e); const hits = rc.intersectObjects([...placed.map(p => p.g), ...taps, avG, ...steps, ...floorHits], true);
-  for (const x of hits) { let o = x.object; if (o.userData.floor != null && o.userData.floor > focus && !overview) continue; if (!shown(o) && o.userData.floor == null) continue; while (o) { if (o.userData.p) return { item: o.userData.p }; if (o.userData.tap) return { tap: o.userData.tap }; if (o.userData.me) return { me: true }; if (o.userData.stair != null) return { stair: o.userData.stair }; if (o.userData.floor != null) return { floor: o.userData.floor, pt: x.point.clone().sub(O) }; o = o.parent; } }
+  for (const x of hits) { let o = x.object; if (o.userData.floor != null && o.userData.floor > focus && !overview) continue; if (!shown(o) && o.userData.floor == null) continue; while (o) { if (o.userData.p) return { item: o.userData.p }; if (o.userData.tap) return { tap: o.userData.tap }; if (o.userData.stair != null) return { stair: o.userData.stair }; if (o.userData.floor != null) return { floor: o.userData.floor, pt: x.point.clone().sub(O) }; o = o.parent; } }
   return null;
 }
 function planePt(e, R, p) { aim(e); plane.constant = -(O.y + roomY(R) + 0.05); const q = new THREE.Vector3(); return rc.ray.intersectPlane(plane, q) ? q.sub(O).sub(new THREE.Vector3(R.c[0], 0, R.c[1])) : null; }
@@ -275,7 +275,7 @@ function select(p) {
   ui && ui.refresh();
 }
 function onDown(e) {
-  if (!inHome || lookoutOn) return; tapDown = { x: e.clientX, y: e.clientY, id: e.pointerId }; const hit = pick(e);
+  if (!inHome) return; tapDown = { x: e.clientX, y: e.clientY, id: e.pointerId }; if (lookoutOn) return; const hit = pick(e);
   if (hit && hit.item) { e.stopImmediatePropagation(); e.preventDefault(); const fp = planePt(e, hit.item.R); drag = { x: e.clientX, y: e.clientY, on: false, id: e.pointerId, p: hit.item, off: fp ? [fp.x - hit.item.it.x, fp.z - hit.item.it.z] : [0, 0] }; tapDown = null; try { canvasEl().setPointerCapture(e.pointerId); } catch (x) { } }
 }
 function onMove(e) {
@@ -287,9 +287,9 @@ function onUp(e) {
   if (!inHome) return;
   if (drag && drag.id === e.pointerId) { e.stopImmediatePropagation(); const d = drag; drag = null;
     if (d.on) { T.dust(...wpos(d.p.it, d.p.R).toArray(), 6); sfx('place'); touch(); return; } sfx('tap'); select(d.p === selected ? null : d.p); return; }
-  if (!tapDown || tapDown.id !== e.pointerId || lookoutOn) { tapDown = null; return; } const dn = tapDown; tapDown = null; if (Math.hypot(e.clientX - dn.x, e.clientY - dn.y) > 8) return;
+  if (!tapDown || tapDown.id !== e.pointerId) { tapDown = null; return; } const dn = tapDown; tapDown = null; if (Math.hypot(e.clientX - dn.x, e.clientY - dn.y) > 8) return;
+  if (lookoutOn) { if (!lk) return; aim(e); plane.constant = -(T.Y0 + T.LH.gy + 0.05); const q = new THREE.Vector3(); if (rc.ray.intersectPlane(plane, q)) lk.goal = [q.x - T.LH.x, q.z - T.LH.z]; return; }
   const hit = pick(e); select(null);
-  if (hit && hit.me) { WALK.openMe({ room: true }); return; }
   if (hit && hit.tap) { sfx('pop'); hit.tap(); return; }
   if (hit && hit.stair != null) { const k = hit.stair, f = floorOf(av.y); goTo(av.x, av.z, f <= k ? k + 1 : k); return; }
   if (hit && hit.floor != null) goTo(hit.pt.x, hit.pt.z, hit.floor);
@@ -313,7 +313,7 @@ async function lookout() {
     saved.house = { pos: T.camera.position.clone(), tgt: c.target.clone(), min: c.minDistance, max: c.maxDistance, pmin: c.minPolarAngle, pmax: c.maxPolarAngle };
     c.minDistance = 5; c.maxDistance = 70; c.minPolarAngle = 0.2; c.maxPolarAngle = 1.5; c.target.set(L.x, T.Y0 + L.gy + 1.2, L.z); T.camera.position.set(L.x + 7, T.Y0 + L.gy + 4, L.z + 11); c.update();
     document.body.classList.add('lookout'); WALK.setInput(true); ui.refresh(); });
-  if (!S.story.lookIntro) { S.story.lookIntro = 1; save(); pip('Wow, the whole town from the top! Drag to look around. Walk round the balcony.', { hold: 5000 }); }
+  if (!S.story.lookIntro) { S.story.lookIntro = 1; save(); pip('Wow, the whole town from the top! Drag to look around. Tap the balcony to walk round it.', { hold: 5000 }); }
 }
 async function downFromLookout() {
   if (!lookoutOn) return; const c = T.controls, s = saved.house;
@@ -325,7 +325,7 @@ async function downFromLookout() {
 const wait = ms => new Promise(r => setTimeout(r, ms));
 async function fade(fn) { fadeEl.classList.add('on'); await wait(280); await fn(); await wait(60); fadeEl.classList.remove('on'); }
 const houseCam = () => { const c = T.controls; c.target.set(O.x - 4.6, O.y + 6.5, O.z + 0.4); const ps = 1.12, az = deg(58), d = 42; T.camera.position.set(c.target.x + d * Math.sin(ps) * Math.cos(az), c.target.y + d * Math.cos(ps), c.target.z + d * Math.sin(ps) * Math.sin(az)); c.update(); };
-export const isIn = () => inHome;
+export const isIn = () => inHome; export const isLookout = () => lookoutOn;
 export async function enter() {
   if (inHome || hooks.busy()) return; const P = T.places.storm; if (!P || P.disp < 0.9) { pip('Fix the Lighthouse first, then it can be your home!', { hold: 3000 }); return; }
   await WALK.setOn(false); sfx('whoosh'); wire(); const c = T.controls;

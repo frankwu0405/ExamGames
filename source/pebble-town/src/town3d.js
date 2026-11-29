@@ -220,13 +220,12 @@ function buildPlaces() {
     for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2; b.box(0.1, 0.75, 0.1, 0xFFFDF4, Math.cos(a) * 2.42, 7.65, Math.sin(a) * 2.42, { line: 0 }); }
     b.torus(2.42, 0.06, 0xFFFDF4, 0, 8.02, 0, { rx: Math.PI / 2, line: 0 });
     b.cyl(1.0, 1.0, 1.1, 0xFFF3B0, 0, 7.85, 0, { seg: 16 }); b.cone(1.25, 1.1, 0xEF5B4C, 0, 8.95, 0, { seg: 16 });
-    b.box(0.8, 1.2, 0.1, 0x6B4A33, 0, 1.1, 1.85);
     T.LH = { x: by('storm').x, z: by('storm').z, gy: 7.3, gr: 1.75 };
     const beam = new THREE.Mesh(new THREE.ConeGeometry(1.6, 9, 20, 1, true), new THREE.MeshBasicMaterial({ color: 0xFFF3B0, transparent: true, opacity: 0.0, depthWrite: false, side: THREE.DoubleSide }));
     beam.rotation.z = Math.PI / 2; beam.position.x = 4.5; const pivot = new THREE.Group(); pivot.position.y = 7.85; pivot.add(beam); g.add(pivot);
     places.__beam = { pivot, beam };
     // the cottage built against the tower: this is Qin's home (tap the door)
-    const cx = -0.3, cz = 4.1;
+    const cx = -0.3, cz = 2.85;
     b.box(3.9, 0.3, 3.1, 0xB7B1A6, cx, 0.15, cz);                                   // stone footing
     b.box(3.6, 2.0, 2.8, 0xFFE3B3, cx, 1.3, cz);                                    // walls
     b.roof(4.3, 3.3, 1.5, 0xC2513F, cx, 2.3, cz, { ry: 0 });                        // pitched roof, gable to the front
@@ -985,7 +984,7 @@ function isleBounds(key) { const I = ISLES[key]; _bb.makeEmpty(); I.group.update
 export let viewing = 'home';
 export function visit(key, ms = 1400, far = false) {
   viewing = key;
-  if (key === 'home') { controls.minDistance = 16; return overview(ms); }
+  if (key === 'home') { controls.minDistance = 16; viewing = 'home'; return fly(new THREE.Vector3(0, 31 * SP, 43 * SP), new THREE.Vector3(0, -0.5, 1.5 * SP), ms); }
   const { c, r } = isleBounds(key); controls.minDistance = 9;
   const dir = new THREE.Vector3().subVectors(camera.position, controls.target); dir.y = 0; if (dir.lengthSq() < 1) dir.set(0, 0, 1); dir.normalize();
   const dist = Math.min(controls.maxDistance - 2, Math.max(far ? 44 : 30, r * 2.3));

@@ -91,8 +91,7 @@ function build() {
   P.g.position.set(pos.x, pos.y, pos.z); P.g.rotation.y = pos.yaw; T.scene.add(P.g);
   if (!shadow) { shadow = new THREE.Mesh(new THREE.CircleGeometry(0.5, 20), new THREE.MeshBasicMaterial({ color: 0x1E2148, transparent: true, opacity: 0.22, depthWrite: false })); shadow.rotation.x = -Math.PI / 2; T.scene.add(shadow); }
   if (!ring) { ring = new THREE.Mesh(new THREE.RingGeometry(0.62, 0.78, 28), new THREE.MeshBasicMaterial({ color: 0xFFD95A, transparent: true, opacity: 0.95, depthWrite: false })); ring.rotation.x = -Math.PI / 2; T.scene.add(ring); }
-  const hit = T.isleTap(P.g, [1.3, 2.4, 1.3], [0, 1.1, 0], () => openMe()); hit.userData.me = true;
-  if (!label) { label = T.makeLabel(S.name || 'Me', 'speech-label me-label', () => openMe()); }
+  if (!label) { label = T.makeLabel(S.name || 'Me', 'speech-label me-label', () => {}); }
 }
 export function spawn() {
   if (av) return; const m = me();
@@ -157,7 +156,6 @@ function goNear(x, z, r, cb) {
 }
 function onTap(e, u) {
   if (!on || hooks.busy()) return false;
-  if (u && u.me) { openMe(); return true; }
   if (u && u.cave) return false;
   if (u && u.person != null) { const pp = F.personPos(u.person); if (pp) { goNear(pp.x, pp.z, 1.4, () => hooks.onPerson(u.person)); return true; } }
   if (u && u.area === 'home') { goTo(T.HOME.x, T.HOME.z, () => hooks.onPick('home')); return true; }
@@ -184,7 +182,7 @@ export async function setOn(v) {
   if (v === on) return; on = v; document.body.classList.toggle('walking', on); path = []; goalCb = null;
   const c = T.controls; c.minDistance = on ? 8 : 16;
   if (on) { spawn(); const yw = camYaw(), t = new THREE.Vector3(pos.x, pos.y + 1.3, pos.z); await T.fly(t.clone().add(new THREE.Vector3(-Math.sin(yw) * 17, 14, -Math.cos(yw) * 17)), t, 900);
-    if (!S.story.walkIntro) { S.story.walkIntro = 1; save(); pip('Tap the ground to walk, or use the stick! Tap a building to go there.', { hold: 5000 }); } }
+    if (!S.story.walkIntro) { S.story.walkIntro = 1; save(); pip('Tap the ground to walk! Tap a building to go there.', { hold: 5000 }); } }
 }
 export function toPlace(area) { if (!on) { hooks.onPick(area); return; } if (area === 'home') { goTo(T.HOME.x, T.HOME.z, () => hooks.onPick('home')); return; } const pl = T.PLOTS.find(p => p.area === area); if (pl) goNear(pl.x, pl.z, pl.r + 0.7, () => hooks.onPick(area)); }
 
