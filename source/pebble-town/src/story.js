@@ -59,11 +59,14 @@ export function missionBanner(parent) {
 export function readyCount() { return BUILD_AREAS.filter(a => hooks.progressOf(a) >= READY).length; }
 export function finaleUnlocked() { return readyCount() >= BUILD_AREAS.length; }
 export function refreshMission() {
-  if (!banner) return; const home = F.folkCount(), total = F.TOTAL_FOLK, ready = readyCount();
+  if (!banner) return; const set = html => { if (banner._h !== html) { banner._h = html; banner.innerHTML = html; } };
+  { const c = hooks.chip && hooks.chip(); if (c) { set(c); return; } }
+  const home = F.folkCount(), total = F.TOTAL_FOLK, ready = readyCount();
   const step = S.story.finale ? '<span class="m-goal">The town is saved! 🎉</span>' : finaleUnlocked() ? '<span class="m-goal go">Go to the Lighthouse!</span>' : `<span class="m-goal">★ ${ready}/${BUILD_AREAS.length} places</span>`;
-  banner.innerHTML = `<span class="m-people"><b>${home}</b>/${total} home</span>${step}`;
+  set(`<span class="m-people"><b>${home}</b>/${total} home</span>${step}`);
 }
 function openMission() {
+  const ch = hooks.chapterPanel && hooks.chapterPanel(); if (ch) { sfx('pop'); const ov = h('div', { class: 'overlay', onclick: e => { if (e.target === ov) ov.remove(); } }, h('div', { class: 'panel' }, h('button', { class: 'btn small paper close', onclick: () => ov.remove() }, 'Close'), h('h2', {}, 'Your mission'), ch)); document.body.append(ov); return; }
   sfx('pop'); const rows = BUILD_AREAS.map(a => { const p = hooks.progressOf(a); const n = F.RESIDENTS[a].length; const homeN = F.THRESH.filter(t => p >= t - 1e-6).length;
     return h('tr', {}, h('td', {}, PLACE_NAMES[a]), h('td', {}, p >= READY ? h('b', { style: { color: '#2A6E40' } }, '★ ready') : h('span', {}, `${Math.round(p / READY * 100)}% to ★`)), h('td', {}, `${homeN}/${n} people`)); });
   const ov = h('div', { class: 'overlay', onclick: e => { if (e.target === ov) ov.remove(); } }, h('div', { class: 'panel' },
@@ -231,12 +234,12 @@ export function certificate(first) {
 export async function wordIsleIntro() {
   hooks.hud(false); labelsVisible(false); F.folkLabels(false);
   const v = wordIsleView(); await T.fly(v.pos, v.target, 2200); sfx('great');
-  await talk('pip', 'Look! The fog is moving!');
+  await talk('pip', 'Look! The Lighthouse light is clearing the fog!');
   await talk('mayor', 'A new island! It is Word Island.');
   await talk('mayor', 'Long ago, a bridge went there.');
   await talk('pip', 'Oh no. The bridge is broken!');
   await talk('mayor', `${S.name}, use this week's words to build a new bridge!`);
-  await talk('pip', 'Tap the Bridge button to start building!');
+  await talk('pip', 'Tap the 🗺 Islands button to start building!');
   talkEnd(); S.story.wordIsle3 = 1; save();
   await overview(1400); labelsVisible(true); F.folkLabels(true); hooks.hud(true);
 }

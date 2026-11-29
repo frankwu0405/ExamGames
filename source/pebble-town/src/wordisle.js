@@ -80,6 +80,7 @@ const PARTS = {
 // and a covered crate where a decoration will go
 function site(H, B) { const key = 's:' + B.id; if (made[key] || bDone(B)) return; const g = new T.THREE.Group(); bGroup(H, B).add(g); made[key] = g; const b = T.builder(g);
   const W = B.id === 'park' ? 3.4 : 2.8, D2 = B.id === 'park' ? 2.6 : 1.6;
+  T.isleTap(g, [W * 2 + 1, 2.4, D2 * 2 + 1], [0, 1.2, 0], () => window.dispatchEvent(new Event('workshop')));
   [[-W, -D2], [W, -D2], [W, D2], [-W, D2]].forEach(([x, z]) => b.box(0.1, 0.7, 0.1, 0x8A5A3B, x, 0.35, z, { line: 0.01 }));
   [[-W, -D2, W, -D2], [W, -D2, W, D2], [W, D2, -W, D2], [-W, D2, -W, -D2]].forEach(([x1, z1, x2, z2]) => { const len = Math.hypot(x2 - x1, z2 - z1); b.box(len, 0.04, 0.04, 0xF2C14E, (x1 + x2) / 2, 0.6, (z1 + z2) / 2, { ry: -Math.atan2(z2 - z1, x2 - x1), line: 0 }); });
   [[W + 0.5, D2 + 0.3], [-W - 0.4, D2 + 0.4]].forEach(([x, z]) => { b.cone(0.2, 0.55, 0xF08A2E, x, 0.28, z, { seg: 10, line: 0.01 }); b.cyl(0.14, 0.16, 0.08, 0xFFFDF4, x, 0.3, z, { seg: 10, line: 0 }); });
@@ -119,6 +120,8 @@ function moveIn(H, B, animate) {
   const c = hoodGroup(H).localToWorld(V(B.at[0] * 0.5, 0, B.at[1] * 0.5)); g.position.copy(c); T.scene.add(g);
   const f = Object.assign(P, { K, H, to: null, wait: Math.random() * 2, phase: Math.random() * 6, speed: 0.6 + Math.random() * 0.3, bubble: null, bubbleT: 0 });
   f.label = T.makeLabel(K.name, 'speech-label', () => hello(f)); people.push(f);
+  T.isleTap(g, [1.8, 2.8, 1.8], [0, 1.3, 0], () => hello(f));
+  T.isleTap(bGroup(H, B), [6.5, 4, 5], [0, 2, 0], () => window.dispatchEvent(new Event('workshop')));
   if (animate) pop(g, g);
   return f;
 }
@@ -134,7 +137,7 @@ function tick(t, dt) {
     if (f.bubble) { f.bubbleT -= dt; if (f.bubbleT <= 0) { f.bubble.remove(); f.bubble = null; } else T.placeLabel(f.bubble, v.clone().add(V(0, 0.3, 0))); }
     f.label.style.display = f.bubble ? 'none' : ''; if (!f.bubble) T.placeLabel(f.label, v);
   }
-  if (wsLabel) T.placeLabel(wsLabel, I.group.localToWorld(V(-6.4, 4.6, -4.2)));
+  if (wsLabel) { T.placeLabel(wsLabel, I.group.localToWorld(V(-6.4, 4.6, -4.2))); wsLabel.style.display = T.viewingNow() === 'word' ? '' : 'none'; }
 }
 const bDone = B => B.parts.every(w => st().parts[w]);
 
@@ -144,9 +147,10 @@ export function syncWordIsle(open) {
   HOODS.forEach(H => { if (!s.land[H.lesson]) return; hoodGroup(H, false);
     H.buildings.forEach(B => { B.parts.forEach(w => { if (s.parts[w] && !made['x:' + w]) { made['x:' + w] = 1; addPart(H, B, w, false); } }); if (bDone(B)) { clearSite(B); moveIn(H, B, false); } else site(H, B); });
     H.decor.forEach(D => { if (s.decor[D.w] && !made['d:' + D.w]) addDecor(H, D, false); else crate(H, D); }); });
-  if (!wsLabel) { wsLabel = T.makeLabel('🔨 Word Workshop', 'place-label', () => window.dispatchEvent(new Event('workshop'))); T.ticks.push(tick); }
+  if (!wsLabel) { wsLabel = T.makeLabel('🔨 Builder Bob', 'place-label', () => window.dispatchEvent(new Event('workshop'))); T.ticks.push(tick); }
 }
 export const homesBuilt = () => Object.keys(st().parts).length;
+export const buildStats = () => ({ built: Object.keys(st().parts).length + Object.keys(st().decor).length, total: HOODS.reduce((n, H) => n + H.buildings.reduce((m, B) => m + B.parts.length, 0) + H.decor.length, 0) });
 
 // ---------------------------------------------------------------- the practice round: quick repeated questions on this lesson's words
 const SP11 = SPELL.slice(10), FILL11 = FILL.slice(5), VOC11 = VOCAB.slice(5);
@@ -215,8 +219,8 @@ export async function openWorkshop(hooks) {
   const coinsEl = h('span', { class: 'wi-coins' }, `🪙 ${S.coins || 0}`);
   const tabsEl = h('div', { class: 'wi-tabs' });
   const body = h('div', { class: 'wb-body' });
-  const doneBtn = h('button', { class: 'btn small paper', onclick: () => { sfx('pop'); if (wake) wake(); else close(); } }, 'Done');
-  const sheet = h('div', { class: 'wb-sheet' }, h('div', { class: 'wb-head' }, h('span', { class: 'wb-title' }, `Word Workshop · ${H.name}`), tabsEl, coinsEl, doneBtn), body);
+  const rmBar = hooks.bar('Builder Bob', () => { if (wake) wake(); close(); });
+  const sheet = h('div', { class: 'wb-sheet' }, h('div', { class: 'wb-head' }, h('span', { class: 'wb-title' }, `Builder Bob · ${H.name}`), tabsEl, coinsEl), body);
   document.body.append(sheet); document.body.classList.add('wb-open');
   let closed; const closedP = new Promise(r => { closed = r; });
   const close = () => closed();
@@ -267,7 +271,7 @@ export async function openWorkshop(hooks) {
   }
   show();
   await closedP;
-  sheet.remove(); document.body.classList.remove('wb-open');
+  sheet.remove(); rmBar(); document.body.classList.remove('wb-open');
   await overview(1200); labelsVisible(true); F.folkLabels(true); hooks.hud(true);
 }
 
@@ -275,9 +279,9 @@ export async function openWorkshop(hooks) {
 export async function grammarIntro(hooks) {
   S.story = S.story || {}; S.story.gramIntro = 1; save(); hooks.hud(false); labelsVisible(false); F.folkLabels(false);
   await isleFly('grammar', 2400); sfx('great');
-  await talk('pip', 'Look! The fog moved again!');
+  await talk('pip', 'Look! The light reaches further!');
   await talk('mayor', 'Another island! That is Grammar Isle. Friends want to live there too.');
   await talk('mayor', `${S.name}, build a bridge to it with this week’s grammar: adjectives, and bigger, smaller, taller!`);
-  await talk('pip', 'Tap the Bridge button to start!');
+  await talk('pip', 'Tap the 🗺 Islands button to start!');
   talkEnd(); await overview(1400); labelsVisible(true); F.folkLabels(true); hooks.hud(true);
 }

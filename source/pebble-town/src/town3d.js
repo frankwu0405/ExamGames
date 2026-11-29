@@ -634,7 +634,11 @@ export function focus(area, { close = true } = {}) {
   const endPos = target.clone().add(new THREE.Vector3(dir.x, Math.max(0.55, dir.y), dir.z).normalize().multiplyScalar(dist));
   return fly(endPos, target, 1100);
 }
-export function overview(ms = 1100) { viewing = 'home'; if (controls) controls.minDistance = 16; return fly(new THREE.Vector3(0, 31 * SP, 43 * SP), new THREE.Vector3(0, -0.5, 1.5 * SP), ms); }
+export let worldOpen = false;
+export function setWorldOpen(v) { worldOpen = !!v; if (controls) controls.maxDistance = (v ? 82 : 60) * SP; }
+export function overview(ms = 1100) { viewing = 'home'; if (controls) controls.minDistance = 16;
+  if (worldOpen) return fly(new THREE.Vector3(17 * SP, 47 * SP, 58 * SP), new THREE.Vector3(15 * SP, -0.5, -9 * SP), ms);
+  return fly(new THREE.Vector3(0, 31 * SP, 43 * SP), new THREE.Vector3(0, -0.5, 1.5 * SP), ms); }
 function fly(endPos, endTarget, ms) {
   if (flightDone) flightDone();
   return new Promise(res => { const sp = camera.position.clone(), st = controls.target.clone(), t0 = performance.now(); flightDone = res;
@@ -667,10 +671,10 @@ export function initTown(el, opts) {
   for (const pl of PLOTS) { const P = places[pl.area]; P.label = makeLabel(pl.name, 'place-label', () => onPick(pl.area)); P.labelPos = new THREE.Vector3(P.group.position.x, P.height + (pl.area === 'bridge' ? 1.2 : 1.6), P.group.position.z); }
   // tap vs drag
   let down = null; const ray = new THREE.Raycaster(), mv = new THREE.Vector2();
-  const hitAt = e => { const r = renderer.domElement.getBoundingClientRect(); mv.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); ray.setFromCamera(mv, camera); const hs = ray.intersectObjects(raycastTargets, false); return hs[0] && hs[0].object.userData; };
+  const hitAt = e => { const r = renderer.domElement.getBoundingClientRect(); mv.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); ray.setFromCamera(mv, camera); const hs = ray.intersectObjects(raycastTargets, false).filter(x => { let o = x.object; while (o.parent) o = o.parent; return o === scene; }); return hs[0] && hs[0].object.userData; };
   renderer.domElement.addEventListener('pointerdown', e => { down = { x: e.clientX, y: e.clientY }; setIdleSpin(false); });
   renderer.domElement.addEventListener('pointerup', e => { if (!down) return; const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y); down = null; if (moved > 8) return;
-    const u = hitAt(e); if (!u) return; if (u.cave) { opts.onCave && opts.onCave(); return; } if (u.person != null) onPerson(u.person); else if (u.area) onPick(u.area); else if (u.word) onWordTap(u.word); });
+    const u = hitAt(e); if (!u) return; if (u.cave) { opts.onCave && opts.onCave(); return; } if (u.person != null) onPerson(u.person); else if (u.area) onPick(u.area); else if (u.word) onWordTap(u.word); else if (u.tap) u.tap(); });
   renderer.domElement.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse') return; const u = hitAt(e); renderer.domElement.style.cursor = u ? 'pointer' : 'grab';
     for (const k in places) if (places[k] && places[k].plot) places[k].hover = u && u.area === k ? 1 : 0; });
   const resize = () => { const w = el.clientWidth, h = el.clientHeight; renderer.setSize(w, h); camera.aspect = w / h;
@@ -796,7 +800,7 @@ export const WORD_ISLE = ISLES.word;
 const BR = {};   // bridges by island key
 const isleTile = ch => new THREE.MeshBasicMaterial({ map: signTexture(ch, { w: 128, h: 128, bg: '#FFF4D6', font: 'bold 104px Chewy, "Comic Sans MS", sans-serif' }) });
 const isleSign = (txt, w = 2.6, h = 0.6) => new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: signTexture(txt, { w: 512, h: Math.round(512 * h / w), font: 'bold 60px Chewy, "Comic Sans MS", sans-serif' }) }));
-T.isleSign = isleSign;
+T.isleSign = isleSign; T.isleTap = isleTap; T.viewingNow = () => viewing;
 // an uneven island outline (like the main island's coast): radius at angle a
 export const blobR = (R, seed, a) => R * (1 + 0.075 * Math.sin(3 * a + seed) + 0.05 * Math.sin(5 * a + seed * 1.7) + 0.03 * Math.sin(8 * a + seed * 2.3));
 function blobTop(R, seed, topCol) {
@@ -865,8 +869,10 @@ function buildIsles() {
     const ws = new THREE.Group(); ws.position.set(-6.4, 0, -4.2); ws.rotation.y = 0.5; g.add(ws); const wb = builder(ws);
     wb.box(3.4, 2.4, 2.6, 0xF7DDA8, 0, 1.2, 0); wb.box(3.8, 0.3, 3, 0xC2513F, 0, 2.55, 0); wb.cone(2.4, 1.2, 0xC2513F, 0, 3.3, 0, { seg: 4, ry: Math.PI / 4 }); wb.box(0.5, 1.4, 0.5, 0x8C6A48, 1.1, 3.6, -0.4);
     wb.box(0.9, 1.5, 0.08, 0x8A5A3B, -0.7, 0.75, 1.32); wb.box(0.8, 0.7, 0.08, 0xBFE6F5, 0.8, 1.4, 1.32, { line: 0.02 });
-    const wsSign = isleSign('WORKSHOP', 2.4, 0.5); wsSign.position.set(0, 2.15, 1.34); ws.add(wsSign);
-    I.workshop = ws; I.workshopHit = new THREE.Mesh(new THREE.BoxGeometry(4, 4, 3.4), new THREE.MeshBasicMaterial({ visible: false })); I.workshopHit.position.y = 1.8; ws.add(I.workshopHit);
+    const wsSign = isleSign('BUILDER BOB', 2.6, 0.5); wsSign.position.set(0, 2.15, 1.34); ws.add(wsSign);
+    I.workshop = ws; isleTap(ws, [4, 4, 3.4], [0, 1.8, 0], tapEvt('word', 'workshop'));
+    isleTap(g, [12, 2.8, 2.6], [0, 1.4, -9.4], tapEvt('word', 'houses')); isleTap(g, [2.8, 5.6, 2.4], [8.8, 2.8, -4.6], tapEvt('word', 'tower'));
+    isleTap(g, [2.4, 2.6, 2.4], [0, 1.3, 0], tapEvt('word', 'fountain')); isleTap(g, [4.8, 1.2, 3.6], [-8.6, 0.6, 3.2], tapEvt('word', 'book'));
     [[-10, -2.5], [-9.4, -6.5], [10.2, 1], [2.8, -10.6], [-3.4, -10.6], [10, -6], [-8, 8.6], [8.6, 8]].forEach(([x, z], i) => tree(b, x, z, i % 3 ? 0.7 : 0.2));
     // its bridge, from Pebble Town's east shore to the island's west edge, and the gate there
     const A = new THREE.Vector3(RX - 0.4, Y0 + 0.05, I.pos.z), B = new THREE.Vector3(I.pos.x - blobR(I.r, I.seed, Math.PI) + 0.5, I.pos.y + 0.05, I.pos.z);
@@ -878,6 +884,7 @@ function buildIsles() {
       const sg = isleSign(['big', 'bigger', 'biggest'][i], 1.6, 0.4); sg.position.set(x, 0.35, -3.6 + 0.7 * s + 0.02); g.add(sg); });
     [[5.6, 0.6], [6.8, 0.9], [8.2, 1.3]].forEach(([x, s]) => { const t = new THREE.Group(); t.position.set(x, 0, 2.6); t.scale.setScalar(s); g.add(t); tree(builder(t), 0, 0, 0.2); });
     b.box(4.2, 0.4, 2.6, 0xC98B4F, -4, 0.2, 4.4); b.box(4.4, 0.12, 2.8, 0x8A5A3B, -4, 0.46, 4.4);   // a little stage
+    isleTap(g, [10, 3.8, 3.4], [-1, 1.9, -3.6], tapEvt('grammar', 'houses')); isleTap(g, [4.6, 1.6, 3], [-4, 0.8, 4.4], tapEvt('grammar', 'stage'));
     const st = isleSign('ADJECTIVES', 3.2, 0.6); st.position.set(-4, 2.4, 3.2); g.add(st); b.box(0.12, 2.2, 0.12, 0x8A5A3B, -5.6, 1.1, 3.2); b.box(0.12, 2.2, 0.12, 0x8A5A3B, -2.4, 1.1, 3.2);
     [[-8, -2], [8, -4], [0, -8.5], [-6.5, -7], [6, -8], [3, 7.5]].forEach(([x, z], i) => tree(b, x, z, i % 2 ? 0.7 : 0.2));
     const W0 = ISLES.word, aN = Math.atan2(W0.r - 0.4, 4), A = new THREE.Vector3(W0.pos.x + 4, W0.pos.y + 0.05, W0.pos.z - blobR(W0.r, W0.seed, aN) * Math.sin(aN) + 0.5), B = new THREE.Vector3(I.pos.x - 2, I.pos.y + 0.05, I.pos.z + I.r - 0.4);
@@ -929,6 +936,9 @@ export function isleView(key) { const I = ISLES[key], p = I.pos, r = I.r;
     : { pos: new THREE.Vector3(p.x - r * 0.4, p.y + r * 1.25, p.z + r * 2.0), target: new THREE.Vector3(p.x, p.y + 0.5, p.z + 1) }; }
 export function isleFly(key, ms = 1600) { const v = isleView(key); return fly(v.pos, v.target, ms); }
 export function wordIsleView() { return isleView('word'); }
+// An invisible tap target on an island: tapping it runs fn (islands are explored by tapping, like the places on the main island).
+export function isleTap(parent, size, pos, fn) { const m = new THREE.Mesh(new THREE.BoxGeometry(size[0], size[1], size[2]), new THREE.MeshBasicMaterial({ visible: false })); m.position.set(pos[0], pos[1], pos[2]); m.userData.tap = fn; parent.add(m); raycastTargets.push(m); return m; }
+const tapEvt = (key, what) => () => window.dispatchEvent(new CustomEvent('isletap', { detail: { key, what } }));
 // Browse an island like the main one: fly over it and orbit/zoom around its middle (it grows, so measure what is built).
 const _bb = new THREE.Box3(), _tb = new THREE.Box3();
 function isleBounds(key) { const I = ISLES[key]; _bb.makeEmpty(); I.group.updateMatrixWorld(true);

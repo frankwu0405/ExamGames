@@ -593,3 +593,18 @@ body.wb-open #pip{z-index:27}
 .go-btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
 .go-btn[hidden]{display:none}
 @media (max-width:900px){.go-btn small{display:none}.go-btn{padding:0 10px}}
+
+/* island screens share the places' top bar; Pip steps up out of the way of the sheet */
+.isle-bar{position:fixed;left:0;right:0;top:0;z-index:26;pointer-events:none}
+.isle-bar > *{pointer-events:auto}
+body.wb-open #pip{bottom:auto;top:66px;left:6px;width:92px;height:92px}
+body.wb-open #bubble{bottom:auto;top:72px;left:100px;max-width:min(430px,calc(100vw - 120px))}
+.dock-dot{position:absolute;top:-6px;right:-6px;width:26px;height:26px;border-radius:50%;background:var(--tomato);color:#fff;border:3px solid var(--ink);font:900 16px/20px var(--display);text-align:center}
+.dock-dot[hidden]{display:none}
+.sea .sea-note{margin:0 0 12px;font-weight:700;opacity:.8}
+.sea-grid{display:flex;gap:14px;flex-wrap:wrap;justify-content:center}
+.sea-card{flex:1 1 200px;max-width:260px;display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px 12px;background:#FFFDF4;border:3px solid var(--ink);border-radius:var(--wob);box-shadow:0 5px 0 var(--ink)}
+.sea-card .big-emoji{font-size:44px;line-height:1}
+.sea-card b{font:700 22px var(--display)}
+.sea-card small{font-size:16px;opacity:.85;text-align:center}
+.sea-btns{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:8px}

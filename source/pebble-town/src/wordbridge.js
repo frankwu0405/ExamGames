@@ -4,7 +4,7 @@
 import { S, save, h, sfx, say, hush, pip, mark, giveCoins, burst, shake, cheer, tryAgain, wait, speakBtn, setQ, clearQ, REPLAY, confetti } from './core.js';
 import { askChoice, askNumber } from './widgets.js';
 import { shuffle, pick } from './mathgen.js';
-import { bridgeSet, bridgeLay, bridgePost, bridgeFocus, bridgeWide, bridgeFog, bridgeGate, WB_N, labelsVisible, overview, isleFly } from './town3d.js';
+import { bridgeSet, bridgeLay, bridgePost, bridgeFocus, bridgeWide, bridgeFog, bridgeGate, WB_N, labelsVisible, overview, isleFly, setWorldOpen } from './town3d.js';
 import * as F from './folk.js';
 import { talk, talkEnd } from './story.js';
 
@@ -247,6 +247,8 @@ const BRIDGES = {
 export const BRIDGE_ORDER = ['word', 'grammar'];
 let open = false;
 const stOf = key => (S[BRIDGES[key].st] = S[BRIDGES[key].st] || { marks: '' });
+export const isleName = key => BRIDGES[key].isle;
+export const bridgeMarks = key => stOf(key).marks.length;
 export const bridgeDone = (key = 'word') => stOf(key).marks.length >= WB_N;
 export const nextBridge = () => BRIDGE_ORDER.find(k => !bridgeDone(k)) || null;
 export function syncBridge() { BRIDGE_ORDER.forEach(k => bridgeSet(k, stOf(k).marks.split(''))); }
@@ -259,9 +261,9 @@ export async function openBridge(key, hooks) {
   const strip = h('div', { class: 'wb-strip' });
   const drawStrip = () => { strip.innerHTML = ''; for (let i = 0; i < WB_N; i++) strip.append(h('i', { class: 'wbp' + (st.marks[i] ? ' wbp-' + st.marks[i] : '') + (i === st.marks.length ? ' wbp-now' : '') + (i % 4 === 3 ? ' wbp-end' : '') })); };
   const title = h('span', { class: 'wb-title' });
-  const restBtn = h('button', { class: 'btn small paper', onclick: () => { stop = true; sfx('pop'); if (wake) wake(); } }, 'Rest');
+  const rmBar = hooks.bar(`Bridge to ${B.isle}`, () => { stop = true; if (wake) wake(); });
   const body = h('div', { class: 'wb-body' });
-  const sheet = h('div', { class: 'wb-sheet' }, h('div', { class: 'wb-head' }, title, strip, restBtn), body);
+  const sheet = h('div', { class: 'wb-sheet' }, h('div', { class: 'wb-head' }, title, strip), body);
   document.body.append(sheet); document.body.classList.add('wb-open'); drawStrip();
   if (!st.marks.length) { await bridgeWide(key, 1400); await pip(`Let's build the bridge to ${B.isle}!`, { mood: 'happy' }); await wait(1600); }
   let items = null, partShown = -1;
@@ -281,7 +283,7 @@ export async function openBridge(key, hooks) {
     if ((n + 1) % 4 === 0) { bridgePost(key, (n + 1) / 4); sfx('build'); bridgeFog(key, (n + 1) / WB_N); pip(B.posts[p], { mood: 'happy', hold: 2000 }); await wait(1300); }
     else bridgeFocus(key, n + 1, 700);
   }
-  sheet.remove(); document.body.classList.remove('wb-open'); open = false;
+  sheet.remove(); rmBar(); document.body.classList.remove('wb-open'); open = false;
   if (st.marks.length >= WB_N && !st.done) { st.done = 1; save(); await finish(key, hooks); return; }
   await overview(1200); labelsVisible(true); F.folkLabels(true); hooks.hud(true);
   if (stop) pip(`Good work! ${st.marks.length} of ${WB_N} planks done.`, { hold: 3000 });
@@ -300,11 +302,11 @@ async function finish(key, hooks) {
   if (key === 'word') {
     await isleFly('word', 2000);
     await talk('mayor', 'Pebble Town is full, and many friends want to live here on Word Island.');
-    await talk('mayor', 'Every word you spell in the Word Workshop builds a new home. Let’s invite them!');
+    await talk('mayor', 'Every word you spell with Builder Bob builds a new home. Let’s invite them!');
   } else {
     await isleFly(key, 2000);
     await talk('mayor', `${BRIDGES[key].isle} is open! New friends will want to live here too.`);
   }
-  talkEnd(); giveCoins(30); save();
+  talkEnd(); giveCoins(30); save(); if (key === 'word') setWorldOpen(true);
   await overview(1400); labelsVisible(true); F.folkLabels(true); hooks.hud(true);
 }
