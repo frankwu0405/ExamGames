@@ -129,7 +129,8 @@ function arrived() { const cb = goalCb; goalCb = null; if (cb && !hooks.busy()) 
 // ---------------------------------------------------------------- controls: tap, joystick, keys
 const keys = {}; let joy = { x: 0, y: 0 }, joyEl = null;
 const stick = () => ({ x: Math.max(-1, Math.min(1, joy.x + (keys.d || keys.ArrowRight ? 1 : 0) - (keys.a || keys.ArrowLeft ? 1 : 0))), y: Math.max(-1, Math.min(1, joy.y + (keys.w || keys.ArrowUp ? 1 : 0) - (keys.s || keys.ArrowDown ? 1 : 0))) });
-addEventListener('keydown', e => { if (!on || /INPUT|TEXTAREA/.test((e.target || {}).tagName || '')) return; const k = e.key.length === 1 ? e.key.toLowerCase() : e.key; if (['w', 'a', 's', 'd', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(k)) { keys[k] = true; e.preventDefault(); } });
+let inputOn = false; export const setInput = v => { inputOn = !!v; }; export const stickVec = () => stick();
+addEventListener('keydown', e => { if ((!on && !inputOn) || /INPUT|TEXTAREA/.test((e.target || {}).tagName || '')) return; const k = e.key.length === 1 ? e.key.toLowerCase() : e.key; if (['w', 'a', 's', 'd', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(k)) { keys[k] = true; e.preventDefault(); } });
 addEventListener('keyup', e => { const k = e.key.length === 1 ? e.key.toLowerCase() : e.key; delete keys[k]; });
 addEventListener('blur', () => { for (const k in keys) delete keys[k]; joy = { x: 0, y: 0 }; });
 export function joystickEl() {

@@ -1,56 +1,34 @@
-// Qin's home: the cottage by the Lighthouse. Rooms are a cutaway you look into. Furniture is placed freely: drag it, turn it, put it in the bag.
-// Rooms are data (ROOMS): a new weekly bridge can open a new room by adding one entry.
-import { T, labelsVisible } from './town3d.js';
+// Qin's home: the Lighthouse. A rectangular shed (living room) on the ground, round rooms stacked up the tower, a spiral stair, and a balcony
+// where she can look out over the town. You can turn the whole house round like a dollhouse. Furniture is placed freely: drag, turn, put in the bag.
+// Rooms are data (ROOMS): a new key (weekly bridge, story, ...) can open a room by calling awardKey('study').
+import { T, labelsVisible, setTapBlock, camYaw } from './town3d.js';
 import * as F from './folk.js';
 import { S, save, h, sfx, pip } from './core.js';
-import * as WBR from './wordbridge.js';
 import * as WALK from './walk.js';
 
 const { THREE } = T;
-const O = new THREE.Vector3(0, 90, -150);           // the house floats in the sky, far from the town
-const FX = 5.45, FZ = 3.95;                          // where she can stand
+const O = new THREE.Vector3(0, 90, -150);            // the house floats in the sky, far from the town
+const RT = 6.2, FH = 5.4, WH = 4.7, NSEG = 20;       // tower radius, floor pitch, wall height, wall pieces per floor
+const SHED = { c: [-10.9, 0], hw: 4.4, hd: 3.1, wh: 3.9 };
+const DOOR = [-5.6, SHED.c[1]];                      // the arch between the shed and the tower
 let hooks = { openOops() { }, openSeaChart() { }, busy: () => false };
+const deg = d => d * Math.PI / 180;
 
-// ---------------------------------------------------------------- the rooms
+// ---------------------------------------------------------------- the rooms (data)
+export const hasKey = id => !!(S.home && S.home.keys && S.home.keys.includes(id));
+export function awardKey(id) { const hh = H(); hh.keys = hh.keys || []; if (!hh.keys.includes(id)) { hh.keys.push(id); touch(); if (inHome) refreshLocks(); } }
 export const ROOMS = [
-  { id: 'living', name: 'Living room', icon: '🛋', wall: [0xF7D9A8, 0xEFC98D], floor: [0xC99763, 0xBD8A57], unlock: () => true, hint: '',
-    start: [['rugRound', 0, 1.3], ['sofa', 0.4, -2.6], ['plant', 4.7, -3.0]],
-    fixed: (b, taps) => { window_(b, 0.2); mirror(b, taps, -3.9); seaChart(b, taps, 3.9); } },
-  { id: 'study', name: 'Study', icon: '📚', wall: [0xCFE0F2, 0xBCD3EA], floor: [0xA9794B, 0x9B6C41], unlock: () => WBR.bridgeDone('word'), hint: 'Build the first bridge to open the study!',
-    start: [['desk', 3.0, -2.9], ['chair', 3.0, -1.4], ['rugSquare', -0.5, 1.6]],
-    fixed: (b, taps) => { window_(b, 1.2); oopsShelf(b, taps, -3.6); } },
-  { id: 'bedroom', name: 'Bedroom', icon: '🛏', wall: [0xF6D3DD, 0xEFC2D0], floor: [0xC49A6C, 0xB78C5E], unlock: () => WBR.bridgeDone('grammar'), hint: 'Build the second bridge to open the bedroom!',
-    start: [['bed', -3.4, -2.5], ['rugRound', 1.4, 1.5], ['plant', 4.7, -3.0]],
-    fixed: (b, taps) => { window_(b, 2.2); } },
-  { id: 'lamp', name: 'Lamp room', icon: '💡', wall: [0x3C4A7A, 0x34416D], floor: [0x6B5A48, 0x5F4F3E], unlock: () => false, hint: 'A new bridge will open this room!', start: [], fixed: () => { } },
+  { id: 'living', name: 'Living room', icon: '🛋', shape: 'rect', c: SHED.c, hw: 3.9, hd: 2.7, f: 0, wall: [0xF7D9A8, 0xEFC98D], floor: [0xC99763, 0xBD8A57], unlock: () => true,
+    start: [['rugRound', 0, 0.6], ['sofa', 0.6, -1.7], ['plant', 3.3, -2.0]] },
+  { id: 'bedroom', name: 'Bedroom', icon: '🛏', shape: 'disc', c: [0, 0], r: 4.0, f: 0, wall: [0xF6D3DD, 0xEFC2D0], floor: [0xC49A6C, 0xB78C5E], unlock: () => true,
+    start: [['bed', -1.3, -1.3], ['rugRound', 1.3, 1.4], ['plant', 2.7, -2.4]] },
+  { id: 'study', name: 'Study', icon: '📚', shape: 'disc', c: [0, 0], r: 4.0, f: 1, wall: [0xCFE0F2, 0xBCD3EA], floor: [0xA9794B, 0x9B6C41], unlock: () => hasKey('study'), hint: 'The study is locked. A key to find soon!',
+    start: [['desk', 0, -2.6], ['chair', 0, -1.2], ['rugSquare', 0, 1.6]] },
+  { id: 'lamp', name: 'Lamp room', icon: '💡', shape: 'disc', c: [0, 0], r: 4.0, f: 2, wall: [0x5B6AA0, 0x4F5E94], floor: [0x6B5A48, 0x5F4F3E], unlock: () => hasKey('lamp'), hint: 'The lamp room is locked. A key to find soon!',
+    start: [] },
 ];
-
-function window_(b, x) {
-  b.box(2.8, 2.3, 0.18, 0xFFFDF4, x, 3.0, -4.42); b.box(2.4, 1.9, 0.2, 0xBFE8FA, x, 3.0, -4.4, { line: 0.02 });
-  b.box(0.08, 1.9, 0.24, 0xFFFDF4, x, 3.0, -4.38, { line: 0 }); b.box(2.4, 0.08, 0.24, 0xFFFDF4, x, 3.0, -4.38, { line: 0 });
-  b.ball(0.32, 0xFFF3B0, x + 0.6, 3.55, -4.3, { line: 0 }); b.box(0.85, 0.12, 0.2, 0xFFFFFF, x - 0.5, 3.4, -4.3, { line: 0 });
-  b.box(0.6, 2.4, 0.2, 0xEF7B6B, x - 1.6, 2.95, -4.3); b.box(0.6, 2.4, 0.2, 0xEF7B6B, x + 1.6, 2.95, -4.3);
-  b.box(3.4, 0.14, 0.4, 0x8A5A3B, x, 1.75, -4.25);
-}
-function tapBox(taps, parent, w, hh, d, x, y, z, fn) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, hh, d), new THREE.MeshBasicMaterial({ visible: false })); m.position.set(x, y, z); m.userData.tap = fn; parent.add(m); taps.push(m); }
-function mirror(b, taps, x) {
-  b.box(1.5, 3.3, 0.18, 0xB9814B, x, 1.75, -4.3); b.box(1.2, 2.9, 0.2, 0xCFEFFF, x, 1.8, -4.2, { line: 0.02 });
-  b.box(0.2, 1.6, 0.22, 0xFFFFFF, x - 0.25, 2.2, -4.18, { rz: 0.4, line: 0 }); b.box(0.5, 0.18, 0.7, 0xB9814B, x, 0.1, -3.95);
-  tapBox(taps, b.group, 1.7, 3.5, 0.8, x, 1.75, -4.1, () => WALK.openMe({ room: true }));
-}
-function seaChart(b, taps, x) {
-  b.box(2.6, 1.9, 0.14, 0x8A5A3B, x, 2.8, -4.38); b.box(2.3, 1.6, 0.16, 0x9ED8F0, x, 2.8, -4.3, { line: 0.02 });
-  b.ball(0.38, 0x8CC95E, x - 0.55, 2.8, -4.2, { line: 0.02 }); b.ball(0.26, 0xE9C46A, x + 0.3, 3.1, -4.2, { line: 0.02 }); b.ball(0.2, 0xE9C46A, x + 0.7, 2.5, -4.2, { line: 0.02 });
-  b.box(0.8, 0.05, 0.05, 0xEF5B4C, x - 0.1, 2.6, -4.19, { rz: 0.5, line: 0 });
-  tapBox(taps, b.group, 2.7, 2.0, 0.6, x, 2.8, -4.2, () => hooks.openSeaChart());
-}
-function oopsShelf(b, taps, x) {
-  b.box(3.3, 3.6, 0.9, 0x9B6240, x, 1.8, -4.0);
-  const cols = [0xEF5B4C, 0xFFC94A, 0x4FB3D9, 0x3E9B5C, 0xF49AA4, 0x7A5BA6];
-  for (let r = 0; r < 3; r++) { b.box(3.0, 0.1, 0.7, 0xC58A5B, x, 0.65 + r * 1.1, -3.7); for (let i = 0; i < 9; i++) b.box(0.22, 0.75, 0.55, i % 4 === 1 ? 0xEF5B4C : cols[(i + r * 2) % 6], x - 1.2 + i * 0.3, 1.1 + r * 1.1 - 0.35, -3.62, { rz: i === 6 && r === 1 ? 0.25 : 0, line: 0.02 }); }
-  b.box(0.4, 0.5, 0.15, 0xFFF4D6, x + 1.2, 3.85, -3.5); b.box(0.12, 0.25, 0.17, 0xEF5B4C, x + 1.2, 3.85, -3.45, { line: 0 });
-  tapBox(taps, b.group, 3.4, 3.8, 1.2, x, 1.9, -3.8, () => hooks.openOops());
-}
+const ROOM = Object.fromEntries(ROOMS.map(r => [r.id, r]));
+const FLOOR_ROOM = ['bedroom', 'study', 'lamp'];
 
 // ---------------------------------------------------------------- furniture (all built from boxes and balls)
 const leg = (b, x, z, hh, c = 0x8A5A3B) => b.box(0.12, hh, 0.12, c, x, hh / 2, z, { line: 0.02 });
@@ -79,126 +57,297 @@ export const ITEMS = [
 const ITEM = Object.fromEntries(ITEMS.map(i => [i.k, i]));
 const buildItem = k => { const g = new THREE.Group(); const b = T.builder(g); b.group = g; ITEM[k].mk(b); return g; };
 
+
 // ---------------------------------------------------------------- what is saved
-const H = () => { if (!S.home) S.home = { rooms: {}, bag: [], seq: 1, rev: 0 }; return S.home; };
+const H = () => { if (!S.home) S.home = { rooms: {}, bag: [], seq: 1, rev: 0, keys: [] }; return S.home; };
 const touch = () => { H().rev = (H().rev || 0) + 1; save(); };
-const itemsOf = id => { const hh = H(); if (!hh.rooms[id]) { const R = ROOMS.find(r => r.id === id); hh.rooms[id] = R.start.map(([k, x, z]) => ({ id: hh.seq++, k, x, z, r: 0 })); touch(); } return hh.rooms[id]; };
+const itemsOf = id => { const hh = H(); if (!hh.rooms[id]) { const R = ROOM[id]; hh.rooms[id] = R.start.map(([k, x, z]) => ({ id: hh.seq++, k, x, z, r: 0 })); touch(); } return hh.rooms[id]; };
 
-// ---------------------------------------------------------------- the 3D room
-let RG = null, BASE = null, inHome = false, cur = 'living', placed = [], taps = [], avG = null, avP = null, avShadow = null, selected = null, ui = null;
-const av = { x: 3.4, z: 3.3, yaw: 0, goal: null, ph: 0 };
+// ---------------------------------------------------------------- the house
+let SH = null, inHome = false, avG = null, avP = null, avShadow = null, selected = null, ui = null, saved = null, fadeEl = null, lockChips = {}, lookoutOn = false, lk = null;
+let focus = 0, overview = false, FOBJ = [[], [], []];
+let placed = [], taps = [], cut = [], floorHits = [], steps = [], roofs = [], roomG = {}, veils = {}, built = {};
+const av = { x: -9.2, z: 1.6, y: 0, yaw: 0.5, path: [], seg: null, ph: 0 };
 const canvasEl = () => T.renderer.domElement;
-const clampFx = (it, x, z) => { const w = ITEM[it.k].w + 0.05, d = ITEM[it.k].d + 0.05, q = it.r % 2 ? [d, w] : [w, d]; return [Math.max(-5.85 + q[0], Math.min(5.85 - q[0], x)), Math.max(-4.3 + q[1], Math.min(4.35 - q[1], z))]; };
+const floorOf = y => Math.max(0, Math.min(2, Math.round(y / FH)));
+const regionId = (x, f) => f === 0 && x < -6.0 ? 'living' : FLOOR_ROOM[f];
+export const curRoom = () => ROOM[regionId(av.x, floorOf(av.y))];
+const lockedFloor = f => !ROOM[FLOOR_ROOM[f]].unlock();
+const roomY = R => R.f * FH;
+const wpos = (it, R) => new THREE.Vector3(O.x + R.c[0] + it.x, O.y + roomY(R), O.z + R.c[1] + it.z);
+function clampFx(it, x, z, R = curRoom()) {
+  const D = ITEM[it.k], w = D.w + 0.05, d = D.d + 0.05, sw = it.r % 2 ? d : w, sd = it.r % 2 ? w : d;
+  if (R.shape === 'rect') return [Math.max(-R.hw + sw, Math.min(R.hw - sw, x)), Math.max(-R.hd + sd, Math.min(R.hd - sd, z))];
+  const lim = Math.max(0.3, R.r - Math.max(sw, sd)), l = Math.hypot(x, z); return l > lim ? [x / l * lim, z / l * lim] : [x, z];
+}
+// a slab: a disc, optionally with a stair well (a gap between two angles near the wall)
+function slabGeo(R, gap, depth) {
+  const s = new THREE.Shape(), pts = [], N = 56, P = (a, r) => [Math.cos(a) * r, -Math.sin(a) * r];
+  if (!gap) for (let i = 0; i < N; i++) pts.push(P(i / N * Math.PI * 2, R));
+  else { const a1 = deg(gap[0]), a2 = deg(gap[1]); for (let a = a2; a < a1 + Math.PI * 2 - 1e-6; a += Math.PI * 2 / N) pts.push(P(a, R)); pts.push(P(a1 + Math.PI * 2, R), P(a1, 4.45)); for (let k = 1; k < 8; k++) pts.push(P(a1 + (a2 - a1) * k / 8, 4.45)); pts.push(P(a2, 4.45)); }
+  pts.forEach((p, i) => i ? s.lineTo(p[0], p[1]) : s.moveTo(p[0], p[1]));
+  const g = new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: false }); g.rotateX(-Math.PI / 2); g.translate(0, -depth, 0); return g;
+}
+const GAPS = [null, [290, 336], [198, 248]];
+const wallFix = (parent, psi, r, y = 0) => { const g = new THREE.Group(); g.position.set(Math.cos(psi) * r, y, Math.sin(psi) * r); g.rotation.y = Math.atan2(-Math.cos(psi), -Math.sin(psi)); parent.add(g); const b = T.builder(g); b.group = g; return [g, b]; };
+const tapBox = (parent, w, hh, d, x, y, z, fn) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, hh, d), new THREE.MeshBasicMaterial({ visible: false })); m.position.set(x, y, z); m.userData.tap = fn; parent.add(m); taps.push(m); };
+function windowFix(b, x = 0, y = 2.9) {
+  b.box(2.6, 2.2, 0.2, 0xFFFDF4, x, y, 0.12); b.box(2.2, 1.8, 0.22, 0xBFE8FA, x, y, 0.13, { line: 0.02 });
+  b.box(0.08, 1.8, 0.26, 0xFFFDF4, x, y, 0.14, { line: 0 }); b.box(2.2, 0.08, 0.26, 0xFFFDF4, x, y, 0.14, { line: 0 });
+  b.ball(0.3, 0xFFF3B0, x + 0.55, y + 0.5, 0.2, { line: 0 }); b.box(0.6, 0.55, 0.2, 0xEF7B6B, x - 1.5, y, 0.28); b.box(0.6, 0.55, 0.2, 0xEF7B6B, x + 1.5, y, 0.28);
+  b.box(0.6, 2.3, 0.2, 0xEF7B6B, x - 1.5, y, 0.26); b.box(0.6, 2.3, 0.2, 0xEF7B6B, x + 1.5, y, 0.26); b.box(3.0, 0.14, 0.4, 0x8A5A3B, x, y - 1.2, 0.3);
+}
+function mirrorFix(b, g, x) {
+  b.box(1.5, 3.3, 0.18, 0xB9814B, x, 1.75, 0.1); b.box(1.2, 2.9, 0.2, 0xCFEFFF, x, 1.8, 0.2, { line: 0.02 }); b.box(0.2, 1.6, 0.22, 0xFFFFFF, x - 0.25, 2.2, 0.22, { rz: 0.4, line: 0 }); b.box(0.5, 0.18, 0.7, 0xB9814B, x, 0.1, 0.4);
+  tapBox(g, 1.7, 3.5, 0.9, x, 1.75, 0.35, () => WALK.openMe({ room: true }));
+}
+function chartFix(b, g, x) {
+  b.box(2.6, 1.9, 0.14, 0x8A5A3B, x, 2.8, 0.08); b.box(2.3, 1.6, 0.16, 0x9ED8F0, x, 2.8, 0.14, { line: 0.02 });
+  b.ball(0.38, 0x8CC95E, x - 0.55, 2.8, 0.25, { line: 0.02 }); b.ball(0.26, 0xE9C46A, x + 0.3, 3.1, 0.25, { line: 0.02 }); b.ball(0.2, 0xE9C46A, x + 0.7, 2.5, 0.25, { line: 0.02 }); b.box(0.8, 0.05, 0.05, 0xEF5B4C, x - 0.1, 2.6, 0.28, { rz: 0.5, line: 0 });
+  tapBox(g, 2.7, 2.0, 0.7, x, 2.8, 0.3, () => hooks.openSeaChart());
+}
+function oopsShelf(parent) {   // a fixed bookshelf: tap it to open the Oops book
+  const g = new THREE.Group(); parent.add(g); const b = T.builder(g); b.group = g; b.box(3.1, 3.4, 0.9, 0x9B6240, 0, 1.7, 0);
+  const cols = [0xEF5B4C, 0xFFC94A, 0x4FB3D9, 0x3E9B5C, 0xF49AA4, 0x7A5BA6];
+  for (let r = 0; r < 3; r++) { b.box(2.8, 0.1, 0.6, 0xC58A5B, 0, 0.6 + r * 1.0, 0.32); for (let i = 0; i < 9; i++) b.box(0.22, 0.7, 0.5, i % 4 === 1 ? 0xEF5B4C : cols[(i + r * 2) % 6], -1.15 + i * 0.29, 1.0 + r * 1.0 - 0.3, 0.34, { rz: i === 6 && r === 1 ? 0.25 : 0, line: 0.02 }); }
+  b.box(0.4, 0.5, 0.15, 0xFFF4D6, 1.0, 3.7, 0.2); b.box(0.12, 0.25, 0.17, 0xEF5B4C, 1.0, 3.7, 0.25, { line: 0 }); tapBox(g, 3.2, 3.6, 1.2, 0, 1.8, 0.3, () => hooks.openOops()); return g;
+}
+function lampFix(parent) {      // the big lamp in the top room: tap it to step out on the balcony
+  const g = new THREE.Group(); parent.add(g); const b = T.builder(g); b.group = g;
+  b.cyl(0.9, 1.1, 0.5, 0x55595F, 0, 0.25, 0); b.cyl(0.35, 0.45, 1.8, 0x8D8D99, 0, 1.4, 0); b.cyl(0.9, 0.9, 1.5, 0xFFF3B0, 0, 3.0, 0, { seg: 12, line: 0.04 }); b.cone(1.1, 0.9, 0xEF5B4C, 0, 4.15, 0, { seg: 12 });
+  const pt = new THREE.PointLight(0xFFE9A8, 6, 9); pt.position.set(0, 3, 0); g.add(pt); return g;
+}
+function balconyDoor(parent, psi) {
+  const [g, b] = wallFix(parent, psi, RT - 0.3); b.box(1.8, 3.3, 0.2, 0xFFFDF4, 0, 1.65, 0.1); b.box(1.4, 2.9, 0.22, 0x6FB8E8, 0, 1.5, 0.12, { line: 0.02 }); b.ball(0.1, 0xFFC94A, 0.5, 1.5, 0.3, { line: 0 });
+  tapBox(g, 2.0, 3.4, 1.0, 0, 1.7, 0.4, () => { if (floorOf(av.y) === 2 && !av.path.length) lookout(); else if (goTo(0, -3.6, 2)) av.after = lookout; }); return g;
+}
 
-function buildBase() {
-  BASE = new THREE.Group(); BASE.position.copy(O); T.scene.add(BASE); const b = T.builder(BASE);
-  for (const [w, d, y, c] of [[12.6, 9.6, -0.9, 0xEF5B4C], [11.6, 8.8, -1.7, 0xFFFDF4], [10.6, 8.0, -2.5, 0xEF5B4C], [9.6, 7.2, -3.3, 0xFFFDF4]]) b.box(w, 0.8, d, c, 0, y, 0);
-  for (let i = 0; i < 9; i++) { const a = i / 9 * 6.283; b.ball(1.3 + (i % 3) * 0.2, 0xFFFFFF, Math.cos(a) * 6.6, -3.6 + (i % 2) * 0.6, Math.sin(a) * 5.0, { line: 0.03 }); }
+function buildHouse() {
+  SH = new THREE.Group(); SH.position.copy(O); T.scene.add(SH); const b = T.builder(SH);
+  // under the tower: stripes down into the clouds
+  for (const [rt, rb, y, c] of [[5.9, 5.5, -1.1, 0xEF5B4C], [5.5, 5.0, -2.3, 0xFFFDF4], [5.0, 4.4, -3.5, 0xEF5B4C], [4.4, 3.7, -4.7, 0xFFFDF4]]) b.cyl(rt, rb, 1.2, c, 0, y, 0, { seg: 24 });
+  b.box(9.6, 1.0, 7.4, 0xB7B1A6, SHED.c[0], -0.9, SHED.c[1]);
+  for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283; b.ball(1.5 + (i % 3) * 0.3, 0xFFFFFF, Math.cos(a) * 7.4, -4.3 + (i % 2) * 0.8, Math.sin(a) * 6.4, { line: 0.03 }); }
+  for (const [x, z] of [[-17, 1], [-14, 5.5], [-9, 5.5], [-12, -4.5]]) b.ball(1.5, 0xFFFFFF, x, -2.9, z, { line: 0.03 });
+  // the floors, walls and stairs of the tower
+  for (let f = 0; f < 3; f++) {
+    const R = ROOM[FLOOR_ROOM[f]], fy = f * FH, gap = GAPS[f];
+    FOBJ[f].push(b.add(slabGeo(RT, gap, 0.5), f % 2 ? 0xFFFDF4 : 0xEF5B4C, 0, fy, 0, { line: 0.03 }));
+    const top = b.add(slabGeo(RT - 0.35, gap, 0.06), R.floor[0], 0, fy + 0.03, 0, { line: 0.02 }); top.userData.floor = f; floorHits.push(top); FOBJ[f].push(top);
+    for (let i = 0; i < NSEG; i++) {
+      const psi = deg(i * 360 / NSEG), rot = -psi - Math.PI / 2, w = 2 * RT * Math.sin(Math.PI / NSEG) * 1.02;
+      if (f === 0 && i === NSEG / 2) continue;       // the arch to the shed
+      const wg = new THREE.Group(); wg.position.y = fy; SH.add(wg); const wb = T.builder(wg);
+      wb.box(w, WH, 0.2, f % 2 ? 0xFFFDF4 : 0xEF5B4C, Math.cos(psi) * (RT + 0.05), WH / 2, Math.sin(psi) * (RT + 0.05), { ry: rot, line: 0 });
+      wb.box(w, WH, 0.3, R.wall[i % 2], Math.cos(psi) * (RT - 0.2), WH / 2, Math.sin(psi) * (RT - 0.2), { ry: rot, line: 0.02 });
+      cut.push({ g: wg, n: [Math.cos(psi), Math.sin(psi)], p: new THREE.Vector3(O.x + Math.cos(psi) * RT, O.y + fy + 2, O.z + Math.sin(psi) * RT) }); wg.userData.psi = i;
+      wg.userData.fl = f;
+    }
+    FOBJ[f].push(b.torus(RT + 0.1, 0.13, 0xFFFDF4, 0, fy + WH + 0.05, 0, { rx: Math.PI / 2, line: 0.02 }));     // trim on top of the wall ring
+  }
+  const wallOf = (f, psiDeg) => cut.find(c => c.g.userData.fl === f && c.g.userData.psi === Math.round(((psiDeg % 360) + 360) % 360 / 18) % NSEG);
+  const fixAt = (f, psiDeg, fn) => { const w = wallOf(f, psiDeg); if (!w) return; const [g, fb] = wallFix(w.g, deg(Math.round(psiDeg / 18) * 18), RT - 0.34); fn(fb, g); };
+  // windows (inside and out) so it reads as a tower
+  for (const [f, ps] of [[0, 270], [0, 306], [1, 252], [1, 306], [2, 252], [2, 288], [2, 324]]) { fixAt(f, ps, (fb) => windowFix(fb)); const w = wallOf(f, ps); const [g2, ob] = wallFix(w.g, deg(Math.round(ps / 18) * 18), RT + 0.16); ob.box(1.6, 2.0, 0.12, 0xBFE8FA, 0, 2.9, -0.06, { line: 0.02 }); ob.box(1.8, 0.14, 0.16, 0xFFFDF4, 0, 1.85, -0.08, { line: 0 }); }
+  for (const s of [-1, 1]) b.box(0.5, 3.3, 0.5, 0xFFFDF4, -RT - 0.05, 1.65, s * 1.25); b.box(0.6, 1.5, 3.0, 0xF6D3DD, -RT - 0.05, 3.9, 0); b.box(0.6, 0.3, 3.0, 0xFFFDF4, -RT - 0.05, 3.2, 0);
+  // the stairs
+  const FL = [{ k: 0, a0: 200, a1: 340 }, { k: 1, a0: 340, a1: 200 }];
+  for (const F_ of FL) for (let i = 0; i < NST; i++) { const sp = stepPos(F_.k, i), m = b.box(1.05, 0.3, 1.35, i % 2 ? 0xD9A06C : 0xC58A5B, sp.x, sp.y - 0.15, sp.z, { ry: -sp.a - Math.PI / 2, line: 0.02 }); m.userData.stair = F_.k; steps.push(m); FOBJ[F_.k].push(m); }
+  // the shed: the living room
+  const [cx, cz] = SHED.c, IW = 4.5, ID = 3.4;
+  b.box(2 * IW + 1.0, 0.5, 2 * ID + 0.4, 0xB9814B, cx + 0.3, -0.25, cz, { line: 0.03 });
+  for (let i = 0; i < 9; i++) b.box(1.0, 0.06, 2 * ID, ROOM.living.floor[i % 2], cx - IW + 0.5 + i, 0.03, cz, { line: 0.02 });
+  const shedTop = b.box(2 * IW, 0.07, 2 * ID, 0xC99763, cx, 0.02, cz, { line: 0 }); shedTop.userData.floor = 0; shedTop.visible = false; floorHits.push(shedTop);
+  const wallsDef = [{ n: [0, -1], pos: [cx, cz - ID], sz: [2 * IW + 0.4, SHED.wh, 0.3], rot: 0 }, { n: [-1, 0], pos: [cx - IW, cz], sz: [0.3, SHED.wh, 2 * ID + 0.4], rot: Math.PI / 2 }, { n: [0, 1], pos: [cx, cz + ID], sz: [2 * IW + 0.4, SHED.wh, 0.3], rot: Math.PI }];
+  const swG = {};
+  for (const [wi, wd] of wallsDef.entries()) {
+    const wg = new THREE.Group(); SH.add(wg); const wb = T.builder(wg);
+    wb.box(...wd.sz, 0xFFE3B3, wd.pos[0], SHED.wh / 2, wd.pos[1], { line: 0.03 });
+    for (let i = 0; i < 9; i++) { const along = (i - 4) * 1.0; const q = wd.n[0] === 0 ? [wd.pos[0] + along, wd.pos[1] - wd.n[1] * 0.17] : [wd.pos[0] - wd.n[0] * 0.17, wd.pos[1] + along]; wb.box(wd.n[0] === 0 ? 1.0 : 0.05, SHED.wh - 0.4, wd.n[0] === 0 ? 0.05 : 1.0, [0xF7D9A8, 0xEFC98D][i % 2], q[0], SHED.wh / 2, q[1], { line: 0.01 }); }
+    wb.box(wd.n[0] === 0 ? 2 * IW + 0.5 : 0.5, 0.2, wd.n[0] === 0 ? 0.5 : 2 * ID + 0.5, 0xFFFDF4, wd.pos[0], SHED.wh + 0.1, wd.pos[1], { line: 0.02 });
+    cut.push({ g: wg, n: wd.n, p: new THREE.Vector3(O.x + wd.pos[0], O.y + 2, O.z + wd.pos[1]) }); swG[wi] = { g: wg, wd };
+  }
+  for (const s of [-1, 1]) { const wg = new THREE.Group(); SH.add(wg); const wb = T.builder(wg); wb.box(0.3, SHED.wh, 2.3, 0xFFE3B3, cx + IW, SHED.wh / 2, cz + s * 2.25, { line: 0.03 }); cut.push({ g: wg, n: [1, 0], p: new THREE.Vector3(O.x + cx + IW, O.y + 2, O.z + cz) }); }
+  const mk = (wi, off, y, fn) => { const { g, wd } = swG[wi]; const fg = new THREE.Group(); fg.position.set(wd.pos[0] + (wd.n[0] === 0 ? off : -wd.n[0] * 0.17), y, wd.pos[1] + (wd.n[0] === 0 ? -wd.n[1] * 0.17 : off)); fg.rotation.y = wd.n[0] === 0 ? (wd.n[1] < 0 ? 0 : Math.PI) : Math.PI / 2; g.add(fg); const fb = T.builder(fg); fb.group = fg; fn(fb, fg); };
+  mk(0, 0.4, 0, (fb) => windowFix(fb)); mk(0, 3.1, 0, (fb, fg) => chartFix(fb, fg, 0)); mk(1, -0.6, 0, (fb, fg) => mirrorFix(fb, fg, 0)); mk(1, 2.4, 0, (fb) => windowFix(fb));
+  // roofs, drawn only when you look from low down (they would hide the rooms from above)
+  const roofT = new THREE.Group(); const rb = T.builder(roofT); rb.cone(RT + 1.0, 3.6, 0xC2513F, 0, 15.4 + 1.8, 0, { seg: 24, line: 0.04 }); rb.cyl(0.3, 0.3, 1.2, 0x55595F, 0, 20.4, 0, { line: 0 }); SH.add(roofT); roofs.push(roofT);
+  const roofS = new THREE.Group(); const sb2 = T.builder(roofS); for (const s of [-1, 1]) sb2.box(2 * IW + 1, 0.3, ID * 1.25, 0xC2513F, cx, SHED.wh + 1.0, cz + s * ID * 0.55, { rx: s * 0.5 }); SH.add(roofS); roofs.push(roofS);
+  // the balcony ring that runs round the top
+  // the locked rooms are covered with a grey veil
+  for (let f = 1; f < 3; f++) { const v = new THREE.Mesh(new THREE.CylinderGeometry(RT - 0.5, RT - 0.5, WH - 0.2, 28), new THREE.MeshBasicMaterial({ color: 0x4A4F7A, transparent: true, opacity: 0.78, depthWrite: false })); v.position.y = f * FH + WH / 2 + 0.1; SH.add(v); veils[f] = v; }
+  // fixed things: the Oops shelf and the lamp
+  const sg = new THREE.Group(); sg.position.set(-2.6, FH, -1.2); sg.rotation.y = 1.2; SH.add(sg); const shelf = oopsShelf(sg); built.shelf = sg;
+  const lg = new THREE.Group(); lg.position.set(0, 2 * FH, 0); SH.add(lg); lampFix(lg); built.lamp = lg; balconyDoor(wallOf(2, 270) ? wallOf(2, 270).g : SH, deg(270)).position.y += 0;
+  avShadow = new THREE.Mesh(new THREE.CircleGeometry(0.5, 20), new THREE.MeshBasicMaterial({ color: 0x1E2148, transparent: true, opacity: 0.2, depthWrite: false })); avShadow.rotation.x = -Math.PI / 2; SH.add(avShadow);
+  buildAvatar();
 }
-function clearRoom() { if (RG) { T.scene.remove(RG); RG = null; } placed = []; taps = []; selected = null; }
-function buildRoom(id) {
-  clearRoom(); cur = id; const R = ROOMS.find(r => r.id === id); RG = new THREE.Group(); RG.position.copy(O); T.scene.add(RG); const b = T.builder(RG); b.group = RG;
-  b.box(12.8, 0.5, 9.8, 0x8C6239, 0, -0.25, 0);
-  for (let i = 0; i < 10; i++) b.box(1.2, 0.06, 9.4, R.floor[i % 2], -5.4 + i * 1.2, 0.03, 0, { line: 0.02 });
-  b.box(12.8, 5.4, 0.4, R.wall[0], 0, 2.7, -4.7); b.box(0.4, 5.4, 9.8, R.wall[0], -6.2, 2.7, 0);
-  for (let i = 0; i < 14; i++) b.box(0.9, 5.2, 0.05, R.wall[i % 2], -5.9 + i * 0.9, 2.7, -4.48, { line: 0.01 });
-  for (let i = 0; i < 11; i++) b.box(0.05, 5.2, 0.9, R.wall[i % 2], -5.98, 2.7, -4.3 + i * 0.9, { line: 0.01 });
-  b.box(12.6, 0.38, 0.14, 0xFFFDF4, 0, 0.19, -4.4, { line: 0.02 }); b.box(0.14, 0.38, 9.4, 0xFFFDF4, -5.92, 0.19, 0, { line: 0.02 });
-  b.box(12.8, 0.3, 0.3, 0xFFFDF4, 0, 5.3, -4.5, { line: 0.02 });
-  R.fixed(b, taps);
-  for (const it of itemsOf(id)) addItem(it, false);
-  if (!avG) buildAvatar(); RG.add(avG, avShadow); avG.position.set(av.x, 0, av.z); avShadow.position.set(av.x, 0.05, av.z);
-  ui && ui.refresh();
+const NST = 14;
+function stepPos(k, i) { const a0 = k ? 340 : 200, a1 = k ? 200 : 340, a = deg(a0 + (a1 - a0) * i / (NST - 1)); return { x: Math.cos(a) * 5.2, z: Math.sin(a) * 5.2, y: k * FH + (i + 1) * FH / NST, a }; }
+const footOf = k => { const a = deg(k ? 346 : 195); return { x: Math.cos(a) * 4.3, z: Math.sin(a) * 4.3, y: k * FH }; };
+const landOf = k => { const a = deg(k ? 194 : 346); return { x: Math.cos(a) * 4.3, z: Math.sin(a) * 4.3, y: (k + 1) * FH }; };
+const floorOn = f => overview || f <= focus;
+function applyVis() {
+  for (let f = 0; f < 3; f++) for (const o of FOBJ[f]) o.visible = floorOn(f);
+  for (const R of ROOMS) { const open = R.unlock(), on = floorOn(R.f); if (roomG[R.id]) roomG[R.id].visible = on && open; if (R.f >= 1 && veils[R.f]) veils[R.f].visible = on && !open; }
+  built.shelf && (built.shelf.visible = floorOn(1) && ROOM.study.unlock()); built.lamp && (built.lamp.visible = floorOn(2) && ROOM.lamp.unlock());
+  for (const r of roofs) r.userData.ok = overview;
 }
-function addItem(it, drop) {
-  const g = buildItem(it.k); g.position.set(it.x, 0, it.z); g.rotation.y = it.r * Math.PI / 2; RG.add(g);
+function focusCam(instant) {
+  const c = T.controls, V = THREE.Vector3, f = Math.min(focus, 2);
+  const tgt = overview ? new V(O.x - 3.2, O.y + 7.6, O.z + 0.2) : f === 0 ? new V(O.x - 4.8, O.y + 2.0, O.z + 0.3) : new V(O.x, O.y + f * FH + 2.0, O.z);
+  const d = overview ? 48 : f === 0 ? 31 : 25, ps = overview ? 1.3 : 1.0, az = instant ? deg(58) : Math.atan2(T.camera.position.z - c.target.z, T.camera.position.x - c.target.x);
+  const pos = new V(tgt.x + d * Math.sin(ps) * Math.cos(az), tgt.y + d * Math.cos(ps), tgt.z + d * Math.sin(ps) * Math.sin(az));
+  if (instant) { c.target.copy(tgt); T.camera.position.copy(pos); c.update(); } else T.fly(pos, tgt, 800);
+}
+function setFocus(f, instant) { focus = f; applyVis(); focusCam(instant); }
+function toggleOverview() { overview = !overview; applyVis(); focusCam(false); sfx('pop'); }
+function refreshLocks() {
+  for (const R of ROOMS) { const open = R.unlock();
+    if (open && !roomG[R.id]) { const g = new THREE.Group(); g.position.set(R.c[0], roomY(R), R.c[1]); SH.add(g); roomG[R.id] = g; for (const it of itemsOf(R.id)) { const [x, z] = clampFx(it, it.x, it.z, R); it.x = x; it.z = z; addItem(it, false, R); } }
+    if (R.f >= 1 && !open) { let el = lockChips[R.id]; if (!el) { el = lockChips[R.id] = h('div', { class: 'home-lock', onclick: () => { sfx('bad'); pip(R.hint, { hold: 3000 }); } }, h('span', {}, '🔒'), h('b', {}, R.name)); document.body.append(el); } }
+    else if (lockChips[R.id]) { lockChips[R.id].remove(); delete lockChips[R.id]; } }
+  applyVis();
+}
+function addItem(it, drop, R = curRoom()) {
+  const g = buildItem(it.k); g.position.set(it.x, 0, it.z); g.rotation.y = it.r * Math.PI / 2; roomG[R.id].add(g);
   const def = ITEM[it.k], sh = new THREE.Mesh(new THREE.CircleGeometry(Math.max(def.w, def.d) * 0.95, 20), new THREE.MeshBasicMaterial({ color: 0x1E2148, transparent: true, opacity: 0.16, depthWrite: false })); sh.rotation.x = -Math.PI / 2; sh.position.y = 0.075; g.add(sh);
-  const p = { it, g, sh, y: 0, drop: drop ? { t: 0 } : null }; g.userData.p = p; placed.push(p); if (drop) g.position.y = 6; return p;
+  const p = { it, g, sh, R, drop: drop ? { t: 0 } : null, ring: null }; g.userData.p = p; placed.push(p); if (drop) g.position.y = 6; return p;
 }
 function buildAvatar() {
-  const m = WALK.me(); if (avG && RG) RG.remove(avG);
-  const P = F.person(m.shirt, m.hat, 0, 1.5 * F.PS, { skin: m.skin, hair: m.hair, pants: m.pants }); avP = P; avG = P.g; avG.userData.me = true;
-  if (!avShadow) { avShadow = new THREE.Mesh(new THREE.CircleGeometry(0.5, 20), new THREE.MeshBasicMaterial({ color: 0x1E2148, transparent: true, opacity: 0.2, depthWrite: false })); avShadow.rotation.x = -Math.PI / 2; }
-  avG.position.set(av.x, 0.0, av.z); avG.rotation.y = av.yaw; if (RG) RG.add(avG);
+  const m = WALK.me(); const old = avG; const P = F.person(m.shirt, m.hat, 0, 1.5 * F.PS, { skin: m.skin, hair: m.hair, pants: m.pants }); avP = P; avG = P.g; avG.userData.me = true;
+  avG.position.set(av.x, av.y, av.z); avG.rotation.y = av.yaw; if (old && old.parent) old.parent.remove(old); SH.add(avG);
+  if (lk && lk.g) { const o = lk; T.scene.remove(o.g); lk = makeLk(); lk.px = o.px; lk.pz = o.pz; lk.g.position.copy(o.g.position); lk.g.rotation.y = o.g.rotation.y; T.scene.add(lk.g); }
 }
+// ---------------------------------------------------------------- walking about (tap the floor, or tap the stairs)
+const inTower = (x, z) => Math.hypot(x, z) < 4.35;
+const nearestIn = (x, z, f) => { if (f === 0 && x < -5.0) return [Math.max(SHED.c[0] - 4.1, Math.min(-6.1, x)), Math.max(SHED.c[1] - 2.95, Math.min(SHED.c[1] + 2.95, z))]; const l = Math.hypot(x, z); return l > 4.3 ? [x / l * 4.3, z / l * 4.3] : [x, z]; };
+function walkPts(x0, z0, x1, z1, f) {
+  const y = f * FH, s0 = f === 0 && x0 < -5.0, s1 = f === 0 && x1 < -5.0, pts = [];
+  if (s0 !== s1) { const e = s0 ? [[-6.7, DOOR[1]], [-4.9, DOOR[1]]] : [[-4.9, DOOR[1]], [-6.7, DOOR[1]]]; e.forEach(q => pts.push({ x: q[0], z: q[1], y })); }
+  pts.push({ x: x1, z: z1, y }); return pts;
+}
+function pathTo(gx, gz, gf) {
+  let cx = av.x, cz = av.z, cf = floorOf(av.y), pts = [];
+  while (cf !== gf) { const up = gf > cf, k = up ? cf : cf - 1, nf = up ? cf + 1 : cf - 1; if (lockedFloor(nf)) return { locked: nf };
+    const foot = up ? footOf(k) : landOf(k); pts.push(...walkPts(cx, cz, foot.x, foot.z, cf));
+    const sp = [...Array(NST).keys()].map(i => stepPos(k, i)); if (!up) sp.reverse(); pts.push(...sp.map(s => ({ x: s.x, z: s.z, y: s.y, stair: 1 })));
+    const end = up ? landOf(k) : footOf(k); pts.push({ x: end.x, z: end.z, y: end.y, stair: 1 }); cx = end.x; cz = end.z; cf = nf; }
+  const [nx, nz] = nearestIn(gx, gz, gf); pts.push(...walkPts(cx, cz, nx, nz, gf)); return { pts };
+}
+function goTo(gx, gz, gf) { const r = pathTo(gx, gz, gf); if (r.locked != null) { sfx('bad'); pip(ROOM[FLOOR_ROOM[r.locked]].hint, { hold: 3000 }); return false; } av.path = r.pts; av.seg = null; av.after = null; return true; }
 function tick(t, dt) {
-  if (!inHome || !RG) return;
-  let moving = false;
-  if (av.goal) { const dx = av.goal[0] - av.x, dz = av.goal[1] - av.z, d = Math.hypot(dx, dz); if (d < 0.1) av.goal = null; else { const s = Math.min(d, 4.6 * dt); av.x += dx / d * s; av.z += dz / d * s; moving = true; let da = Math.atan2(dx, dz) - av.yaw; da = Math.atan2(Math.sin(da), Math.cos(da)); av.yaw += da * Math.min(1, dt * 12); } }
+  if (!inHome || !SH) return;
+  const cam = T.camera.position; let moving = false;
+  if (av.path.length) { const q = av.path[0]; if (!av.seg) av.seg = { x: av.x, z: av.z, y: av.y, d: Math.max(0.01, Math.hypot(q.x - av.x, q.z - av.z)) };
+    const dx = q.x - av.x, dz = q.z - av.z, d = Math.hypot(dx, dz), sp = (q.stair ? 3.4 : 4.6) * dt;
+    if (d <= sp) { av.x = q.x; av.z = q.z; av.y = q.y; av.path.shift(); av.seg = null; if (!av.path.length && av.after) { const fn = av.after; av.after = null; setTimeout(fn, 250); } } else { av.x += dx / d * sp; av.z += dz / d * sp; av.y = av.seg.y + (q.y - av.seg.y) * (1 - d / av.seg.d); let da = Math.atan2(dx, dz) - av.yaw; da = Math.atan2(Math.sin(da), Math.cos(da)); av.yaw += da * Math.min(1, dt * 12); }
+    moving = true; }
   av.ph += moving ? dt * 10 : 0; const sw = moving ? Math.sin(av.ph) * 0.6 : 0, k = Math.min(1, dt * 12);
-  avP.L.rotation.x += (sw - avP.L.rotation.x) * k; avP.R.rotation.x += (-sw - avP.R.rotation.x) * k; avP.AL.rotation.x += (-sw * 0.8 - avP.AL.rotation.x) * k; avP.AR.rotation.x += (sw * 0.8 - avP.AR.rotation.x) * k;
-  avG.position.set(av.x, moving ? Math.abs(Math.sin(av.ph)) * 0.07 : 0, av.z); avG.rotation.y = av.yaw; avShadow.position.set(av.x, 0.05, av.z);
-  for (const p of placed) { if (p.drop) { p.drop.t += dt * 1.6; const e = Math.min(1, p.drop.t), y = 6 * Math.pow(1 - e, 2) * (1 - e * 0.2); p.g.position.y = Math.max(0, y) + (e >= 1 ? 0 : 0); if (e >= 1) { p.g.position.y = 0; p.drop = null; T.dust(O.x + p.it.x, O.y + 0.2, O.z + p.it.z, 8); sfx('place'); } }
+  if (avP) { avP.L.rotation.x += (sw - avP.L.rotation.x) * k; avP.R.rotation.x += (-sw - avP.R.rotation.x) * k; avP.AL.rotation.x += (-sw * 0.8 - avP.AL.rotation.x) * k; avP.AR.rotation.x += (sw * 0.8 - avP.AR.rotation.x) * k; }
+  if (!lookoutOn) { avG.visible = true; avG.position.set(av.x, av.y + (moving ? Math.abs(Math.sin(av.ph)) * 0.07 : 0), av.z); avG.rotation.y = av.yaw; avShadow.position.set(av.x, av.y + 0.08, av.z); }
+  // dollhouse: walls that face the camera are hidden so you can look in
+  for (const c of cut) { const fl = c.g.userData.fl; if (fl != null && !floorOn(fl)) { c.g.visible = false; continue; } const vx = cam.x - c.p.x, vz = cam.z - c.p.z, l = Math.hypot(vx, vz) || 1; c.g.visible = (vx * c.n[0] + vz * c.n[1]) / l < 0.12; }
+  const pol = Math.acos(Math.max(-1, Math.min(1, (cam.y - T.controls.target.y) / cam.distanceTo(T.controls.target)))); for (const r of roofs) r.visible = !!r.userData.ok && pol > 1.2;
+  { const af = floorOf(av.y); if (!overview && !drag) { if (af > focus || (af < focus && !av.path.length)) setFocus(af); } }
+  for (const p of placed) { if (p.drop) { p.drop.t += dt * 1.6; const e = Math.min(1, p.drop.t); p.g.position.y = Math.max(0, 6 * Math.pow(1 - e, 2)); if (e >= 1) { p.g.position.y = 0; p.drop = null; T.dust(...wpos(p.it, p.R).toArray(), 8); sfx('place'); } }
     else if (drag && drag.p === p && drag.on) p.g.position.y = 0.35 + Math.sin(t * 12) * 0.03; else p.g.position.y += (0 - p.g.position.y) * Math.min(1, dt * 18); }
   if (selected && selected.ring) { selected.ring.rotation.z = t * 1.2; selected.ring.material.opacity = 0.7 + Math.sin(t * 6) * 0.25; }
+  const sz = canvasEl().getBoundingClientRect(); for (const id in lockChips) { const R = ROOM[id], v = new THREE.Vector3(O.x, O.y + (overview ? roomY(R) + 2.2 : R.f * FH + 0.6), O.z).project(T.camera); const el = lockChips[id]; el.style.display = v.z < 1 && !hooks.busy() && (overview || R.f === focus + 1) ? '' : 'none'; el.style.left = ((v.x + 1) / 2 * sz.width + sz.left) + 'px'; el.style.top = ((1 - v.y) / 2 * sz.height + sz.top) + 'px'; }
+  if (lookoutOn && lk) lookoutTick(dt);
 }
 T.ticks.push(tick);
 
-// ---------------------------------------------------------------- selecting, dragging, walking
-const rc = new THREE.Raycaster(), mv = new THREE.Vector2(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -O.y);
-let drag = null;
+// ---------------------------------------------------------------- selecting and dragging
+const rc = new THREE.Raycaster(), mv = new THREE.Vector2(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+let drag = null, tapDown = null;
 const aim = e => { const r = canvasEl().getBoundingClientRect(); mv.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); rc.setFromCamera(mv, T.camera); };
-const floorPt = e => { aim(e); const p = new THREE.Vector3(); return rc.ray.intersectPlane(plane, p) ? p.sub(O) : null; };
+const shown = o => { while (o) { if (o.visible === false) return false; o = o.parent; } return true; };
 function pick(e) {
-  aim(e); const hits = rc.intersectObjects([...placed.map(p => p.g), ...taps, avG], true);
-  for (const x of hits) { let o = x.object; while (o) { if (o.userData.p) return { item: o.userData.p }; if (o.userData.tap) return { tap: o.userData.tap }; if (o.userData.me) return { me: true }; o = o.parent; } }
+  aim(e); const hits = rc.intersectObjects([...placed.map(p => p.g), ...taps, avG, ...steps, ...floorHits], true);
+  for (const x of hits) { let o = x.object; if (o.userData.floor != null && o.userData.floor > focus && !overview) continue; if (!shown(o) && o.userData.floor == null) continue; while (o) { if (o.userData.p) return { item: o.userData.p }; if (o.userData.tap) return { tap: o.userData.tap }; if (o.userData.me) return { me: true }; if (o.userData.stair != null) return { stair: o.userData.stair }; if (o.userData.floor != null) return { floor: o.userData.floor, pt: x.point.clone().sub(O) }; o = o.parent; } }
   return null;
 }
+function planePt(e, R, p) { aim(e); plane.constant = -(O.y + roomY(R) + 0.05); const q = new THREE.Vector3(); return rc.ray.intersectPlane(plane, q) ? q.sub(O).sub(new THREE.Vector3(R.c[0], 0, R.c[1])) : null; }
 function select(p) {
   if (selected && selected.ring) { selected.g.remove(selected.ring); selected.ring = null; }
   selected = p; if (p) { const def = ITEM[p.it.k]; p.ring = new THREE.Mesh(new THREE.RingGeometry(Math.max(def.w, def.d) + 0.15, Math.max(def.w, def.d) + 0.35, 28), new THREE.MeshBasicMaterial({ color: 0xFFD95A, transparent: true, opacity: 0.9, depthWrite: false })); p.ring.rotation.x = -Math.PI / 2; p.ring.position.y = 0.1; p.g.add(p.ring); }
   ui && ui.refresh();
 }
 function onDown(e) {
-  if (!inHome) return; e.stopImmediatePropagation(); e.preventDefault(); const hit = pick(e), fp = floorPt(e);
-  drag = { x: e.clientX, y: e.clientY, hit, on: false, id: e.pointerId, off: hit && hit.item && fp ? [fp.x - hit.item.it.x, fp.z - hit.item.it.z] : [0, 0], p: hit && hit.item };
-  try { canvasEl().setPointerCapture(e.pointerId); } catch (x) { }
+  if (!inHome || lookoutOn) return; tapDown = { x: e.clientX, y: e.clientY, id: e.pointerId }; const hit = pick(e);
+  if (hit && hit.item) { e.stopImmediatePropagation(); e.preventDefault(); const fp = planePt(e, hit.item.R); drag = { x: e.clientX, y: e.clientY, on: false, id: e.pointerId, p: hit.item, off: fp ? [fp.x - hit.item.it.x, fp.z - hit.item.it.z] : [0, 0] }; tapDown = null; try { canvasEl().setPointerCapture(e.pointerId); } catch (x) { } }
 }
 function onMove(e) {
   if (!inHome || !drag || drag.id !== e.pointerId) return; e.stopImmediatePropagation();
-  if (!drag.p) return; if (!drag.on && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 7) { drag.on = true; select(drag.p); sfx('pop'); }
-  if (!drag.on) return; const fp = floorPt(e); if (!fp) return; const it = drag.p.it, [x, z] = clampFx(it, fp.x - drag.off[0], fp.z - drag.off[1]); it.x = x; it.z = z; drag.p.g.position.x = x; drag.p.g.position.z = z;
+  if (!drag.on && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 7) { drag.on = true; select(drag.p); sfx('pop'); }
+  if (!drag.on) return; const fp = planePt(e, drag.p.R); if (!fp) return; const it = drag.p.it, [x, z] = clampFx(it, fp.x - drag.off[0], fp.z - drag.off[1], drag.p.R); it.x = x; it.z = z; drag.p.g.position.x = x; drag.p.g.position.z = z;
 }
 function onUp(e) {
-  if (!inHome || !drag || drag.id !== e.pointerId) return; e.stopImmediatePropagation(); const d = drag; drag = null;
-  if (d.on) { T.dust(O.x + d.p.it.x, O.y + 0.2, O.z + d.p.it.z, 6); sfx('place'); touch(); return; }
-  const hit = d.hit;
-  if (hit && hit.item) { sfx('tap'); select(hit.item === selected ? null : hit.item); return; }
-  select(null);
+  if (!inHome) return;
+  if (drag && drag.id === e.pointerId) { e.stopImmediatePropagation(); const d = drag; drag = null;
+    if (d.on) { T.dust(...wpos(d.p.it, d.p.R).toArray(), 6); sfx('place'); touch(); return; } sfx('tap'); select(d.p === selected ? null : d.p); return; }
+  if (!tapDown || tapDown.id !== e.pointerId || lookoutOn) { tapDown = null; return; } const dn = tapDown; tapDown = null; if (Math.hypot(e.clientX - dn.x, e.clientY - dn.y) > 8) return;
+  const hit = pick(e); select(null);
   if (hit && hit.me) { WALK.openMe({ room: true }); return; }
   if (hit && hit.tap) { sfx('pop'); hit.tap(); return; }
-  const fp = floorPt(e); if (fp) av.goal = [Math.max(-FX, Math.min(FX, fp.x)), Math.max(-FZ + 0.5, Math.min(FZ, fp.z))];
+  if (hit && hit.stair != null) { const k = hit.stair, f = floorOf(av.y); goTo(av.x, av.z, f <= k ? k + 1 : k); return; }
+  if (hit && hit.floor != null) goTo(hit.pt.x, hit.pt.z, hit.floor);
 }
 let wired = false; const wire = () => { if (wired) return; wired = true; const c = canvasEl(); c.addEventListener('pointerdown', onDown, true); c.addEventListener('pointermove', onMove, true); c.addEventListener('pointerup', onUp, true); c.addEventListener('pointercancel', onUp, true); };
 
+// ---------------------------------------------------------------- the balcony: look out over the town
+const LKR = [1.3, 2.15];
+function makeLk() { const m = WALK.me(), P = F.person(m.shirt, m.hat, 0, 1.5 * F.PS, { skin: m.skin, hair: m.hair, pants: m.pants }); const sh = new THREE.Mesh(new THREE.CircleGeometry(0.5, 20), new THREE.MeshBasicMaterial({ color: 0x1E2148, transparent: true, opacity: 0.25, depthWrite: false })); sh.rotation.x = -Math.PI / 2; T.scene.add(sh); return { g: P.g, P, sh, x: 1.8, a: 1.2, goal: null, ph: 0 }; }
+function lookoutTick(dt) {
+  const L = T.LH, s = WALK.stickVec(), cy = camYaw(); let mx = 0, mz = 0; const fx = Math.sin(cy), fz = Math.cos(cy);
+  if (Math.hypot(s.x, s.y) > 0.14) { mx = fx * s.y - fz * s.x; mz = fz * s.y + fx * s.x; lk.goal = null; } else if (lk.goal) { const dx = lk.goal[0] - lk.px, dz = lk.goal[1] - lk.pz, d = Math.hypot(dx, dz); if (d < 0.1) lk.goal = null; else { mx = dx / d; mz = dz / d; } }
+  const sp = 2.6 * dt; lk.px += mx * sp; lk.pz += mz * sp; const l = Math.hypot(lk.px, lk.pz) || 1, cl = Math.max(LKR[0], Math.min(LKR[1], l)); lk.px *= cl / l; lk.pz *= cl / l;
+  const mvg = Math.hypot(mx, mz) > 0.05; if (mvg) { let da = Math.atan2(mx, mz) - lk.g.rotation.y; da = Math.atan2(Math.sin(da), Math.cos(da)); lk.g.rotation.y += da * Math.min(1, dt * 12); lk.ph += dt * 10; }
+  const sw = mvg ? Math.sin(lk.ph) * 0.6 : 0, k = Math.min(1, dt * 12), P = lk.P; P.L.rotation.x += (sw - P.L.rotation.x) * k; P.R.rotation.x += (-sw - P.R.rotation.x) * k; P.AL.rotation.x += (-sw * 0.8 - P.AL.rotation.x) * k; P.AR.rotation.x += (sw * 0.8 - P.AR.rotation.x) * k;
+  lk.g.position.set(L.x + lk.px, T.Y0 + L.gy + (mvg ? Math.abs(Math.sin(lk.ph)) * 0.05 : 0), L.z + lk.pz); lk.sh.position.set(L.x + lk.px, T.Y0 + L.gy + 0.14, L.z + lk.pz);
+}
+async function lookout() {
+  if (lookoutOn || hooks.busy()) return; const L = T.LH, c = T.controls; sfx('whoosh'); labelsVisible(true);
+  await fade(() => { lookoutOn = true; select(null); avG.visible = false; avShadow.visible = false; lk = makeLk(); lk.px = 1.8; lk.pz = 0.6; lk.g.position.set(L.x + lk.px, T.Y0 + L.gy, L.z + lk.pz); T.scene.add(lk.g);
+    saved.house = { pos: T.camera.position.clone(), tgt: c.target.clone(), min: c.minDistance, max: c.maxDistance, pmin: c.minPolarAngle, pmax: c.maxPolarAngle };
+    c.minDistance = 5; c.maxDistance = 70; c.minPolarAngle = 0.2; c.maxPolarAngle = 1.5; c.target.set(L.x, T.Y0 + L.gy + 1.2, L.z); T.camera.position.set(L.x + 7, T.Y0 + L.gy + 4, L.z + 11); c.update();
+    document.body.classList.add('lookout'); WALK.setInput(true); ui.refresh(); });
+  if (!S.story.lookIntro) { S.story.lookIntro = 1; save(); pip('Wow, the whole town from the top! Drag to look around. Walk round the balcony.', { hold: 5000 }); }
+}
+async function downFromLookout() {
+  if (!lookoutOn) return; const c = T.controls, s = saved.house;
+  await fade(() => { lookoutOn = false; T.scene.remove(lk.g); T.scene.remove(lk.sh); lk = null; avG.visible = true; avShadow.visible = true; labelsVisible(false); document.body.classList.remove('lookout'); WALK.setInput(false);
+    c.minDistance = s.min; c.maxDistance = s.max; c.minPolarAngle = s.pmin; c.maxPolarAngle = s.pmax; c.target.copy(s.tgt); T.camera.position.copy(s.pos); c.update(); ui.refresh(); });
+}
+
 // ---------------------------------------------------------------- going in and out
-let saved = null, fadeEl = null;
 const wait = ms => new Promise(r => setTimeout(r, ms));
 async function fade(fn) { fadeEl.classList.add('on'); await wait(280); await fn(); await wait(60); fadeEl.classList.remove('on'); }
-const roomCam = () => { T.camera.position.copy(O).add(new THREE.Vector3(2.2, 11.2, 14.6)); T.controls.target.copy(O).add(new THREE.Vector3(0, 1.1, 0.4)); T.controls.update(); };
+const houseCam = () => { const c = T.controls; c.target.set(O.x - 4.6, O.y + 6.5, O.z + 0.4); const ps = 1.12, az = deg(58), d = 42; T.camera.position.set(c.target.x + d * Math.sin(ps) * Math.cos(az), c.target.y + d * Math.cos(ps), c.target.z + d * Math.sin(ps) * Math.sin(az)); c.update(); };
 export const isIn = () => inHome;
 export async function enter() {
   if (inHome || hooks.busy()) return; const P = T.places.storm; if (!P || P.disp < 0.9) { pip('Fix the Lighthouse first, then it can be your home!', { hold: 3000 }); return; }
   await WALK.setOn(false); sfx('whoosh'); wire(); const c = T.controls;
-  saved = { pos: T.camera.position.clone(), tgt: c.target.clone(), min: c.minDistance, max: c.maxDistance };
-  await fade(() => { inHome = true; if (!BASE) buildBase(); buildRoom(cur); labelsVisible(false); document.body.classList.add('home-in'); c.enabled = false; c.minDistance = 6; c.maxDistance = 60; roomCam(); });
-  if (!S.story.homeIntro) { S.story.homeIntro = 1; save(); pip('Welcome home! Drag the furniture around. Tap one to turn it. Tap the mirror, the map, the shelf!', { hold: 6000 }); }
+  saved = { pos: T.camera.position.clone(), tgt: c.target.clone(), min: c.minDistance, max: c.maxDistance, pmin: c.minPolarAngle, pmax: c.maxPolarAngle };
+  await fade(() => { inHome = true; if (!SH) buildHouse(); refreshLocks(); labelsVisible(false); setTapBlock(true); document.body.classList.add('home-in'); c.enabled = true; c.enablePan = false; c.minDistance = 10; c.maxDistance = 64; c.minPolarAngle = 0.55; c.maxPolarAngle = 1.45; overview = false; focus = floorOf(av.y); applyVis(); focusCam(true); ui.refresh(); });
+  if (!S.story.homeIntro2) { S.story.homeIntro2 = 1; save(); pip('Welcome home! Drag the empty space to turn the house. Tap the floor to walk, and tap the stairs to climb!', { hold: 6500 }); }
 }
 export async function leave() {
-  if (!inHome) return; select(null); sfx('whoosh'); const c = T.controls;
-  await fade(() => { inHome = false; clearRoom(); labelsVisible(true); document.body.classList.remove('home-in'); c.enabled = true; c.minDistance = saved.min; c.maxDistance = saved.max;
+  if (!inHome) return; if (lookoutOn) await downFromLookout(); select(null); sfx('whoosh'); const c = T.controls;
+  await fade(() => { inHome = false; labelsVisible(true); setTapBlock(false); document.body.classList.remove('home-in'); c.minDistance = saved.min; c.maxDistance = saved.max; c.minPolarAngle = saved.pmin; c.maxPolarAngle = saved.pmax;
     WALK.placeAt(T.HOME.x, T.HOME.z); const d = new THREE.Vector3(T.HOME.x, T.Y0 + 1.5, T.HOME.z - 2); c.target.copy(d); T.camera.position.copy(d).add(new THREE.Vector3(0, 8, 14)); c.update(); });
 }
-export function rebuildAvatar() { if (!avG) return; buildAvatar(); }
-export function roomLook(on) { // for the mirror: close up on her
-  const c = T.controls; if (on) { const t = new THREE.Vector3(O.x + av.x, O.y + 1.0, O.z + av.z); av.yaw = 0; return T.fly(t.clone().add(new THREE.Vector3(0.4, 1.2, 7.0)), t, 800); }
-  return T.fly(O.clone().add(new THREE.Vector3(2.2, 11.2, 14.6)), O.clone().add(new THREE.Vector3(0, 1.1, 0.4)), 800);
+export function rebuildAvatar() { if (SH) buildAvatar(); }
+export function roomLook(on) {   // for the mirror: close up on her
+  const c = T.controls; if (on) { saved.look = { pos: T.camera.position.clone(), tgt: c.target.clone(), min: c.minDistance, pmin: c.minPolarAngle }; c.minDistance = 3; c.minPolarAngle = 0.3; const t = new THREE.Vector3(O.x + av.x, O.y + av.y + 1.0, O.z + av.z); const dir = T.camera.position.clone().sub(c.target).setY(0).normalize(); av.yaw = Math.atan2(dir.x, dir.z); return T.fly(t.clone().add(dir.multiplyScalar(7)).add(new THREE.Vector3(0, 1.2, 0)), t, 800); }
+  const s = saved.look; if (!s) return; c.minDistance = s.min; c.minPolarAngle = s.pmin; return T.fly(s.pos, s.tgt, 800);
 }
 
 // ---------------------------------------------------------------- the buttons and the furniture shop
 const coinsRefresh = () => document.querySelectorAll('.coin-count').forEach(e => e.textContent = String(S.coins));
 function openShop() {
-  sfx('pop'); const hh = H(), list = h('div', { class: 'shop-list' }), imgs = [], here = itemsOf(cur);
+  sfx('pop'); const hh = H(), list = h('div', { class: 'shop-list' }), imgs = [], here = itemsOf(curRoom().id);
   const place = (k, fromBag) => {
     if (here.length >= 26) { sfx('bad'); pip('This room is full! Put something in the bag first.', { hold: 2600 }); return; }
     const it = { id: hh.seq++, k, x: 0, z: 1.8 + (here.length % 3) * 0.2, r: 0 }; [it.x, it.z] = clampFx(it, (Math.random() - 0.5) * 3, 1.6 + Math.random()); here.push(it); touch(); const p = addItem(it, true); select(p); ov.remove(); };
@@ -216,20 +365,18 @@ function openShop() {
   document.body.append(ov);
   let k = 0; const next = () => { if (!ov.isConnected || k >= imgs.length) return; const [img, kind] = imgs[k++]; img.src = T.groupThumb('h:' + kind, () => buildItem(kind)); setTimeout(next, 0); }; next();
 }
-function putAway() { if (!selected) return; const p = selected, i = itemsOf(cur).indexOf(p.it); if (i >= 0) itemsOf(cur).splice(i, 1); H().bag.push(p.it.k); RG.remove(p.g); placed.splice(placed.indexOf(p), 1); T.sparkles(O.x + p.it.x, O.y + 1, O.z + p.it.z, 10); selected = null; sfx('pop'); touch(); ui.refresh(); pip('Safe in your bag! Open 🛍 to put it back.', { speak: false, hold: 2200 }); }
-function turn() { if (!selected) return; selected.it.r = (selected.it.r + 1) % 4; selected.g.rotation.y = selected.it.r * Math.PI / 2; const [x, z] = clampFx(selected.it, selected.it.x, selected.it.z); selected.it.x = x; selected.it.z = z; selected.g.position.x = x; selected.g.position.z = z; sfx('tap'); touch(); }
+
+function putAway() { if (!selected) return; const p = selected, arr = itemsOf(p.R.id), i = arr.indexOf(p.it); if (i >= 0) arr.splice(i, 1); H().bag.push(p.it.k); p.g.parent.remove(p.g); placed.splice(placed.indexOf(p), 1); const w = wpos(p.it, p.R); T.sparkles(w.x, w.y + 1, w.z, 10); selected = null; sfx('pop'); touch(); ui.refresh(); pip('Safe in your bag! Open 🛍 to put it back.', { speak: false, hold: 2200 }); }
+function turn() { if (!selected) return; const p = selected; p.it.r = (p.it.r + 1) % 4; p.g.rotation.y = p.it.r * Math.PI / 2; const [x, z] = clampFx(p.it, p.it.x, p.it.z, p.R); p.it.x = x; p.it.z = z; p.g.position.x = x; p.g.position.z = z; sfx('tap'); touch(); }
 
 export function initHome(hud, o) {
   hooks = Object.assign(hooks, o); fadeEl = h('div', { class: 'home-fade' }); document.body.append(fadeEl);
-  const tabs = h('div', { class: 'home-tabs' });
   const btn = (icon, label, fn, cls = '') => h('button', { class: 'dock-btn ' + cls, onclick: () => { if (hooks.busy()) return; fn(); } }, h('span', { class: 'dock-ic' }, icon), h('small', {}, label));
   const bagN = h('b', { class: 'oops-count', style: { display: 'none' } }, '0');
   const shopBtn = btn('🛍', 'Furniture', openShop, 'shop-btn'); shopBtn.append(bagN);
   const selBar = h('div', { class: 'home-sel hidden' }, h('button', { class: 'btn small paper', onclick: turn }, '↻ Turn'), h('button', { class: 'btn small paper', onclick: putAway }, '🎒 Put away'), h('button', { class: 'btn small green', onclick: () => { select(null); } }, '✓ OK'));
-  const dock = h('div', { class: 'home-dock' }, btn('🚪', 'Leave', leave), shopBtn);
-  hud.append(tabs, selBar, dock);
-  ui = { refresh() {
-    tabs.innerHTML = ''; for (const R of ROOMS) { const ok = R.unlock(); tabs.append(h('button', { class: 'home-tab' + (R.id === cur ? ' on' : '') + (ok ? '' : ' locked'), onclick: () => { if (hooks.busy()) return; if (!ok) { sfx('bad'); pip(R.hint, { hold: 3000 }); return; } if (R.id !== cur) { select(null); sfx('tap'); buildRoom(R.id); } } }, h('span', {}, ok ? R.icon : '🔒'), h('small', {}, R.name))); }
-    selBar.classList.toggle('hidden', !selected); const n = H().bag.length; bagN.textContent = String(n); bagN.style.display = n ? 'block' : 'none'; } };
-  T.homeEnter = enter; T.homeIn = () => ({ inHome, cur, n: placed.length, sel: !!selected });
+  const dock = h('div', { class: 'home-dock' }, btn('🚪', 'Leave', leave), btn('🗼', 'Tower', toggleOverview), shopBtn, btn('⬇', 'Inside', downFromLookout, 'lk-only'));
+  hud.append(selBar, dock);
+  ui = { refresh() { selBar.classList.toggle('hidden', !selected); const n = H().bag.length; bagN.textContent = String(n); bagN.style.display = n ? 'block' : 'none'; } };
+  T.homeEnter = enter; T.homeIn = () => ({ inHome, f: floorOf(av.y), room: curRoom().id, n: placed.length, sel: !!selected, lookout: lookoutOn }); T.homeKey = awardKey; T.homeGo = (x, z, f) => goTo(x, z, f); T.homeLookout = lookout;
 }

@@ -133,7 +133,7 @@ const PLOTS = [
   { area: 'market', name: 'Market', x: 8.5, z: -2.5, r: 3.8, rot: -0.25 },
   { area: 'train', name: 'Train Station', x: 9, z: -10.5, r: 3.2, rot: 0 },
   { area: 'workshop', name: 'Workshop', x: 12, z: 6, r: 3.4, rot: -0.4 },
-  { area: 'storm', name: 'Lighthouse', x: 18.2, z: -3.5, r: 2.4, rot: 0 },
+  { area: 'storm', name: 'Lighthouse', x: 18.2, z: -3.5, r: 3.1, rot: 0 },
   { area: 'science', name: 'Science Lab', x: -16.3, z: -7.6, r: 2.9, rot: 0.5 },
 ];
 PLOTS.forEach(p => { p.x *= SP; p.z *= SP; });
@@ -214,15 +214,19 @@ function buildPlaces() {
   }, 4.8);
   // Lighthouse — striped tower with a turning beam
   makePlace(by('storm'), (b, g) => {
-    b.cyl(1.7, 2.0, 0.6, 0xB7B1A6, 0, 0.3, 0);
-    for (let i = 0; i < 5; i++) b.cyl(1.25 - i * 0.12, 1.37 - i * 0.12, 1.2, i % 2 ? 0xFFFDF4 : 0xEF5B4C, 0, 1.2 + i * 1.2, 0);
-    b.cyl(0.95, 0.95, 0.15, 0x2E2A4F, 0, 6.65, 0, { line: 0 }); b.cyl(0.7, 0.7, 1, 0xFFF3B0, 0, 7.2, 0); b.cone(0.95, 1, 0xEF5B4C, 0, 8.2, 0);
-    b.box(0.6, 1, 0.1, 0x6B4A33, 0, 1.0, 1.25);
+    b.cyl(2.5, 2.9, 0.6, 0xB7B1A6, 0, 0.3, 0, { seg: 20 });
+    for (let i = 0; i < 5; i++) b.cyl(1.75 - i * 0.17, 1.92 - i * 0.17, 1.3, i % 2 ? 0xFFFDF4 : 0xEF5B4C, 0, 1.25 + i * 1.3, 0, { seg: 20 });
+    b.cyl(2.55, 2.4, 0.22, 0x2E2A4F, 0, 7.2, 0, { line: 0.03, seg: 20 });                                  // the gallery she can stand on
+    for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2; b.box(0.1, 0.75, 0.1, 0xFFFDF4, Math.cos(a) * 2.42, 7.65, Math.sin(a) * 2.42, { line: 0 }); }
+    b.torus(2.42, 0.06, 0xFFFDF4, 0, 8.02, 0, { rx: Math.PI / 2, line: 0 });
+    b.cyl(1.0, 1.0, 1.1, 0xFFF3B0, 0, 7.85, 0, { seg: 16 }); b.cone(1.25, 1.1, 0xEF5B4C, 0, 8.95, 0, { seg: 16 });
+    b.box(0.8, 1.2, 0.1, 0x6B4A33, 0, 1.1, 1.85);
+    T.LH = { x: by('storm').x, z: by('storm').z, gy: 7.3, gr: 1.75 };
     const beam = new THREE.Mesh(new THREE.ConeGeometry(1.6, 9, 20, 1, true), new THREE.MeshBasicMaterial({ color: 0xFFF3B0, transparent: true, opacity: 0.0, depthWrite: false, side: THREE.DoubleSide }));
-    beam.rotation.z = Math.PI / 2; beam.position.x = 4.5; const pivot = new THREE.Group(); pivot.position.y = 7.2; pivot.add(beam); g.add(pivot);
+    beam.rotation.z = Math.PI / 2; beam.position.x = 4.5; const pivot = new THREE.Group(); pivot.position.y = 7.85; pivot.add(beam); g.add(pivot);
     places.__beam = { pivot, beam };
     // the cottage built against the tower: this is Qin's home (tap the door)
-    const cx = -0.3, cz = 3.2;
+    const cx = -0.3, cz = 4.1;
     b.box(3.9, 0.3, 3.1, 0xB7B1A6, cx, 0.15, cz);                                   // stone footing
     b.box(3.6, 2.0, 2.8, 0xFFE3B3, cx, 1.3, cz);                                    // walls
     b.roof(4.3, 3.3, 1.5, 0xC2513F, cx, 2.3, cz, { ry: 0 });                        // pitched roof, gable to the front
@@ -657,7 +661,8 @@ export function focus(area, { close = true } = {}) {
   return fly(endPos, target, 1100);
 }
 // walking: the avatar's controls hook into taps and the camera
-let walkHook = null, followFn = null, lastPointer = null;
+let walkHook = null, followFn = null, lastPointer = null, tapBlock = false;
+export const setTapBlock = v => { tapBlock = !!v; };
 export const setWalkHook = f => { walkHook = f; }, setFollow = f => { followFn = f; };
 export const isFlying = () => !!flight;
 const _ray = new THREE.Raycaster(), _mv = new THREE.Vector2(), _pl = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), _pt = new THREE.Vector3();
@@ -703,7 +708,7 @@ export function initTown(el, opts) {
   let down = null; const ray = new THREE.Raycaster(), mv = new THREE.Vector2();
   const hitAt = e => { const r = renderer.domElement.getBoundingClientRect(); mv.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); ray.setFromCamera(mv, camera); const hs = ray.intersectObjects(raycastTargets, false).filter(x => { let o = x.object; while (o.parent) o = o.parent; return o === scene; }); return hs[0] && hs[0].object.userData; };
   renderer.domElement.addEventListener('pointerdown', e => { down = { x: e.clientX, y: e.clientY }; setIdleSpin(false); });
-  renderer.domElement.addEventListener('pointerup', e => { if (!down) return; const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y); down = null; if (moved > 8) return;
+  renderer.domElement.addEventListener('pointerup', e => { if (!down || tapBlock) { down = null; return; } const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y); down = null; if (moved > 8) return;
     const u = hitAt(e); lastPointer = e; if (walkHook && walkHook(e, u)) return; if (!u) return; if (u.cave) { opts.onCave && opts.onCave(); return; } if (u.person != null) onPerson(u.person); else if (u.area) onPick(u.area); else if (u.word) onWordTap(u.word); else if (u.tap) u.tap(); });
   renderer.domElement.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse') return; const u = hitAt(e); renderer.domElement.style.cursor = u ? 'pointer' : 'grab';
     for (const k in places) if (places[k] && places[k].plot) places[k].hover = u && u.area === k ? 1 : 0; });
