@@ -100,14 +100,22 @@ const E10_ORDER=[
  [{parts:['The older Finn puts the chip in the bug.','The bug’s eyes flash green.','The bug flies through the window.','The ships and Nara shine green.'],hint:'Chip → eyes → window → city.'},
  {parts:['The older Finn shouts.','The guards turn to look.','Kip brings the bug to the cage.'],hint:'The shout is a distraction, so Kip can move.'}]
 ];
+function e10OrderLine(text,choose,index=null){
+ const row=el('div','e10orderOption');
+ if(choose)row.append(e10Button(text,choose,'e10strip'));
+ else row.append(el('div','e10strip done',`${index+1}  ${text}`));
+ const read=e10Button('◖ Read',()=>{
+  e10Voice(text,()=>{},msg=>{let status=row.querySelector('.e10orderStatus');if(!status){status=el('span','e10orderStatus');status.setAttribute('role','status');row.append(status);}status.textContent=msg;});
+ },'e10orderRead');read.setAttribute('aria-label','Read aloud: '+text);row.append(read);return row;
+}
 function e10Order(final=false){
  const E=e10State(),late=E.ch>=3,items=E10_ORDER[late?1:0];
  const m=e10Mission(final?'final.chain':late?'signal.chain':'warning.chain',late?'SPREAD THE SIGNAL':'REBUILD THE PLAN','Tap what happens next.',items,'sequence');if(!m)return;
- const {task,item,box}=m;const built=el('div','e10built');(task.selection||[]).forEach((text,i)=>built.append(el('div','e10strip done',`${i+1}  ${text}`)));box.append(built);
- shuffle(item.parts.filter(x=>!task.selection.includes(x))).forEach(text=>box.append(e10Button(text,()=>{
+ const {task,item,box}=m;const built=el('div','e10built');(task.selection||[]).forEach((text,i)=>built.append(e10OrderLine(text,null,i)));box.append(built);
+ shuffle(item.parts.filter(x=>!task.selection.includes(x))).forEach(text=>box.append(e10OrderLine(text,()=>{
  const ok=text===item.parts[task.selection.length];e10Respond(task,item,ok,'sequence');
  if(ok){task.selection.push(text);e10Save();if(task.selection.length===item.parts.length)e10Feedback(box,true,'Signal connected.',()=>e10AdvanceTask(task,item));else e10Render();}
- else e10Feedback(box,false,item.hint,()=>e10Render());},'e10strip')));
+ else e10Feedback(box,false,item.hint,()=>e10Render());})));
 }
 const E10_BUBBLES=[
  {q:'Mom is…',a:'in the kitchen.',no:['on the train.','inside the cage.']},
@@ -149,6 +157,8 @@ function e10Delivery(){
  map.style.backgroundImage='url(assets/ep10-p4.webp)';
  // Zoom the chosen panel into the interactive map, preserving its original proportions.
  const crop=city?[.02,.47,.95,.49]:close?[.54,.02,.43,.43]:[.02,.02,.53,.48];
+ // The container must match this panel, not the full comic sheet.
+ map.style.aspectRatio=`${1376*crop[2]} / ${768*crop[3]}`;
  map.style.backgroundSize=`${100/crop[2]}% ${100/crop[3]}%`;
  map.style.backgroundPosition=`${crop[0]/(1-crop[2])*100}% ${crop[1]/(1-crop[3])*100}%`;
  const bug=el('div','e10bug','✦');map.append(bug);
