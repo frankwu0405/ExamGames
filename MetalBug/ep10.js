@@ -31,8 +31,8 @@ function ep10Install(loadPages=false){
  if(loadPages&&pgs.length<12){for(let i=0;i<4;i++){const im=el('img','pg');im.src=`assets/ep10-p${i+1}.webp`;im.alt='Episode 10, story section '+(i+1);world.append(im);pgs.push(im);}}
  CARDS10.forEach(w=>CARD[w]=`assets/ep10-${w}.webp?v=2`);
 }
-function e10Speak(text){if(S.muted||!('speechSynthesis'in window))return;window.speechSynthesis.cancel();Snd.music(false);const u=new SpeechSynthesisUtterance(text);u.onend=()=>{if(E10ON)Snd.music(true);};u.lang='en-US';u.rate=.83;window.speechSynthesis.speak(u);}
-function e10Stop(){E10ON=false;stage.classList.remove('e10signal');window.speechSynthesis?.cancel();$('#tray').style.visibility='';}
+function e10Speak(text){e10Voice(text);}
+function e10Stop(){if(typeof e10AudioStop==='function')e10AudioStop();E10ON=false;stage.classList.remove('e10signal');window.speechSynthesis?.cancel();$('#tray').style.visibility='';}
 function e10Button(text,fn,cls='go'){const b=el('button',cls,text);b.type='button';b.onclick=()=>{if(E10ON)fn();};return b;}
 function e10Frame(titleText,sub){
  play.replaceChildren();const E=e10State();const h=el('div','e10top');h.append(el('b','',`10 / ${E.ch<4?E.ch+1:4}`),el('span','',titleText));play.append(h);
@@ -40,9 +40,9 @@ function e10Frame(titleText,sub){
  const box=el('div','e10box');play.append(box);if(titleText!=='READ THE STORY'&&E.ch<4){const look=e10Button('↶ Story',()=>e10Look(E.ch),'e10look');h.append(look);}return box;
 }
 function e10Save(){save();renderTray();}
-function e10Next(){const E=e10State();E.step++;e10Save();e10Render();}
+function e10Next(){e10AudioStop();Snd.music(true);const E=e10State();E.step++;e10Save();e10Render();}
 function startEp10(){
- ep10Install(true);E9ON=false;E10ON=true;trayEpisode=10;RUN++;Mic.off();Snd.theme(false);Snd.music(true);
+ e10Migrate();ep10Install(true);E9ON=false;E10ON=true;trayEpisode=10;RUN++;Mic.off();Snd.theme(false);Snd.music(true);
  $('#title')?.remove();world.style.visibility='';bez.style.visibility='';stage.style.touchAction='';panelView=null;$('#ret').style.display='none';setStatic(0);$('#curtain').classList.add('up');
  document.querySelectorAll('.pin').forEach(p=>p.remove());micBtn.classList.add('hide');$('#tray').style.visibility='';e10Render();
 }
@@ -55,13 +55,14 @@ function e10Respond(task,item,ok,type,word){
  if(!ok){task.mistakes++;task.dirty=true;sfx('bad');}else sfx('tick');e10Save();
 }
 function e10AdvanceTask(task,item){
+ e10AudioStop();Snd.music(true);
  if(task.dirty&&(task.retry[item.id]||0)<2){task.retry[item.id]=(task.retry[item.id]||0)+1;task.queue.splice(Math.min(task.queue.length,task.index+3),0,{...item});}
- delete task.ready;task.index++;task.part=0;task.selection=[];delete task.tiles;delete task.dirty;
+ delete task.options;delete task.heard;delete task.promptHeard;delete task.ready;task.index++;task.part=0;task.selection=[];delete task.tiles;delete task.dirty;
  if(task.index>=task.queue.length)task.done=true;e10Save();e10Render();
 }
 function e10Mission(id,titleText,cue,items,type){
  const task=e10TaskState(id,items);Object.values(e10State().tasks).forEach(t=>delete t._active);task._active=true;
- if(task.ready){delete task.ready;e10AdvanceTask(task,task.queue[task.index]);return null;}if(task.done){e10Next();return null;}
+ task._phon=id.startsWith('phon.');if(task.ready){delete task.ready;if(task._phon)e10PhonAdvance(task,task.queue[task.index]);else e10AdvanceTask(task,task.queue[task.index]);return null;}if(task.done){e10Next();return null;}
  const item=task.queue[task.index],box=e10Frame(titleText,cue);
  const meter=el('div','e10meter');meter.style.setProperty('--progress',task.index/task.queue.length*100+'%');box.append(meter,el('div','e10count',`${task.index+1} / ${task.queue.length}`));
  return {task,item,box};
@@ -122,31 +123,6 @@ function e10Bubbles(){
  const {task,item,box}=m;box.append(el('div','e10thought',item.q));const bubbles=el('div','e10bubbles');
  shuffle([item.a,...item.no]).forEach(text=>bubbles.append(e10Button(text,()=>{const ok=text===item.a;e10Respond(task,item,ok,'detail');e10Feedback(box,ok,ok?item.q+' '+item.a:'Look back at the memory.',()=>ok?e10AdvanceTask(task,item):e10Render());},'e10bubble')));box.append(bubbles);
 }
-const E10_WORDS=[
- {word:'machine',q:'It reads the thoughts in your head.',chunks:['ma','chine'],alts:[['me','mo'],['sheen','chin']]},
- {word:'memory',q:'A thought you keep from the past.',chunks:['mem','o','ry'],alts:[['rem','men'],['e','a'],['ree','ri']]},
- {word:'picture',q:'A clear view Finn sees in his mind.',chunks:['pic','ture'],alts:[['pik','pit'],['chur','ter']]},
- {word:'danger',q:'Kip could be caught by the guards.',chunks:['dan','ger'],alts:[['den','dun'],['jer','gar']]}
-];
-function e10Chunks(){
- const ch=Math.min(e10State().ch,3),items=[];const w=E10_WORDS[ch];
- for(let n=0;n<3;n++)for(let i=0;i<w.chunks.length;i++)items.push({...w,gap:i});
- const m=e10Mission(`word${ch}.chunks`,'TUNE THE WORD','Fit the missing sound-piece.',items,'chunks');if(!m)return;
- const {task,item,box}=m;box.append(el('div','e10definition',item.q));const slots=el('div','e10chunkword');item.chunks.forEach((x,i)=>slots.append(el('span',i===item.gap?'gap':'',i===item.gap?'?':x)));box.append(slots);
- const options=[item.chunks[item.gap],...item.alts[item.gap]];
- const row=el('div','e10chunkopts');shuffle(options).forEach(text=>row.append(e10Button(text,()=>{const ok=text===item.chunks[item.gap];e10Respond(task,item,ok,'chunks',item.word);e10Feedback(box,ok,ok?item.word:item.chunks.join(' · '),()=>ok?e10AdvanceTask(task,item):e10Render());},'e10chunk')));box.append(row);
-}
-function e10Spell(final=false){
- const ch=Math.min(e10State().ch,3),items=final?E10_WORDS:E10_WORDS.slice(ch,ch+1).flatMap(x=>[x,x]);
- const m=e10Mission(final?'final.words':`word${ch}.spell`,'REPAIR THE SIGNAL','Build the word. Four letters are spare.',items,'spelling');if(!m)return;
- const {task,item,box}=m;box.append(el('div','e10definition',item.q));
- if(!task.tiles){const extras=shuffle('abcdefghijklmnopqrstuvwxyz'.split('').filter(c=>!item.word.includes(c))).slice(0,4);task.tiles=shuffle([...item.word,...extras]).map((c,i)=>({c,id:i}));e10Save();}
- const answer=task.selection.map(id=>task.tiles.find(t=>t.id===id).c).join('');
- const slots=el('div','e10letters');for(let i=0;i<item.word.length;i++)slots.append(e10Button(answer[i]||'·',()=>{if(i<task.selection.length){task.selection.splice(i,1);e10Save();e10Render();}},'e10letter slot'));
- box.append(slots);const pool=el('div','e10pool');task.tiles.forEach(t=>{const b=e10Button(t.c,()=>{if(task.selection.length>=item.word.length)return;task.selection.push(t.id);e10Save();e10Render();},'e10letter');b.disabled=task.selection.includes(t.id);pool.append(b);});box.append(pool);
- const controls=el('div','e10nav');controls.append(e10Button('↶',()=>{task.selection.pop();e10Save();e10Render();},'e10icon'),e10Button('Hear',()=>e10Speak(item.word),'e10icon'));
- const check=e10Button('Send ▸',()=>{const ok=answer===item.word;e10Respond(task,item,ok,'spelling',item.word);if(!ok){task.selection=[];delete task.tiles;e10Save();}e10Feedback(box,ok,ok?'Signal repaired.':'Not quite. Build it again.',()=>ok?e10AdvanceTask(task,item):e10Render());});check.disabled=answer.length!==item.word.length;controls.append(check);box.append(controls);
-}
 const E10_DELIVERY=[
  {q:'The guards are looking at the older Finn. Where can Kip go?',a:'Tiptoe up to the cage.',no:['Run up to Vex.','Go back to the gate.'],shot:0},
  {q:'Kip reaches the bars. What must he pass through?',a:'The little metal bug.',no:['Toby’s loose wire.','A memory of home.'],shot:0},
@@ -193,14 +169,20 @@ function e10Finish(){
  const E=e10State();if(!E.complete){E.complete=true;e10Save();}
  stageH(40);cam(e10Shot(3,3));cap('THE CITY TURNS GREEN');const box=e10Frame('SIGNAL DELIVERED',null);
  const cards=el('div','e10collection');CARDS10.forEach(w=>{const b=e10Button('',()=>zoomCard(w),'e10cardzoom');const im=el('img');im.src=CARD[w];im.alt=w;b.append(im);cards.append(b);});box.append(cards,el('p','e10cue','Four memories saved. The city has changed.'));
- box.append(e10Button('Replay mission ↻',()=>{const earned=E.earned,paid=E.paid,words=E.words;S.e10={ch:0,step:0,earned,paid,words,tasks:{},misses:0,correct:0,complete:false};e10Save();e10Render();},'go alt'),e10Button('Home ▸',()=>{e10Stop();title();}));
+ box.append(e10Button('Replay mission ↻',()=>{const earned=E.earned,paid=E.paid,words=E.words;S.e10={ch:0,step:0,earned,paid,words,tasks:{},intros:{},phonicsVersion:2,misses:0,correct:0,complete:false};e10Save();e10Render();},'go alt'),e10Button('Home ▸',()=>{e10Stop();title();}));
 }
 function e10Render(){
  if(!E10ON)return;const E=e10State();trayEpisode=10;renderTray();
- if(E.ch>=4){if(E.step===0){stageH(35);cam(e10Shot(3,3));cap('LAST SIGNAL');e10Order(true);}else if(E.step===1)e10Spell(true);else e10Finish();return;}
+ if(E.ch>=4){if(E.step===0){stageH(35);cam(e10Shot(3,3));cap('LAST SIGNAL');e10Order(true);}else if(E.step===1)e10Decoding('mixed',true);else e10Finish();return;}
  const reads=E10_TEXT[E.ch].length;
  if(E.step<reads){e10Read();return;}
  stageH(37);cam(e10Shot(E.ch,E.ch===2?1:0),{dur:700});cap(E10_NAMES[E.ch]);
- const actions=[[e10Wires,e10Chunks,e10Spell,e10Award],[e10Order,e10Chunks,e10Spell,e10Award],[e10Bubbles,e10Chunks,e10Spell,e10Award],[e10Delivery,e10Order,e10Chunks,e10Spell,e10Award]];
+ const actions=[[e10Wires,e10Intro,()=>e10Decoding('gap'),()=>e10Decoding('build'),e10Award],[e10Order,e10Intro,()=>e10Decoding('sound'),()=>e10Decoding('soundBuild'),e10Award],[e10Bubbles,e10Intro,()=>e10Decoding('build'),()=>e10Decoding('sound'),e10Award],[e10Delivery,e10Order,e10Intro,()=>e10Decoding('soundBuild'),()=>e10Decoding('mixed'),e10Award]];
  actions[E.ch][E.step-reads]?.();
+}
+
+function e10Migrate(){
+ const E=e10State();if(E.phonicsVersion===2)return;
+ if(E.ch<4){const intro=E10_TEXT[E.ch].length+(E.ch===3?2:1);if(E.step>=intro)E.step=intro;}
+ E.intros ||= {};E.phonicsVersion=2;e10Save();
 }

@@ -1,7 +1,7 @@
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const {JSDOM,ResourceLoader,VirtualConsole}=require('jsdom');
 const errors=[];const vc=new VirtualConsole();vc.on('jsdomError',e=>{if(!/Not implemented|Could not load/.test(e.message))errors.push(e.message);});
-let html=fs.readFileSync(__dirname+'/index.html','utf8');html=html.replace(/<script src="([^"]+)"><\/script>/g,(all,src)=>{const f=src.split('?')[0];return ['ep9.js','ep10.js','dash.js','scenes.js'].includes(f)?'<script>'+fs.readFileSync(path.join(__dirname,f),'utf8')+'</script>':'';});
+let html=fs.readFileSync(__dirname+'/index.html','utf8');html=html.replace(/<script src="([^"]+)"><\/script>/g,(all,src)=>{const f=src.split('?')[0];return ['ep9.js','ep10-phonics.js','ep10.js','dash.js','scenes.js'].includes(f)?'<script>'+fs.readFileSync(path.join(__dirname,f),'utf8')+'</script>':'';});
 const dom=new JSDOM(html,{url:'https://example.org/MetalBug/?episode=10',runScripts:'dangerously',virtualConsole:vc,pretendToBeVisual:true,beforeParse(w){
 w.HTMLCanvasElement.prototype.getContext=()=>new Proxy({},{get:(o,k)=>k==='createImageData'?((a,b)=>({data:new Uint8ClampedArray(a*b*4)})):k==='measureText'?(()=>({width:10})):()=>{}});w.fetch=async()=>({ok:false});
 }});
