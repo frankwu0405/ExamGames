@@ -5,8 +5,22 @@ function harness(progress,hold=false){const dom=new JSDOM('<body><div id="world"
 Object.assign(w,{S:{parts:10,e10:progress},E9ON:false,RUN:0,trayEpisode:8,IW:2576,IH:1438,SHOT:{},CARD:{},pgs:Array.from({length:8},()=>w.document.createElement('img')),stage:w.document.createElement('div'),world:w.document.querySelector('#world'),bez:w.document.querySelector('#bezel'),play:w.document.querySelector('#play'),micBtn:w.document.createElement('button'),partsEl:w.document.createElement('div'),Mic:{off(){},on(){throw Error('Microphone must not start');}},Snd:{theme(){},music(){},setMuted(){}},$:s=>w.document.querySelector(s),renderTray(){},save(){},stageH(){},cam(){},cap(){},setStatic(){},burst(){},sfx(){},zoomCard(){},title(){},cardEl(){return w.document.createElement('div');},shuffle:a=>a.slice().reverse(),el:(tag,cls='',txt='')=>{const n=w.document.createElement(tag);n.className=cls;n.textContent=txt;return n;}});
 w.SpeechSynthesisUtterance=function(text){this.text=text;};w.speechSynthesis={cancel(){},getVoices:()=>[{lang:'en-US',name:'Test'}],speak(u){spoken.push(u.text);if(hold)pending=u;else u.onend?.();}};
 w.Audio=function(){this.pause=()=>{};this.play=()=>{this.onended?.();return Promise.resolve();};};
-w.partsEl.append(w.document.createElement('i'),w.document.createElement('span'));w.setTimeout=(fn,ms)=>{if(ms<1000)fn();return 1;};w.eval(phon+'\nwindow.cfgs=E10_PHONICS;window.data=E10_SENTENCES;');w.eval(script+'\nwindow.targets=E10_TARGETS;');w.startEp10();return {w,dom,spoken,finish:()=>pending.onend?.(),fail:()=>pending.onerror?.()};}
+w.partsEl.append(w.document.createElement('i'),w.document.createElement('span'));w.setTimeout=(fn,ms)=>{if(ms<1000)fn();return 1;};w.eval(phon+'\nwindow.cfgs=E10_PHONICS;window.data=E10_SENTENCES;window.shape=e10SentenceShape;window.makeItems=e10SentenceItems;');w.eval(script+'\nwindow.targets=E10_TARGETS;');w.startEp10();return {w,dom,spoken,finish:()=>pending.onend?.(),fail:()=>pending.onerror?.()};}
 const button=(w,text)=>[...w.play.querySelectorAll('button')].find(b=>b.textContent===text&&!b.disabled),active=w=>Object.values(w.S.e10.tasks).find(t=>t._active&&!t.done);
+// Every distractor changes only one or two words within a correct phrase.
+const bank=harness(),bw=bank.w;
+for(const original of bw.data.flat()){
+ const shaped=bw.shape({...original},'soundBuild');assert(shaped.extras.length>=1&&shaped.extras.length<=2);
+ for(const wrong of shaped.extras)assert(shaped.parts.some(right=>{const a=right.split(' '),b=wrong.split(' ');const n=a.filter((v,i)=>v!==b[i]).length;return a.length===b.length&&n>=1&&n<=2;}));
+ const printed=bw.shape({...original},'build');assert(printed.extras.length>=1);assert(printed.extras.every(word=>original.no.some(alt=>alt.split(' ').includes(word))));
+}
+for(let ch=0;ch<4;ch++)for(const mode of ['gap','sound','build','soundBuild','mixed'])assert.equal(bw.makeItems(ch,mode).length,5);
+const finalSet=bw.makeItems(3,'mixed',true);assert.equal(finalSet.length,5);assert.equal(new Set(finalSet.map(x=>x.pattern)).size,4);bank.dom.window.close();
+// Shorten an old ten-question round without losing its current correct tiles.
+const source=JSON.parse(JSON.stringify({s:'His long black coat sweeps the floor.',gap:'coat',no:['cot','cut'],word:'coat'}));
+const words=source.s.replace(/[.!?]$/,'').split(' '),oldQueue=Array.from({length:10},(_,id)=>({...source,id,format:'build',parts:words,extras:['near','opens']}));
+const oldTask={queue:oldQueue,index:1,part:0,selection:[0,1],options:[...words,'near','opens'].map((text,id)=>({text,id})),mistakes:0,retry:{},done:false};
+const upgrade=harness({ch:0,step:6,phonicsVersion:2,earned:[],paid:{},tasks:{'phon.0.build':oldTask},words:{},misses:0,correct:0});const ut=active(upgrade.w);assert.equal(ut.queue.length,6);assert.equal(ut.index,1);assert.deepEqual(JSON.parse(JSON.stringify(ut.selection)),[0,1]);assert(!ut.options.some(o=>['near','opens'].includes(o.text)));assert.equal(ut.optionBankVersion,2);upgrade.dom.window.close();
 // Playback completion is required, and a failure has no scoring side effects.
 const audio=harness({ch:0,step:5,phonicsVersion:2,earned:[],paid:{},tasks:{},words:{},misses:0,correct:0},true);let w=audio.w;
 let t=active(w);assert(t);assert([...w.play.querySelectorAll('.p10tile')].every(b=>b.disabled));button(w,'◖ Listen').click();audio.fail();assert.equal(w.S.e10.misses,0);assert([...w.play.querySelectorAll('.p10tile')].every(b=>b.disabled));button(w,'◖ Listen').click();audio.finish();assert([...w.play.querySelectorAll('.p10tile')].some(b=>!b.disabled));audio.dom.window.close();
@@ -19,7 +33,7 @@ firstRow.querySelector('.e10orderRead').click();assert.equal(order.spoken.at(-1)
 button(ow,oi.parts[0]).click();assert.equal(ot.selection.length,1);const orderedRead=ow.play.querySelector('.e10built .e10orderRead');assert(orderedRead);orderedRead.click();assert.equal(order.spoken.at(-1),oi.parts[0]);assert.equal(ot.selection.length,1);order.dom.window.close();
 // Every delivery map scales the source image equally on both axes.
 const delivery=harness({ch:3,step:4,phonicsVersion:2,earned:[],paid:{},tasks:{},words:{},misses:0,correct:0});const dw=delivery.w,dt=active(dw);
-for(const id of [0,2,4,5,6]){dt.index=dt.queue.findIndex(x=>x.id===id);dw.e10Render();const map=dw.play.querySelector('.e10map'),ratio=map.style.aspectRatio.split('/').map(Number),aspect=ratio[0]/ratio[1],size=map.style.backgroundSize.split(' ').map(parseFloat),width=360,height=width/aspect;
+for(const id of [0,3,4,5,6]){dt.index=dt.queue.findIndex(x=>x.id===id);dw.e10Render();const map=dw.play.querySelector('.e10map'),ratio=map.style.aspectRatio.split('/').map(Number),aspect=ratio[0]/ratio[1],size=map.style.backgroundSize.split(' ').map(parseFloat),width=360,height=width/aspect;
  assert(Math.abs(width*size[0]/100/1376-height*size[1]/100/768)<1e-6,'source image must not stretch');if(id>=4)assert(aspect>3,'wide final panel retains its wide proportions');}
 delivery.dom.window.close();
 // Legacy position migration retains all earned rewards and comprehension work.
@@ -49,7 +63,7 @@ while(!w.S.e10.complete&&actions++<1500){const E=w.S.e10,cfg=w.cfgs[Math.min(E.c
  if(w.play.querySelector('.e10map')){const target=w.targets[it.id].find(x=>x.ok);w.play.querySelector(`[aria-label="${target.name}"]`).click();continue;}
  button(w,it.a).click();
 }
-assert(actions<1500);assert.equal(w.S.e10.earned.length,4);assert.equal(w.S.parts,74);assert.equal(Object.keys(w.S.e10.rewardReceipts).filter(k=>k.startsWith('activity:')).length,15);assert(w.S.e10.complete);assert.equal(formats.size,4);assert(wrongDone&&restored);assert(Object.values(w.S.e10.tasks['phon.0.gap'].retry).includes(1));assert(w.S.e10.tasks['phon.0.gap'].queue.some(x=>x.format==='sound'));
+assert(actions<1500);for(const task of Object.values(w.S.e10.tasks)){assert(task.queue.length<=6);assert((task.reviewCount||0)<=1);}assert.equal(w.S.e10.earned.length,4);assert.equal(w.S.parts,74);assert.equal(Object.keys(w.S.e10.rewardReceipts).filter(k=>k.startsWith('activity:')).length,15);assert(w.S.e10.complete);assert.equal(formats.size,4);assert(wrongDone&&restored);assert(Object.values(w.S.e10.tasks['phon.0.gap'].retry).includes(1));assert(w.S.e10.tasks['phon.0.gap'].queue.some(x=>x.format==='sound'));
 assert(w.data.flat().some(x=>x.word==='dinosaurs'));assert(new Set(w.data.flat().map(x=>x.word)).size>20);
 // Reward receipts survive refresh, top up old rewards once, and pay small clean replays.
 const legacy=harness({ch:4,step:2,phonicsVersion:2,earned:['machine','memory','picture','danger'],paid:{machine:true,memory:true,picture:true,danger:true},tasks:{'machine.circuit':{done:true,mistakes:0}},words:{},misses:0,correct:0,complete:true});
@@ -60,4 +74,4 @@ const replay=harness(),rw=replay.w;rw.S.e10.runSerial=1;rw.S.e10.rewardReceipts=
 const wallet=w.S.parts;w.S.e10.ch=0;w.S.e10.step=7;w.e10Render();button(w,'Continue ▸').click();assert.equal(w.S.parts,wallet);
 assert(fs.readFileSync(__dirname+'/ep10.css','utf8').includes('.e10map{box-sizing:content-box'));
 const html=fs.readFileSync(__dirname+'/index.html','utf8');for(const x of html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi))new vm.Script(x[1]);assert(!/Mic\.(on|start)|sprint\(/.test(script+phon));
-console.log('PASS: unstretched delivery panels; independent ordering Read controls; four guided sound discoveries, all four sentence directions, playback gating/error handling, >20 target words, cross-format mistake review, duplicate word identities, partial assembly resume, legacy migration, boosted rewards, legacy top-ups and bounded clean replay receipts; '+actions+' touch actions.');h.dom.window.close();
+console.log('PASS: five-question sets with one review maximum; close word/phrase distractors; old partial-answer upgrade; unstretched delivery panels; independent ordering Read controls; four guided sound discoveries, all four sentence directions, playback gating/error handling, >20 target words, cross-format mistake review, duplicate word identities, partial assembly resume, legacy migration, boosted rewards, legacy top-ups and bounded clean replay receipts; '+actions+' touch actions.');h.dom.window.close();

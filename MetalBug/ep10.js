@@ -77,15 +77,18 @@ function startEp10(){
 function e10Record(word,ok,type){const E=e10State();if(ok)E.correct++;else E.misses++;
  const m=E.words[word]||(E.words[word]={a:0,c:0,t:[],last:false});m.a++;if(ok){m.c++;if(!m.t.includes(type))m.t.push(type);}m.last=ok;
 }
-function e10TaskState(id,items){const E=e10State();return E.tasks[id]||(E.tasks[id]={queue:id==='danger.delivery'?items.map((x,i)=>({...x,id:i})):shuffle(items.map((x,i)=>({...x,id:i}))),index:0,part:0,selection:[],mistakes:0,retry:{},done:false});}
+function e10TaskState(id,items){
+ const E=e10State();if(!E.tasks[id]){const q=items.map((x,i)=>({...x,id:x.id??i}));E.tasks[id]={queue:(id==='danger.delivery'?q:shuffle(q)).slice(0,6),index:0,part:0,selection:[],mistakes:0,retry:{},done:false};}
+ const t=E.tasks[id];if(!t.done&&t.shortVersion!==2){if(id==='danger.delivery'){const omit=t.queue[t.index]?.id===2?3:2;t.queue=t.queue.filter((x,i)=>i<=t.index||x.id!==omit);}t.shortLimit=Math.max(6,t.index+1);t.queue=t.queue.slice(0,t.shortLimit);t.shortVersion=2;e10Save();}return t;
+}
 function e10Respond(task,item,ok,type,word){
  e10Record(word||item.word||CARDS10[Math.min(e10State().ch,3)],ok,type);
  if(!ok){task.mistakes++;task.dirty=true;sfx('bad');}else sfx('tick');e10Save();
 }
 function e10AdvanceTask(task,item){
  e10AudioStop();Snd.music(true);
- if(task.dirty&&(task.retry[item.id]||0)<2){task.retry[item.id]=(task.retry[item.id]||0)+1;task.queue.splice(Math.min(task.queue.length,task.index+3),0,{...item});}
- delete task.options;delete task.heard;delete task.promptHeard;delete task.ready;task.index++;task.part=0;task.selection=[];delete task.tiles;delete task.dirty;
+ if(task.dirty&&(task.reviewCount||0)<1&&task.queue.length<(task.shortLimit||6)){task.reviewCount=(task.reviewCount||0)+1;task.retry[item.id]=(task.retry[item.id]||0)+1;task.queue.splice(Math.min(task.queue.length,task.index+3),0,{...item});}
+ delete task.options;delete task.optionBankVersion;delete task.heard;delete task.promptHeard;delete task.ready;task.index++;task.part=0;task.selection=[];delete task.tiles;delete task.dirty;
  if(task.index>=task.queue.length){task.done=true;e10ActivityReward(task.rewardId,task);}e10Save();e10Render();
 }
 function e10Mission(id,titleText,cue,items,type){
@@ -155,7 +158,7 @@ const E10_BUBBLES=[
  {q:'Finn says, “I cannot stop,” because…',a:'the memories keep coming out.',no:['he wants Vex to win.','Toby is pulling his coat.']}
 ];
 function e10Bubbles(){
- const m=e10Mission('picture.bubbles','RECOVER THE PICTURE','Catch the memory that completes the thought.',E10_BUBBLES,'detail');if(!m)return;
+ const m=e10Mission('picture.bubbles','RECOVER THE PICTURE','Catch the memory that completes the thought.',E10_BUBBLES.filter((_,i)=>i!==4),'detail');if(!m)return;
  const {task,item,box}=m;box.append(el('div','e10thought',item.q));const bubbles=el('div','e10bubbles');
  shuffle([item.a,...item.no]).forEach(text=>bubbles.append(e10Button(text,()=>{const ok=text===item.a;e10Respond(task,item,ok,'detail');e10Feedback(box,ok,ok?item.q+' '+item.a:'Look back at the memory.',()=>ok?e10AdvanceTask(task,item):e10Render());},'e10bubble')));box.append(bubbles);
 }
@@ -178,9 +181,9 @@ const E10_TARGETS=[
  [{name:'Nara’s armor',x:51,y:76,ok:true},{name:'Guard’s armor',x:38,y:76},{name:'Wall',x:15,y:50}]
 ];
 function e10Delivery(){
- const m=e10Mission('danger.delivery','KIP’S DELIVERY','Read the clue. Tap where the bug must go.',E10_DELIVERY,'inference');if(!m)return;
+ const m=e10Mission('danger.delivery','KIP’S DELIVERY','Read the clue. Tap where the bug must go.',E10_DELIVERY.map((x,id)=>({...x,id})).filter(x=>x.id!==2),'inference');if(!m)return;
  const {task,item,box}=m;cam(e10Shot(3,item.shot),{dur:900});
- const route=el('div','e10route');['KIP','CAGE','CHIP','BUG','WINDOW','CITY','NARA'].forEach((x,i)=>route.append(el('span',i<item.id?'done':i===item.id?'now':'',x)));box.append(route,el('div','e10thought',item.q));
+ const route=el('div','e10route');['KIP','CAGE','BUG','WINDOW','CITY','NARA'].forEach((x,i)=>{const step=({0:0,1:1,2:2,3:2,4:3,5:4,6:5})[item.id];route.append(el('span',i<step?'done':i===step?'now':'',x));});box.append(route,el('div','e10thought',item.q));
  const map=el('div','e10map'),close=item.id===2||item.id===3,city=item.id>=4;
  map.style.backgroundImage='url(assets/ep10-p4.webp)';
  // Zoom the chosen panel into the interactive map, preserving its original proportions.

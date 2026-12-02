@@ -106,14 +106,48 @@ const E10_SENTENCES=[
   {s:'She checks the shiny chip before the journey.',gap:'shiny chip',no:['shiny ship','tiny chip'],word:'chip',transfer:true}
  ]
 ];
+function e10SentenceShape(item,format=item.format){
+ const words=item.s.replace(/[.!?]$/,'').split(' '),gap=item.gap.split(' ');
+ const norm=w=>w.toLowerCase().replace(/[.,!?]/g,'');
+ const start=words.findIndex((_,i)=>gap.every((w,j)=>norm(words[i+j]||'')===norm(w)));
+ const chunks=[];for(let k=0;k<words.length;k+=3)chunks.push(words.slice(k,k+3).join(' '));
+ const wordExtras=[],phraseExtras=[];
+ for(const alternative of item.no){
+  const other=alternative.split(' ');if(other.length!==gap.length||start<0)continue;
+  const edits=[];gap.forEach((w,i)=>{if(norm(w)!==norm(other[i]))edits.push(i);});
+  if(!edits.length||edits.length>2)continue;
+  for(const offset of edits){const replacement=other[offset];if(!words.some(w=>norm(w)===norm(replacement))&&!wordExtras.includes(replacement))wordExtras.push(replacement);}
+  // Change only the one or two misread words inside an otherwise identical phrase.
+  const changed=new Set(edits.map(i=>Math.floor((start+i)/3)));
+  for(const group of changed){const phrase=words.slice(group*3,group*3+3);for(const offset of edits){const at=start+offset-group*3;if(at>=0&&at<phrase.length)phrase[at]=other[offset];}
+   const text=phrase.join(' ');if(!chunks.includes(text)&&!phraseExtras.includes(text))phraseExtras.push(text);}
+ }
+ item.parts=format==='soundBuild'?chunks:words;
+ item.extras=(format==='soundBuild'?phraseExtras:wordExtras).slice(0,2);
+ item.bankVersion=2;return item;
+}
 function e10SentenceItems(ch,mode,final=false){
  const tagged=(p,items)=>items.map(x=>({...x,pattern:p}));
- const source=final?E10_SENTENCES.flatMap((xs,p)=>tagged(p,xs)):[...tagged(ch,E10_SENTENCES[ch]),...(ch?tagged(ch-1,E10_SENTENCES[ch-1].slice(0,2)):[])];
- const chosen=final?source.filter((x,i)=>i%3===0):source;
- return chosen.map((x,i)=>{const format=mode==='mixed'?['gap','sound','build','soundBuild'][i%4]:mode;
-  const words=x.s.replace(/[.!?]$/,'').split(' ');
-  const groups=[];for(let k=0;k<words.length;k+=3)groups.push(words.slice(k,k+3).join(' '));
-  return {...x,format,parts:format==='soundBuild'?groups:words,extras:format==='soundBuild'?['behind the green gate']:['near','opens']};});
+ const E=e10State(),used=new Set(Object.entries(E.tasks).filter(([id])=>id.startsWith('phon.'+ch+'.')).flatMap(([,t])=>t.queue.map(x=>x.s)));
+ const pick=(items,n)=>shuffle(items).sort((a,b)=>Number(used.has(a.s))-Number(used.has(b.s))||Number(E.words[b.word]?.last===false)-Number(E.words[a.word]?.last===false)).slice(0,n);
+ let chosen=[];
+ if(final){const all=E10_SENTENCES.flatMap((xs,p)=>tagged(p,xs));for(let p=0;p<4;p++)chosen.push(...pick(all.filter(x=>x.pattern===p),1));chosen.push(...pick(all.filter(x=>!chosen.some(c=>c.s===x.s)),1));}
+ else{
+  const core=tagged(ch,E10_SENTENCES[ch].filter(x=>!x.transfer));chosen=pick(core,3);
+  chosen.push(...pick(tagged(ch,E10_SENTENCES[ch].filter(x=>x.transfer)),1));
+  chosen.push(...pick(ch?tagged(ch-1,E10_SENTENCES[ch-1]):core.filter(x=>!chosen.some(c=>c.s===x.s)),1));
+ }
+ return chosen.map((x,i)=>e10SentenceShape({...x,format:mode==='mixed'?['gap','sound','build','soundBuild'][i%4]:mode}));
+}
+function e10UpgradeSentenceOptions(task,item){
+ e10SentenceShape(item);
+ if(task.options&&task.optionBankVersion!==2){
+  const needed=item.parts.slice(),keep=task.options.filter(o=>{const at=needed.indexOf(o.text);if(at<0)return false;needed.splice(at,1);return true;});
+  // Preserve accepted/selected genuine words and their identities on an old save.
+  const good=new Set(keep.map(o=>o.id));task.selection=task.selection.filter(id=>good.has(id));
+  let id=Math.max(-1,...task.options.map(o=>o.id))+1;
+  task.options=shuffle([...keep,...item.extras.map(text=>({text,id:id++}))]);task.optionBankVersion=2;e10Save();
+ }
 }
 function e10ListeningControl(box,text,onHeard){
  const status=el('p','p10status','');status.setAttribute('role','status');const b=e10Button('◖ Listen',()=>{
@@ -128,7 +162,8 @@ function e10Decoding(mode='mixed',final=false){
  const {task,item,box}=m;box.classList.add('p10',E10_PHONICS[ch].theme);
  box.append(el('div','p10pattern',item.transfer?'New signal · '+E10_PHONICS[item.pattern??ch].rule:E10_PHONICS[item.pattern??ch].rule));
  // Stable shuffled identities survive every listen, edit and refresh.
- if(!task.options){task.options=shuffle((item.format==='gap'||item.format==='sound'?[item.gap,...item.no]:[...item.parts,...item.extras]).map((text,id)=>({text,id})));e10Save();}
+ if(item.format==='build'||item.format==='soundBuild')e10UpgradeSentenceOptions(task,item);
+ if(!task.options){task.options=shuffle((item.format==='gap'||item.format==='sound'?[item.gap,...item.no]:[...item.parts,...item.extras]).map((text,id)=>({text,id})));task.optionBankVersion=2;e10Save();}
  task.heard ||= [];const message=el('div','p10message');
  if(item.format==='gap')message.textContent=item.s.replace(item.gap,'_____');
  else if(item.format==='sound'){const pos=item.s.indexOf(item.gap);message.append(item.s.slice(0,pos),el('u','',item.gap),item.s.slice(pos+item.gap.length));}
@@ -160,11 +195,10 @@ function e10Decoding(mode='mixed',final=false){
  });check.disabled=task.selection.length!==count;row.append(check);box.append(row);
 }
 function e10PhonAdvance(task,item,mode,final){
- // A missed pattern returns through a different direction, with its original sentence.
- if(task.dirty&&(task.retry[item.id]||0)<2){const next={...item,format:{gap:'sound',sound:'build',build:'soundBuild',soundBuild:'gap'}[item.format]};
-  if(next.format==='soundBuild'){const w=item.s.replace(/[.!?]$/,'').split(' ');next.parts=[];for(let i=0;i<w.length;i+=3)next.parts.push(w.slice(i,i+3).join(' '));next.extras=['beside the old machine'];}
-  else{next.parts=item.s.replace(/[.!?]$/,'').split(' ');next.extras=['near','opens'];}
-  task.retry[item.id]=(task.retry[item.id]||0)+1;task.queue.splice(Math.min(task.queue.length,task.index+3),0,next);task.dirty=false;
+ // One delayed review slot; the round can never grow beyond six questions.
+ if(task.dirty&&(task.reviewCount||0)<1&&task.queue.length<(task.shortLimit||6)){
+  const next=e10SentenceShape({...item,format:{gap:'sound',sound:'build',build:'soundBuild',soundBuild:'gap'}[item.format]});
+  task.retry[item.id]=(task.retry[item.id]||0)+1;task.reviewCount=(task.reviewCount||0)+1;task.queue.splice(Math.min(task.queue.length,task.index+3),0,next);
  }
- delete task.options;delete task.heard;delete task.promptHeard;e10AdvanceTask(task,item);
+ task.dirty=false;delete task.options;delete task.heard;delete task.promptHeard;e10AdvanceTask(task,item);
 }
