@@ -28,3 +28,5 @@
 .e10orderRead{flex:0 0 67px;border:2px solid #536e89;background:#182b42;color:#b7e9e4;padding:8px 4px;font:750 13px/1.3 var(--bd);min-height:46px;box-shadow:3px 3px #000}
 .e10orderRead:focus-visible{outline:3px solid var(--yellow);outline-offset:3px}
 .e10orderStatus{flex-basis:100%;font:700 13px/1.4 var(--bd);color:#ffc6a7}
+
+.e10rewardPay{align-self:center;color:#ffdc71;border-bottom:2px dashed #887340;padding:2px 12px 9px;font:800 22px var(--bd);margin-top:-14px}

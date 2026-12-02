@@ -26,6 +26,34 @@ const E10_TEXT=[
 const E10_NAMES=['THE MACHINE','THE WARNING','THE PICTURE','THE GREEN SIGNAL'];
 const E10_RECTS=[[[.02,.02,.54,.48],[.54,.02,.43,.43],[.02,.47,.95,.49]],[[.02,.02,.53,.48],[.55,.02,.42,.42],[.54,.44,.22,.52],[.02,.48,.5,.48]],[[.02,.02,.5,.48],[.52,.02,.45,.45],[.02,.48,.95,.48],[.30,.48,.65,.48]],[[.02,.02,.53,.48],[.54,.02,.43,.43],[.54,.02,.43,.43],[.02,.47,.95,.49]]];
 function e10State(){return S.e10||(S.e10={ch:0,step:0,earned:[],tasks:{},words:{},misses:0,correct:0,complete:false,paid:{}});}
+// Each receipt stores the total already paid, so clean upgrades and legacy top-ups
+// pay only their difference. Wallet and receipt are written in the same save.
+function e10RewardCredit(E,key,target,legacy=0){
+ E.rewardReceipts ||= {};const paid=Object.hasOwn(E.rewardReceipts,key)?E.rewardReceipts[key]:legacy;
+ const due=Math.max(0,target-paid);E.rewardReceipts[key]=Math.max(paid,target);return due;
+}
+function e10RewardShow(amount,label){
+ if(!amount)return;S.parts=(S.parts||0)+amount;partsEl.lastChild.textContent=S.parts;e10Save();
+ partsEl.classList.remove('bump');void partsEl.offsetWidth;partsEl.classList.add('bump');sfx('coin');
+ if(typeof pop==='function')pop('+'+amount+' parts · '+label,'#ffda63');
+}
+function e10PayTo(key,target,label,legacy=0){const due=e10RewardCredit(e10State(),key,target,legacy);e10RewardShow(due,label);return due;}
+function e10RewardActivity(id){return ['machine.circuit','warning.chain','picture.bubbles','danger.delivery','signal.chain','final.chain'].includes(id)||/^phon\.(?:[0-3]\.(?:gap|sound|build|soundBuild|mixed)|final)$/.test(id);}
+function e10ActivityCredit(E,id,task){
+ if(!e10RewardActivity(id))return 0;
+ const before=E.rewardReceipts?.['activity:'+id]||0;
+ let due=e10RewardCredit(E,'activity:'+id,2+(task.mistakes===0?1:0));
+ if(before>=2&&task.mistakes===0&&E.runSerial>0)due+=e10RewardCredit(E,'practice:'+E.runSerial+':'+id,1);
+ return due;
+}
+function e10ActivityReward(id,task){const due=e10ActivityCredit(e10State(),id,task);e10RewardShow(due,task.mistakes===0?'Clean activity':'Activity complete');return due;}
+function e10RewardCatchup(){
+ const E=e10State();let due=0;
+ for(const [id,t] of Object.entries(E.tasks))if(t.done&&e10RewardActivity(id))due+=e10ActivityCredit(E,id,t);
+ for(const w of E.earned)due+=e10RewardCredit(E,'card:'+w,4,E.paid[w]?2:0);
+ if(E.complete)due+=e10RewardCredit(E,'episode:complete',4);
+ e10RewardShow(due,'Rewards updated');
+}
 function e10Shot(ch,beat){const r=E10_RECTS[ch][Math.min(beat,E10_RECTS[ch].length-1)];const key=`e10_${ch}_${beat}`;SHOT[key]=[8+ch,r[0]*IW,r[1]*IH,r[2]*IW,r[3]*IH];return key;}
 function ep10Install(loadPages=false){
  if(loadPages&&pgs.length<12){for(let i=0;i<4;i++){const im=el('img','pg');im.src=`assets/ep10-p${i+1}.webp`;im.alt='Episode 10, story section '+(i+1);world.append(im);pgs.push(im);}}
@@ -44,7 +72,7 @@ function e10Next(){e10AudioStop();Snd.music(true);const E=e10State();E.step++;e1
 function startEp10(){
  e10Migrate();ep10Install(true);E9ON=false;E10ON=true;trayEpisode=10;RUN++;Mic.off();Snd.theme(false);Snd.music(true);
  $('#title')?.remove();world.style.visibility='';bez.style.visibility='';stage.style.touchAction='';panelView=null;$('#ret').style.display='none';setStatic(0);$('#curtain').classList.add('up');
- document.querySelectorAll('.pin').forEach(p=>p.remove());micBtn.classList.add('hide');$('#tray').style.visibility='';e10Render();
+ document.querySelectorAll('.pin').forEach(p=>p.remove());micBtn.classList.add('hide');$('#tray').style.visibility='';e10RewardCatchup();e10Render();
 }
 function e10Record(word,ok,type){const E=e10State();if(ok)E.correct++;else E.misses++;
  const m=E.words[word]||(E.words[word]={a:0,c:0,t:[],last:false});m.a++;if(ok){m.c++;if(!m.t.includes(type))m.t.push(type);}m.last=ok;
@@ -58,10 +86,10 @@ function e10AdvanceTask(task,item){
  e10AudioStop();Snd.music(true);
  if(task.dirty&&(task.retry[item.id]||0)<2){task.retry[item.id]=(task.retry[item.id]||0)+1;task.queue.splice(Math.min(task.queue.length,task.index+3),0,{...item});}
  delete task.options;delete task.heard;delete task.promptHeard;delete task.ready;task.index++;task.part=0;task.selection=[];delete task.tiles;delete task.dirty;
- if(task.index>=task.queue.length)task.done=true;e10Save();e10Render();
+ if(task.index>=task.queue.length){task.done=true;e10ActivityReward(task.rewardId,task);}e10Save();e10Render();
 }
 function e10Mission(id,titleText,cue,items,type){
- const task=e10TaskState(id,items);Object.values(e10State().tasks).forEach(t=>delete t._active);task._active=true;
+ const task=e10TaskState(id,items);task.rewardId=id;Object.values(e10State().tasks).forEach(t=>delete t._active);task._active=true;
  task._phon=id.startsWith('phon.');if(task.ready){delete task.ready;if(task._phon)e10PhonAdvance(task,task.queue[task.index]);else e10AdvanceTask(task,task.queue[task.index]);return null;}if(task.done){e10Next();return null;}
  const item=task.queue[task.index],box=e10Frame(titleText,cue);
  const meter=el('div','e10meter');meter.style.setProperty('--progress',task.index/task.queue.length*100+'%');box.append(meter,el('div','e10count',`${task.index+1} / ${task.queue.length}`));
@@ -170,16 +198,16 @@ function e10Delivery(){
 }
 function e10Award(){
  const E=e10State(),w=CARDS10[E.ch];stageH(32);cap('MEMORY RECOVERED');const box=e10Frame('CARD RECOVERED',null);
- const display=el('div','e10reward');display.append(cardEl(w,{spin:true}));box.append(display);
+ const display=el('div','e10reward');display.append(cardEl(w,{spin:true}));box.append(display);const already=E.rewardReceipts?.['card:'+w]??(E.paid[w]?2:0);if(already<4)box.append(el('div','e10rewardPay','+'+(4-already)+' parts'));
  box.append(e10Button(E.earned.includes(w)?'Continue ▸':'Keep card ▸',()=>{if(!E.earned.includes(w))E.earned.push(w);
- if(!E.paid[w]){E.paid[w]=true;S.parts=(S.parts||0)+2;partsEl.lastChild.textContent=S.parts;}E.ch++;E.step=0;e10Save();e10Render();}));sfx('card');
+ const legacy=E.paid[w]?2:0;E.paid[w]=true;e10PayTo('card:'+w,4,'Card recovered',legacy);E.ch++;E.step=0;e10Save();e10Render();}));sfx('card');
 }
 function e10Finish(){
  stage.classList.add('e10signal');
- const E=e10State();if(!E.complete){E.complete=true;e10Save();}
+ const E=e10State();if(!E.complete){E.complete=true;e10PayTo('episode:complete',4,'Episode complete');e10Save();}
  stageH(40);cam(e10Shot(3,3));cap('THE CITY TURNS GREEN');const box=e10Frame('SIGNAL DELIVERED',null);
- const cards=el('div','e10collection');CARDS10.forEach(w=>{const b=e10Button('',()=>zoomCard(w),'e10cardzoom');const im=el('img');im.src=CARD[w];im.alt=w;b.append(im);cards.append(b);});box.append(cards,el('p','e10cue','Four memories saved. The city has changed.'));
- box.append(e10Button('Replay mission ↻',()=>{const earned=E.earned,paid=E.paid,words=E.words;S.e10={ch:0,step:0,earned,paid,words,tasks:{},intros:{},phonicsVersion:2,misses:0,correct:0,complete:false};e10Save();e10Render();},'go alt'),e10Button('Home ▸',()=>{e10Stop();title();}));
+ const cards=el('div','e10collection');CARDS10.forEach(w=>{const b=e10Button('',()=>zoomCard(w),'e10cardzoom');const im=el('img');im.src=CARD[w];im.alt=w;b.append(im);cards.append(b);});box.append(cards,el('p','e10cue','Four memories saved. The city has changed.'));const total=Object.values(E.rewardReceipts||{}).reduce((a,n)=>a+n,0);if(total)box.append(el('div','e10rewardPay',total+' parts earned'));
+ box.append(e10Button('Replay mission ↻',()=>{const earned=E.earned,paid=E.paid,words=E.words,rewardReceipts=E.rewardReceipts,runSerial=(E.runSerial||0)+1;S.e10={ch:0,step:0,earned,paid,words,rewardReceipts,runSerial,tasks:{},intros:{},phonicsVersion:2,misses:0,correct:0,complete:false};e10Save();e10Render();},'go alt'),e10Button('Home ▸',()=>{e10Stop();title();}));
 }
 function e10Render(){
  if(!E10ON)return;const E=e10State();trayEpisode=10;renderTray();
