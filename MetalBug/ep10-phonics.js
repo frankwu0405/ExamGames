@@ -106,6 +106,316 @@ const E10_SENTENCES=[
   {s:'She checks the shiny chip before the journey.',gap:'shiny chip',no:['shiny ship','tiny chip'],word:'chip',transfer:true}
  ]
 ];
+// Alternate complete sentence banks. The selected bank belongs to the saved run,
+// rather than the page load, so refresh never rerolls an unfinished question.
+const E10_SENTENCES_B=[
+ [
+  {
+   "s": "Vex’s coat trails across the cold stone floor.",
+   "gap": "coat",
+   "no": [
+    "goat",
+    "boat"
+   ],
+   "word": "coat"
+  },
+  {
+   "s": "Finn hears Vex speak slowly in a low voice.",
+   "gap": "low voice",
+   "no": [
+    "loud voice",
+    "low noise"
+   ],
+   "word": "low"
+  },
+  {
+   "s": "Smoke rises while the metal vines begin to glow.",
+   "gap": "Smoke",
+   "no": [
+    "Smock",
+    "Snake"
+   ],
+   "word": "smoke"
+  },
+  {
+   "s": "The boy must show the machine a view of home.",
+   "gap": "show",
+   "no": [
+    "slow",
+    "snow"
+   ],
+   "word": "show"
+  },
+  {
+   "s": "Golden light begins to glow around the metal gate.",
+   "gap": "glow",
+   "no": [
+    "flow",
+    "blow"
+   ],
+   "word": "glow"
+  },
+  {
+   "s": "Vex tells Finn to show him the way home.",
+   "gap": "home",
+   "no": [
+    "dome",
+    "foam"
+   ],
+   "word": "home"
+  },
+  {
+   "s": "A yellow boat floats near the snowy coast.",
+   "gap": "snowy coast",
+   "no": [
+    "snowy coat",
+    "snowy post"
+   ],
+   "word": "coast",
+   "transfer": true
+  },
+  {
+   "s": "The robot closes the window before going home.",
+   "gap": "closes",
+   "no": [
+    "chooses",
+    "loses"
+   ],
+   "word": "closes",
+   "transfer": true
+  }
+ ],
+ [
+  {
+   "s": "Three thick cables stretch from the wall to the gate.",
+   "gap": "Three",
+   "no": [
+    "Free",
+    "These"
+   ],
+   "word": "three"
+  },
+  {
+   "s": "They hold Nara tight while Vex orders Finn forward.",
+   "gap": "They",
+   "no": [
+    "The",
+    "Though"
+   ],
+   "word": "they"
+  },
+  {
+   "s": "The older Finn warns them not to think about home.",
+   "gap": "think",
+   "no": [
+    "thin",
+    "thing"
+   ],
+   "word": "think"
+  },
+  {
+   "s": "The guards keep their hands tightly around Nara’s arms.",
+   "gap": "their hands",
+   "no": [
+    "their bands",
+    "three hands"
+   ],
+   "word": "their"
+  },
+  {
+   "s": "Both of the guards turn when the older Finn shouts.",
+   "gap": "Both",
+   "no": [
+    "Boat",
+    "Bows"
+   ],
+   "word": "both"
+  },
+  {
+   "s": "The light shines through the spaces between the bars.",
+   "gap": "through",
+   "no": [
+    "true",
+    "three"
+   ],
+   "word": "through"
+  },
+  {
+   "s": "Their brother carries three feathers through the garden.",
+   "gap": "three feathers",
+   "no": [
+    "free feathers",
+    "three leathers"
+   ],
+   "word": "feathers",
+   "transfer": true
+  },
+  {
+   "s": "Those thirsty children thank their mother for the water.",
+   "gap": "thank",
+   "no": [
+    "tank",
+    "think"
+   ],
+   "word": "thank",
+   "transfer": true
+  }
+ ],
+ [
+  {
+   "s": "Nara tries to pull her arms away from the guards.",
+   "gap": "arms",
+   "no": [
+    "arts",
+    "arm"
+   ],
+   "word": "arms"
+  },
+  {
+   "s": "The older Finn presses his hands against the bars.",
+   "gap": "bars",
+   "no": [
+    "barns",
+    "stars"
+   ],
+   "word": "bars"
+  },
+  {
+   "s": "A little green chip is hidden inside his scarf.",
+   "gap": "scarf",
+   "no": [
+    "scars",
+    "scarves"
+   ],
+   "word": "scarf"
+  },
+  {
+   "s": "The golden bubbles start to float out of Finn’s head.",
+   "gap": "start",
+   "no": [
+    "smart",
+    "stark"
+   ],
+   "word": "start"
+  },
+  {
+   "s": "The gate starts humming as Finn pictures his home.",
+   "gap": "starts",
+   "no": [
+    "stares",
+    "stops"
+   ],
+   "word": "starts"
+  },
+  {
+   "s": "Finn cannot stop the memories as the golden bubbles escape.",
+   "gap": "memories",
+   "no": [
+    "melodies",
+    "mysteries"
+   ],
+   "word": "memories"
+  },
+  {
+   "s": "A bright star shines above the farmer’s dark barn.",
+   "gap": "star",
+   "no": [
+    "scar",
+    "start"
+   ],
+   "word": "star",
+   "transfer": true
+  },
+  {
+   "s": "The artist starts a picture of a large garden.",
+   "gap": "artist",
+   "no": [
+    "actress",
+    "oldest"
+   ],
+   "word": "artist",
+   "transfer": true
+  }
+ ],
+ [
+  {
+   "s": "The green chip makes the metal bug’s eyes flash.",
+   "gap": "chip",
+   "no": [
+    "chin",
+    "chop"
+   ],
+   "word": "chip"
+  },
+  {
+   "s": "The little bug shoots through a narrow crack in the window.",
+   "gap": "shoots",
+   "no": [
+    "chews",
+    "shouts"
+   ],
+   "word": "shoots"
+  },
+  {
+   "s": "Finn hears the older man shout across the room.",
+   "gap": "shout",
+   "no": [
+    "shoot",
+    "show"
+   ],
+   "word": "shout"
+  },
+  {
+   "s": "Green light is shining across Nara’s armor.",
+   "gap": "shining",
+   "no": [
+    "signing",
+    "shaking"
+   ],
+   "word": "shining"
+  },
+  {
+   "s": "The city ships shine green after the bug leaves.",
+   "gap": "ships",
+   "no": [
+    "shops",
+    "shapes"
+   ],
+   "word": "ships"
+  },
+  {
+   "s": "Kip carries the bug past Vex and the glowing machine.",
+   "gap": "machine",
+   "no": [
+    "magician",
+    "machinery"
+   ],
+   "word": "machine"
+  },
+  {
+   "s": "The cheerful children search for a shiny shell.",
+   "gap": "shiny shell",
+   "no": [
+    "tiny shell",
+    "shiny bell"
+   ],
+   "word": "shell",
+   "transfer": true
+  },
+  {
+   "s": "She checks a fresh peach beside the kitchen chair.",
+   "gap": "fresh peach",
+   "no": [
+    "fresh beach",
+    "fresh piece"
+   ],
+   "word": "peach",
+   "transfer": true
+  }
+ ]
+];
+const E10_SENTENCE_SETS=[E10_SENTENCES,E10_SENTENCES_B];
+function e10EnsurePhonicsSet(){const E=e10State();if(E.phonicsSet!==0&&E.phonicsSet!==1){E.phonicsSet=0;e10Save();}return E.phonicsSet;}
 function e10SentenceShape(item,format=item.format){
  const words=item.s.replace(/[.!?]$/,'').split(' '),gap=item.gap.split(' ');
  const norm=w=>w.toLowerCase().replace(/[.,!?]/g,'');
@@ -128,16 +438,17 @@ function e10SentenceShape(item,format=item.format){
 }
 function e10SentenceItems(ch,mode,final=false){
  const tagged=(p,items)=>items.map(x=>({...x,pattern:p}));
+ const setId=e10EnsurePhonicsSet(),bank=E10_SENTENCE_SETS[setId];
  const E=e10State(),used=new Set(Object.entries(E.tasks).filter(([id])=>id.startsWith('phon.'+ch+'.')).flatMap(([,t])=>t.queue.map(x=>x.s)));
  const pick=(items,n)=>shuffle(items).sort((a,b)=>Number(used.has(a.s))-Number(used.has(b.s))||Number(E.words[b.word]?.last===false)-Number(E.words[a.word]?.last===false)).slice(0,n);
  let chosen=[];
- if(final){const all=E10_SENTENCES.flatMap((xs,p)=>tagged(p,xs));for(let p=0;p<4;p++)chosen.push(...pick(all.filter(x=>x.pattern===p),1));chosen.push(...pick(all.filter(x=>!chosen.some(c=>c.s===x.s)),1));}
+ if(final){const all=bank.flatMap((xs,p)=>tagged(p,xs));for(let p=0;p<4;p++)chosen.push(...pick(all.filter(x=>x.pattern===p),1));chosen.push(...pick(all.filter(x=>!chosen.some(c=>c.s===x.s)),1));}
  else{
-  const core=tagged(ch,E10_SENTENCES[ch].filter(x=>!x.transfer));chosen=pick(core,3);
-  chosen.push(...pick(tagged(ch,E10_SENTENCES[ch].filter(x=>x.transfer)),1));
-  chosen.push(...pick(ch?tagged(ch-1,E10_SENTENCES[ch-1]):core.filter(x=>!chosen.some(c=>c.s===x.s)),1));
+  const core=tagged(ch,bank[ch].filter(x=>!x.transfer));chosen=pick(core,3);
+  chosen.push(...pick(tagged(ch,bank[ch].filter(x=>x.transfer)),1));
+  chosen.push(...pick(ch?tagged(ch-1,bank[ch-1]):core.filter(x=>!chosen.some(c=>c.s===x.s)),1));
  }
- return chosen.map((x,i)=>e10SentenceShape({...x,format:mode==='mixed'?['gap','sound','build','soundBuild'][i%4]:mode}));
+ return chosen.map((x,i)=>e10SentenceShape({...x,setId,format:mode==='mixed'?['gap','sound','build','soundBuild'][i%4]:mode}));
 }
 function e10UpgradeSentenceOptions(task,item){
  e10SentenceShape(item);

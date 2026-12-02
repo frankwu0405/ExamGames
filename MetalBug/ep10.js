@@ -70,7 +70,7 @@ function e10Frame(titleText,sub){
 function e10Save(){save();renderTray();}
 function e10Next(){e10AudioStop();Snd.music(true);const E=e10State();E.step++;e10Save();e10Render();}
 function startEp10(){
- e10Migrate();ep10Install(true);E9ON=false;E10ON=true;trayEpisode=10;RUN++;Mic.off();Snd.theme(false);Snd.music(true);
+ e10EnsurePhonicsSet();e10Migrate();ep10Install(true);E9ON=false;E10ON=true;trayEpisode=10;RUN++;Mic.off();Snd.theme(false);Snd.music(true);
  $('#title')?.remove();world.style.visibility='';bez.style.visibility='';stage.style.touchAction='';panelView=null;$('#ret').style.display='none';setStatic(0);$('#curtain').classList.add('up');
  document.querySelectorAll('.pin').forEach(p=>p.remove());micBtn.classList.add('hide');$('#tray').style.visibility='';e10RewardCatchup();e10Render();
 }
@@ -210,7 +210,7 @@ function e10Finish(){
  const E=e10State();if(!E.complete){E.complete=true;e10PayTo('episode:complete',4,'Episode complete');e10Save();}
  stageH(40);cam(e10Shot(3,3));cap('THE CITY TURNS GREEN');const box=e10Frame('SIGNAL DELIVERED',null);
  const cards=el('div','e10collection');CARDS10.forEach(w=>{const b=e10Button('',()=>zoomCard(w),'e10cardzoom');const im=el('img');im.src=CARD[w];im.alt=w;b.append(im);cards.append(b);});box.append(cards,el('p','e10cue','Four memories saved. The city has changed.'));const total=Object.values(E.rewardReceipts||{}).reduce((a,n)=>a+n,0);if(total)box.append(el('div','e10rewardPay',total+' parts earned'));
- box.append(e10Button('Replay mission ↻',()=>{const earned=E.earned,paid=E.paid,words=E.words,rewardReceipts=E.rewardReceipts,runSerial=(E.runSerial||0)+1;S.e10={ch:0,step:0,earned,paid,words,rewardReceipts,runSerial,tasks:{},intros:{},phonicsVersion:2,misses:0,correct:0,complete:false};e10Save();e10Render();},'go alt'),e10Button('Home ▸',()=>{e10Stop();title();}));
+ box.append(e10Button('Replay mission ↻',()=>{const earned=E.earned,paid=E.paid,words=E.words,rewardReceipts=E.rewardReceipts,runSerial=(E.runSerial||0)+1,phonicsSet=1-e10EnsurePhonicsSet();S.e10={ch:0,step:0,earned,paid,words,rewardReceipts,runSerial,phonicsSet,tasks:{},intros:{},phonicsVersion:2,misses:0,correct:0,complete:false};e10Save();e10Render();},'go alt'),e10Button('Home ▸',()=>{e10Stop();title();}));
 }
 function e10Render(){
  if(!E10ON)return;const E=e10State();trayEpisode=10;renderTray();
