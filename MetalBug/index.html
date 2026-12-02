@@ -1576,7 +1576,7 @@ function title(editName=false){
   }
   let curEp=!TEST&&new URLSearchParams(location.search).get('episode')==='10'?EP10:EP8;const paint=()=>{
     if(typeof go!=='undefined'){go.classList.toggle('locked',curEp!==EP8&&curEp!==EP9&&curEp!==EP10);if(!TEST&&curEp===EP10){go.textContent=S.e10?.complete?'Replay ▸':S.e10?'Continue ▸':'Start ▸';}else if(!TEST&&curEp===EP9){const e=S.e9;go.textContent=!ep9Unlocked()?'Unlock episode ▸':e&&e.ch>0&&e.ch<4?`Continue · paragraph ${e.ch+1} ▸`:'Start ▸';}else if(curEp===EP8&&student)go.textContent=S.checkpoint?.chapter===S.ch?(S.ch===4?'Continue · finale ▸':`Continue · paragraph ${S.ch+1} ▸`):S.ch>0&&S.ch<4?`Continue · paragraph ${S.ch+1} ▸`:'Start ▸';}
-    play.querySelector('.go.alt')?.style.setProperty('display',curEp===EP8?'':'none');
+    play.querySelector('.episode-restart')?.style.setProperty('display',curEp===EP8?'':'none');
     trayEpisode=curEp+1;
     renderTray();
   };
@@ -1614,7 +1614,7 @@ function title(editName=false){
     go.textContent=S.checkpoint?.chapter===S.ch?(S.ch===4?'Continue · finale ▸':`Continue · paragraph ${S.ch+1} ▸`):S.ch>0&&S.ch<4?`Continue · paragraph ${S.ch+1} ▸`:'Start ▸';
     go.onclick=startGame;paint();
     if((S.ch>0||S.checkpoint)&&!wrap.querySelector('.alt')){
-      const restart=el('button','go alt','From the start');
+      const restart=el('button','go alt episode-restart','From the start');
       restart.style.fontSize='22px';
       restart.onclick=()=>{Snd.init();Snd.resume();tl.remove();S.ch=0;startChapter(0);};
       wrap.append(restart);
