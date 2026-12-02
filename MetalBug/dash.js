@@ -213,6 +213,7 @@ function openDash(initialTab='gates'){
   const lit2=i=>GATES[i].words.every(w=>lit(w)===2);
   const sealed=i=>!!G.seal[GATES[i].ep];
   const gateOn=i=>built(i)&&(lit2(i)||force);
+  const portalState=i=>({passable:gateOn(i)&&!sealed(i),sealed:built(i)&&sealed(i)});
   const awake=()=>GATES.some((_,i)=>gateOn(i));
   const tint=i=>K.paint[GATES[i].ep]||GATES[i].tint;
   const relics=()=>G.loot.relics;
@@ -225,9 +226,15 @@ function openDash(initialTab='gates'){
   const fr=document.createElement('iframe');
   const dp=el('div','dp'),tb=el('div','tb');
   d.append(fr,dp,tb);document.body.append(d);
-  const post=o=>{try{fr.contentWindow.postMessage(o,'*');}catch(_){}};
+  const post=o=>{try{
+    if(Number.isInteger(frLoc)&&frLoc>=0){const state=portalState(frLoc);o={...o,portalState:state};
+      o.reveal=state.passable?1:0;
+      if(state.sealed||state.passable)o.charge=1;
+    }
+    fr.contentWindow.postMessage(o,'*');
+  }catch(_){}};
   let thumbs=null,ready=false,tk=0,say,curE=pwr(gi),tab='gates',frLoc=-1;
-  const frSrc=i=>'gate/index.html?embed=1&loc='+GATES[i].loc+'&beyond='+GATES[i].bey+'&parts=0&charge='+pwr(i).toFixed(2)+'&color='+tint(i)+'&v=12';
+  const frSrc=i=>'gate/index.html?embed=1&loc='+GATES[i].loc+'&beyond='+GATES[i].bey+'&parts=0&charge='+pwr(i).toFixed(2)+'&color='+tint(i)+'&access='+(portalState(i).passable?1:0)+'&sealed='+(portalState(i).sealed?1:0)+'&reveal='+(portalState(i).passable?1:0)+'&v=13';
   function loadGate(i){if(frLoc===i)return false;frLoc=i;ready=false;fr.src=frSrc(i);return true;}
   loadGate(gi);
   let held=null;
@@ -268,7 +275,7 @@ function openDash(initialTab='gates'){
   /* ---------- GATES: pick a gate, then build it, power it, go through ---------- */
   const state=i=>!built(i)?'BUILD '+pop(gmask(i))+'/8':!lit2(i)?'POWER '+Math.round(pwr(i)*100)+'%':sealed(i)?'SEALED':'OPEN';
   function gatesView(msg){
-    setTab('gates');dp.append(head(true));
+    setTab('gates');post({charge:pwr(gi),color:tint(gi),reveal:portalState(gi).passable?1:0});dp.append(head(true));
     const row=el('div','gcs');
     GATES.forEach((g,j)=>{const b=el('button','gc'+(j===gi?' on':'')+(gateOn(j)?(sealed(j)?' seal':' open'):''));b.append(el('b','','GATE '+g.ep),el('span','',g.name),el('i','',state(j)));
       b.onclick=()=>{if(j===gi)return;gi=j;sfx('whoosh');curE=pwr(j);loadGate(j);gatesView();};row.append(b);});
@@ -332,17 +339,14 @@ function openDash(initialTab='gates'){
     const res=await recall(w,body,kb);
     if(!d.isConnected)return;
     if(typeof e9Rec==='function')e9Rec(w,res.ok,'recall');
-    if(res.ok){delete G.seal[g.ep];save();sfx('good');if(typeof burst==='function')burst(8);}else sfx('zap');
+    if(res.ok){delete G.seal[g.ep];save();post({charge:1,reveal:1});sfx('good');if(typeof burst==='function')burst(8);}else sfx('zap');
     await sleep(res.ok?900:1400);
     if(!d.isConnected)return;
     if(fromWake){if(!wake())gatesView();}else gatesView(res.ok?'Seal broken. She is open.':'Still sealed. Try again.');
   }
   async function openGateShow(line){
-    talk(line);sfx('whoosh');
-    const t0=performance.now();
-    await new Promise(r=>{(function f(){const k=Math.min(1,(performance.now()-t0)/3000);post({reveal:k});if(k<1)requestAnimationFrame(f);else r();})();});
-    await sleep(3200);
-    const t1=performance.now();(function f(){const k=Math.min(1,(performance.now()-t1)/1500);post({reveal:.85*(1-k)});if(k<1)requestAnimationFrame(f);})();
+    talk(line);sfx('whoosh');post({charge:1,reveal:portalState(gi).passable?1:0});
+    await sleep(1200);
   }
   const fillFor=w=>(typeof E9_FILL!=='undefined'?E9_FILL:[]).find(x=>x.w===w);
   async function recallCard(w){
@@ -453,16 +457,14 @@ function openDash(initialTab='gates'){
   let cur=-1,busy=false,wkEls=[],dots=null,hintEl=null,arL=null,arR=null;
   const onIdx=()=>GATES.map((_,i)=>i).filter(gateOn);
   function showGate(i,anim){
-    cur=i;const on=gateOn(i),dim=!on||sealed(i);
-    post({color:tint(i)});post({charge:dim?.12:1});
-    const t0=performance.now(),from=dim?.85:0,to=dim?0:.85;
-    (function f(){const k=Math.min(1,(performance.now()-t0)/(anim?1600:1));post({reveal:from+(to-from)*k});if(k<1&&d.isConnected&&cur===i)requestAnimationFrame(f);})();
+    cur=i;const on=gateOn(i),state=portalState(i);
+    post({color:tint(i),charge:state.sealed||state.passable?1:pwr(i),reveal:state.passable?1:0});
     if(hintEl)hintEl.textContent=!on?'GATE '+GATES[i].ep+' · ASLEEP':sealed(i)?'SEALED · TAP TO BREAK THE SEAL':GATE_SCENE[GATES[i].ep]?'TAP THE GATE':'GATE '+GATES[i].ep+' IS AWAKE';
     const oi=onIdx(),pos=oi.indexOf(i);
     if(arL){arL.style.visibility=pos>0?'visible':'hidden';arR.style.visibility=pos>=0&&pos<oi.length-1?'visible':'hidden';}
     if(dots)[...dots.children].forEach((x,j)=>{x.className='dt'+(j===i?' cur':'')+(gateOn(j)?' on':'');});
   }
-  function exitWake(){if(busy)return;d.classList.remove('wake');wkEls.forEach(x=>x.remove());wkEls=[];post({reveal:0,charge:pwr(gi)});curE=pwr(gi);gatesView();}
+  function exitWake(){if(busy)return;d.classList.remove('wake');wkEls.forEach(x=>x.remove());wkEls=[];post({reveal:portalState(gi).passable?1:0,charge:pwr(gi)});curE=pwr(gi);gatesView();}
   function wake(){
     if(!awake())return false;
     d.classList.remove('pw');d.classList.add('wake');wkEls.forEach(x=>x.remove());wkEls=[];
@@ -530,7 +532,7 @@ function openDash(initialTab='gates'){
       return {fresh,gain,setDone,n:nC(),thumbs:Object.keys(carry).map(k=>carry[k])};
     }
     function caughtScreen(){
-      if(done||caughtShown)return;caughtShown=true;capturing=true;out.disabled=true;out.hidden=true;cnt.hidden=true;const lost=Object.keys(carry);G.seal[GATES[cur].ep]=1;save();sfx('zap');
+      if(done||caughtShown)return;caughtShown=true;capturing=true;out.disabled=true;out.hidden=true;cnt.hidden=true;const lost=Object.keys(carry);G.seal[GATES[cur].ep]=1;save();post({reveal:0,charge:1});sfx('zap');
       const o=el('div','caught');o.append(el('h2','','BUSTED!'));
       o.append(el('p','',lost.length?'The guards took everything you were carrying.':'You had nothing on you. They sealed the gate anyway.'));
       if(lost.length){const l=el('div','lost');lost.forEach(id=>{const i=el('i');if(carry[id]!=='x')i.style.backgroundImage='url('+carry[id]+')';l.append(i);});o.append(l);}
@@ -546,4 +548,5 @@ function openDash(initialTab='gates'){
   if(initialTab==='airdrop')airdropView();else gatesView();
   if(typeof location!=='undefined'&&/[?&]wake=1/.test(location.search))wake();
 }
+
 
