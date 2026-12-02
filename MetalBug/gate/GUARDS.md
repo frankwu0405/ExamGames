@@ -5,9 +5,9 @@ bundled renderer. Load it before `gate.js`. The integration is confined to the
 city expedition (`Hv`), leaving the gate renderer and other scenes intact.
 
 Guards see 1.35 world units in a 0.8-radian cone, respect cover, and allow four
-seconds of grace after the opening scene. Continuous sight for 1.5 seconds starts
+seconds of grace after the opening scene. Continuous sight for 1.3 seconds starts
 a chase. They move at 0.44 units/second (player running: 0.62) and lose sight after
-1.05 seconds. Only physical contact within 0.22 units catches the player; a full
+1.3 seconds. Only physical contact within 0.22 units catches the player; a full
 suspicion meter does not. Nearby guards no longer share instant detection.
 Cloak still reduces the cone through its existing scale. Decoy drones retain
 escape behavior and give additional grace after returning to cover.

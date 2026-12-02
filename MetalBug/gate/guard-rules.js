@@ -1,7 +1,7 @@
 /* Gate expedition: forgiving stealth rules, independent of rendering. */
 (function(root){
-  const tuning=Object.freeze({range:1.35,halfAngle:.40,coverRadius:.56,alertTime:1.5,
-    loseTime:1.05,catchDistance:.22,chaseSpeed:.44,spawnGrace:4,noiseRadius:.95,
+  const tuning=Object.freeze({range:1.35,halfAngle:.40,coverRadius:.56,alertTime:1.3,
+    loseTime:1.3,catchDistance:.22,chaseSpeed:.44,spawnGrace:4,noiseRadius:.95,
     caughtDuration:4.6});
   const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
   const ease=v=>{v=clamp(v,0,1);return v*v*(3-2*v);};

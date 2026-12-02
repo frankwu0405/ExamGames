@@ -494,7 +494,7 @@ function openDash(initialTab='gates'){
     /* pre-warm the scene behind the flash */
     pk=document.createElement('iframe');pk.className='pkf';
     const night=!!GATES[cur].night;
-    pk.src='gate/index.html?embed=1&peek='+GATE_SCENE[GATES[cur].ep]+'&have='+(night?'':Object.keys(relics()).join(','))+'&night='+(night?1:0)+'&v=8';
+    pk.src='gate/index.html?embed=1&peek='+GATE_SCENE[GATES[cur].ep]+'&have='+(night?'':Object.keys(relics()).join(','))+'&night='+(night?1:0)+'&v=9';
     pk.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;z-index:65;opacity:0;transition:opacity .9s;background:#000';
     d.append(pk);
   }
