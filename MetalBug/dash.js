@@ -494,7 +494,7 @@ function openDash(initialTab='gates'){
     /* pre-warm the scene behind the flash */
     pk=document.createElement('iframe');pk.className='pkf';
     const night=!!GATES[cur].night;
-    pk.src='gate/index.html?embed=1&peek='+GATE_SCENE[GATES[cur].ep]+'&have='+(night?'':Object.keys(relics()).join(','))+'&night='+(night?1:0)+'&v=7';
+    pk.src='gate/index.html?embed=1&peek='+GATE_SCENE[GATES[cur].ep]+'&have='+(night?'':Object.keys(relics()).join(','))+'&night='+(night?1:0)+'&v=8';
     pk.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;z-index:65;opacity:0;transition:opacity .9s;background:#000';
     d.append(pk);
   }
@@ -513,12 +513,14 @@ function openDash(initialTab='gates'){
     const cnt=el('b','wkb','');cnt.style.cssText+=';left:12px;z-index:80;position:fixed;padding:5px 10px';
     const upd=()=>{cnt.textContent='Carrying '+nC()+' · Vault '+Object.keys(relics()).length+'/'+RELICS.length;};upd();
     d.append(cnt,out);
-    let done=false;
+    let done=false,capturing=false,caughtShown=false;
     const onm=e=>{if(!pk||e.source!==pk.contentWindow)return;const m=e.data||{};
-      if(m.peekCollected&&m.id&&!carry[m.id]){carry[m.id]=m.thumb||'x';sfx('good');upd();toast('Got the '+m.peekCollected+'. It is only yours if you get back through the gate.');}
-      else if(m.peekPing)sfx('buzz');
+      if(!capturing&&m.peekCollected&&m.id&&!carry[m.id]){carry[m.id]=m.thumb||'x';sfx('good');upd();toast('Got the '+m.peekCollected+'. It is only yours if you get back through the gate.');}
+      else if(m.peekCaptureStart){capturing=true;out.disabled=true;out.hidden=true;cnt.hidden=true;sfx('buzz');}
+      else if(m.peekCaptureBeat){if(capturing)sfx(m.peekCaptureBeat==='gate'?'whoosh':m.peekCaptureBeat==='grab'?'bad':'tick');}
+      else if(m.peekPing&&!capturing)sfx('buzz');
       else if(m.peekCaught)caughtScreen();
-      else if(m.peekExit){const r=bank();leave(r);}};
+      else if(m.peekExit&&!capturing){const r=bank();leave(r);}};
     addEventListener('message',onm);
     function bank(){
       const R=relics(),fresh=[];let gain=0;
@@ -528,7 +530,7 @@ function openDash(initialTab='gates'){
       return {fresh,gain,setDone,n:nC(),thumbs:Object.keys(carry).map(k=>carry[k])};
     }
     function caughtScreen(){
-      if(done)return;const lost=Object.keys(carry);G.seal[GATES[cur].ep]=1;save();sfx('zap');
+      if(done||caughtShown)return;caughtShown=true;capturing=true;out.disabled=true;out.hidden=true;cnt.hidden=true;const lost=Object.keys(carry);G.seal[GATES[cur].ep]=1;save();sfx('zap');
       const o=el('div','caught');o.append(el('h2','','BUSTED!'));
       o.append(el('p','',lost.length?'The guards took everything you were carrying.':'You had nothing on you. They sealed the gate anyway.'));
       if(lost.length){const l=el('div','lost');lost.forEach(id=>{const i=el('i');if(carry[id]!=='x')i.style.backgroundImage='url('+carry[id]+')';l.append(i);});o.append(l);}
@@ -539,8 +541,9 @@ function openDash(initialTab='gates'){
       const fl2=el('div','flash');fl2.style.transition='opacity .45s';d.append(fl2);requestAnimationFrame(()=>{fl2.style.opacity=1;});sfx('whoosh');
       setTimeout(()=>{if(pk){pk.remove();pk=null;}busy=false;afterExit=fl2;ready=false;frLoc=-1;loadGate(cur);
         if(r&&r.n)toast(r.setDone?'Full set! The shelf is complete. +'+r.gain+' 🔧':'+'+r.gain+' 🔧 banked',r.thumbs);else if(r)toast('You came back empty-handed.');},520);}
-    out.onclick=()=>{if(done)return;if(nC()&&!confirm('Abandon the run? You lose what you are carrying.'))return;leave(null);};
+    out.onclick=()=>{if(done||capturing)return;if(nC()&&!confirm('Abandon the run? You lose what you are carrying.'))return;leave(null);};
   }
   if(initialTab==='airdrop')airdropView();else gatesView();
   if(typeof location!=='undefined'&&/[?&]wake=1/.test(location.search))wake();
 }
+
