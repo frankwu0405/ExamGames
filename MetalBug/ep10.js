@@ -1,7 +1,7 @@
 /* The Gate 10 · The Memory Machine. Touch-first story and retrieval missions. */
 var E10ON=false;
 const CARDS10=['machine','memory','picture','danger'];
-const E10_TITLE='The Memory Machine';
+const E10_TITLE='Show Me Your World';
 const E10_TEXT=[
  [
  'Two guards grab Nara by the arms. “No!” she shouts, but they hold her tight. Vex walks up to Finn. His long black coat sweeps the floor.',
@@ -29,7 +29,7 @@ function e10State(){return S.e10||(S.e10={ch:0,step:0,earned:[],tasks:{},words:{
 function e10Shot(ch,beat){const r=E10_RECTS[ch][Math.min(beat,E10_RECTS[ch].length-1)];const key=`e10_${ch}_${beat}`;SHOT[key]=[8+ch,r[0]*IW,r[1]*IH,r[2]*IW,r[3]*IH];return key;}
 function ep10Install(loadPages=false){
  if(loadPages&&pgs.length<12){for(let i=0;i<4;i++){const im=el('img','pg');im.src=`assets/ep10-p${i+1}.webp`;im.alt='Episode 10, story section '+(i+1);world.append(im);pgs.push(im);}}
- CARDS10.forEach(w=>CARD[w]=`assets/ep10-${w}.webp`);
+ CARDS10.forEach(w=>CARD[w]=`assets/ep10-${w}.webp?v=2`);
 }
 function e10Speak(text){if(S.muted||!('speechSynthesis'in window))return;window.speechSynthesis.cancel();Snd.music(false);const u=new SpeechSynthesisUtterance(text);u.onend=()=>{if(E10ON)Snd.music(true);};u.lang='en-US';u.rate=.83;window.speechSynthesis.speak(u);}
 function e10Stop(){E10ON=false;stage.classList.remove('e10signal');window.speechSynthesis?.cancel();$('#tray').style.visibility='';}

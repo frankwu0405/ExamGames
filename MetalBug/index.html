@@ -228,7 +228,7 @@ html,body{margin:0;height:100%;background:#05070d;color:var(--paper);font-family
 
 <script src="ep9.js?v=6"></script>
 <link rel="stylesheet" href="ep10.css?v=1">
-<script src="ep10.js?v=1"></script>
+<script src="ep10.js?v=2"></script>
 <script src="dash.js?v=24"></script>
 <script src="scenes.js?v=3"></script>
 <script src="airdrop/word-clues.js?v=1"></script>
@@ -1564,7 +1564,7 @@ function title(editName=false){
   const GR=()=>{const g=el('div','');g.style.cssText='position:absolute;inset:0;background:linear-gradient(0deg,rgba(13,18,32,.95),transparent 55%)';return g;};
   const s8=el('div','slide');{const [pg,x,y,w,h]=SHOT.title,k=parseFloat(bez.style.width)/w;const f=el('div','');f.style.cssText=`position:absolute;left:${bez.style.left};top:${bez.style.top};width:${bez.style.width};height:${bez.style.height};background:url(assets/p${pg+1}.jpg) no-repeat;background-size:${IW*k}px ${IH*k}px;background-position:${-x*k}px ${-y*k}px;box-shadow:0 0 0 3px #000,0 0 0 5px var(--paper)`;s8.append(f,GR(),t);world.style.visibility='hidden';bez.style.visibility='hidden';}
   const s9=el('div','slide');{const f=el('div','');f.style.cssText=`position:absolute;left:${bez.style.left};top:${bez.style.top};width:${bez.style.width};height:${bez.style.height};background:#05070d url(assets/ep9-cover.webp?v=3) center/cover no-repeat;box-shadow:0 0 0 3px #000,0 0 0 5px var(--paper)`;s9.append(f,GR());const t9=el('div','ttl','The Gate 9:');t9.append(el('em','','Into the Tower'));s9.append(t9);}
-  const s10=el('div','slide');{const f=el('div','');f.style.cssText=`position:absolute;left:${bez.style.left};top:${bez.style.top};width:${bez.style.width};height:${bez.style.height};background:#05070d url(assets/ep10-p3.webp) center/cover no-repeat;box-shadow:0 0 0 3px #000,0 0 0 5px var(--paper)`;const t10=el('div','ttl','The Gate 10:');t10.append(el('em','',E10_TITLE));s10.append(f,GR(),t10);}
+  const s10=el('div','slide');{const f=el('div','');f.style.cssText=`position:absolute;left:${bez.style.left};top:${bez.style.top};width:${bez.style.width};height:${bez.style.height};background:#05070d url(assets/ep10-cover.webp?v=2) center/cover no-repeat;box-shadow:0 0 0 3px #000,0 0 0 5px var(--paper)`;const t10=el('div','ttl','The Gate 10:');t10.append(el('em','',E10_TITLE));s10.append(f,GR(),t10);}
   const EP8=TEST?0:past.length,EP9=EP8+1,EP10=EP8+2;
   const hl=el('div','swh l','‹'),hr=el('div','swh r','›');
   if(TEST){
