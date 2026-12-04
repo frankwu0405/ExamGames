@@ -3,7 +3,7 @@
 import { S, save, h } from './core.js';
 import { SPELLING, SENTENCES, GRAMMAR, VOCAB } from './data.js';
 import { WB_N } from './town3d.js';
-import { devUnlockWords } from './wordisle.js';
+import { devUnlockWords, devDeliverNext } from './wordisle.js';
 
 const CP = 'pebbleTown_devCheckpoint';
 export const devAllowed = () => !/^\s*qin\s*$/i.test(S.name || '');
@@ -26,6 +26,7 @@ const ACTIONS = [
   ['🔑 Unlock all lighthouse rooms', () => { S.home = S.home || { rooms: {}, bag: [], seq: 1, rev: 0, keys: [] }; S.home.keys = ['study', 'lamp']; S.home.rev = (S.home.rev || 0) + 1; }],
   ['📬 Make all mail due now', () => { const top = Math.max(0, ...Object.values(S.rev || {}).map(c => c.dueS || 0)); S.sess = Math.max(S.sess || 1, top); }],
   ['📕 Empty the Oops Book', () => { S.oops = []; }],
+  ['💌 Deliver the next resident letter', () => devDeliverNext()],
 ];
 
 export function devBox(close) {

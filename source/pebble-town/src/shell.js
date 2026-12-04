@@ -10,6 +10,7 @@ import * as WALK from './walk.js';
 import * as HOME from './home.js';
 import * as WBR from './wordbridge.js';
 import * as WI from './wordisle.js';
+import { LESSONS, letterHTML, letterText } from './lessons.js';
 import * as G from './guide.js';
 
 const AREAS = {};
@@ -392,12 +393,29 @@ function toggleSigns() {
 // ---------------------------------------------------------------- Oops Book: questions she got wrong, to try again
 const MAIL = { id: 'mail', title: '📬 Today’s mail', bg: 'linear-gradient(#EAF4FF 0 70%, #D9E8FF 70%)', enter: ui => mailRound(ui) };
 function openMail() { if (current || busy) return; audioInit(); sfx('whoosh'); hush(); snapshot(); openScreen(MAIL); }
+function letterView(ui, L) {
+  const Ls = LESSONS[L], lines = letterHTML(Ls, S.name), plain = letterText(Ls, S.name);
+  ui.clear();
+  const paper = h('div', { class: 'letter-paper' }, h('div', { class: 'letter-stamp' }, '✉️'),
+    ...lines.map((t, i) => h('button', { class: 'letter-line' + (i === 0 ? ' first' : ''), html: t, onclick: () => say(plain[i]) })),
+    h('div', { class: 'letter-sign' }, Ls.sign));
+  const read = h('button', { class: 'btn paper', onclick: async () => { for (const t of plain) { say(t); await wait(Math.max(1600, t.length * 75)); } } }, '🔊 Read it to me');
+  const help = h('button', { class: 'btn green', onclick: async () => { WI.markLetterRead(L); refreshOops(); await leaveArea(); await wait(500); window.dispatchEvent(new CustomEvent('workshop', { detail: L })); } }, `Help ${Ls.from}! →`);
+  ui.stage.append(h('div', { class: 'letter-wrap' }, paper, h('div', { class: 'letter-btns' }, read, help)));
+  pip('Tap a line to hear it!', { hold: 2400 });
+}
+function rereadMenu(ui) {
+  const read = Object.keys(LESSONS).filter(L => WI.letterRead(L)); if (!read.length) return null;
+  return h('div', { class: 'letter-shelf' }, h('div', { class: 'letter-shelf-t' }, 'Read a letter again'),
+    ...read.map(L => h('button', { class: 'btn small paper', onclick: () => letterView(ui, L) }, `✉️ ${LESSONS[L].from}`)));
+}
 function mailRound(ui) {
+  const un = WI.unreadLetters(); if (un.length) { letterView(ui, un[0]); return; }
   const L = dueCards(6);
   if (!L.length) {
     ui.clear(); ui.stage.append(h('div', { class: 'prompt', style: { fontSize: '30px' } }, 'No mail today! 📭'),
       h('p', { style: { textAlign: 'center', fontWeight: 700, fontSize: '20px' } }, 'Play in town. Your answers come back as letters next time you visit.'),
-      h('div', { style: { textAlign: 'center' } }, h('button', { class: 'btn green', onclick: () => leaveArea() }, '← Town')));
+      h('div', { style: { textAlign: 'center' } }, h('button', { class: 'btn green', onclick: () => leaveArea() }, '← Town')), rereadMenu(ui) || '');
     pip('No letters yet. Come back next time!'); return;
   }
   pip(L.length === 1 ? 'One letter for you!' : `${L.length} letters for you!`, { hold: 2200 });
@@ -407,7 +425,9 @@ function mailRound(ui) {
     refreshOops(); return ok;
   } });
 }
-function refreshOops() { const m = Math.min(6, dueCount()); document.querySelectorAll('.mail-count').forEach(e => e.textContent = String(m)); document.querySelectorAll('.mail-btn').forEach(b => b.classList.toggle('has', m > 0));
+let announced = '';
+function refreshOops() { const un = WI.unreadLetters(), m = Math.min(6, dueCount()) + un.length;
+  if (un.length && announced !== un.join() && !current) { announced = un.join(); setTimeout(() => { if (!current) pip(`📬 A letter from ${LESSONS[un[0]].from}! Tap Mail.`, { hold: 3500 }); }, 1200); } document.querySelectorAll('.mail-count').forEach(e => e.textContent = String(m)); document.querySelectorAll('.mail-btn').forEach(b => b.classList.toggle('has', m > 0));
  const n = (S.oops || []).length; document.querySelectorAll('.oops-count').forEach(e => e.textContent = String(n)); document.querySelectorAll('.oops-btn').forEach(b => b.classList.toggle('has', n > 0)); }
 const OOPS = { id: 'oops', title: 'Oops Book — Try again!', bg: 'linear-gradient(#FFF4DC 0 70%, #FFE0C9 70%)', enter: ui => oopsMenu(ui) };
 function openOops() { if (current || busy) return; audioInit(); sfx('whoosh'); hush(); snapshot(); openScreen(OOPS); }
@@ -490,6 +510,6 @@ window.addEventListener('isletap', e => { if (busy || current) return; const { k
   if (what === 'workshop') return window.dispatchEvent(new Event('workshop'));
   let t = (ISLE_TALK[key] || {})[what]; if (typeof t === 'function') t = t(); if (t) pip(t, { hold: 3500 }); });
 window.addEventListener('wordisle', () => window.dispatchEvent(new CustomEvent('isle', { detail: 'word' })));
-window.addEventListener('workshop', () => { if (busy || current) return; sfx('pop');
+window.addEventListener('workshop', e => { if (busy || current) return; sfx('pop');
   if (!WBR.bridgeDone('word')) { pip('First build the bridge to Word Island!', { hold: 3000 }); return; }
-  WI.syncWordIsle(true); busy = true; WI.openWorkshop(HOOKS).finally(() => { busy = false; }); });
+  WI.syncWordIsle(true); busy = true; WI.openWorkshop(HOOKS, e.detail).finally(() => { busy = false; }); });

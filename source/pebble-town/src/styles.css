@@ -657,3 +657,19 @@ body.lookout .me-chip{pointer-events:none}
 .dock-btn.mail-btn.has .mail-count{display:block;background:#3C7BE0;color:#fff}
 
 @media (max-width:1000px){.hud-bottom{display:none}}
+
+.letter-wrap{max-width:720px;margin:0 auto;padding:8px 12px 20px}
+.letter-paper{position:relative;background:#FFFBEF;border:3px solid var(--ink);border-radius:6px;padding:26px 30px 22px;box-shadow:6px 7px 0 rgba(46,42,79,.18);transform:rotate(-.6deg);
+  background-image:repeating-linear-gradient(#FFFBEF 0 38px,#E8DFC7 38px 40px);text-align:left}
+.letter-stamp{position:absolute;top:-14px;right:22px;font-size:34px;transform:rotate(8deg)}
+.letter-line{display:block;width:100%;text-align:left;background:none;border:0;padding:4px 6px;margin:0;font:600 22px/1.45 'Andika',sans-serif;color:var(--ink);cursor:pointer;border-radius:8px}
+.letter-line:active,.letter-line:hover{background:#FFE9A8}
+.letter-line.first{font-weight:700}
+.letter-line b{color:#C2513F}
+.letter-sign{text-align:right;font:400 24px var(--display);margin-top:10px}
+.letter-btns{display:flex;gap:12px;justify-content:center;margin-top:18px;flex-wrap:wrap}
+.letter-shelf{text-align:center;margin-top:18px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap;align-items:center}
+.letter-shelf-t{font:400 18px var(--display);width:100%}
+.wi-hoods{display:flex;gap:6px;flex-wrap:wrap;padding:6px 12px 0}
+.wi-hood{font:400 15px var(--display);border:2px solid var(--ink);border-radius:999px;background:#fff;padding:4px 12px;cursor:pointer;color:var(--ink)}
+.wi-hood.on{background:#FFC94A}

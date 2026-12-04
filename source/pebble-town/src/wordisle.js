@@ -11,6 +11,8 @@ import * as F from './folk.js';
 import { TASK, SPELL, PLURAL, FILL, VOCAB } from './wordbridge.js';
 import { talk, talkEnd } from './story.js';
 import { shuffle } from './mathgen.js';
+import { LESSONS, soundItem } from './lessons.js';
+import { askChoice } from './widgets.js';
 
 const PART_COST = 30, DECOR_COST = 20, NEED = 2;   // coins per part / decoration; right answers needed to unlock a word
 // ---------------------------------------------------------------- the neighbourhoods
@@ -29,8 +31,48 @@ export const HOODS = [
       { w: 'invite', name: 'party flags and a WELCOME sign', at: [0.6, -4.6] }, { w: 'uncle', name: 'Uncle’s bench and tree', at: [6.4, 1.8] },
       { w: 'another', name: 'another flower garden', at: [-6.4, -0.6] },
     ] },
+  // ---- Lesson 12: Kay's letter (ai / ay)
+  { lesson: 12, name: 'Sunny Shore', at: [11, 18.5], R: 9.2, seed: 3.4, mover: 'Kay',
+    buildings: [
+      { id: 'studio', name: 'Kay’s Paint Studio', at: [-3.6, -3.0], parts: ['clay', 'paint', 'gray', 'tray'],
+        keeper: { name: 'Kay', role: 'the painter', shirt: 0xF49AA4, hat: 'bow', line: 'I paint all day! Gray clay and a tray of paint. Hooray!' } },
+      { id: 'station', name: 'Sunny Station', at: [1.0, 4.6], parts: ['train', 'wait', 'away'], site: [3.4, 1.8],
+        keeper: { name: 'Jay', role: 'the train driver', shirt: 0x4F6BD9, hat: 'cap', line: 'Wait on the platform. Then away we go!' } },
+      { id: 'hut', name: 'Gail’s Beach Hut', at: [4.6, -3.4], parts: ['pail', 'hay', 'stain'],
+        keeper: { name: 'Gail', role: 'the beach keeper', shirt: 0xFFC94A, hat: 'cap', line: 'Fill your pail with sand, then rest on the hay!' } },
+    ],
+    decor: [
+      { w: 'beach', name: 'a sandy beach with shells', at: [-6.2, 2.6] }, { w: 'day', name: 'a sunny-day sunflower patch', at: [0.4, -0.4] },
+      { w: 'family', name: 'a family picnic', at: [6.4, 1.6] }, { w: 'laugh', name: 'a see-saw that makes you laugh', at: [-1.6, -5.4] },
+      { w: 'special', name: 'a special golden fountain', at: [-6.6, -1.2] },
+    ] },
+  // ---- Lesson 13: Coach Dee's letter (ee / ea)
+  { lesson: 13, name: 'The Ballpark', at: [33, 14], R: 9.6, seed: 4.2, mover: 'Coach Dee',
+    buildings: [
+      { id: 'field', name: 'Dee’s Ball Field', at: [-2.4, -3.0], parts: ['team', 'teach', 'speak', 'wheel'], site: [3.4, 2.6],
+        keeper: { name: 'Coach Dee', role: 'the baseball coach', shirt: 0xEF5B4C, hat: 'cap', line: 'Our team plays baseball! Speak up and cheer, please!' } },
+      { id: 'farm', name: 'Seaside Sheep Farm', at: [1.2, 4.6], parts: ['sheep', 'weave', 'beach'], site: [3.2, 2.0],
+        keeper: { name: 'Jean', role: 'the farmer', shirt: 0x5DBA6B, hat: 'straw', line: 'My sheep eat by the beach. I weave their wool.' } },
+      { id: 'clinic', name: 'Dr. Lee’s Smile Clinic', at: [5.2, -2.8], parts: ['teeth', 'sneeze', 'please'],
+        keeper: { name: 'Dr. Lee', role: 'the dentist', shirt: 0xFFFDF4, hat: 'bun', line: 'Brush your teeth, please! And cover your sneeze.' } },
+    ],
+    decor: [
+      { w: 'baseball', name: 'a giant baseball', at: [-6.6, 1.8] }, { w: 'crash', name: 'rocks where the waves crash', at: [6.6, 2.4] },
+      { w: 'hike', name: 'a hiking trail sign', at: [-5.8, -5.0] }, { w: 'quick', name: 'a quick snack cart', at: [0.4, -0.4] },
+      { w: 'tree', name: 'a tree with a bird’s nest', at: [-5.0, 5.2] },
+    ] },
 ];
-const PART_NAMES = { grapes: 'grape stall', eggs: 'egg stall', dishes: 'dish stall', boxes: 'box stall + roof', ducks: 'duck pond', bikes: 'bike path', wishes: 'wishing well', dresses: 'dress shop', names: 'name sign', bells: 'bell tower' };
+// ---------------------------------------------------------------- letters: each new neighbourhood arrives as a letter in the 📬 Mail.
+// The next letter comes once the neighbourhood before it has its first neighbour (or a grown-up delivers it from Test tools).
+const hoodOf = L => HOODS.find(H => H.lesson === +L);
+const firstHome = H => H.buildings.some(B => B.parts.every(w => st().parts[w]));
+export function letterArrived(L) { const H = hoodOf(L), i = HOODS.indexOf(H); if (i <= 0) return true; const s = st(); return !!(s.deliver && s.deliver >= H.lesson) || firstHome(HOODS[i - 1]); }
+export const letterRead = L => !!(st().read || {})[L];
+export function unreadLetters() { return HOODS.filter(H => LESSONS[H.lesson] && letterArrived(H.lesson) && !letterRead(H.lesson)).map(H => H.lesson); }
+export function markLetterRead(L) { const s = st(); s.read = s.read || {}; s.read[L] = 1; save(); }
+export function devDeliverNext() { const s = st(); const H = HOODS.find(H => LESSONS[H.lesson] && !letterArrived(H.lesson)); if (H) s.deliver = H.lesson; save(); return H && H.lesson; }
+const openHoods = () => HOODS.filter(H => !LESSONS[H.lesson] || (letterArrived(H.lesson) && letterRead(H.lesson)));
+const PART_NAMES = { clay: 'clay walls', paint: 'painted walls', gray: 'gray roof', tray: 'paint easel', train: 'little train', wait: 'waiting platform', away: 'station roof', pail: 'beach hut', hay: 'hay roof', stain: 'stained-glass window', team: 'ball field', teach: 'coach’s board', speak: 'loudspeaker', wheel: 'pitching machine', sheep: 'sheep pen', weave: 'weaving hut', beach: 'little beach', teeth: 'smile clinic', sneeze: 'tissue tower', please: 'welcome porch', grapes: 'grape stall', eggs: 'egg stall', dishes: 'dish stall', boxes: 'box stall + roof', ducks: 'duck pond', bikes: 'bike path', wishes: 'wishing well', dresses: 'dress shop', names: 'name sign', bells: 'bell tower' };
 const I = ISLES.word;
 const st = () => { const s = (S.wi = S.wi || {}); s.ok = s.ok || {}; s.parts = s.parts || {}; s.decor = s.decor || {}; s.land = s.land || {}; return s; };
 const unlocked = w => (st().ok[w] || 0) >= NEED;
@@ -76,11 +118,60 @@ const PARTS = {
   names: b => { b.cone(2.3, 1.1, 0xF49AA4, 0, 2.9, -0.2, { seg: 4, ry: Math.PI / 4 }).scale.z = 0.75; sign(b, 'DAISY’S DRESSES', 0, 1.95, 0.95, 2.6); },
   bells: b => { b.box(0.7, 0.7, 0.7, 0xFFF4D6, 0, 3.6, -0.2); b.cone(0.6, 0.6, 0xF49AA4, 0, 4.25, -0.2, { seg: 4, ry: Math.PI / 4 }); b.cone(0.22, 0.32, 0xFFC94A, 0, 3.55, 0.16, { seg: 10, line: 0.01 }); b.ball(0.06, 0xFFC94A, 0.9, 1.32, 1.0, { line: 0.01 }); },
 };
+// ---- Lesson 12 · Sunny Shore
+const P = Math.PI;
+const wheelsAt = (b, xs, z1, z2, y = 0.2, r = 0.2) => xs.forEach(x => [z1, z2].forEach(z => b.cyl(r, r, 0.1, 0x2E2A4F, x, y, z, { rx: P / 2, seg: 12, line: 0.01 })));
+Object.assign(PARTS, {
+  clay: b => { b.box(3.0, 2.0, 2.2, 0xE3A27A, 0, 1.0, -0.2); b.box(0.6, 1.1, 0.06, 0x8A5A3B, 0.8, 0.55, 0.92, { line: 0.01 });
+    [[-1.9, 0.9, 0.42], [-2.3, 0.5, 0.3]].forEach(([x, z, hh]) => b.cyl(0.24, 0.17, hh, 0xC2703F, x, hh / 2, z, { seg: 10, line: 0.01 })); },
+  paint: b => { b.box(1.0, 0.8, 0.06, 0xBFE6F5, -0.6, 1.25, 0.93, { line: 0.02 });
+    [[0xEF5B4C, -1.2, 0.5], [0xFFC94A, 0.2, 1.6], [0x4FB3D9, 1.2, 1.3], [0x5DBA6B, -0.2, 0.45], [0x7A5BA6, 1.25, 0.45]].forEach(([c, x, y]) => b.box(0.34, 0.28, 0.04, c, x, y, 0.94, { rz: x * 0.3, line: 0 })); },
+  gray: b => { b.cone(2.4, 1.2, 0x8D8D99, 0, 2.6, -0.2, { seg: 4, ry: P / 4 }).scale.z = 0.75; sign(b, 'KAY’S STUDIO', 0, 2.25, 0.98, 1.9); },
+  tray: b => { [-0.25, 0.25].forEach(dx => b.box(0.06, 1.5, 0.06, 0x8A5A3B, 2.1 + dx, 0.75, 0.75, { rz: -dx * 0.5, line: 0 })); b.box(0.86, 0.66, 0.05, 0xFFFDF4, 2.1, 1.25, 0.8, { line: 0.02 });
+    b.ball(0.13, 0xFFC94A, 2.25, 1.38, 0.84, { line: 0 }); b.box(0.6, 0.05, 0.12, 0x5DBA6B, 2.0, 1.05, 0.84, { line: 0 });
+    b.box(0.7, 0.05, 0.4, 0xC98B4F, 2.1, 0.62, 1.15, { line: 0.01 }); [0xEF5B4C, 0x4FB3D9, 0xFFC94A].forEach((c, k) => b.ball(0.07, c, 1.9 + k * 0.2, 0.67, 1.15, { line: 0 })); },
+  train: b => { [0.95, 1.45].forEach(z => b.box(6.4, 0.06, 0.08, 0x8D8D99, 0, 0.1, z, { line: 0 })); for (let k = 0; k < 9; k++) b.box(0.18, 0.06, 0.9, 0x8A5A3B, -3 + k * 0.75, 0.04, 1.2, { line: 0 });
+    b.box(1.4, 0.7, 0.8, 0xEF5B4C, -1.2, 0.6, 1.2, { line: 0.02 }); b.cyl(0.34, 0.34, 0.9, 0x2E2A4F, -0.35, 0.65, 1.2, { rz: P / 2, seg: 12 });
+    b.cyl(0.11, 0.15, 0.4, 0x2E2A4F, -0.1, 1.15, 1.2, { seg: 8 }); b.box(0.7, 0.62, 0.84, 0xEF5B4C, -1.6, 1.25, 1.2, { line: 0.02 }); b.box(0.86, 0.08, 1.0, 0x2E2A4F, -1.6, 1.6, 1.2);
+    b.box(1.2, 0.55, 0.8, 0x4FB3D9, 0.9, 0.55, 1.2, { line: 0.02 }); wheelsAt(b, [-1.6, -0.9, -0.2, 0.5, 1.3], 0.78, 1.62); },
+  wait: b => { b.box(5.0, 0.35, 1.4, 0xD9C49A, 0, 0.17, -0.6, { line: 0.02 }); b.box(1.3, 0.08, 0.4, 0xC98B4F, 1.2, 0.62, -0.9, { line: 0.01 }); b.box(1.3, 0.4, 0.06, 0xC98B4F, 1.2, 0.85, -1.1, { line: 0.01 });
+    [0.65, 1.75].forEach(x => b.box(0.08, 0.3, 0.36, 0x6B4A33, x, 0.47, -0.9)); b.box(0.08, 1.6, 0.08, 0x2E2A4F, -1.8, 1.15, -0.6, { line: 0 });
+    b.cyl(0.3, 0.3, 0.08, 0xFFFDF4, -1.8, 2.0, -0.55, { rx: P / 2, seg: 16, line: 0.02 }); b.box(0.03, 0.2, 0.03, 0x2E2A4F, -1.8, 2.06, -0.5, { line: 0 }); },
+  away: b => { [[-2.3, -1.25], [2.3, -1.25], [-2.3, -0.3], [2.3, -0.3]].forEach(([x, z]) => b.box(0.12, 1.9, 0.12, 0xFFFDF4, x, 1.3, z)); b.box(5.2, 0.16, 1.3, 0x4F6BD9, 0, 2.3, -0.8, { line: 0.02 });
+    sign(b, 'AWAY WE GO!', 0, 1.95, -0.12, 2.2); },
+  pail: b => { b.box(2.4, 1.8, 2.0, 0xF7DDA8, 0, 0.9, -0.2); b.box(0.6, 1.1, 0.06, 0x4FB3D9, 0.6, 0.55, 0.82, { line: 0.01 });
+    b.cyl(0.22, 0.17, 0.32, 0xEF5B4C, 1.6, 0.16, 0.9, { seg: 12, line: 0.01 }); b.box(0.06, 0.5, 0.06, 0x8A5A3B, 1.95, 0.3, 0.9, { rz: 0.3, line: 0 }); b.box(0.2, 0.06, 0.26, 0x8D8D99, 2.05, 0.06, 0.9, { line: 0 }); },
+  hay: b => { b.cone(2.0, 1.2, 0xE8C25A, 0, 2.4, -0.2, { seg: 8 }); [[-1.7, 0.22], [-1.7, 0.67]].forEach(([x, y]) => b.box(0.7, 0.44, 0.5, 0xE8C25A, x, y, 0.8, { line: 0.02 })); },
+  stain: b => { b.cyl(0.52, 0.52, 0.06, 0x2E2A4F, -0.5, 1.15, 0.82, { rx: P / 2, seg: 16 }); [[0xEF5B4C, -0.2, 0.2], [0xFFC94A, 0.2, 0.2], [0x4FB3D9, -0.2, -0.2], [0x5DBA6B, 0.2, -0.2]].forEach(([c, dx, dy]) => b.box(0.34, 0.34, 0.04, c, -0.5 + dx, 1.15 + dy, 0.86, { line: 0 })); },
+  // ---- Lesson 13 · The Ballpark
+  team: b => { b.box(6.4, 0.14, 4.8, 0x8BD46E, 0, 0.07, 0, { line: 0.02 }); b.box(2.6, 0.06, 2.6, 0xD9A06C, 0, 0.17, 0.3, { ry: P / 4, line: 0.01 });
+    [[0, 2.14], [1.84, 0.3], [0, -1.54], [-1.84, 0.3]].forEach(([x, z]) => b.box(0.32, 0.08, 0.32, 0xFFFDF4, x, 0.22, z, { ry: P / 4, line: 0.01 })); b.cyl(0.35, 0.4, 0.12, 0xC98B4F, 0, 0.24, 0.3, { seg: 10, line: 0.01 });
+    [-2, 0, 2].forEach((x, k) => { b.box(0.06, 1.5, 0.06, 0x8D8D99, x, 0.75, -2.3, { line: 0 }); b.cone(0.2, 0.5, [0xEF5B4C, 0x4FB3D9, 0xFFC94A][k], x + 0.25, 1.3, -2.3, { rz: -P / 2, seg: 3, line: 0.01 }); }); },
+  teach: b => { b.box(1.9, 0.4, 0.5, 0xC98B4F, -2.4, 0.2, 1.9, { line: 0.01 }); b.box(2.1, 0.1, 0.9, 0x4F6BD9, -2.4, 1.3, 1.9, { line: 0.01 }); [-3.3, -1.5].forEach(x => b.box(0.08, 1.1, 0.08, 0x8D8D99, x, 0.75, 1.6, { line: 0 }));
+    b.box(1.1, 0.75, 0.06, 0x2E4F3A, -0.9, 1.2, 2.1, { line: 0.02 }); [-1.3, -0.5].forEach(x => b.box(0.06, 0.9, 0.06, 0x8A5A3B, x, 0.45, 2.1, { line: 0 })); b.box(0.5, 0.04, 0.02, 0xFFFDF4, -0.95, 1.3, 2.14, { line: 0 }); },
+  speak: b => { b.box(0.14, 3.4, 0.14, 0x8D8D99, 2.7, 1.7, -1.9); [-0.35, 0.35].forEach(dx => b.cone(0.26, 0.5, 0xFFFDF4, 2.7 + dx, 3.2, -1.7, { rx: P / 2, seg: 10, line: 0.01 })); },
+  wheel: b => { b.box(0.6, 0.5, 0.5, 0x4F6BD9, 0.5, 0.55, -0.4, { line: 0.02 }); [0.12, 0.88].forEach(x => b.cyl(0.32, 0.32, 0.1, 0x2E2A4F, x, 0.55, -0.4, { rz: P / 2, seg: 14, line: 0.01 }));
+    b.cyl(0.25, 0.2, 0.3, 0xC98B4F, 1.3, 0.15, -0.7, { seg: 10, line: 0.01 }); [[1.25, -0.7], [1.38, -0.62]].forEach(([x, z]) => b.ball(0.08, 0xFFFDF4, x, 0.32, z, { line: 0 })); },
+  sheep: b => { [[-2.6, 0, 0.06, 3.0], [0.6, 0, 0.06, 3.0], [-1, -1.5, 3.2, 0.06], [-1, 1.5, 3.2, 0.06]].forEach(([x, z, w, d]) => b.box(w, 0.5, d, 0xFFFDF4, x, 0.35, z, { line: 0.01 }));
+    [[-1.8, -0.5], [-0.6, 0.6], [-0.3, -0.7]].forEach(([x, z], k) => { b.ball(0.38, 0xFFFDF4, x, 0.55, z, { line: 0.02 }); b.ball(0.17, 0x2E2A4F, x + 0.35, 0.65, z + (k - 1) * 0.1, { line: 0.01 });
+      [[-0.15, -0.15], [0.15, -0.15], [-0.15, 0.15], [0.15, 0.15]].forEach(([dx, dz]) => b.box(0.08, 0.3, 0.08, 0x2E2A4F, x + dx, 0.15, z + dz, { line: 0 })); }); },
+  weave: b => { b.box(1.6, 1.4, 1.4, 0xF7DDA8, 2.0, 0.7, -1.0); b.cone(1.3, 0.8, 0xC2513F, 2.0, 1.8, -1.0, { seg: 4, ry: P / 4 });
+    [1.4, 2.6].forEach(x => b.box(0.08, 1.1, 0.08, 0x8A5A3B, x, 0.55, 0.3, { line: 0 })); b.box(1.3, 0.08, 0.08, 0x8A5A3B, 2.0, 1.1, 0.3, { line: 0 });
+    [0xEF5B4C, 0xFFC94A, 0x4FB3D9, 0x7A5BA6, 0xF49AA4].forEach((c, k) => b.box(0.06, 0.8, 0.04, c, 1.6 + k * 0.2, 0.65, 0.3, { line: 0 })); },
+  beach: b => { b.box(2.6, 0.06, 1.5, 0xF2DEA8, -1.6, 0.03, 2.3, { line: 0.01 }); b.box(1.2, 0.3, 0.5, 0xC98B4F, -1.6, 0.2, 2.4, { line: 0.02 });
+    b.box(0.06, 1.2, 0.06, 0x8A5A3B, -1.6, 0.9, 2.4, { line: 0 }); b.cone(0.4, 0.8, 0xFFFDF4, -1.4, 0.95, 2.4, { rz: -P / 2, seg: 3, line: 0.01 }); },
+  teeth: b => { b.box(2.8, 2.0, 2.2, 0xFFFDF4, 0, 1.0, -0.2); b.box(0.6, 1.1, 0.06, 0x4FB3D9, 0.7, 0.55, 0.92, { line: 0.01 }); b.box(0.9, 0.7, 0.06, 0xBFE6F5, -0.6, 1.2, 0.92, { line: 0.02 });
+    b.box(3.0, 0.16, 2.4, 0x4FB3D9, 0, 2.08, -0.2, { line: 0.02 }); b.box(0.8, 0.6, 0.3, 0xFFFFFF, 0, 2.65, 0.2, { line: 0.03 }); [-0.22, 0.22].forEach(x => b.box(0.24, 0.45, 0.3, 0xFFFFFF, x, 2.2, 0.2, { line: 0.02 })); },
+  sneeze: b => { b.box(1.1, 1.3, 1.1, 0xBFE6F5, -2.0, 0.65, -0.4, { line: 0.02 }); b.box(0.7, 0.4, 0.5, 0x7FC8F8, -2.0, 1.5, -0.4, { line: 0.02 });
+    b.box(0.26, 0.36, 0.04, 0xFFFFFF, -2.0, 1.85, -0.4, { rz: 0.2, line: 0.01 }); },
+  please: b => { b.box(2.0, 0.16, 0.9, 0xC98B4F, 0.4, 0.08, 1.45, { line: 0.02 }); [-0.5, 1.3].forEach(x => b.box(0.1, 1.4, 0.1, 0xFFFDF4, x, 0.85, 1.8));
+    b.box(2.2, 0.1, 1.0, 0x4FB3D9, 0.4, 1.58, 1.45, { line: 0.01 }); sign(b, 'PLEASE COME IN', 0.4, 1.35, 1.95, 1.8); },
+});
 // signs of what's coming: a building site (rope barrier, cones, lumber and bricks, a name board) until the building is finished,
 // and a covered crate where a decoration will go
 function site(H, B) { const key = 's:' + B.id; if (made[key] || bDone(B)) return; const g = new T.THREE.Group(); bGroup(H, B).add(g); made[key] = g; const b = T.builder(g);
-  const W = B.id === 'park' ? 3.4 : 2.8, D2 = B.id === 'park' ? 2.6 : 1.6;
-  T.isleTap(g, [W * 2 + 1, 2.4, D2 * 2 + 1], [0, 1.2, 0], () => window.dispatchEvent(new Event('workshop')));
+  const [W, D2] = B.site || (B.id === 'park' ? [3.4, 2.6] : [2.8, 1.6]);
+  T.isleTap(g, [W * 2 + 1, 2.4, D2 * 2 + 1], [0, 1.2, 0], () => window.dispatchEvent(new CustomEvent('workshop', { detail: H.lesson })));
   [[-W, -D2], [W, -D2], [W, D2], [-W, D2]].forEach(([x, z]) => b.box(0.1, 0.7, 0.1, 0x8A5A3B, x, 0.35, z, { line: 0.01 }));
   [[-W, -D2, W, -D2], [W, -D2, W, D2], [W, D2, -W, D2], [-W, D2, -W, -D2]].forEach(([x1, z1, x2, z2]) => { const len = Math.hypot(x2 - x1, z2 - z1); b.box(len, 0.04, 0.04, 0xF2C14E, (x1 + x2) / 2, 0.6, (z1 + z2) / 2, { ry: -Math.atan2(z2 - z1, x2 - x1), line: 0 }); });
   [[W + 0.5, D2 + 0.3], [-W - 0.4, D2 + 0.4]].forEach(([x, z]) => { b.cone(0.2, 0.55, 0xF08A2E, x, 0.28, z, { seg: 10, line: 0.01 }); b.cyl(0.14, 0.16, 0.08, 0xFFFDF4, x, 0.3, z, { seg: 10, line: 0 }); });
@@ -103,6 +194,25 @@ const DECOR = {
   uncle: b => { b.box(1.4, 0.08, 0.45, 0xC98B4F, 0, 0.45, 0, { line: 0.02 }); b.box(1.4, 0.4, 0.06, 0xC98B4F, 0, 0.7, -0.2, { line: 0.02 }); [-0.6, 0.6].forEach(x => b.box(0.08, 0.42, 0.4, 0x6B4A33, x, 0.21, 0)); T.tree(b, 1.4, -0.8, 0.2); },
   another: b => { for (let k = 0; k < 9; k++) { const x = (k % 3 - 1) * 0.55, z = (Math.floor(k / 3) - 1) * 0.55; b.cyl(0.03, 0.03, 0.35, 0x5DBA6B, x, 0.18, z, { seg: 5, line: 0 }); b.ball(0.13, [0xEF5B4C, 0xFFC94A, 0xF49AA4, 0x7A5BA6][k % 4], x, 0.4, z, { line: 0.01 }); } b.box(1.9, 0.12, 1.9, 0x8C6A48, 0, 0.06, 0, { line: 0.01 }); },
 };
+Object.assign(DECOR, {
+  beach: b => { b.box(2.6, 0.08, 1.8, 0xF2DEA8, 0, 0.04, 0, { line: 0.01 }); b.box(0.06, 1.4, 0.06, 0xFFFDF4, 0.4, 0.7, 0, { line: 0 }); b.cone(0.9, 0.4, 0xEF5B4C, 0.4, 1.45, 0, { seg: 8 });
+    [[-0.8, 0.4, 0xF49AA4], [-0.4, -0.5, 0xFFFDF4], [0.9, 0.6, 0xFFC94A]].forEach(([x, z, c]) => b.ball(0.1, c, x, 0.1, z, { line: 0.01 })); },
+  day: b => { for (let k = 0; k < 5; k++) { const x = (k - 2) * 0.45, hh = 0.9 + (k % 2) * 0.3; b.cyl(0.03, 0.03, hh, 0x5DBA6B, x, hh / 2, 0, { seg: 5, line: 0 }); b.cyl(0.25, 0.25, 0.06, 0xFFC94A, x, hh, 0.05, { rx: P / 2, seg: 10, line: 0.01 }); b.ball(0.1, 0x8A5A3B, x, hh, 0.09, { line: 0 }); } },
+  family: b => { b.box(1.8, 0.04, 1.3, 0xEF5B4C, 0, 0.02, 0, { line: 0.01 }); for (let k = 0; k < 4; k++) b.box(0.4, 0.05, 0.3, 0xFFFDF4, -0.6 + (k % 2) * 0.9, 0.03, -0.3 + Math.floor(k / 2) * 0.6, { line: 0 });
+    b.box(0.5, 0.35, 0.35, 0xC98B4F, 0.5, 0.2, 0.1, { line: 0.02 }); b.ball(0.1, 0xEF5B4C, -0.3, 0.1, 0.2, { line: 0 }); },
+  laugh: b => { b.box(0.3, 0.4, 0.3, 0x8D8D99, 0, 0.2, 0, { line: 0.01 }); b.box(2.6, 0.08, 0.3, 0xFFC94A, 0, 0.45, 0, { rz: 0.22, line: 0.02 }); [-1.15, 1.15].forEach(x => b.box(0.1, 0.35, 0.1, 0xEF5B4C, x, 0.65 + x * 0.22, 0, { line: 0 })); },
+  special: b => { b.cyl(0.9, 1.0, 0.4, 0xB3AC9C, 0, 0.2, 0, { seg: 14 }); b.cyl(0.75, 0.75, 0.05, 0x56C2E2, 0, 0.41, 0, { seg: 14, line: 0 }); b.cyl(0.12, 0.14, 0.9, 0xB3AC9C, 0, 0.8, 0, { seg: 8 });
+    b.ball(0.26, 0xFFC94A, 0, 1.4, 0, { line: 0.02 }); },
+  baseball: b => { b.cyl(0.3, 0.4, 0.5, 0x8D8D99, 0, 0.25, 0, { seg: 8 }); b.ball(0.6, 0xFFFDF4, 0, 1.05, 0, { line: 0.03 }); [-0.25, 0.25].forEach(x => b.box(0.05, 0.6, 0.05, 0xEF5B4C, x, 1.05, 0.55, { rz: x * 1.2, line: 0 })); },
+  crash: b => { [[0, 0, 0.6], [0.7, 0.3, 0.4], [-0.6, 0.2, 0.45]].forEach(([x, z, r]) => { const m = b.ball(r, 0x8D8D99, x, r * 0.6, z, { line: 0.02 }); m.scale.y = 0.7; });
+    [[0.3, 0.7], [-0.3, 0.7], [0.9, 0.8]].forEach(([x, z]) => b.ball(0.16, 0xFFFFFF, x, 0.18, z, { line: 0 })); },
+  hike: b => { b.box(0.1, 1.6, 0.1, 0x8A5A3B, 0, 0.8, 0); b.box(0.9, 0.24, 0.06, 0xC98B4F, 0.35, 1.35, 0, { line: 0.01 }); b.box(0.9, 0.24, 0.06, 0x5DBA6B, -0.35, 1.0, 0, { line: 0.01 });
+    [[0.5, 0.6], [0.9, 1.2], [1.4, 1.6]].forEach(([x, z]) => b.cyl(0.22, 0.24, 0.08, 0xB3AC9C, x, 0.04, z, { seg: 8, line: 0.01 })); },
+  quick: b => { b.box(1.0, 0.6, 0.6, 0x4FB3D9, 0, 0.5, 0, { line: 0.02 }); wheelsAt(b, [-0.35, 0.35], 0.32, 0.32, 0.18, 0.16); b.box(0.05, 0.9, 0.05, 0x8A5A3B, 0, 1.2, 0, { line: 0 });
+    b.cone(0.7, 0.3, 0xFFC94A, 0, 1.7, 0, { seg: 8 }); b.box(0.3, 0.12, 0.2, 0xE8C25A, -0.2, 0.86, 0.1, { line: 0.01 }); },
+  tree: b => { b.cyl(0.16, 0.22, 1.8, 0x8A5A3B, 0, 0.9, 0, { seg: 8 }); [[0, 2.1, 0, 0.8], [0.5, 1.9, 0.2, 0.55], [-0.45, 1.95, -0.2, 0.6]].forEach(([x, y, z, r]) => b.ball(r, 0x56B36E, x, y, z, { line: 0.02 }));
+    b.box(0.6, 0.06, 0.06, 0x8A5A3B, 0.35, 1.3, 0.3, { ry: -0.6, line: 0 }); b.cyl(0.2, 0.14, 0.12, 0x6B4A33, 0.55, 1.38, 0.5, { seg: 10, line: 0.01 }); b.ball(0.09, 0x4FB3D9, 0.55, 1.5, 0.5, { line: 0 }); },
+});
 function addPart(H, B, w, animate) {
   const g = bGroup(H, B), sub = new T.THREE.Group(); g.add(sub); const b = T.builder(sub); b.g = sub; b.g.userData = g.userData; PARTS[w](Object.assign(b, { g: sub }));
   // frame() marks the building (not the part) as framed
@@ -121,7 +231,7 @@ function moveIn(H, B, animate) {
   const f = Object.assign(P, { K, H, to: null, wait: Math.random() * 2, phase: Math.random() * 6, speed: 0.6 + Math.random() * 0.3, bubble: null, bubbleT: 0 });
   f.label = T.makeLabel(K.name, 'speech-label', () => hello(f)); people.push(f);
   T.isleTap(g, [1.8, 2.8, 1.8], [0, 1.3, 0], () => hello(f));
-  T.isleTap(bGroup(H, B), [6.5, 4, 5], [0, 2, 0], () => window.dispatchEvent(new Event('workshop')));
+  T.isleTap(bGroup(H, B), [6.5, 4, 5], [0, 2, 0], () => window.dispatchEvent(new CustomEvent('workshop', { detail: H.lesson })));
   if (animate) pop(g, g);
   return f;
 }
@@ -144,20 +254,30 @@ const bDone = B => B.parts.every(w => st().parts[w]);
 // ---------------------------------------------------------------- on load: rebuild what she has built
 export function syncWordIsle(open) {
   if (!open) return; const s = st();
-  HOODS.forEach(H => { if (!s.land[H.lesson]) return; hoodGroup(H, false);
+  openHoods().forEach(H => { if (!s.land[H.lesson]) return; hoodGroup(H, false);
     H.buildings.forEach(B => { B.parts.forEach(w => { if (s.parts[w] && !made['x:' + w]) { made['x:' + w] = 1; addPart(H, B, w, false); } }); if (bDone(B)) { clearSite(B); moveIn(H, B, false); } else site(H, B); });
     H.decor.forEach(D => { if (s.decor[D.w] && !made['d:' + D.w]) addDecor(H, D, false); else crate(H, D); }); });
   if (!wsLabel) { wsLabel = T.makeLabel('🔨 Builder Bob', 'place-label', () => window.dispatchEvent(new Event('workshop'))); T.ticks.push(tick); }
 }
 export const homesBuilt = () => Object.keys(st().parts).length;
-export const buildStats = () => ({ built: Object.keys(st().parts).length + Object.keys(st().decor).length, total: HOODS.reduce((n, H) => n + H.buildings.reduce((m, B) => m + B.parts.length, 0) + H.decor.length, 0) });
+export const buildStats = () => ({ built: Object.keys(st().parts).length + Object.keys(st().decor).length, total: openHoods().reduce((n, H) => n + H.buildings.reduce((m, B) => m + B.parts.length, 0) + H.decor.length, 0) });
 
 // ---------------------------------------------------------------- the practice round: quick repeated questions on this lesson's words
 const SP11 = SPELL.slice(10), FILL11 = FILL.slice(5), VOC11 = VOCAB.slice(5);
 function roundItems(H) {
-  const s = st(), weight = w => 1 / (1 + (s.ok[w] || 0)) + (s.miss && s.miss[w] ? 0.6 : 0);   // words she knows less come up more
+  const s = st(), L = LESSONS[H.lesson], weight = w => 1 / (1 + (s.ok[w] || 0)) + (s.miss && s.miss[w] ? 0.6 : 0);   // words she knows less come up more
   const pickW = (list, key) => { const ws = list.map(x => [x, weight(key(x))]); let tot = ws.reduce((a, b) => a + b[1], 0), r = Math.random() * tot; for (const [x, wt] of ws) { r -= wt; if (r <= 0) return x; } return ws[0][0]; };
   const out = [];
+  if (L) {   // a lesson from a letter: spelling, phonics, vocab sentences and the week's grammar
+    const key = f => (L.fillKey && L.fillKey[f[1]]) || f[1];
+    ['spell', 'sound', 'vocab', 'spell', 'gram', 'vocab'].forEach(kind => {
+      if (kind === 'spell') { const it = pickW(L.spell, x => x.w); out.push({ kind, w: it.w, it }); }
+      else if (kind === 'sound') { const sp = pickW(L.spell, x => x.w), it = soundItem(L, sp); out.push(it ? { kind, w: sp.w, it } : { kind: 'spell', w: sp.w, it: sp }); }
+      else if (kind === 'gram') { const g = L.grammar.items[Math.floor(Math.random() * L.grammar.items.length)]; out.push({ kind, w: null, it: g }); }
+      else { const f = pickW(L.fill, key); out.push({ kind, w: key(f), it: { type: 'fill', t: f[0], ans: f[1], pool: L.fill.map(x => x[1]) } }); }
+    });
+    return out;
+  }
   for (let k = 0; k < 6; k++) {
     const kind = ['spell', 'plural', 'vocab', 'spell', 'vocab', 'plural'][k];
     if (kind === 'spell') { const it = pickW(SP11, x => x.w); out.push({ kind, w: it.w, it }); }
@@ -172,24 +292,27 @@ async function practiceRound(H, body, coinsEl, cancel) {
     const q = items[k]; body.innerHTML = '';
     body.append(h('div', { class: 'wi-round' }, `Question ${k + 1} of ${items.length}`, h('span', { class: 'wi-streak' }, streak >= 2 ? `🔥 ${streak} in a row!` : '')));
     const host = h('div', { class: 'wb-body' }); body.append(host);
-    const run = q.kind === 'spell' ? TASK.spell(host, q.it) : q.kind === 'plural' ? TASK.plural(host, q.it) : TASK.sent(host, q.it);
+    const L = LESSONS[H.lesson];
+    const run = q.kind === 'spell' ? TASK.spell(host, q.it) : q.kind === 'plural' ? TASK.plural(host, q.it) : q.kind === 'sound' ? TASK.sound(host, Object.assign({}, q.it, { pre: q.it.pre })) :
+      q.kind === 'gram' ? askChoice(host, { prompt: q.it[0].replace('___', '<span class="wb-gap">?</span>'), speech: q.it[0].replace('___', 'blank'), options: shuffle(q.it[1].slice()), answer: q.it[2], id: 'gr' + H.lesson + ':' + q.it[0], coins: 2, hint: L.grammar.hint }) :
+      TASK.sent(host, q.it);
     const first = await Promise.race([run, cancel]); if (first === null) return earned;
     const was = unlocked(q.w);
-    if (first) { s.ok[q.w] = (s.ok[q.w] || 0) + 1; streak++; if (s.miss) delete s.miss[q.w]; } else { streak = 0; s.miss = s.miss || {}; s.miss[q.w] = 1; }
+    if (first) { if (q.w) s.ok[q.w] = (s.ok[q.w] || 0) + 1; streak++; if (s.miss && q.w) delete s.miss[q.w]; } else { streak = 0; if (q.w) { s.miss = s.miss || {}; s.miss[q.w] = 1; } }
     const c = (first ? 3 : 1) + (streak && streak % 3 === 0 ? 3 : 0); earned += c; giveCoins(c, coinsEl); save();
-    if (!was && unlocked(q.w)) { sfx('great'); pip(`New! “${q.w}” unlocked ${PART_NAMES[q.w] ? 'the ' + PART_NAMES[q.w] : 'a decoration'}!`, { mood: 'happy', hold: 2600 }); await wait(900); }
+    if (q.w && !was && unlocked(q.w)) { sfx('great'); pip(`New! “${q.w}” unlocked ${PART_NAMES[q.w] ? 'the ' + PART_NAMES[q.w] : 'a decoration'}!`, { mood: 'happy', hold: 2600 }); await wait(900); }
   }
   return earned;
 }
 
 // ---------------------------------------------------------------- the Word Workshop panel: Practise · Build
-export async function openWorkshop(hooks) {
-  const s = st(), H = HOODS[0]; hush(); hooks.hud(false); labelsVisible(false); F.folkLabels(false);
+export async function openWorkshop(hooks, lesson) {
+  const s = st(), hoods = openHoods(); let H = hoods.find(x => x.lesson === +lesson) || hoods[hoods.length - 1]; hush(); hooks.hud(false); labelsVisible(false); F.folkLabels(false);
   await isleFly('word', 1600);
   S.story = S.story || {};
   // today's ten little houses become the start of Market Corner (nothing she did is lost)
   if (s.built && s.built.length && !s.v2) {
-    const M = H.buildings[0]; s.built.forEach(w => { s.ok[w] = Math.max(s.ok[w] || 0, M.parts.includes(w) ? NEED : 1); }); M.parts.forEach(w => { s.parts[w] = 1; });
+    const M = HOODS[0].buildings[0]; s.built.forEach(w => { s.ok[w] = Math.max(s.ok[w] || 0, M.parts.includes(w) ? NEED : 1); }); M.parts.forEach(w => { s.parts[w] = 1; });
     s.v2 = 1; s.migrated = 1; delete s.built; save();
     await talk('mayor', `${S.name}, your words brought ten friends to Word Island. Thank you!`);
     await talk('mayor', 'Ten tiny houses are too crowded, so let’s build a real neighbourhood: Market Corner.');
@@ -201,7 +324,8 @@ export async function openWorkshop(hooks) {
   }
   // the land for this lesson's neighbourhood: Builder Bob builds it out from the shore, away from Pebble Town
   if (!s.land[H.lesson]) {
-    await talk('mayor', `This week’s neighbourhood is ${H.name}. But there is no room for it yet.`);
+    if (H.mover) await talk('mayor', `${H.mover} is moving to Word Island! Their new neighbourhood is ${H.name}. But there is no room for it yet.`);
+    else await talk('mayor', `This week’s neighbourhood is ${H.name}. But there is no room for it yet.`);
     await talk('pip', 'Builder Bob can help! He builds new land with sand and stones.');
     const c = I.group.localToWorld(V(H.at[0], 0, H.at[1])); T.fly(c.clone().add(V(-14, 12, 14)), c.clone(), 1400);
     await talk('mayor', 'Builder Bob and his crew are building it by the shore. Look!'); talkEnd();
@@ -209,26 +333,29 @@ export async function openWorkshop(hooks) {
     await talk('pip', `New land! This is where ${H.name} will grow.`); talkEnd();
   }
   syncWordIsle(true);
-  if (s.migrated === 1) { s.migrated = 2; save(); const M = H.buildings[0], g = bGroup(H, M), wp = g.getWorldPosition(V(0, 0, 0));
+  if (s.migrated === 1 && H === HOODS[0]) { s.migrated = 2; save(); const M = H.buildings[0], g = bGroup(H, M), wp = g.getWorldPosition(V(0, 0, 0));
     await T.fly(wp.clone().add(V(-5, 6, 8)), wp.clone().add(V(0, -0.8, 0)), 1200); sfx('fanfare'); confetti(innerWidth / 2, innerHeight / 3, 60);
     const f = made['p:' + M.id]; if (f) hello(f, `Hi, ${S.name}! I’m ${M.keeper.name}. ${M.keeper.line}`);
     await talk('pip', 'The other friends are waiting in Pebble Town. Practise the words to build their homes!'); talkEnd(); }
-  const c0 = I.group.localToWorld(V(H.at[0], 0, H.at[1])); T.fly(c0.clone().add(V(-6, 13, 15)), c0.clone().add(V(0, -2.5, 0)), 1200);
+  let c0 = I.group.localToWorld(V(H.at[0], 0, H.at[1])); T.fly(c0.clone().add(V(-6, 13, 15)), c0.clone().add(V(0, -2.5, 0)), 1200);
 
   let wake = null, tab = 'build';
   const coinsEl = h('span', { class: 'wi-coins' }, `🪙 ${S.coins || 0}`);
   const tabsEl = h('div', { class: 'wi-tabs' });
   const body = h('div', { class: 'wb-body' });
   const rmBar = hooks.bar('Builder Bob', () => { if (wake) wake(); close(); });
-  const sheet = h('div', { class: 'wb-sheet' }, h('div', { class: 'wb-head' }, h('span', { class: 'wb-title' }, `Builder Bob · ${H.name}`), tabsEl, coinsEl), body);
+  const titleEl = h('span', { class: 'wb-title' }, `Builder Bob · ${H.name}`), hoodsEl = h('div', { class: 'wi-hoods' });
+  const sheet = h('div', { class: 'wb-sheet' }, h('div', { class: 'wb-head' }, titleEl, tabsEl, coinsEl), hoodsEl, body);
+  const drawHoods = () => { hoodsEl.innerHTML = ''; if (hoods.length < 2) return; hoods.forEach(X => hoodsEl.append(h('button', { class: 'wi-hood' + (X === H ? ' on' : ''), onclick: () => { if (wake || X === H) return;
+    H = X; if (!s.land[H.lesson]) { hoodGroup(H, true); s.land[H.lesson] = 1; save(); syncWordIsle(true); } c0 = I.group.localToWorld(V(H.at[0], 0, H.at[1])); T.fly(c0.clone().add(V(-6, 13, 15)), c0.clone().add(V(0, -2.5, 0)), 1000); titleEl.textContent = `Builder Bob · ${H.name}`; show(); } }, X.name))); };
   document.body.append(sheet); document.body.classList.add('wb-open');
   let closed; const closedP = new Promise(r => { closed = r; });
   const close = () => closed();
   const refreshCoins = () => { coinsEl.textContent = `🪙 ${S.coins || 0}`; };
   const drawTabs = () => { tabsEl.innerHTML = ''; [['practice', '✏️ Practise'], ['build', '🔨 Build']].forEach(([k, t]) => tabsEl.append(h('button', { class: 'wi-tab' + (tab === k ? ' on' : ''), onclick: () => { if (wake) return; tab = k; show(); } }, t))); };
-  const show = () => { drawTabs(); refreshCoins(); body.innerHTML = ''; tab === 'build' ? drawBuild() : drawPractice(); };
+  const show = () => { drawTabs(); drawHoods(); refreshCoins(); body.innerHTML = ''; tab === 'build' ? drawBuild() : drawPractice(); };
   function drawPractice() {
-    body.append(h('p', { class: 'wi-note' }, 'A quick round of 6 questions on this week’s words. Every right answer earns coins — right the first time earns more, and 3 in a row is a bonus! Get a word right twice to unlock what it builds.'),
+    body.append(h('p', { class: 'wi-note' }, (LESSONS[H.lesson] ? `Lesson ${H.lesson}: spelling, ${LESSONS[H.lesson].phonics.name}, vocab and ${LESSONS[H.lesson].grammar.name}. ` : '') + 'A quick round of 6 questions on this week’s words. Every right answer earns coins — right the first time earns more, and 3 in a row is a bonus! Get a word right twice to unlock what it builds.'),
       h('button', { class: 'btn green', onclick: async () => {
         sheet.classList.add('busy'); const cancel = new Promise(r => { wake = () => r(null); });
         const got = await practiceRound(H, body, coinsEl, cancel); wake = null; sheet.classList.remove('busy'); refreshCoins();
