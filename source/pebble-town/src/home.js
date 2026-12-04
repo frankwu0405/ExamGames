@@ -123,7 +123,7 @@ function balconyDoor(parent, psi) {
 }
 
 function buildHouse() {
-  SH = new THREE.Group(); SH.position.copy(O); T.scene.add(SH); const b = T.builder(SH);
+  SH = new THREE.Group(); SH.userData.noBatch = true; SH.position.copy(O); T.scene.add(SH); const b = T.builder(SH);
   // under the tower: stripes down into the clouds
   for (const [rt, rb, y, c] of [[5.9, 5.5, -1.1, 0xEF5B4C], [5.5, 5.0, -2.3, 0xFFFDF4], [5.0, 4.4, -3.5, 0xEF5B4C], [4.4, 3.7, -4.7, 0xFFFDF4]]) b.cyl(rt, rb, 1.2, c, 0, y, 0, { seg: 24 });
   b.box(9.6, 1.0, 7.4, 0xB7B1A6, SHED.c[0], -0.9, SHED.c[1]);

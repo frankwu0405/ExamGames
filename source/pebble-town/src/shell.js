@@ -1,5 +1,5 @@
 // Shell: title screen, town HUD, opening places, rounds, results, rebuild celebrations.
-import { runClear, clearQ, replayOops, oopsFixed, protectStorage, unpackSave, writeSave, S, save, load, h, $, wait, sfx, say, hush, pip, pipMount, pipVisible, audioInit, musicStart, musicStop, giveCoins, confetti, burst, renderCoins, streakHit, streakReset, PIP_SVG, speakBtn, SPEAKER_SVG } from './core.js';
+import { runClear, clearQ, replayOops, oopsFixed, dueCards, dueCount, reviewed, protectStorage, unpackSave, writeSave, S, save, load, h, $, wait, sfx, say, hush, pip, pipMount, pipVisible, audioInit, musicStart, musicStop, giveCoins, confetti, burst, renderCoins, streakHit, streakReset, PIP_SVG, speakBtn, SPEAKER_SVG } from './core.js';
 import { caveView, flyIntoCave, setCameraAt } from './town3d.js';
 import { cloudsIn, cloudsCovered, cloudsOut } from './clouds.js';
 import { T, initTown, labelsVisible, setProgress, setWords, setDecor, focus, overview, pauseTown, setIdleSpin, setLabelHTML, lighthouseOn, trainRunning, setSky, PLACE_NAMES, TOWN_WORDS, DECOR_LIST, decorThumb, decorFull, focusSpot, visit, viewing, setWorldOpen, WB_N } from './town3d.js';
@@ -188,6 +188,7 @@ function buildHud() {
     h('div', { class: 'dock' },
       dockBtn('🚶', 'Walk', () => { if (busy || current) return; sfx('tap'); WALK.setOn(!WALK.isOn()); }, 'walk-btn'),
       dockBtn('🗺', 'Islands', () => { if (busy || current) return; openSeaChart(); }, 'isle-btn', dockDot),
+      dockBtn('📬', 'Mail', openMail, 'mail-btn', h('b', { class: 'mail-count' }, '0')),
       dockBtn('📕', 'Oops', openOops, 'oops-btn', h('b', { class: 'oops-count' }, '0')),
       dockBtn('🎨', 'Decorate', openShop, 'shop-btn'),
       dockBtn('👁', 'Look', toggleSigns, 'eye-btn')),
@@ -389,7 +390,25 @@ function toggleSigns() {
 }
 
 // ---------------------------------------------------------------- Oops Book: questions she got wrong, to try again
-function refreshOops() { const n = (S.oops || []).length; document.querySelectorAll('.oops-count').forEach(e => e.textContent = String(n)); document.querySelectorAll('.oops-btn').forEach(b => b.classList.toggle('has', n > 0)); }
+const MAIL = { id: 'mail', title: '📬 Today’s mail', bg: 'linear-gradient(#EAF4FF 0 70%, #D9E8FF 70%)', enter: ui => mailRound(ui) };
+function openMail() { if (current || busy) return; audioInit(); sfx('whoosh'); hush(); snapshot(); openScreen(MAIL); }
+function mailRound(ui) {
+  const L = dueCards(6);
+  if (!L.length) {
+    ui.clear(); ui.stage.append(h('div', { class: 'prompt', style: { fontSize: '30px' } }, 'No mail today! 📭'),
+      h('p', { style: { textAlign: 'center', fontWeight: 700, fontSize: '20px' } }, 'Play in town. Your answers come back as letters on another day.'),
+      h('div', { style: { textAlign: 'center' } }, h('button', { class: 'btn green', onclick: () => leaveArea() }, '← Town')));
+    pip('No letters yet. Come back tomorrow!'); return;
+  }
+  pip(L.length === 1 ? 'One letter for you!' : `${L.length} letters for you!`, { hold: 2200 });
+  playRound(ui, { n: L.length, again: () => dueCount() ? mailRound(ui) : leaveArea(), ask: async (i, host) => {
+    const c = L[i]; const ok = await replayOops(host, c); reviewed(c, ok);
+    if (ok) { giveCoins(1); burst(host, 'Remembered!'); }
+    refreshOops(); return ok;
+  } });
+}
+function refreshOops() { const m = Math.min(6, dueCount()); document.querySelectorAll('.mail-count').forEach(e => e.textContent = String(m)); document.querySelectorAll('.mail-btn').forEach(b => b.classList.toggle('has', m > 0));
+ const n = (S.oops || []).length; document.querySelectorAll('.oops-count').forEach(e => e.textContent = String(n)); document.querySelectorAll('.oops-btn').forEach(b => b.classList.toggle('has', n > 0)); }
 const OOPS = { id: 'oops', title: 'Oops Book — Try again!', bg: 'linear-gradient(#FFF4DC 0 70%, #FFE0C9 70%)', enter: ui => oopsMenu(ui) };
 function openOops() { if (current || busy) return; audioInit(); sfx('whoosh'); hush(); snapshot(); openScreen(OOPS); }
 function oopsMenu(ui) {

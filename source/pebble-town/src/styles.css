@@ -651,3 +651,7 @@ body.lookout .joy{display:block!important}
 .me-chip{cursor:pointer;font:inherit;color:inherit;display:inline-flex;align-items:center;gap:8px;pointer-events:auto}
 .me-pen{font-style:normal;font-size:15px;opacity:.55}
 body.lookout .me-chip{pointer-events:none}
+
+.mail-btn.has{background:#D9E8FF}
+.dock-btn .mail-count{position:absolute;top:-10px;right:-10px;min-width:28px;height:28px;padding:0 6px;border-radius:14px;border:2px solid var(--ink);background:#fff;font:900 15px/24px var(--display);display:none}
+.dock-btn.mail-btn.has .mail-count{display:block;background:#3C7BE0;color:#fff}

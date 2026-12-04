@@ -61,7 +61,7 @@ export function resetAll() { S = fresh(); save(); }
 // Item records: c = right, w = wrong, box = 0–3 mastery, miss = last wrong tries
 export function rec(id) { return S.items[id] || (S.items[id] = { c: 0, w: 0, box: 0, miss: [], t: 0 }); }
 export function mark(id, ok, firstTry = true, wrongAnswer) {
-  const r = rec(id); r.t = Date.now(); if (!ok && firstTry) logOops(wrongAnswer);
+  const r = rec(id); r.t = Date.now(); if (!ok && firstTry) logOops(wrongAnswer); if (firstTry) schedule(id, ok);
   if (ok) { r.c++; if (firstTry) r.box = Math.min(3, r.box + 1); }
   else { r.w++; r.box = Math.max(0, r.box - 1); if (wrongAnswer != null) { r.miss.unshift(String(wrongAnswer)); r.miss = r.miss.slice(0, 4); } }
   save();
@@ -84,6 +84,29 @@ function logOops(wrong) {
 }
 export async function replayOops(host, e) {
   REPLAYING = true; try { return await REPLAY[e.kind](host, e.data); } finally { REPLAYING = false; }
+}
+// ---------------------------------------------------------------- daily mail (spaced review)
+// Every question she answers becomes a review card. Right first time → it comes back later and later
+// (3 days, then 7, 14, 30); wrong → it comes back tomorrow. Each day the due cards arrive as "mail".
+const DAY = 864e5, STEPS = [0, 1, 3, 7, 14, 30], MAX_CARDS = 300;
+export const dayStart = (t = Date.now()) => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };
+function schedule(id, ok) {
+  if (!QCTX || REPLAYING || !REPLAY[QCTX.kind]) return;
+  if (JSON.stringify(QCTX.data).length > 1500) return;                  // keep the save small
+  S.rev = S.rev || {}; const c = S.rev[id] || (S.rev[id] = { step: 0 });
+  Object.assign(c, { kind: QCTX.kind, data: QCTX.data, label: QCTX.label || '', area: S.lastArea || '' });
+  c.step = ok ? Math.min(5, c.step ? c.step + 1 : 2) : 1; c.due = dayStart() + STEPS[c.step] * DAY;
+  const ids = Object.keys(S.rev);
+  if (ids.length > MAX_CARDS) ids.sort((a, b) => (S.rev[b].step - S.rev[a].step) || (S.rev[b].due - S.rev[a].due)).slice(0, ids.length - MAX_CARDS).forEach(k => delete S.rev[k]);
+}
+export function dueCards(n = 6) {
+  const now = Date.now();
+  return Object.entries(S.rev || {}).filter(([, c]) => c.due <= now).sort((a, b) => (a[1].due - b[1].due) || (a[1].step - b[1].step)).slice(0, n).map(([id, c]) => Object.assign({ id }, c));
+}
+export const dueCount = () => { const now = Date.now(); return Object.values(S.rev || {}).filter(c => c.due <= now).length; };
+export function reviewed(card, ok) {
+  const c = S.rev && S.rev[card.id]; if (!c) return;
+  c.step = ok ? Math.min(5, c.step + 1) : 1; c.due = dayStart() + STEPS[c.step] * DAY; c.seen = (c.seen || 0) + 1; save();
 }
 export function oopsFixed(e) { S.oops = (S.oops || []).filter(x => x.key !== e.key); S.fixed = (S.fixed || 0) + 1; save(); }
 // Save a piece of the screen as plain HTML (pictures are stored by name, not as image data)

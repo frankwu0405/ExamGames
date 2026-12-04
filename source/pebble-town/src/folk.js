@@ -1,4 +1,5 @@
 // Townsfolk who come home and walk around, plus the Storm Cloud that hangs over the town.
+import { rigidMerge } from './batch.js';
 import { T } from './town3d.js';
 
 const SKIN = [0xF6D2B5, 0xE8B48F, 0xC98E64, 0x8D5A3B, 0xFFE0C7];
@@ -38,7 +39,7 @@ const tmp = { v: null };
 export const SKINS = SKIN, HAIRS = HAIR;
 export const PS = 0.78;   // residents are drawn a bit smaller so houses and islands feel big enough
 export function person(shirt, hat, seed = 0, scale = 1.45 * PS, over = {}) {
-  const { THREE, builder } = T; const g = new THREE.Group();
+  const { THREE, builder } = T; const g = new THREE.Group(); g.userData.noBatch = true;
   const b = builder(g); const skin = over.skin != null ? over.skin : SKIN[seed % SKIN.length], hair = over.hair != null ? over.hair : HAIR[(seed * 3 + 1) % HAIR.length], pants = over.pants != null ? over.pants : [0x3B4A6B, 0x55595F, 0x6B4A33, 0x2E2A4F][seed % 4];
   const leg = x => { const p = new THREE.Group(); p.position.set(x, 0.48, 0); g.add(p); builder(p).box(0.15, 0.46, 0.17, pants, 0, -0.23, 0, { line: 0.02 }); builder(p).box(0.17, 0.08, 0.24, 0x2E2A4F, 0, -0.46, 0.03, { line: 0 }); return p; };
   const arm = x => { const p = new THREE.Group(); p.position.set(x, 0.98, 0); g.add(p); builder(p).box(0.11, 0.42, 0.12, shirt, 0, -0.2, 0, { line: 0.02 }); builder(p).ball(0.07, skin, 0, -0.43, 0, { line: 0 }); return p; };
@@ -68,7 +69,7 @@ export function person(shirt, hat, seed = 0, scale = 1.45 * PS, over = {}) {
     top: () => { hb.cyl(0.32, 0.32, 0.04, 0x2E2A4F, 0, 0.18, 0, { line: 0.02 }); hb.cyl(0.19, 0.19, 0.42, 0x2E2A4F, 0, 0.4, 0, { line: 0.02 }); hb.cyl(0.2, 0.2, 0.08, 0xEF5B4C, 0, 0.24, 0, { line: 0 }); },
   };
   (H[hat] || H.none)();
-  g.scale.setScalar(scale);
+  g.scale.setScalar(scale); rigidMerge(g);
   return { g, L, R, AL, AR, head };
 }
 

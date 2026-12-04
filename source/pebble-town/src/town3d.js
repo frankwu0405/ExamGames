@@ -1,6 +1,8 @@
 // The 3D town: a floating island diorama with a river, a bridge and eight
 // places that rise out of the ground as the player earns them.
 import * as THREE from 'three';
+import { initBatch, batchTick, stats as BSTATS, setBatching, rigidMerge } from './batch.js';
+export { setBatching };
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
 const INK = 0x2E2A4F;
@@ -292,10 +294,10 @@ function buildTrain() {
 // Clouds drifting around the island
 function buildClouds() {
   for (let i = 0; i < 9; i++) {
-    const c = new THREE.Group(); const b = builder(c); const n = 3 + Math.floor(Math.random() * 3);
+    const c = new THREE.Group(); c.userData.noBatch = true; const b = builder(c); const n = 3 + Math.floor(Math.random() * 3);
     for (let k = 0; k < n; k++) b.ball(1 + Math.random() * 0.8, 0xFFFFFF, k * 1.3 - n * 0.6, Math.random() * 0.5, Math.random() * 0.8, { line: 0, shadow: false });
     const a = Math.random() * Math.PI * 2, r = (28 + Math.random() * 12) * SP, y = (i % 3 === 0 ? -9 : 7) + Math.random() * 5;
-    c.position.set(Math.cos(a) * r, y, Math.sin(a) * r); scene.add(c);
+    rigidMerge(c); c.position.set(Math.cos(a) * r, y, Math.sin(a) * r); scene.add(c);
     const sp = 0.01 + Math.random() * 0.015; animated.push(t => { const aa = a + t * sp; c.position.x = Math.cos(aa) * r; c.position.z = Math.sin(aa) * r; c.lookAt(0, c.position.y, 0); });
   }
 }
@@ -685,7 +687,7 @@ let idleSpin = false; export function setIdleSpin(on) { idleSpin = on; }
 export function initTown(el, opts) {
   container = el; onPick = opts.onPick; onWordTap = opts.onWordTap || (() => {}); onPerson = opts.onPerson || (() => {});
   renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.setPixelRatio(Math.min(devicePixelRatio, matchMedia('(pointer: coarse)').matches ? 1.5 : 2)); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
   el.appendChild(renderer.domElement);
   labelLayer = document.createElement('div'); labelLayer.className = 'label-layer'; el.appendChild(labelLayer);
   scene = new THREE.Scene();
@@ -699,9 +701,9 @@ export function initTown(el, opts) {
   controls.enableDamping = true; controls.dampingFactor = 0.08; controls.enablePan = false; controls.minDistance = 16; controls.maxDistance = 60 * SP;
   controls.minPolarAngle = 0.35; controls.maxPolarAngle = 1.2; controls.rotateSpeed = 0.6; controls.zoomSpeed = 0.7;
   hemi = new THREE.HemisphereLight(0xEAF6FF, 0x8C7A5B, 1.35); scene.add(hemi);
-  sun = new THREE.DirectionalLight(0xFFF2DA, 2.1); sun.position.set(-18 * SP, 32, 14 * SP); sun.castShadow = true; sun.shadow.mapSize.set(3072, 3072);
+  sun = new THREE.DirectionalLight(0xFFF2DA, 2.1); sun.position.set(-18 * SP, 32, 14 * SP); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
   Object.assign(sun.shadow.camera, { left: -28 * SP, right: 28 * SP, top: 22 * SP, bottom: -22 * SP, near: 1, far: 110 }); sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0.03; scene.add(sun);
-  buildIsland(); buildPlaces(); buildTrain(); buildClouds(); buildWordObjects(); buildSkyIsland(opts.onCave); buildIsles();
+  initBatch(scene); buildIsland(); buildPlaces(); buildTrain(); buildClouds(); buildWordObjects(); buildSkyIsland(opts.onCave); buildIsles();
   for (const pl of PLOTS) { const P = places[pl.area]; P.label = makeLabel(pl.name, 'place-label', () => onPick(pl.area)); P.labelPos = new THREE.Vector3(P.group.position.x, P.height + (pl.area === 'bridge' ? 1.2 : 1.6), P.group.position.z); }
   // tap vs drag
   let down = null; const ray = new THREE.Raycaster(), mv = new THREE.Vector2();
@@ -737,7 +739,7 @@ function loop() {
   for (let i = fx.length - 1; i >= 0; i--) { const f = fx[i]; f.life -= dt; f.m.position.addScaledVector(f.v, dt); if (f.grav) f.v.y -= f.grav * dt; else f.v.multiplyScalar(0.94);
     if (f.grow) f.m.scale.multiplyScalar(1 + dt * f.grow); if (f.spin) { f.m.rotation.x += dt * 6; f.m.rotation.y += dt * 4; }
     f.m.material.opacity = Math.max(0, Math.min(1, f.life)); if (f.life <= 0) { scene.remove(f.m); fx.splice(i, 1); } }
-  renderer.render(scene, camera);
+  batchTick(); renderer.render(scene, camera);
 }
 export function labelsVisible(v) { if (labelLayer) labelLayer.style.visibility = v ? '' : 'hidden'; }
 let snap = null;
@@ -764,7 +766,7 @@ export function setSky(mode) {
 }
 export const T = {
   THREE, get scene() { return scene; }, get camera() { return camera; }, get controls() { return controls; }, get renderer() { return renderer; },
-  places, PLOTS, decorObs, Y0, RX, RZ, SP, riverXAt, insideIsland, builder, outline, toon, raycastTargets, ticks, sparkles, dust, makeLabel, placeLabel, fly, waterMat, signTexture, tree,
+  get batchStats() { return BSTATS; }, setBatching, setProgress, places, PLOTS, decorObs, Y0, RX, RZ, SP, riverXAt, insideIsland, builder, outline, toon, raycastTargets, ticks, sparkles, dust, makeLabel, placeLabel, fly, waterMat, signTexture, tree,
 };
 
 // ---------------------------------------------------------------- the sky island with The Cave on it (a door to the story page)
