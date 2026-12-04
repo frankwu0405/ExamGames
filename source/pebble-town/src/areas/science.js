@@ -1,5 +1,5 @@
 // SCIENCE LAB — Light and Shadows & Heat (from the teacher's Science Kahoot slides). Reading + pictures.
-import { S, h, sfx, pip, mark, setQ, REPLAY, addBricks, giveCoins, burst, shake, cheer, wait, picHTML } from '../core.js';
+import { setShelf, S, h, sfx, pip, mark, setQ, REPLAY, addBricks, giveCoins, burst, shake, cheer, wait, picHTML } from '../core.js';
 import { menu, playRound } from '../shell.js';
 import { askChoice } from '../widgets.js';
 import { shuffle, pick } from '../mathgen.js';
@@ -28,14 +28,49 @@ const SHADOW_Q = [
 const done = ok => { if (ok) addBricks('science'); return ok; };
 
 export default {
-  id: 'science', title: 'Science Lab — Light & Heat',
+  id: 'science', title: 'Science Lab — Living Things',
   bg: 'linear-gradient(#E4F4FF 0 60%, #9FC7E0 60% 62%, #C8E3F0 62%)',
+  enter(ui) { finalsMenu(ui); },
+};
+// ---------- this term (Lessons 12–13): living and non-living things
+const THINGS = [['🦆', 'a duck', 1], ['🌳', 'a tree', 1], ['🐕', 'a dog', 1], ['🌻', 'a sunflower', 1], ['🐟', 'a fish', 1], ['🐛', 'a caterpillar', 1], ['🐴', 'a horse', 1],
+  ['🐑', 'a sheep', 1], ['🐦', 'a bird', 1], ['🌱', 'a seedling', 1], ['👧', 'a girl', 1], ['🍄', 'a mushroom', 1], ['🐝', 'a bee', 1],
+  ['🪨', 'a rock', 0], ['🚲', 'a bike', 0], ['📦', 'a box', 0], ['🔔', 'a bell', 0], ['✏️', 'a pencil', 0], ['🧸', 'a teddy bear', 0], ['☁️', 'a cloud', 0], ['🚗', 'a car', 0],
+  ['🚂', 'a train', 0], ['⚾', 'a baseball', 0], ['🪣', 'a pail', 0], ['🤖', 'a toy robot', 0], ['🏺', 'a clay pot', 0], ['🛞', 'a wheel', 0]].map(([e, n, l]) => ({ e, n, living: !!l }));
+const FACTS = [['Living things grow.', 'True'], ['Living things need food and water.', 'True'], ['A rock grows bigger every day.', 'False'], ['Non-living things do not need food.', 'True'],
+  ['A car moves, so it is living.', 'False'], ['A tree is living. It grows and needs water.', 'True'], ['A teddy bear needs to eat.', 'False'], ['Living things can have babies.', 'True'],
+  ['A toy robot can move, so it is living.', 'False'], ['A seed can grow into a plant, so it is living.', 'True'], ['A cloud breathes air.', 'False'], ['Animals and plants are living things.', 'True']];
+function finalsMenu(ui) {
+  setShelf(false);
+  menu(ui, 'Living or non-living?', [
+    { name: 'Living or not?', desc: 'Sort each thing.', pic: '🌱', go: () => fRound(ui, 'sort') },
+    { name: 'Odd one out', desc: 'Find the one that is different.', pic: '🔍', color: '#CFE8FF', go: () => fRound(ui, 'odd') },
+    { name: 'True or false?', desc: 'What do living things do?', pic: '✅', color: '#FFE07A', go: () => fRound(ui, 'fact') },
+    { name: 'Midterm shelf', desc: 'Light, shadows, heat', pic: '📦', color: '#E9E4D6', noTrack: true, go: () => { setShelf(true); OLD.enter(ui); } },
+  ]);
+  pip('Living things grow, eat and breathe.');
+}
+function fRound(ui, k) {
+  playRound(ui, { n: 8, again: () => fRound(ui, k), ask: async (i, host) => {
+    const it = k === 'sort' ? pick(THINGS) : k === 'fact' ? pick(FACTS) : (() => { const wantLiving = Math.random() < 0.5, odd = pick(THINGS.filter(t => t.living === wantLiving)), rest = shuffle(THINGS.filter(t => t.living !== wantLiving)).slice(0, 2); return { odd, rest, wantLiving }; })();
+    setQ('fsci', { k, it }, k === 'sort' ? `Is ${it.n} living?` : k === 'fact' ? it[0] : 'Odd one out'); return done(await FSCI[k](host, it));
+  } });
+}
+REPLAY.fsci = (host, d) => FSCI[d.k](host, d.it);
+const FSCI = {
+  sort: (host, it) => askChoice(host, { prompt: `Is <b>${it.n}</b> living or non-living?`, options: ['Living', 'Non-living'], answer: it.living ? 'Living' : 'Non-living', id: 'fsci:' + it.n, extra: h('div', { class: 'wb-pics big' }, it.e), hint: 'Does it grow, eat and breathe?', big: true }),
+  odd: (host, it) => { const pr = askChoice(host, { prompt: `Which one is <b>${it.wantLiving ? 'living' : 'non-living'}</b>?`, options: shuffle([it.odd, ...it.rest]).map(t => t.e), answer: it.odd.e, id: 'fsci:odd:' + it.odd.n, hint: 'Living things grow, eat and breathe.', big: true });
+    host.querySelectorAll('.choice').forEach(c => c.classList.add('emoji-choice')); return pr; },
+  fact: (host, it) => askChoice(host, { prompt: it[0], options: ['True', 'False'], answer: it[1], id: 'fsci:tf:' + it[0], hint: 'Living things grow, need food and water, and breathe.', big: true }),
+};
+const OLD = {
   enter(ui) {
     menu(ui, 'Science Lab', [
       { name: 'Light Lab', desc: 'Light', pic: '💡', go: () => round(ui, 'light') },
       { name: 'Shadow Lab', desc: 'Shadows', pic: '🔦', go: () => shadowLab(ui) },
       { name: 'Heat Lab', desc: 'Hot and cold', pic: '🔥', go: () => round(ui, 'heat') },
       { name: 'Science quiz', desc: 'Everything', pic: '🔬', color: '#FFE07A', go: () => round(ui, 'mix') },
+      { name: '← This term', desc: 'Living and non-living', pic: '✨', color: '#FFE07A', noTrack: true, go: () => finalsMenu(ui) },
     ]);
   },
 };

@@ -29,7 +29,7 @@ const HOME_LINES = {
   market: ['Twelve plums for three friends? Four each!', 'Fresh bread! Two in each bag!', 'Can you share these cookies fairly?', 'Five bags, four apples in each. That is twenty!'],
   train: ['Choo choo! Round and round Pebble Town!', 'All aboard! Next stop… Pebble Town again!', 'I wish my train could go to the new islands.', 'One day we will lay tracks across the sea!'],
   workshop: ['My machines make bigger and better things!', 'Whose hammer is this? It is my hammer!', 'She fixes the train. He paints the wheel.', 'This bolt is taller than that one!'],
-  science: ['Light helps us to see!', 'A shadow forms when something blocks the light.', 'Heat can change the shape of ice cream!'],
+  science: ['A rock does not grow. It is non-living!', 'My plant needs water. It is living!', 'A toy robot moves, but it is not alive.', 'Living things grow, eat and breathe.'],
   storm: ['The lighthouse keeps us safe.', 'I can see the sea from here!', 'The storm is scary. Can you stop it?'],
 };
 
