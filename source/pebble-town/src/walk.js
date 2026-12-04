@@ -48,8 +48,7 @@ export function walkAt(x, z, c = CLEAR) {
   }
   // the islands
   for (const k of ['word', 'grammar']) { if (!isleOpen(k)) continue; const I = ISLES[k], lx = x - I.pos.x, lz = z - I.pos.z; let ok = false;
-    const rr = Math.hypot(lx, lz); if (rr < I.r + 1) { const R = I.seed != null ? blobR(I.r, I.seed, Math.atan2(lz, lx)) : I.r; if (rr < R - 0.9) ok = true; }
-    if (!ok) for (const p of I.patches || []) { const px = lx - p.x, pz = lz - p.z; if (Math.hypot(px, pz) < blobR(p.R, p.seed, Math.atan2(pz, px)) - 0.9) { ok = true; break; } }
+    if (I.seed != null) ok = T.landField(I, lx, lz) < -0.9; else if (Math.hypot(lx, lz) < I.r - 0.9) ok = true;
     if (!ok) continue;
     for (const o of T.walkObs) if (o.key === k && Math.hypot(o.x - lx, o.z - lz) < o.r + c) return null;
     return I.pos.y + 0.12; }

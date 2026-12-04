@@ -766,7 +766,7 @@ export function setSky(mode) {
 }
 export const T = {
   THREE, get scene() { return scene; }, get camera() { return camera; }, get controls() { return controls; }, get renderer() { return renderer; },
-  get batchStats() { return BSTATS; }, setBatching, setProgress, places, PLOTS, decorObs, Y0, RX, RZ, SP, riverXAt, insideIsland, builder, outline, toon, raycastTargets, ticks, sparkles, dust, makeLabel, placeLabel, fly, waterMat, signTexture, tree,
+  get batchStats() { return BSTATS; }, setBatching, setProgress, landField, places, PLOTS, decorObs, Y0, RX, RZ, SP, riverXAt, insideIsland, builder, outline, toon, raycastTargets, ticks, sparkles, dust, makeLabel, placeLabel, fly, waterMat, signTexture, tree,
 };
 
 // ---------------------------------------------------------------- the sky island with The Cave on it (a door to the story page)
@@ -847,7 +847,7 @@ function blobTop(R, seed, topCol) {
 // a floating island: grassy top, rocky cone underneath; returns its group (local y = 0 is the grass)
 function isleBase(I) {
   const g = new THREE.Group(); g.position.copy(I.pos); scene.add(g); const b = builder(g); I.group = g; I.b = b;
-  if (I.seed != null) g.add(blobTop(I.r, I.seed, I.top));
+  if (I.seed != null) rebuildLand(I);
   else { const top = new THREE.Mesh(new THREE.CylinderGeometry(I.r, I.r * 0.92, 1.4, 36), [toon(0xA9744A), toon(I.top), toon(0xA9744A)]); top.position.y = -0.7; top.receiveShadow = true; outline(top, 0.07); g.add(top); }
   const under = new THREE.Mesh(new THREE.ConeGeometry(I.r * 0.92, I.r * 1.1, 20), toon(0x7A5236)); under.rotation.x = Math.PI; under.position.y = -1.4 - I.r * 0.55; outline(under, 0.05); g.add(under);
   for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2; b.ball(0.9, 0x8C6A48, Math.cos(a) * I.r * 0.62, -3.5 - (i % 3), Math.sin(a) * I.r * 0.62); }
@@ -930,17 +930,68 @@ function buildIsles() {
   }
 }
 // the island grows: a new patch of land swells out of its rim (local x, z = the patch centre), for the town to spread onto
+// ---------------------------------------------------------------- one landmass, not stacked blobs
+// An island with grown land is ONE shape: every patch (the first island too) is a wobbly circle, and the coastline is
+// where their smooth union ends, so new land swells out of the old coast with no seams. The shape is re-traced
+// (marching squares) whenever it changes, then extruded with one grassy top, one cliff and one ring of shore stones.
+const SMK = 4.0;   // how softly neighbouring patches blend into each other
+const smin = (a, b, k) => { const hh = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - hh * hh * k * 0.25; };
+const landCircles = I => [{ x: 0, z: 0, R: I.r, seed: I.seed }, ...(I.patches || []).map(p => ({ x: p.x, z: p.z, R: p.Rnow ?? p.R, seed: p.seed }))];
+export function landField(I, x, z) {   // < 0 on land (island-local x, z)
+  let d = null; for (const c of landCircles(I)) { if (c.R < 0.05) continue; const dx = x - c.x, dz = z - c.z, v = Math.hypot(dx, dz) - blobR(c.R, c.seed, Math.atan2(dz, dx)); d = d === null ? v : smin(d, v, SMK); }
+  return d;
+}
+function coastline(I, step = 0.55) {
+  const cs = landCircles(I); let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
+  for (const c of cs) { const r = c.R * 1.2 + 3; x0 = Math.min(x0, c.x - r); x1 = Math.max(x1, c.x + r); z0 = Math.min(z0, c.z - r); z1 = Math.max(z1, c.z + r); }
+  const nx = Math.ceil((x1 - x0) / step) + 1, nz = Math.ceil((z1 - z0) / step) + 1, F = new Float32Array(nx * nz);
+  for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) F[j * nx + i] = landField(I, x0 + i * step, z0 + j * step);
+  const v = (i, j) => F[j * nx + i], P = (i, j) => [x0 + i * step, z0 + j * step];
+  const pt = new Map(), cross = (k, a, b, va, vb) => { if (!pt.has(k)) { const t = va / (va - vb); pt.set(k, [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]); } return k; };
+  const adj = new Map(), link = (a, b) => { (adj.get(a) || adj.set(a, []).get(a)).push(b); (adj.get(b) || adj.set(b, []).get(b)).push(a); };
+  for (let j = 0; j < nz - 1; j++) for (let i = 0; i < nx - 1; i++) {
+    const a = v(i, j), b = v(i + 1, j), c = v(i + 1, j + 1), d = v(i, j + 1);
+    const code = (a < 0 ? 1 : 0) | (b < 0 ? 2 : 0) | (c < 0 ? 4 : 0) | (d < 0 ? 8 : 0); if (code === 0 || code === 15) continue;
+    const E = [() => cross(`h${i},${j}`, P(i, j), P(i + 1, j), a, b), () => cross(`v${i + 1},${j}`, P(i + 1, j), P(i + 1, j + 1), b, c),
+      () => cross(`h${i},${j + 1}`, P(i, j + 1), P(i + 1, j + 1), d, c), () => cross(`v${i},${j}`, P(i, j), P(i, j + 1), a, d)];
+    const T2 = { 1: [[3, 0]], 2: [[0, 1]], 3: [[3, 1]], 4: [[1, 2]], 6: [[0, 2]], 7: [[3, 2]], 8: [[2, 3]], 9: [[0, 2]], 11: [[1, 2]], 12: [[1, 3]], 13: [[0, 1]], 14: [[0, 3]],
+      5: (a + b + c + d) / 4 < 0 ? [[3, 2], [1, 0]] : [[3, 0], [1, 2]], 10: (a + b + c + d) / 4 < 0 ? [[0, 3], [2, 1]] : [[0, 1], [2, 3]] }[code];
+    for (const [e1, e2] of T2) link(E[e1](), E[e2]());
+  }
+  // walk the loops and keep the longest (the coast)
+  const seen = new Set(); let best = [];
+  for (const start of adj.keys()) { if (seen.has(start)) continue; const loop = []; let prev = null, cur = start;
+    while (cur && !seen.has(cur)) { seen.add(cur); loop.push(pt.get(cur)); const nb = adj.get(cur).find(n => n !== prev && !seen.has(n)); prev = cur; cur = nb; }
+    if (loop.length > best.length) best = loop; }
+  // soften the grid steps (Chaikin)
+  let L = best; for (let r = 0; r < 2; r++) { const o = []; for (let k = 0; k < L.length; k++) { const p0 = L[k], p1 = L[(k + 1) % L.length]; o.push([p0[0] * 0.75 + p1[0] * 0.25, p0[1] * 0.75 + p1[1] * 0.25], [p0[0] * 0.25 + p1[0] * 0.75, p0[1] * 0.25 + p1[1] * 0.75]); } L = o; }
+  return L;
+}
+function rebuildLand(I, stones = true) {
+  if (I.land) { I.group.remove(I.land); I.land.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
+  const L = coastline(I), g = new THREE.Group(); g.userData.noBatch = !stones; I.land = g; I.group.add(g); I.coast = L;
+  const sh = new THREE.Shape(); L.forEach(([x, z], k) => k ? sh.lineTo(x, -z) : sh.moveTo(x, -z));
+  const geo = new THREE.ExtrudeGeometry(sh, { depth: 1.4, bevelEnabled: true, bevelThickness: 0.12, bevelSize: 0.25, bevelSegments: 1, curveSegments: 4 }); geo.rotateX(-Math.PI / 2); geo.translate(0, -1.42, 0);
+  const m = new THREE.Mesh(geo, [toon(I.top), toon(0xA9744A)]); m.receiveShadow = true; outline(m, 0.06); g.add(m);
+  if (stones && (I.patches || []).length) {   // hand-placed shore stones, one ring all the way round
+    const sb = builder(g); let acc = 0;
+    for (let k = 0; k < L.length; k++) { const p0 = L[k], p1 = L[(k + 1) % L.length], seg = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]); acc += seg; if (acc < 1.55) continue; acc = 0;
+      const tx = (p1[0] - p0[0]) / seg, tz = (p1[1] - p0[1]) / seg, nx = tz, nz = -tx, sgn = landField(I, p0[0] + nx * 0.6, p0[1] + nz * 0.6) < 0 ? 1 : -1;
+      const x = p0[0] + nx * 0.28 * sgn, z = p0[1] + nz * 0.28 * sgn;
+      sb.box(0.62, 0.26, 0.42, (k >> 1) % 2 ? 0x9A9488 : 0xB3AC9C, x, 0.05, z, { ry: -Math.atan2(tz, tx), line: 0.02 }); }
+  }
+  return g;
+}
+// the island grows: a new piece of land swells out of its coast (local x, z = its middle), for the town to spread onto
 export function isleGrow(key, x, z, R, seed = 2.1, animate = false) {
-  const I = ISLES[key], g = I.group; (I.patches = I.patches || []).push({ x, z, R, seed }); const p = new THREE.Group(); p.position.set(x, 0, z); g.add(p);
-  const top = blobTop(R, seed, I.top); top.position.y = -0.02; p.add(top);
-  const under = new THREE.Mesh(new THREE.ConeGeometry(R * 0.85, R * 1.1, 16), toon(0x7A5236)); under.rotation.x = Math.PI; under.position.y = -1.4 - R * 0.55; outline(under, 0.05); p.add(under);
-  // built by hand: stacked stones and a sandy edge, only along the new shore (not where it joins the old land)
-  const sb = builder(p); for (let k = 0; k < 30; k++) { const a = k / 30 * Math.PI * 2, r = blobR(R, seed, a) - 0.2, wx = x + Math.cos(a) * r, wz = z + Math.sin(a) * r;
-    if (Math.hypot(wx, wz) < blobR(I.r, I.seed || 0, Math.atan2(wz, wx)) + 0.4) continue;
-    sb.box(0.6, 0.26, 0.42, k % 2 ? 0x9A9488 : 0xB3AC9C, Math.cos(a) * r, 0.05, Math.sin(a) * r, { ry: -a, line: 0.02 }); }
-  if (animate) { p.scale.set(0.01, 1, 0.01); const t0 = performance.now(); const step = () => { const q = Math.min(1, (performance.now() - t0) / 1400), e = 1 - Math.pow(1 - q, 3); p.scale.set(Math.max(0.01, e), 1, Math.max(0.01, e)); if (q < 1) requestAnimationFrame(step); }; step();
-    const w = g.localToWorld(new THREE.Vector3(x, 0, z)); dust(w.x, w.y, w.z, 40); sparkles(w.x, w.y + 1, w.z, 30); }
-  return p;
+  const I = ISLES[key], g = I.group, patch = { x, z, R, seed }; (I.patches = I.patches || []).push(patch);
+  const under = new THREE.Mesh(new THREE.ConeGeometry(R * 0.78, R * 1.0, 16), toon(0x7A5236)); under.rotation.x = Math.PI; under.position.set(x, -1.4 - R * 0.5, z); outline(under, 0.05); g.add(under);
+  if (!animate) { rebuildLand(I); return; }
+  patch.Rnow = 0.1; under.scale.setScalar(0.01); const t0 = performance.now(); let n = 0;
+  const step = () => { const q = Math.min(1, (performance.now() - t0) / 1600), e = 1 - Math.pow(1 - q, 3);
+    patch.Rnow = Math.max(0.1, R * e); under.scale.setScalar(Math.max(0.01, e));
+    if (q < 1) { if (n++ % 2 === 0) rebuildLand(I, false); requestAnimationFrame(step); } else { delete patch.Rnow; rebuildLand(I); } };
+  step(); const w = g.localToWorld(new THREE.Vector3(x, 0, z)); dust(w.x, w.y, w.z, 40); sparkles(w.x, w.y + 1, w.z, 30);
 }
 const GOLD = 0xF2C14E, WOOD = 0x8A5A3B;
 // marks: 'g' (right the first time: gold plank) or 'w' (wood) for the planks already laid
