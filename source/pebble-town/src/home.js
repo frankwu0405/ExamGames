@@ -255,8 +255,10 @@ function pathTo(gx, gz, gf) {
   const [nx, nz] = nearestIn(gx, gz, gf); pts.push(...walkPts(cx, cz, nx, nz, gf)); return { pts };
 }
 function goTo(gx, gz, gf) { const r = pathTo(gx, gz, gf); if (r.locked != null) { sfx('bad'); pip(ROOM[FLOOR_ROOM[r.locked]].hint, { hold: 3000 }); return false; } av.path = r.pts; av.seg = null; av.after = null; return true; }
+let roomTag = null, roomShown = '';
 function tick(t, dt) {
   if (!inHome || !SH) return;
+  if (roomTag) { const R = curRoom(), txt = lookoutOn ? '🔭 The lookout' : `${R.icon} ${R.name}`; if (txt !== roomShown) { roomShown = txt; roomTag.textContent = txt; } }
   const cam = T.camera.position; let moving = false;
   if (av.path.length) { const q = av.path[0]; if (!av.seg) av.seg = { x: av.x, z: av.z, y: av.y, d: Math.max(0.01, Math.hypot(q.x - av.x, q.z - av.z)) };
     const dx = q.x - av.x, dz = q.z - av.z, d = Math.hypot(dx, dz), sp = (q.stair ? 3.4 : 4.6) * dt;
@@ -395,7 +397,7 @@ export function initHome(hud, o) {
   const shopBtn = btn('🛍', 'Furniture', openShop, 'shop-btn'); shopBtn.append(bagN);
   const selBar = h('div', { class: 'home-sel hidden' }, h('button', { class: 'btn small paper', onclick: turn }, '↻ Turn'), h('button', { class: 'btn small paper', onclick: putAway }, '🎒 Put away'), h('button', { class: 'btn small green', onclick: () => { select(null); } }, '✓ OK'));
   const dock = h('div', { class: 'home-dock' }, btn('🚪', 'Leave', leave), btn('🗼', 'Tower', toggleOverview), shopBtn, btn('⬇', 'Inside', downFromLookout, 'lk-only'));
-  hud.append(selBar, dock);
+  roomTag = h('div', { class: 'home-room' }); hud.append(selBar, dock, roomTag);
   ui = { refresh() { selBar.classList.toggle('hidden', !selected); const n = H().bag.length; bagN.textContent = String(n); bagN.style.display = n ? 'block' : 'none'; } };
   T.homeEnter = enter; T.homeIn = () => ({ inHome, f: floorOf(av.y), room: curRoom().id, n: placed.length, sel: !!selected, lookout: lookoutOn }); T.homeKey = awardKey; T.homeGo = (x, z, f) => goTo(x, z, f); T.homeLookout = lookout; T.homeClamp = (k, r, x, z, id) => clampFx({ k, r, x: 0, z: 0 }, x, z, ROOM[id]);
 }

@@ -688,3 +688,6 @@ body.lookout .me-chip{pointer-events:none}
 #bubble .bubble-x{width:40px;height:40px;top:0;right:0;font-size:24px}
 .btn.small{min-height:44px}
 #bubble{padding-right:46px}
+
+.home-room{display:none;position:fixed;top:14px;left:50%;transform:translateX(-50%) rotate(-1deg);font:400 24px var(--display);color:var(--ink);background:var(--paper);border:3px solid var(--ink);border-radius:14px;padding:4px 16px 6px;box-shadow:0 4px 0 var(--ink);z-index:20;pointer-events:none}
+body.home-in .home-room{display:block}
