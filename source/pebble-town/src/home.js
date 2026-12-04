@@ -18,7 +18,7 @@ const deg = d => d * Math.PI / 180;
 export const hasKey = id => !!(S.home && S.home.keys && S.home.keys.includes(id));
 export function awardKey(id) { const hh = H(); hh.keys = hh.keys || []; if (!hh.keys.includes(id)) { hh.keys.push(id); touch(); if (inHome) refreshLocks(); } }
 export const ROOMS = [
-  { id: 'living', name: 'Living room', icon: '🛋', shape: 'rect', c: SHED.c, hw: 3.9, hd: 2.7, f: 0, wall: [0xF7D9A8, 0xEFC98D], floor: [0xC99763, 0xBD8A57], unlock: () => true,
+  { id: 'living', name: 'Living room', icon: '🛋', shape: 'rect', c: SHED.c, hw: 4.3, hd: 3.2, f: 0, wall: [0xF7D9A8, 0xEFC98D], floor: [0xC99763, 0xBD8A57], unlock: () => true,
     start: [['rugRound', 0, 0.6], ['sofa', 0.6, -1.7], ['plant', 3.3, -2.0]] },
   { id: 'bedroom', name: 'Bedroom', icon: '🛏', shape: 'disc', c: [0, 0], r: 4.0, f: 0, wall: [0xF6D3DD, 0xEFC2D0], floor: [0xC49A6C, 0xB78C5E], unlock: () => true,
     start: [['bed', -1.3, -1.3], ['rugRound', 1.3, 1.4], ['plant', 2.7, -2.4]] },
@@ -75,10 +75,29 @@ export const curRoom = () => ROOM[regionId(av.x, floorOf(av.y))];
 const lockedFloor = f => !ROOM[FLOOR_ROOM[f]].unlock();
 const roomY = R => R.f * FH;
 const wpos = (it, R) => new THREE.Vector3(O.x + R.c[0] + it.x, O.y + roomY(R), O.z + R.c[1] + it.z);
+// Furniture may go right up to the walls. In the round rooms it only has to keep off the stairs
+// (the flight that starts on this floor) and the stair well from the floor below.
+const WALL_R = RT - 0.28;
+const KEEP_OUT = f => [f < 2 && [195, 345, 4.25], f > 0 && [192, 254, 4.35]].filter(Boolean);
+function fits(R, x, z, sw, sd, flat) {
+  const pts = [[x - sw, z - sd], [x + sw, z - sd], [x - sw, z + sd], [x + sw, z + sd], [x, z - sd], [x, z + sd], [x - sw, z], [x + sw, z], [x, z]];
+  for (const [px, pz] of pts) {
+    const r = Math.hypot(px, pz); if (r > WALL_R || (R.f === 2 && !flat && r < 1.7)) return false;   // the big lamp stands in the middle of the top room
+    const a = ((Math.atan2(pz, px) * 180 / Math.PI) + 360) % 360;
+    for (const [a0, a1, rr] of KEEP_OUT(R.f)) if (r > rr && a >= a0 && a <= a1) return false;
+  }
+  return true;
+}
 function clampFx(it, x, z, R = curRoom()) {
-  const D = ITEM[it.k], w = D.w + 0.05, d = D.d + 0.05, sw = it.r % 2 ? d : w, sd = it.r % 2 ? w : d;
+  const D = ITEM[it.k], sw0 = D.w + 0.05, sd0 = D.d + 0.05, sw = it.r % 2 ? sd0 : sw0, sd = it.r % 2 ? sw0 : sd0;
   if (R.shape === 'rect') return [Math.max(-R.hw + sw, Math.min(R.hw - sw, x)), Math.max(-R.hd + sd, Math.min(R.hd - sd, z))];
-  const lim = Math.max(0.3, R.r - Math.max(sw, sd)), l = Math.hypot(x, z); return l > lim ? [x / l * lim, z / l * lim] : [x, z];
+  const flat = /^rug/.test(it.k), ok = (X, Z) => fits(R, X, Z, sw, sd, flat);
+  if (ok(x, z)) return [x, z];
+  let px = it.x || 0, pz = it.z || 0; if (!ok(px, pz)) { px = 0; pz = R.f === 2 && !flat ? 3 : 0; }
+  const seg = (ax, az, bx, bz) => { let lo = 0, hi = 1; for (let i = 0; i < 14; i++) { const m = (lo + hi) / 2; if (ok(ax + (bx - ax) * m, az + (bz - az) * m)) lo = m; else hi = m; } return [ax + (bx - ax) * lo, az + (bz - az) * lo]; };
+  // go as far as possible towards the finger, then slide along the wall either way; keep whichever ends closest
+  const p1 = seg(px, pz, x, z), a1 = seg(...p1, x, p1[1]), a2 = seg(...a1, a1[0], z), b1 = seg(...p1, p1[0], z), b2 = seg(...b1, x, b1[1]);
+  return [p1, a2, b2].sort((u, v) => Math.hypot(u[0] - x, u[1] - z) - Math.hypot(v[0] - x, v[1] - z))[0];
 }
 // a slab: a disc, optionally with a stair well (a gap between two angles near the wall)
 function slabGeo(R, gap, depth) {
@@ -88,7 +107,7 @@ function slabGeo(R, gap, depth) {
   pts.forEach((p, i) => i ? s.lineTo(p[0], p[1]) : s.moveTo(p[0], p[1]));
   const g = new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: false }); g.rotateX(-Math.PI / 2); g.translate(0, -depth, 0); return g;
 }
-const GAPS = [null, [290, 336], [198, 248]];
+const GAPS = [null, [198, 248], [198, 248]];   // both flights spiral the same way (340° → 200°), so the wells line up
 const wallFix = (parent, psi, r, y = 0) => { const g = new THREE.Group(); g.position.set(Math.cos(psi) * r, y, Math.sin(psi) * r); g.rotation.y = Math.atan2(-Math.cos(psi), -Math.sin(psi)); parent.add(g); const b = T.builder(g); b.group = g; return [g, b]; };
 const tapBox = (parent, w, hh, d, x, y, z, fn) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, hh, d), new THREE.MeshBasicMaterial({ visible: false })); m.position.set(x, y, z); m.userData.tap = fn; parent.add(m); taps.push(m); };
 function windowFix(b, x = 0, y = 2.9) {
@@ -151,7 +170,7 @@ function buildHouse() {
   for (const [f, ps] of [[0, 270], [0, 306], [1, 252], [1, 306], [2, 252], [2, 288], [2, 324]]) { fixAt(f, ps, (fb) => windowFix(fb)); const w = wallOf(f, ps); const [g2, ob] = wallFix(w.g, deg(Math.round(ps / 18) * 18), RT + 0.16); ob.box(1.6, 2.0, 0.12, 0xBFE8FA, 0, 2.9, -0.06, { line: 0.02 }); ob.box(1.8, 0.14, 0.16, 0xFFFDF4, 0, 1.85, -0.08, { line: 0 }); }
   for (const s of [-1, 1]) b.box(0.5, 3.3, 0.5, 0xFFFDF4, -RT - 0.05, 1.65, s * 1.25); b.box(0.6, 1.5, 3.0, 0xF6D3DD, -RT - 0.05, 3.9, 0); b.box(0.6, 0.3, 3.0, 0xFFFDF4, -RT - 0.05, 3.2, 0);
   // the stairs
-  const FL = [{ k: 0, a0: 200, a1: 340 }, { k: 1, a0: 340, a1: 200 }];
+  const FL = [{ k: 0 }, { k: 1 }];
   for (const F_ of FL) for (let i = 0; i < NST; i++) { const sp = stepPos(F_.k, i), m = b.box(1.05, 0.3, 1.35, i % 2 ? 0xD9A06C : 0xC58A5B, sp.x, sp.y - 0.15, sp.z, { ry: -sp.a - Math.PI / 2, line: 0.02 }); m.userData.stair = F_.k; steps.push(m); FOBJ[F_.k].push(m); }
   // the shed: the living room
   const [cx, cz] = SHED.c, IW = 4.5, ID = 3.4;
@@ -183,9 +202,9 @@ function buildHouse() {
   buildAvatar();
 }
 const NST = 14;
-function stepPos(k, i) { const a0 = k ? 340 : 200, a1 = k ? 200 : 340, a = deg(a0 + (a1 - a0) * i / (NST - 1)); return { x: Math.cos(a) * 5.2, z: Math.sin(a) * 5.2, y: k * FH + (i + 1) * FH / NST, a }; }
-const footOf = k => { const a = deg(k ? 346 : 195); return { x: Math.cos(a) * 4.3, z: Math.sin(a) * 4.3, y: k * FH }; };
-const landOf = k => { const a = deg(k ? 194 : 346); return { x: Math.cos(a) * 4.3, z: Math.sin(a) * 4.3, y: (k + 1) * FH }; };
+function stepPos(k, i) { const a0 = 340, a1 = 200, a = deg(a0 + (a1 - a0) * i / (NST - 1)); return { x: Math.cos(a) * 5.2, z: Math.sin(a) * 5.2, y: k * FH + (i + 1) * FH / NST, a }; }
+const footOf = k => { const a = deg(346); return { x: Math.cos(a) * 4.3, z: Math.sin(a) * 4.3, y: k * FH }; };
+const landOf = k => { const a = deg(194); return { x: Math.cos(a) * 4.3, z: Math.sin(a) * 4.3, y: (k + 1) * FH }; };
 const floorOn = f => overview || f <= focus;
 function applyVis() {
   for (let f = 0; f < 3; f++) for (const o of FOBJ[f]) o.visible = floorOn(f);
@@ -378,5 +397,5 @@ export function initHome(hud, o) {
   const dock = h('div', { class: 'home-dock' }, btn('🚪', 'Leave', leave), btn('🗼', 'Tower', toggleOverview), shopBtn, btn('⬇', 'Inside', downFromLookout, 'lk-only'));
   hud.append(selBar, dock);
   ui = { refresh() { selBar.classList.toggle('hidden', !selected); const n = H().bag.length; bagN.textContent = String(n); bagN.style.display = n ? 'block' : 'none'; } };
-  T.homeEnter = enter; T.homeIn = () => ({ inHome, f: floorOf(av.y), room: curRoom().id, n: placed.length, sel: !!selected, lookout: lookoutOn }); T.homeKey = awardKey; T.homeGo = (x, z, f) => goTo(x, z, f); T.homeLookout = lookout;
+  T.homeEnter = enter; T.homeIn = () => ({ inHome, f: floorOf(av.y), room: curRoom().id, n: placed.length, sel: !!selected, lookout: lookoutOn }); T.homeKey = awardKey; T.homeGo = (x, z, f) => goTo(x, z, f); T.homeLookout = lookout; T.homeClamp = (k, r, x, z, id) => clampFx({ k, r, x: 0, z: 0 }, x, z, ROOM[id]);
 }
