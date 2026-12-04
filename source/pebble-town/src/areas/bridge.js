@@ -1,9 +1,11 @@
 // THE BRIDGE — the 35 weekly sentences, by reading: build them, fix them, fill the gap. Dictation is optional.
-import { S, h, sfx, say, pip, mark, setQ, REPLAY, giveCoins, burst, shake, cheer, tryAgain, wait, speakBtn, choose, confetti } from '../core.js';
+import { setShelf, S, h, sfx, say, pip, mark, setQ, REPLAY, giveCoins, burst, shake, cheer, tryAgain, wait, speakBtn, choose, confetti } from '../core.js';
 import { SENTENCES } from '../data.js';
 import { menu, playRound } from '../shell.js';
 import { askChoice } from '../widgets.js';
 import { shuffle, pick } from '../mathgen.js';
+import { BRIDGE_SENTENCES, FINAL_LESSONS } from '../finals.js';
+const poolOf = s => s && s.F ? BRIDGE_SENTENCES : SENTENCES;
 
 const WALKERS = ['🐢', '🦆', '🐈', '🐕', '🐇', '🦔', '🐓'];
 const seen = (p, s) => (S.items[p + s.id] || { box: 0 }).box >= 1;
@@ -11,6 +13,23 @@ const seen = (p, s) => (S.items[p + s.id] || { box: 0 }).box >= 1;
 export default {
   id: 'bridge', title: 'The Bridge — Weekly Sentences',
   bg: 'linear-gradient(#BFE6F2 0 45%, #9BCB6C 45% 52%, #6FC1E0 52% 80%, #9BCB6C 80%)',
+  enter(ui) { term = 'F'; setShelf(false); modes(ui); },
+};
+// this term = the weekly sentences of Lessons 10–13; the midterm sentences (Lessons 1–7) sit on a shelf
+let term = 'F';
+const LIST = () => term === 'F' ? BRIDGE_SENTENCES : SENTENCES, LESSONS_OF = () => term === 'F' ? FINAL_LESSONS : [1, 2, 3, 4, 5, 6, 7];
+function modes(ui) {
+  menu(ui, term === 'F' ? 'New sentences: Lessons 10–13' : 'Midterm shelf: Lessons 1–7', [
+    { name: 'Listen & write', desc: 'Hear it. Type it.', pic: '✏️', color: '#FFE07A', sound: true, go: () => lessons(ui, 'write') },
+    { name: 'Build the bridge', desc: 'Put the words in order.', pic: '🌉', go: () => lessons(ui, 'build') },
+    { name: 'Fix the sentence', desc: 'Find the mistakes.', pic: '🔎', color: '#FFE07A', go: () => lessons(ui, 'fix') },
+    { name: 'Missing word', desc: 'Pick the word that fits.', pic: '🧩', go: () => lessons(ui, 'gap') },
+    term === 'F' ? { name: 'Midterm shelf', desc: 'Lessons 1–7', pic: '📦', color: '#E9E4D6', noTrack: true, go: () => { term = 'M'; setShelf(true); modes(ui); } }
+      : { name: '← This term', desc: 'Lessons 10–13', pic: '✨', color: '#FFE07A', noTrack: true, go: () => { term = 'F'; setShelf(false); modes(ui); } },
+  ]);
+  pip(term === 'F' ? 'These are your test sentences!' : 'Old sentences from the midterm.');
+}
+const OLD_UNUSED = {
   enter(ui) {
     menu(ui, 'Build the bridge!', [
       { name: 'Build the bridge', desc: 'Put the words in order.', pic: '🌉', go: () => lessons(ui, 'build') },
@@ -22,9 +41,9 @@ export default {
 };
 const PREF = { build: 'sb:', fix: 'sf:', gap: 'sm:', write: 'sw:' };
 function lessons(ui, mode) {
-  const cards = [1, 2, 3, 4, 5, 6, 7].map(L => { const list = SENTENCES.filter(s => s.L === L);
+  const cards = LESSONS_OF().map(L => { const list = LIST().filter(s => s.L === L);
     return { name: 'Lesson ' + L, desc: list.map(s => s.b).filter(b => !['are', 'does'].includes(b)).slice(0, 3).join(', ') + '…', count: [list.filter(s => seen(PREF[mode], s)).length, list.length, 'sentences'], go: () => round(ui, mode, list) }; });
-  cards.push({ name: 'All lessons', desc: 'Lessons 1 to 7', pic: '🎲', color: '#FFE07A', go: () => round(ui, mode, choose(SENTENCES, 6, s => PREF[mode] + s.id)) });
+  cards.push({ name: 'All lessons', desc: term === 'F' ? 'Lessons 10 to 13' : 'Lessons 1 to 7', pic: '🎲', color: '#FFE07A', go: () => round(ui, mode, choose(LIST(), 6, s => PREF[mode] + s.id)) });
   menu(ui, { build: 'Build the bridge: pick a lesson.', fix: 'Fix the sentence: pick a lesson.', gap: 'Missing word: pick a lesson.', write: 'Listen & write: pick a lesson.' }[mode], cards);
 }
 function round(ui, mode, list) {
@@ -32,7 +51,7 @@ function round(ui, mode, list) {
   const fn = { build: buildBridge, fix: fixSentence, gap: gapTask, write: writeTask }[mode];
   playRound(ui, { n: L.length, again: () => round(ui, mode, list), ask: (i, host) => { setQ('bridge', { mode, id: L[i].id }, `${{ build: 'Build', fix: 'Fix', gap: 'Missing word', write: 'Write' }[mode]}: ${L[i].t}`); return fn(host, L[i]); } });
 }
-REPLAY.bridge = (host, d) => ({ build: buildBridge, fix: fixSentence, gap: gapTask, write: writeTask })[d.mode](host, SENTENCES.find(s => s.id === d.id));
+REPLAY.bridge = (host, d) => ({ build: buildBridge, fix: fixSentence, gap: gapTask, write: writeTask })[d.mode](host, SENTENCES.find(s => s.id === d.id) || BRIDGE_SENTENCES.find(s => s.id === d.id));
 
 // ---------- build: arrange planks, then Check (no listening needed)
 function tokens(t) { const parts = t.split(' '); const last = parts.pop(); const m = last.match(/^(.*?)([.?!])$/); return [...parts, m[1], m[2]]; }
@@ -77,7 +96,7 @@ function fixSentence(host, s) {
     if (errs.includes('end')) { const e = toks[toks.length - 1]; e.fix = e.t; e.t = e.t === '?' ? '.' : '?'; }
     if (errs.includes('word')) { // a word that does not make sense here (meaning, not spelling)
       const ix = toks.findIndex(x => x.t.toLowerCase() === s.b.toLowerCase() && !x.fix);
-      if (ix >= 0) { const other = pick(SENTENCES.filter(o => o.L === s.L && o.b !== s.b && !['are', 'does'].includes(o.b.toLowerCase()))); if (other) { const x = toks[ix]; x.fix = x.t; const w = other.b.toLowerCase(); x.t = ix === 0 ? w[0].toUpperCase() + w.slice(1) : w; } } }
+      if (ix >= 0) { const other = pick(poolOf(s).filter(o => o.L === s.L && o.b !== s.b && !['are', 'does'].includes(o.b.toLowerCase()))); if (other) { const x = toks[ix]; x.fix = x.t; const w = other.b.toLowerCase(); x.t = ix === 0 ? w[0].toUpperCase() + w.slice(1) : w; } } }
     const mid = toks.findIndex((x, i) => i > 0 && x.t === 'I'); if (mid > 0 && !toks.some(x => x.fix) ) { toks[mid].fix = 'I'; toks[mid].t = 'i'; }
     if (!toks.some(x => x.fix)) { const e = toks[toks.length - 1]; e.fix = e.t; e.t = e.t === '?' ? '.' : '?'; }
     const total = toks.filter(x => x.fix).length; let found = 0, wrongTaps = 0;
@@ -96,7 +115,7 @@ function fixSentence(host, s) {
 
 // ---------- gap: choose the bold word (4 options)
 function gapTask(host, s) {
-  const others = shuffle(SENTENCES.filter(x => x.b !== s.b && !['are', 'does'].includes(x.b.toLowerCase())));
+  const others = shuffle(poolOf(s).filter(x => x.b !== s.b && !['are', 'does'].includes(x.b.toLowerCase())));
   const same = others.filter(x => x.L === s.L), rest = others.filter(x => x.L !== s.L);
   const fix = w => s.t.startsWith(s.b) ? w[0].toUpperCase() + w.slice(1).toLowerCase() : w.toLowerCase();
   const opts = [...new Set([s.b, ...[...same.slice(0, 2), ...rest].slice(0, 3).map(x => x.b)].map(fix))].slice(0, 4);

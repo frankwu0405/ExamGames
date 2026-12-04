@@ -53,7 +53,7 @@ function finalsMenu(ui) {
 function fRound(ui, k) {
   playRound(ui, { n: 8, again: () => fRound(ui, k), ask: async (i, host) => {
     const it = k === 'sort' ? pick(THINGS) : k === 'fact' ? pick(FACTS) : (() => { const wantLiving = Math.random() < 0.5, odd = pick(THINGS.filter(t => t.living === wantLiving)), rest = shuffle(THINGS.filter(t => t.living !== wantLiving)).slice(0, 2); return { odd, rest, wantLiving }; })();
-    setQ('fsci', { k, it }, k === 'sort' ? `Is ${it.n} living?` : k === 'fact' ? it[0] : 'Odd one out'); return done(await FSCI[k](host, it));
+    setQ('fsci', { k, it }, k === 'sort' ? `Is ${it.n} living?` : k === 'fact' ? it[0] : 'Odd one out'); const ok = await FSCI[k](host, it); if (ok) addBricks('f_science'); return ok;
   } });
 }
 REPLAY.fsci = (host, d) => FSCI[d.k](host, d.it);

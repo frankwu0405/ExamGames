@@ -21,3 +21,6 @@ export const FINAL_SENTENCES = FINAL_VOCAB.map(v => ({ t: v.t.replace('___', v.w
 // words a picture can show honestly (abstract words are practised in sentences only)
 const ABSTRACT = ['another', 'stay', 'things', 'place', 'special', 'quick'];
 export const PICTURE_VOCAB = FINAL_VOCAB.filter(v => !ABSTRACT.includes(v.w));
+
+// the weekly sentences in the shape the Bridge uses ({ id, t, L, b = the bold word })
+export const BRIDGE_SENTENCES = FINAL_VOCAB.map((v, i) => ({ id: `f${v.L}:${i}`, t: v.t.replace('___', v.w), L: v.L, b: v.w, F: 1 }));
