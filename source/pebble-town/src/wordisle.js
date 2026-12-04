@@ -173,7 +173,7 @@ Object.assign(PARTS, {
 // and a covered crate where a decoration will go
 function site(H, B) { const key = 's:' + B.id; if (made[key] || bDone(B)) return; const g = new T.THREE.Group(); bGroup(H, B).add(g); made[key] = g; const b = T.builder(g);
   const [W, D2] = B.site || (B.id === 'park' ? [3.4, 2.6] : [2.8, 1.6]);
-  T.isleTap(g, [W * 2 + 1, 2.4, D2 * 2 + 1], [0, 1.2, 0], () => window.dispatchEvent(new CustomEvent('workshop', { detail: H.lesson })));
+  T.isleTap(g, [1.6, 2.0, 1.6], [0, 1.0, 0], () => window.dispatchEvent(new CustomEvent('workshop', { detail: H.lesson })));   // only the middle of the site, so walking around stays easy
   [[-W, -D2], [W, -D2], [W, D2], [-W, D2]].forEach(([x, z]) => b.box(0.1, 0.7, 0.1, 0x8A5A3B, x, 0.35, z, { line: 0.01 }));
   [[-W, -D2, W, -D2], [W, -D2, W, D2], [W, D2, -W, D2], [-W, D2, -W, -D2]].forEach(([x1, z1, x2, z2]) => { const len = Math.hypot(x2 - x1, z2 - z1); b.box(len, 0.04, 0.04, 0xF2C14E, (x1 + x2) / 2, 0.6, (z1 + z2) / 2, { ry: -Math.atan2(z2 - z1, x2 - x1), line: 0 }); });
   [[W + 0.5, D2 + 0.3], [-W - 0.4, D2 + 0.4]].forEach(([x, z]) => { b.cone(0.2, 0.55, 0xF08A2E, x, 0.28, z, { seg: 10, line: 0.01 }); b.cyl(0.14, 0.16, 0.08, 0xFFFDF4, x, 0.3, z, { seg: 10, line: 0 }); });
@@ -234,7 +234,6 @@ function moveIn(H, B, animate) {
   f.label = T.makeLabel(K.name, 'speech-label', () => talkTo(f)); people.push(f);
   T.isleTap(g, [1.8, 2.8, 1.8], [0, 1.3, 0], () => talkTo(f));
   refreshMark(f); if (errandState(f) === 'asked') spawnThing(f);
-  T.isleTap(bGroup(H, B), [6.5, 4, 5], [0, 2, 0], () => window.dispatchEvent(new CustomEvent('workshop', { detail: H.lesson })));
   if (animate) pop(g, g);
   return f;
 }
@@ -290,7 +289,7 @@ function tick(t, dt) {
     if (f.mark) { f.mark.style.display = f.bubble ? 'none' : ''; if (!f.bubble) T.placeLabel(f.mark, v.clone().add(V(0, 0.9, 0))); }
   }
   for (const r of things) { const w = r.g.getWorldPosition(V(0, 0, 0)); w.y += 1.5 + Math.sin(t * 3) * 0.15; T.placeLabel(r.spark, w); }
-  if (wsLabel) { T.placeLabel(wsLabel, I.group.localToWorld(V(-6.4, 4.6, -4.2))); wsLabel.style.display = T.viewingNow() === 'word' ? '' : 'none'; }
+  if (wsLabel) { T.placeLabel(wsLabel, I.group.localToWorld(V(-6.4, 4.6, -4.2))); wsLabel.style.display = ''; }
 }
 const bDone = B => B.parts.every(w => st().parts[w]);
 

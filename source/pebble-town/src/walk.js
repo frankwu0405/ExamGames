@@ -214,3 +214,7 @@ export async function openMe(opts = {}) {
 
 T.avatar = () => ({ x: pos.x, y: pos.y, z: pos.z, on, path: path.length }); T.walkGo = (x, z) => goTo(x, z); window.__T = T;
 export function initWalk(o) { hooks = Object.assign(hooks, o); setWalkHook(onTap); setFollow(follow); }
+
+// camera back to her (after an activity or Builder Bob, or the Town button while walking)
+export async function recenter(ms = 800) { if (!on) return; const t = new THREE.Vector3(pos.x, pos.y + 1.3, pos.z); T.controls.minDistance = 8; await T.fly(t.clone().add(new THREE.Vector3(-Math.sin(camYaw()) * 17, 14, -Math.cos(camYaw()) * 17)), t, ms); }
+T.walkPlace = (x, z) => placeAt(x, z); T.walkPos = () => ({ x: pos.x, z: pos.z });

@@ -232,7 +232,7 @@ export async function leaveArea() { setShelf(false);
   if (!current) return; runClear(); hush(); sfx('whoosh'); current = null;
   screenEl.classList.add('hidden'); screenEl.innerHTML = ''; hudEl.classList.remove('hidden'); pauseTown(false); renderCoins();
   await celebrate();
-  if (backHome) { backHome = false; HOME.enter(); }
+  if (backHome) { backHome = false; HOME.enter(); } else if (WALK.isOn()) WALK.recenter();
 }
 async function celebrate() { busy = true; try { await celebrateInner(); } finally { busy = false; F.folkLabels(true); } }
 async function celebrateInner() {
@@ -502,6 +502,7 @@ window.addEventListener('isle', e => { if (busy || current) return; sfx('pop'); 
   if (!WBR.bridgeDone(k)) return runBridge(k);
   goTo(k); });
 async function goTo(k) {
+  if (WALK.isOn() && k === 'home') { await WALK.recenter(); return; }   // walking: Town brings the camera back to her
   if (WALK.isOn()) await WALK.setOn(false);
   if (k !== 'home' && viewing === k) return;
   await visit(k, 1400, k !== 'home' && !WBR.bridgeDone(k));
@@ -516,4 +517,4 @@ window.addEventListener('isletap', e => { if (busy || current) return; const { k
 window.addEventListener('wordisle', () => window.dispatchEvent(new CustomEvent('isle', { detail: 'word' })));
 window.addEventListener('workshop', e => { if (busy || current) return; sfx('pop');
   if (!WBR.bridgeDone('word')) { pip('First build the bridge to Word Island!', { hold: 3000 }); return; }
-  WI.syncWordIsle(true); busy = true; WI.openWorkshop(HOOKS, e.detail).finally(() => { busy = false; }); });
+  WI.syncWordIsle(true); busy = true; WI.openWorkshop(HOOKS, e.detail).finally(() => { busy = false; if (WALK.isOn()) WALK.recenter(); }); });
