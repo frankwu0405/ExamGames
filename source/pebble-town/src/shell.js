@@ -1,5 +1,5 @@
 // Shell: title screen, town HUD, opening places, rounds, results, rebuild celebrations.
-import { runClear, clearQ, replayOops, oopsFixed, dueCards, dueCount, reviewed, protectStorage, unpackSave, writeSave, S, save, load, h, $, wait, sfx, say, hush, pip, pipMount, pipVisible, audioInit, musicStart, musicStop, giveCoins, confetti, burst, renderCoins, streakHit, streakReset, PIP_SVG, speakBtn, SPEAKER_SVG } from './core.js';
+import { setShelf, runClear, clearQ, replayOops, oopsFixed, dueCards, dueCount, reviewed, protectStorage, unpackSave, writeSave, S, save, load, h, $, wait, sfx, say, hush, pip, pipMount, pipVisible, audioInit, musicStart, musicStop, giveCoins, confetti, burst, renderCoins, streakHit, streakReset, PIP_SVG, speakBtn, SPEAKER_SVG } from './core.js';
 import { caveView, flyIntoCave, setCameraAt } from './town3d.js';
 import { cloudsIn, cloudsCovered, cloudsOut } from './clouds.js';
 import { T, initTown, labelsVisible, setProgress, setWords, setDecor, focus, overview, pauseTown, setIdleSpin, setLabelHTML, lighthouseOn, trainRunning, setSky, PLACE_NAMES, TOWN_WORDS, DECOR_LIST, decorThumb, decorFull, focusSpot, visit, viewing, setWorldOpen, WB_N } from './town3d.js';
@@ -225,7 +225,7 @@ export async function openArea(id) {
   A.enter(ui);
 }
 function snapshot() { before = Object.fromEntries(Object.keys(PLACE_NAMES).map(a => [a, progressOf(a)])); before.__words = masteredTownWords(); before.__unlocked = ST.finaleUnlocked(); }
-export async function leaveArea() {
+export async function leaveArea() { setShelf(false);
   if (!current) return; runClear(); hush(); sfx('whoosh'); current = null;
   screenEl.classList.add('hidden'); screenEl.innerHTML = ''; hudEl.classList.remove('hidden'); pauseTown(false); renderCoins();
   await celebrate();

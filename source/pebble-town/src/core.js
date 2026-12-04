@@ -94,21 +94,24 @@ const GAP = 90 * 60e3, STEPS = [0, 1, 2, 4, 7, 12], MAX_CARDS = 300;
 export function touchSession() {
   const now = Date.now(); if (!S.sess || now - (S.seenAt || 0) > GAP) S.sess = (S.sess || 0) + 1; S.seenAt = now;
   for (const c of Object.values(S.rev || {})) if (c.dueS == null) { c.dueS = S.sess; delete c.due; }   // cards from the day-based version
+  if (!S.revFinals) { for (const c of Object.values(S.rev || {})) c.legacy = 1; S.revFinals = 1; }   // cards made before the switch to the finals scope retire
 }
 const sess = () => S.sess || 1;
+// practice on a station's Midterm shelf doesn't make mail cards (the final only covers the new lessons)
+let shelf = false; export const setShelf = v => { shelf = !!v; };
 function schedule(id, ok) {
-  if (!QCTX || REPLAYING || !REPLAY[QCTX.kind]) return;
+  if (!QCTX || REPLAYING || shelf || !REPLAY[QCTX.kind]) return;
   if (JSON.stringify(QCTX.data).length > 1500) return;                  // keep the save small
   S.rev = S.rev || {}; const c = S.rev[id] || (S.rev[id] = { step: 0 });
-  Object.assign(c, { kind: QCTX.kind, data: QCTX.data, label: QCTX.label || '', area: S.lastArea || '' });
+  Object.assign(c, { kind: QCTX.kind, data: QCTX.data, label: QCTX.label || '', area: S.lastArea || '' }); delete c.legacy;
   c.step = ok ? Math.min(5, c.step ? c.step + 1 : 2) : 1; c.dueS = sess() + STEPS[c.step];
   const ids = Object.keys(S.rev);
   if (ids.length > MAX_CARDS) ids.sort((a, b) => (S.rev[b].step - S.rev[a].step) || (S.rev[b].dueS - S.rev[a].dueS)).slice(0, ids.length - MAX_CARDS).forEach(k => delete S.rev[k]);
 }
 export function dueCards(n = 6) {
-  return Object.entries(S.rev || {}).filter(([, c]) => c.dueS <= sess()).sort((a, b) => (a[1].dueS - b[1].dueS) || (a[1].step - b[1].step)).slice(0, n).map(([id, c]) => Object.assign({ id }, c));
+  return Object.entries(S.rev || {}).filter(([, c]) => !c.legacy && c.dueS <= sess()).sort((a, b) => (a[1].dueS - b[1].dueS) || (a[1].step - b[1].step)).slice(0, n).map(([id, c]) => Object.assign({ id }, c));
 }
-export const dueCount = () => Object.values(S.rev || {}).filter(c => c.dueS <= sess()).length;
+export const dueCount = () => Object.values(S.rev || {}).filter(c => !c.legacy && c.dueS <= sess()).length;
 export function reviewed(card, ok) {
   const c = S.rev && S.rev[card.id]; if (!c) return;
   c.step = ok ? Math.min(5, c.step + 1) : 1; c.dueS = sess() + Math.max(1, STEPS[c.step]); c.seen = (c.seen || 0) + 1; save();

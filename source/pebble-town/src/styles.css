@@ -693,3 +693,5 @@ body.lookout .me-chip{pointer-events:none}
 body.home-in .home-room{display:block}
 
 .find-spark{background:#FFF6C9}
+
+.photo.emoji-pic{display:inline-grid;place-items:center;font-size:72px;background:#FFF6E0;border-radius:18px;border:3px solid var(--ink)}

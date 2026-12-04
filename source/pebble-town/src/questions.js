@@ -24,7 +24,7 @@ export function misspell(w, n = 2, subOnly = false) {
   for (const c of shuffle(cand)) { if (c !== w && !real.has(c) && (!subOnly || c.length === w.length)) out.add(c); if (out.size >= n) break; }
   return [...out];
 }
-export const cloze = s => s.ctx.replace(new RegExp('\\b' + s.w + '\\b', 'i'), '_____');
+export const cloze = s => s.ctx.includes('___') ? s.ctx.replace('___', '_____') : s.ctx.replace(new RegExp('\\b' + s.w + '\\b', 'i'), '_____');
 export const vkey = w => 'v_' + w.replace('-', '');
 
 // ---- question makers: each returns { prompt (html), options, answer, id, extra? (html) }

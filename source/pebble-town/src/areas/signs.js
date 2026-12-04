@@ -1,21 +1,42 @@
 // SIGN SHOP — spelling, no listening needed. Each word climbs a ladder:
 // 1) Build it from letter tiles (with tricky decoys)  2) Fix a misspelled sign  3) Paint it from memory.
-import { S, h, sfx, say, pip, mark, rec, choose, setQ, REPLAY, giveCoins, burst, shake, cheer, wait, speakBtn, confetti, pic } from '../core.js';
+import { setShelf, S, h, sfx, say, pip, mark, rec, choose, setQ, REPLAY, giveCoins, burst, shake, cheer, wait, speakBtn, confetti, pic } from '../core.js';
 import { SPELLING, LESSON_SOUNDS, wordsOfLesson } from '../data.js';
 import { menu, playRound } from '../shell.js';
 import { keyboard } from '../widgets.js';
 import { misspell, cloze } from '../questions.js';
 import { shuffle, pick } from '../mathgen.js';
+import { FINAL_SPELL, FINAL_LESSONS, FINAL_SOUNDS, finalWordsOf } from '../finals.js';
 
 const CUSTOMERS = [['🐻', 'Bear'], ['🐰', 'Bunny'], ['🦊', 'Fox'], ['🐐', 'Granny Goat'], ['🐼', 'Panda'], ['🐸', 'Frog'], ['🦉', 'Owl'], ['🐷', 'Pig']];
 const sp = w => 'sp:' + w;
 const box = w => (S.items[sp(w)] || { box: 0 }).box;
 const mastery = list => list.reduce((a, s) => a + Math.min(3, box(s.w)), 0) / (list.length * 3);
 const STEP = ['Build', 'Fix', 'Paint'];
+const full = s => s.ctx.replace('___', s.w);
 
 export default {
   id: 'signs', title: 'Sign Shop — Spelling',
   bg: 'linear-gradient(#FFE9C2 0 62%, #C98B4F 62% 64%, #E2B47E 64%)',
+  enter(ui) { finalsMenu(ui); },
+};
+// the station menu: this term's lessons first; the midterm lessons wait on a shelf
+function lessonCard(ui, L, ws, desc) {
+  const lv = Math.min(...ws.map(s => box(s.w))), st = Math.min(2, lv), passed = ws.filter(s => box(s.w) > st).length;
+  return { name: 'Lesson ' + L, desc, count: [lv >= 3 ? ws.length : passed, ws.length], countText: lv >= 3 ? `All ${ws.length} words ✓` : `Step ${st + 1} ${STEP[st]}: ${passed}/${ws.length}`, level: lv >= 3 ? 'Master' : '', go: () => round(ui, ws) };
+}
+function finalsMenu(ui) {
+  setShelf(false);
+  const cards = FINAL_LESSONS.map(L => lessonCard(ui, L, finalWordsOf(L), FINAL_SOUNDS[L]));
+  const tricky = FINAL_SPELL.filter(s => { const r = S.items[sp(s.w)]; return r && r.w > 0 && r.box < 3; });
+  cards.push({ name: 'Mixed bag', desc: 'Lessons 10–13', pic: '🎲', color: '#FFE07A', go: () => round(ui, choose(FINAL_SPELL, 8, s => sp(s.w))) });
+  if (tricky.length >= 3) cards.push({ name: 'Tricky words', desc: `${tricky.length} words to fix`, pic: '🔧', color: '#FFD1CB', go: () => round(ui, choose(tricky, Math.min(8, tricky.length), s => sp(s.w))) });
+  cards.push({ name: 'Listen & spell', desc: 'Listen and spell', pic: '🎧', sound: true, go: () => round(ui, choose(FINAL_SPELL, 8, s => sp(s.w)), true) });
+  cards.push({ name: 'Midterm shelf', desc: 'Lessons 1–7', pic: '📦', color: '#E9E4D6', noTrack: true, go: () => midtermMenu(ui) });
+  menu(ui, 'New signs for the new lessons!', cards);
+  pip('Look at the picture. Spell the word!');
+}
+const OLD = {
   enter(ui) {
     const cards = [1, 2, 3, 4, 5, 6, 7].map(L => { const ws = wordsOfLesson(L); const lv = Math.min(...ws.map(s => box(s.w)));
       const st = Math.min(2, lv), passed = ws.filter(s => box(s.w) > st).length;
@@ -24,10 +45,11 @@ export default {
     cards.push({ name: 'Mixed bag', desc: 'All lessons', pic: '🎲', color: '#FFE07A', go: () => round(ui, choose(SPELLING, 8, s => sp(s.w))) });
     if (tricky.length >= 3) cards.push({ name: 'Tricky words', desc: `${tricky.length} words to fix`, pic: '🔧', color: '#FFD1CB', go: () => round(ui, choose(tricky, Math.min(8, tricky.length), s => sp(s.w))) });
     cards.push({ name: 'Listen & spell', desc: 'Listen and spell', pic: '🎧', sound: true, go: () => round(ui, choose(SPELLING, 8, s => sp(s.w)), true) });
-    menu(ui, 'Make the shop signs!', cards);
-    pip('Look at the picture. Spell the word!');
+    cards.push({ name: '← This term', desc: 'Back to the new lessons', pic: '✨', color: '#FFE07A', noTrack: true, go: () => finalsMenu(ui) });
+    menu(ui, 'Midterm shelf: Lessons 1–7', cards);
   },
 };
+const midtermMenu = ui => { setShelf(true); OLD.enter(ui); };
 
 function round(ui, words, listen = false) {
   const list = shuffle(words).slice(0, 8);
@@ -35,19 +57,19 @@ function round(ui, words, listen = false) {
 }
 
 function clueCard(s, listen) {
-  return h('div', { class: 'clue-card' }, pic(s.w, 130),
+  return h('div', { class: 'clue-card' }, s.pic && !s.L5 && FINAL_SPELL.includes(s) ? h('span', { class: 'photo emoji-pic', style: { width: '130px', height: '130px' } }, s.pic) : pic(s.w, 130),
     h('div', { class: 'what' }, listen ? 'Listen to the word.' : cloze(s)),
-    speakBtn(`${s.w}. ${s.ctx} ${s.w}.`));
+    speakBtn(`${s.w}. ${full(s)} ${s.w}.`));
 }
 
-REPLAY.sign = (host, d) => signTask(host, SPELLING.find(x => x.w === d.w), d.listen);
+REPLAY.sign = (host, d) => signTask(host, SPELLING.find(x => x.w === d.w) || FINAL_SPELL.find(x => x.w === d.w), d.listen);
 export async function signTask(host, s, listen) {
   setQ('sign', { w: s.w, listen: !!listen }, `Spell the word: ${s.w}`);
   const [face, who] = pick(CUSTOMERS); if (window.__TEST) window.__ans = s.w;
   const lv = listen ? 2 : Math.min(2, box(s.w));
   const bubble = h('div', { class: 'say-bubble' }, `${who}: "${['Make my sign!', 'Fix my sign!', 'Write my sign!'][lv]}"`);
   host.append(h('div', { class: 'customer' }, h('div', { class: 'face' }, face), bubble), clueCard(s, listen));
-  say(`${s.w}. ${s.ctx} ${s.w}.`, { force: listen });
+  say(`${s.w}. ${full(s)} ${s.w}.`, { force: listen });
   const scene = h('div', { class: 'shop-scene' }); host.append(scene);
   const ok = await [build, fixSign, paint][lv](scene, s);
   if (ok) { sfx('great'); confetti(innerWidth / 2, innerHeight * 0.45, 25); bubble.textContent = `${who}: "Thank you!"`; await wait(1100); }

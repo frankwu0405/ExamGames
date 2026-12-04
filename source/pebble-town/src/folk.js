@@ -22,7 +22,7 @@ export const TOTAL_FOLK = Object.values(RESIDENTS).reduce((a, r) => a + r.length
 export const homeCount = progressOf => Object.keys(RESIDENTS).reduce((a, k) => a + THRESH.filter(t => progressOf(k) >= t - 1e-6).length, 0);
 
 const HOME_LINES = {
-  signs: ['My shop has a sign again!', 'Can you spell "stamp"? I can!', 'I love reading the shop signs.'],
+  signs: ['We are painting new signs: Sunny Shore and The Ballpark!', 'Can you spell "train"? I can! T-R-A-I-N!', 'Paint, clay, tray… so many ai and ay words!', 'Next sign: TEAM. T-E-A-M!'],
   library: ['Shh! I am reading a book.', 'A title is the name of a book.', 'This library is my favourite place.'],
   detective: ['The setting is where a story happens.', 'I solved a case today!', 'Every story has characters.'],
   bridge: ['Now I can cross the river!', 'A sentence starts with a capital letter.', 'Don\'t forget the period at the end!'],
