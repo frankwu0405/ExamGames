@@ -414,5 +414,5 @@ export function initHome(hud, o) {
   const dock = h('div', { class: 'home-dock' }, btn('🚪', 'Leave', leave), btn('🗼', 'Tower', toggleOverview), shopBtn, btn('⬇', 'Inside', downFromLookout, 'lk-only'));
   roomTag = h('div', { class: 'home-room' }); hud.append(selBar, dock, roomTag);
   ui = { refresh() { selBar.classList.toggle('hidden', !selected); const n = H().bag.length; bagN.textContent = String(n); bagN.style.display = n ? 'block' : 'none'; } };
-  T.homeEnter = enter; T.homeIn = () => ({ inHome, f: floorOf(av.y), room: curRoom().id, n: placed.length, sel: !!selected, lookout: lookoutOn }); T.homeKey = awardKey; T.homeGo = (x, z, f) => goTo(x, z, f); T.homeLookout = lookout; T.homeClamp = (k, r, x, z, id) => clampFx({ k, r, x: 0, z: 0 }, x, z, ROOM[id]);
+  T.homeEnter = enter; T.homeIn = () => ({ inHome, f: floorOf(av.y), room: curRoom().id, n: placed.length, sel: !!selected, lookout: lookoutOn }); T.homeKey = awardKey; T.homeGo = (x, z, f) => goTo(x, z, f); T.homeLookout = lookout; T.homeOops = () => hooks.openOops(); T.homeClamp = (k, r, x, z, id) => clampFx({ k, r, x: 0, z: 0 }, x, z, ROOM[id]);
 }

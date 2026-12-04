@@ -194,7 +194,8 @@ function buildHud() {
       dockBtn('🎨', 'Decorate', openShop, 'shop-btn'),
       dockBtn('👁', 'Look', toggleSigns, 'eye-btn')),
     h('div', { class: 'hud-bottom' }, 'Tap a place to play!'));
-  HOME.initHome(hud, { busy: () => busy || !!current, openOops: () => openOops(), openSeaChart: () => openSeaChart() });
+  // from the house: step out properly first, and come back inside after the Oops Book
+  HOME.initHome(hud, { busy: () => busy || !!current, openOops: async () => { await HOME.leave(); backHome = true; openOops(); }, openSeaChart: async () => { await HOME.leave(); openSeaChart(); } });
   ST.missionBanner(hud); setTimeout(() => { refreshOops(); refreshReadBtn(); }, 0); setInterval(refreshOops, 2500);
   return hud;
 }
@@ -225,10 +226,13 @@ export async function openArea(id) {
   A.enter(ui);
 }
 function snapshot() { before = Object.fromEntries(Object.keys(PLACE_NAMES).map(a => [a, progressOf(a)])); before.__words = masteredTownWords(); before.__unlocked = ST.finaleUnlocked(); }
+let backHome = false;
+const backLabel = () => backHome ? '← Home' : '← Town';
 export async function leaveArea() { setShelf(false);
   if (!current) return; runClear(); hush(); sfx('whoosh'); current = null;
   screenEl.classList.add('hidden'); screenEl.innerHTML = ''; hudEl.classList.remove('hidden'); pauseTown(false); renderCoins();
   await celebrate();
+  if (backHome) { backHome = false; HOME.enter(); }
 }
 async function celebrate() { busy = true; try { await celebrateInner(); } finally { busy = false; F.folkLabels(true); } }
 async function celebrateInner() {
@@ -291,7 +295,7 @@ function openScreen(A, dark = false) {
   current = A; snapshot(); pauseTown(true); hudEl.classList.add('hidden'); screenEl.dataset.id = A.id || '';
   screenEl.innerHTML = ''; screenEl.classList.remove('hidden'); screenEl.classList.toggle('dark', dark); streakReset(); G.clearHelp();
   const bg = h('div', { class: 'screen-bg', style: { background: A.bg } }); const stage = h('div', { class: 'stage' });
-  const top = h('div', { class: 'bar-top' }, h('button', { class: 'btn small paper', onclick: () => leaveArea() }, '← Town'), h('div', { class: 'title' }, A.title), miniRead(),
+  const top = h('div', { class: 'bar-top' }, h('button', { class: 'btn small paper', onclick: () => leaveArea() }, backLabel()), h('div', { class: 'title' }, A.title), miniRead(),
     h('div', { class: 'streak' }, 'Streak', h('div', { class: 'streak-track' }, h('div', { class: 'streak-fill' }))), h('div', { class: 'chip' }, h('i', { class: 'coin' }), h('span', { class: 'coin-count' }, String(S.coins))));
   screenEl.append(bg, top, stage);
   const ui = { stage, bg, setTitle: () => {}, clear: () => { runClear(); stage.innerHTML = ''; }, home: () => A.enter(ui), leave: leaveArea };
@@ -415,7 +419,7 @@ function mailRound(ui) {
   if (!L.length) {
     ui.clear(); ui.stage.append(h('div', { class: 'prompt', style: { fontSize: '30px' } }, 'No mail today! 📭'),
       h('p', { style: { textAlign: 'center', fontWeight: 700, fontSize: '20px' } }, 'Play in town. Your answers come back as letters next time you visit.'),
-      h('div', { style: { textAlign: 'center' } }, h('button', { class: 'btn green', onclick: () => leaveArea() }, '← Town')), rereadMenu(ui) || '');
+      h('div', { style: { textAlign: 'center' } }, h('button', { class: 'btn green', onclick: () => leaveArea() }, backLabel())), rereadMenu(ui) || '');
     pip('No letters yet. Come back next time!'); return;
   }
   pip(L.length === 1 ? 'One letter for you!' : `${L.length} letters for you!`, { hold: 2200 });
@@ -436,7 +440,7 @@ function oopsMenu(ui) {
   if (!list.length) {
     ui.stage.append(h('div', { class: 'prompt', style: { fontSize: '30px' } }, 'No mistakes to fix! 🎉'),
       h('p', { style: { textAlign: 'center', fontWeight: 700, fontSize: '20px' } }, S.fixed ? `You fixed ${S.fixed} mistakes. Great work!` : 'When you get one wrong, it goes here.'),
-      h('div', { style: { textAlign: 'center' } }, h('button', { class: 'btn green', onclick: () => leaveArea() }, '← Town')));
+      h('div', { style: { textAlign: 'center' } }, h('button', { class: 'btn green', onclick: () => leaveArea() }, backLabel())));
     pip(S.fixed ? 'All fixed! Great job!' : 'Nothing here yet!'); return;
   }
   const groups = {}; for (const e of list) (groups[e.area || 'other'] = groups[e.area || 'other'] || []).push(e);
