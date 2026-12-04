@@ -8,10 +8,11 @@ const fresh = () => ({ name: '', coins: 0, items: {}, bricks: {}, decor: [], sto
 export let S = fresh();
 export function load() {
   try { const raw = localStorage.getItem(KEY); if (raw) { const old = JSON.parse(raw); S = Object.assign(fresh(), old); if (!old.storyVer) { S.intro = false; S.storyVer = 2; } } } catch (e) { /* private mode: play without saving */ }
+  touchSession();
   S.settings = Object.assign(fresh().settings, S.settings || {}); S.story = Object.assign(fresh().story, S.story || {}); S.storm = Object.assign(fresh().storm, S.storm || {});
 }
 let saveHook = null; export const onSave = f => { saveHook = f; };
-export function save() { S.savedAt = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { } if (saveHook) saveHook(); }
+export function save() { S.savedAt = S.seenAt = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { } if (saveHook) saveHook(); }
 // ---------------------------------------------------------------- keeping progress safe
 // Ask the browser not to auto-clear this site's storage. Returns true/false (or null if the browser can't say).
 export async function protectStorage() { try { if (navigator.storage && navigator.storage.persist) return (await navigator.storage.persisted()) || await navigator.storage.persist(); } catch (e) { } return null; }
@@ -85,28 +86,32 @@ function logOops(wrong) {
 export async function replayOops(host, e) {
   REPLAYING = true; try { return await REPLAY[e.kind](host, e.data); } finally { REPLAYING = false; }
 }
-// ---------------------------------------------------------------- daily mail (spaced review)
-// Every question she answers becomes a review card. Right first time → it comes back later and later
-// (3 days, then 7, 14, 30); wrong → it comes back tomorrow. Each day the due cards arrive as "mail".
-const DAY = 864e5, STEPS = [0, 1, 3, 7, 14, 30], MAX_CARDS = 300;
-export const dayStart = (t = Date.now()) => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };
+// ---------------------------------------------------------------- mail (spaced review)
+// Every question she answers becomes a review card. Spacing counts PLAY SESSIONS, not calendar days,
+// because she doesn't play every day: right first time → back 2 sessions later, then 4, 7, 12;
+// wrong → back next session. A session = opening the game after 90+ minutes away.
+const GAP = 90 * 60e3, STEPS = [0, 1, 2, 4, 7, 12], MAX_CARDS = 300;
+export function touchSession() {
+  const now = Date.now(); if (!S.sess || now - (S.seenAt || 0) > GAP) S.sess = (S.sess || 0) + 1; S.seenAt = now;
+  for (const c of Object.values(S.rev || {})) if (c.dueS == null) { c.dueS = S.sess; delete c.due; }   // cards from the day-based version
+}
+const sess = () => S.sess || 1;
 function schedule(id, ok) {
   if (!QCTX || REPLAYING || !REPLAY[QCTX.kind]) return;
   if (JSON.stringify(QCTX.data).length > 1500) return;                  // keep the save small
   S.rev = S.rev || {}; const c = S.rev[id] || (S.rev[id] = { step: 0 });
   Object.assign(c, { kind: QCTX.kind, data: QCTX.data, label: QCTX.label || '', area: S.lastArea || '' });
-  c.step = ok ? Math.min(5, c.step ? c.step + 1 : 2) : 1; c.due = dayStart() + STEPS[c.step] * DAY;
+  c.step = ok ? Math.min(5, c.step ? c.step + 1 : 2) : 1; c.dueS = sess() + STEPS[c.step];
   const ids = Object.keys(S.rev);
-  if (ids.length > MAX_CARDS) ids.sort((a, b) => (S.rev[b].step - S.rev[a].step) || (S.rev[b].due - S.rev[a].due)).slice(0, ids.length - MAX_CARDS).forEach(k => delete S.rev[k]);
+  if (ids.length > MAX_CARDS) ids.sort((a, b) => (S.rev[b].step - S.rev[a].step) || (S.rev[b].dueS - S.rev[a].dueS)).slice(0, ids.length - MAX_CARDS).forEach(k => delete S.rev[k]);
 }
 export function dueCards(n = 6) {
-  const now = Date.now();
-  return Object.entries(S.rev || {}).filter(([, c]) => c.due <= now).sort((a, b) => (a[1].due - b[1].due) || (a[1].step - b[1].step)).slice(0, n).map(([id, c]) => Object.assign({ id }, c));
+  return Object.entries(S.rev || {}).filter(([, c]) => c.dueS <= sess()).sort((a, b) => (a[1].dueS - b[1].dueS) || (a[1].step - b[1].step)).slice(0, n).map(([id, c]) => Object.assign({ id }, c));
 }
-export const dueCount = () => { const now = Date.now(); return Object.values(S.rev || {}).filter(c => c.due <= now).length; };
+export const dueCount = () => Object.values(S.rev || {}).filter(c => c.dueS <= sess()).length;
 export function reviewed(card, ok) {
   const c = S.rev && S.rev[card.id]; if (!c) return;
-  c.step = ok ? Math.min(5, c.step + 1) : 1; c.due = dayStart() + STEPS[c.step] * DAY; c.seen = (c.seen || 0) + 1; save();
+  c.step = ok ? Math.min(5, c.step + 1) : 1; c.dueS = sess() + Math.max(1, STEPS[c.step]); c.seen = (c.seen || 0) + 1; save();
 }
 export function oopsFixed(e) { S.oops = (S.oops || []).filter(x => x.key !== e.key); S.fixed = (S.fixed || 0) + 1; save(); }
 // Save a piece of the screen as plain HTML (pictures are stored by name, not as image data)
@@ -349,3 +354,5 @@ export function pic(key, size = 120, cls = '') {
 }
 export const hasPic = key => !!IMG[key];
 export const picHTML = (key, size = 120, cls = "") => pic(key, size, cls).outerHTML;
+
+if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { touchSession(); save(); } });

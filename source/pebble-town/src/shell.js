@@ -396,9 +396,9 @@ function mailRound(ui) {
   const L = dueCards(6);
   if (!L.length) {
     ui.clear(); ui.stage.append(h('div', { class: 'prompt', style: { fontSize: '30px' } }, 'No mail today! 📭'),
-      h('p', { style: { textAlign: 'center', fontWeight: 700, fontSize: '20px' } }, 'Play in town. Your answers come back as letters on another day.'),
+      h('p', { style: { textAlign: 'center', fontWeight: 700, fontSize: '20px' } }, 'Play in town. Your answers come back as letters next time you visit.'),
       h('div', { style: { textAlign: 'center' } }, h('button', { class: 'btn green', onclick: () => leaveArea() }, '← Town')));
-    pip('No letters yet. Come back tomorrow!'); return;
+    pip('No letters yet. Come back next time!'); return;
   }
   pip(L.length === 1 ? 'One letter for you!' : `${L.length} letters for you!`, { hold: 2200 });
   playRound(ui, { n: L.length, again: () => dueCount() ? mailRound(ui) : leaveArea(), ask: async (i, host) => {
