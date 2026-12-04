@@ -691,3 +691,5 @@ body.lookout .me-chip{pointer-events:none}
 
 .home-room{display:none;position:fixed;top:14px;left:50%;transform:translateX(-50%) rotate(-1deg);font:400 24px var(--display);color:var(--ink);background:var(--paper);border:3px solid var(--ink);border-radius:14px;padding:4px 16px 6px;box-shadow:0 4px 0 var(--ink);z-index:20;pointer-events:none}
 body.home-in .home-room{display:block}
+
+.find-spark{background:#FFF6C9}

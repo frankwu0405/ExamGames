@@ -133,7 +133,7 @@ export function topUpQuests() {
 export function tapPerson(id) {
   const f = F.getPerson(id); if (!f) return;
   sfx('pop');
-  if (!f.quest) { F.sayBubble(id, F.randomLine(id)); return; }
+  if (!f.quest) { const line = F.randomLine(id); F.sayBubble(id, line, Math.max(3.5, line.length / 14)); say(line); return; }
   const q = quick(); F.setQuest(id, false); setQ('choice', { prompt: stripPics(q.prompt), options: q.options, answer: q.answer, id: q.id, long: q.long }, plainText(q.prompt));
   const row = h('div', { class: 'choices' + (q.long ? ' long' : '') });
   const card = h('div', { class: 'panel quest', style: { textAlign: 'center' } },

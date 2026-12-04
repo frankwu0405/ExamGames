@@ -54,6 +54,21 @@ export const ITEMS = [
   { k: 'aquarium', name: 'Fish tank', price: 16, w: 0.95, d: 0.5, mk: b => { b.box(2.0, 0.9, 0.9, 0xC58A5B, 0, 0.45, 0); b.box(1.8, 1.0, 0.7, 0xBFE8FA, 0, 1.4, 0, { line: 0.03 }); b.box(1.7, 0.1, 0.6, 0xE9C46A, 0, 0.95, 0, { line: 0 }); for (const [x, y, c] of [[-0.4, 1.4, 0xF0A04B], [0.3, 1.6, 0xEF5B4C], [0.5, 1.25, 0xFFC94A]]) { b.ball(0.12, c, x, y, 0.05, { line: 0.02 }); b.cone(0.09, 0.14, c, x - 0.16, y, 0.05, { rz: Math.PI / 2, line: 0 }); } b.ball(0.2, 0x3E9B5C, -0.7, 1.1, -0.1, { line: 0 }); } },
   { k: 'piano', name: 'Piano', price: 22, w: 1.35, d: 0.65, mk: b => { b.box(2.7, 1.5, 1.2, 0x2E2A4F, 0, 0.95, -0.1); b.box(2.5, 0.12, 0.5, 0xFFFDF4, 0, 1.0, 0.65, { line: 0.02 }); for (let i = 0; i < 9; i++) b.box(0.08, 0.14, 0.3, 0x2E2A4F, -1.0 + i * 0.25 + (i % 7 === 2 ? 0.5 : 0), 1.08, 0.58, { line: 0 }); for (const x of [-1.2, 1.2]) leg(b, x, 0.3, 0.5, 0x2E2A4F); b.box(1.0, 0.1, 0.5, 0xC58A5B, 0, 0.6, 1.1); } },
 ].map(it => ({ ...it, d: it.d }));
+// gifts from neighbours (not sold in the shop)
+ITEMS.push(
+  { k: 'painting', gift: 1, name: 'Kay’s painting', price: 0, w: 0.5, d: 0.45, mk: b => { [-0.25, 0.25].forEach(x => b.box(0.07, 1.6, 0.07, 0x8A5A3B, x, 0.8, 0.1, { rz: -x * 0.4, line: 0.01 })); b.box(0.06, 1.3, 0.07, 0x8A5A3B, 0, 0.65, -0.3, { rx: -0.35, line: 0 });
+    b.box(1.0, 0.8, 0.06, 0xFFFDF4, 0, 1.3, 0.16, { line: 0.02 }); b.box(0.9, 0.3, 0.07, 0x4FB3D9, 0, 1.08, 0.17, { line: 0 }); b.ball(0.13, 0xFFC94A, 0.25, 1.5, 0.19, { line: 0 }); b.box(0.5, 0.06, 0.08, 0x5DBA6B, -0.15, 1.26, 0.19, { line: 0 }); } },
+  { k: 'toyTrain', gift: 1, name: 'Jay’s toy train', price: 0, w: 0.75, d: 0.3, mk: b => { b.box(0.7, 0.35, 0.4, 0xEF5B4C, -0.35, 0.3, 0, { line: 0.02 }); b.cyl(0.07, 0.09, 0.22, 0x2E2A4F, -0.15, 0.58, 0, { seg: 8 }); b.box(0.55, 0.3, 0.4, 0x4FB3D9, 0.35, 0.27, 0, { line: 0.02 });
+    [-0.55, -0.15, 0.2, 0.5].forEach(x => [-0.22, 0.22].forEach(z => b.cyl(0.1, 0.1, 0.05, 0x2E2A4F, x, 0.1, z, { rx: Math.PI / 2, seg: 10, line: 0 }))); } },
+  { k: 'beachChair', gift: 1, name: 'Gail’s beach chair', price: 0, w: 0.5, d: 0.6, mk: b => { b.box(0.9, 0.08, 0.9, 0xFFC94A, 0, 0.35, 0.1, { line: 0.02 }); b.box(0.9, 0.9, 0.08, 0xFFC94A, 0, 0.75, -0.4, { rx: -0.35, line: 0.02 });
+    for (let k = 0; k < 3; k++) b.box(0.9, 0.06, 0.12, 0xEF5B4C, 0, 0.4 + k * 0.25, -0.33 - k * 0.09, { rx: -0.35, line: 0 }); [[-0.4, 0.45], [0.4, 0.45], [-0.4, -0.3], [0.4, -0.3]].forEach(([x, z]) => b.box(0.06, 0.35, 0.06, 0x8D8D99, x, 0.17, z, { line: 0 })); b.cyl(0.14, 0.1, 0.2, 0xEF5B4C, 0.65, 0.1, 0.45, { seg: 10, line: 0.01 }); } },
+  { k: 'trophy', gift: 1, name: 'Coach Dee’s trophy', price: 0, w: 0.35, d: 0.35, mk: b => { b.box(0.6, 0.25, 0.6, 0x6B4A33, 0, 0.12, 0, { line: 0.02 }); b.cyl(0.08, 0.12, 0.4, 0xFFC94A, 0, 0.45, 0, { seg: 10 }); b.cyl(0.3, 0.12, 0.45, 0xFFC94A, 0, 0.88, 0, { seg: 12, line: 0.02 });
+    b.ball(0.16, 0xFFFDF4, 0, 1.2, 0, { line: 0.01 }); } },
+  { k: 'woolBasket', gift: 1, name: 'Jean’s wool basket', price: 0, w: 0.45, d: 0.45, mk: b => { b.cyl(0.42, 0.34, 0.4, 0xC98B4F, 0, 0.2, 0, { seg: 12 }); [[0xF49AA4, -0.12, 0.08], [0x4FB3D9, 0.15, -0.05], [0xFFC94A, 0, 0.14], [0x7A5BA6, -0.05, -0.15]].forEach(([c, x, z]) => b.ball(0.17, c, x, 0.46, z, { line: 0.01 })); } },
+  { k: 'toothPlush', gift: 1, name: 'Dr. Lee’s tooth friend', price: 0, w: 0.35, d: 0.3, mk: b => { b.box(0.6, 0.55, 0.45, 0xFFFFFF, 0, 0.55, 0, { line: 0.02 }); [-0.16, 0.16].forEach(x => b.box(0.2, 0.32, 0.4, 0xFFFFFF, x, 0.16, 0, { line: 0.02 }));
+    [-0.12, 0.12].forEach(x => b.ball(0.05, 0x2E2A4F, x, 0.62, 0.23, { line: 0 })); b.box(0.16, 0.04, 0.02, 0xEF5B4C, 0, 0.5, 0.235, { line: 0 }); } },
+);
+export function giveGift(k) { if (!ITEMS.some(i => i.k === k)) return; H().bag.push(k); touch(); if (ui) ui.refresh(); }
 const ITEM = Object.fromEntries(ITEMS.map(i => [i.k, i]));
 const buildItem = k => { const g = new THREE.Group(); const b = T.builder(g); b.group = g; ITEM[k].mk(b); return g; };
 
@@ -375,7 +390,7 @@ function openShop() {
   if (hh.bag.length) { const bag = h('div', { class: 'shop-list' }); hh.bag.forEach((k, i) => { const img = h('img', { class: 'shop-pic', alt: ITEM[k].name }); imgs.push([img, k]);
     bag.append(h('div', { class: 'shop-item' }, img, h('b', {}, ITEM[k].name), h('button', { class: 'btn small green', onclick: () => { hh.bag.splice(i, 1); place(k, true); } }, 'Put in room'))); });
     var bagBlock = [h('h3', { style: { margin: '4px 0 8px' } }, '🎒 In your bag'), bag, h('h3', { style: { margin: '16px 0 8px' } }, '🛍 Shop')]; }
-  for (const d of [...ITEMS].sort((x, y) => x.price - y.price)) {
+  for (const d of ITEMS.filter(x => !x.gift).sort((x, y) => x.price - y.price)) {
     const can = S.coins >= d.price, img = h('img', { class: 'shop-pic', alt: d.name }); imgs.push([img, d.k]);
     list.append(h('div', { class: 'shop-item' }, img, h('b', {}, d.name),
       h('button', { class: 'btn small ' + (can ? 'green' : 'paper'), disabled: can ? null : '', onclick: () => { S.coins -= d.price; coinsRefresh(); sfx('coin'); place(d.k); } }, h('i', { class: 'coin' }), String(d.price))));

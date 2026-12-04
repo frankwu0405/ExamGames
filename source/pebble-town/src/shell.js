@@ -75,7 +75,7 @@ export async function boot() {
   ST.initStory({ chip: missionChip, chapterPanel, progressOf, hud: v => { hudEl.classList.toggle('hidden', !v); pipVisible(v); }, sync: () => { syncTown(false); syncPeople(false); },
     festivalTown: () => { Object.keys(PLACE_NAMES).forEach(a => setProgress(a, 1, true)); setWords(TOWN_WORDS, true); F.syncFolk(() => 1, { bridge: 1 }); } });
   syncTown(false); syncPeople(false);
-  hudEl = buildHud(); document.body.append(hudEl); hudEl.classList.add('hidden');
+  F.setNews(WI.townNews); hudEl = buildHud(); document.body.append(hudEl); hudEl.classList.add('hidden');
   screenEl = h('div', { class: 'screen hidden' }); document.body.append(screenEl);
   pipMount(); pipVisible(false);
   // coming back from The Cave: start at the cave mouth in the dark, then pull back out to the town

@@ -215,6 +215,7 @@ export function setVoice(name) { S.settings.voice = name; save(); voice = null; 
 let speakToken = 0;
 export function say(text, { rate, force } = {}) {
   return new Promise(res => {
+    text = String(text || '').replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{200D}]/gu, '').trim();   // never read emoji names aloud
     if (!window.speechSynthesis || !text) return res();
     if (!force && !S.settings.read) return res();
     const my = ++speakToken; speechSynthesis.cancel();

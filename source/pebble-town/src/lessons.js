@@ -5,6 +5,7 @@
 
 export const LESSONS = {
   12: {
+    news: ['Have you met Kay? She paints pictures all day!', 'I went to Sunny Shore. We play at the beach there!', 'Jay drives the gray train. Please wait for it!', 'My family goes to the park on Sundays. Does yours?'],
     from: 'Kay', sign: 'Love, Kay 🎨', title: 'A letter from Kay',
     letter: [
       'Dear {name},',
@@ -34,6 +35,8 @@ export const LESSONS = {
         ['They ___ at the joke.', ['laugh', 'laughs'], 'laugh'], ['Ray ___ the gray train.', ['drive', 'drives'], 'drives']] },
   },
   13: {
+    rumor: 'I heard a coach is looking for a baseball field…',
+    news: ['Coach Dee’s team plays baseball after school!', 'Dr. Lee says: brush your teeth, please!', 'Jean’s sheep eat by the beach. So cute!', 'We hike in the mountains. Then we eat a quick lunch!'],
     from: 'Coach Dee', sign: 'Your friend, Coach Dee ⚾', title: 'A letter from Coach Dee',
     letter: [
       'Dear {name},',

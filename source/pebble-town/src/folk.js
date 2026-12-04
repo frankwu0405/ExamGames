@@ -194,7 +194,9 @@ export function sayBubble(id, text, secs = 3.5) {
   f.bubble = T.makeLabel(text, 'speech-label', () => {}); f.bubbleT = secs; f.wait = Math.max(f.wait, secs); f.path = [];
   f.g.rotation.y = Math.atan2(T.camera.position.x - f.g.position.x, T.camera.position.z - f.g.position.z);
 }
-export function randomLine(id) { const f = folk[id]; return f.lines[Math.floor(Math.random() * f.lines.length)]; }
+let newsSrc = null; export function setNews(fn) { newsSrc = fn; }
+// town residents mix their own lines with news about what's happening (new neighbours, letters, rumours)
+export function randomLine(id) { const f = folk[id]; const news = newsSrc ? newsSrc() : []; if (news.length && Math.random() < 0.6) return news[Math.floor(Math.random() * news.length)]; return f.lines[Math.floor(Math.random() * f.lines.length)]; }
 export function setQuest(id, on) {
   const f = folk[id]; if (!f) return; f.quest = on;
   if (on && !f.mark) f.mark = T.makeLabel('!', 'quest-mark', () => T.onPersonProxy && T.onPersonProxy(id));

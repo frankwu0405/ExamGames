@@ -12,6 +12,7 @@ import { TASK, SPELL, PLURAL, FILL, VOCAB } from './wordbridge.js';
 import { talk, talkEnd } from './story.js';
 import { shuffle } from './mathgen.js';
 import { LESSONS, soundItem } from './lessons.js';
+import * as HOME from './home.js';
 import { askChoice } from './widgets.js';
 
 const PART_COST = 30, DECOR_COST = 20, NEED = 2;   // coins per part / decoration; right answers needed to unlock a word
@@ -35,11 +36,11 @@ export const HOODS = [
   { lesson: 12, name: 'Sunny Shore', at: [11, 18.5], R: 9.2, seed: 3.4, mover: 'Kay',
     buildings: [
       { id: 'studio', name: 'Kay’s Paint Studio', at: [-3.6, -3.0], parts: ['clay', 'paint', 'gray', 'tray'],
-        keeper: { name: 'Kay', role: 'the painter', shirt: 0xF49AA4, hat: 'bow', line: 'I paint all day! Gray clay and a tray of paint. Hooray!' } },
+        keeper: { name: 'Kay', role: 'the painter', shirt: 0xF49AA4, hat: 'bow', line: 'I paint all day! Gray clay and a tray of paint. Hooray!', lines: ['I paint all day!', 'Gray clay makes the best pots.', 'Today is a sunny day. Let’s paint the beach!', 'My family goes to the park on Sundays.'], errand: { thing: 'tray', name: 'paint tray', at: [3.4, 6.8], ask: 'Oh no! I lost my paint tray. I think I left it by the station. Can you find it?', thanks: 'My tray! Hooray! This painting is for your house. I made it today!', gift: 'painting' } } },
       { id: 'station', name: 'Sunny Station', at: [1.0, 4.6], parts: ['train', 'wait', 'away'], site: [3.4, 1.8],
-        keeper: { name: 'Jay', role: 'the train driver', shirt: 0x4F6BD9, hat: 'cap', line: 'Wait on the platform. Then away we go!' } },
+        keeper: { name: 'Jay', role: 'the train driver', shirt: 0x4F6BD9, hat: 'cap', line: 'Wait on the platform. Then away we go!', lines: ['Please wait for the train!', 'Away we go! Choo choo!', 'The train is gray and red.', 'We had a special trip today.'], errand: { thing: 'clock', name: 'station clock', at: [6.8, -1.4], ask: 'My little clock fell off the platform! Maybe it rolled to the beach hut. Can you look?', thanks: 'Now I know when to go! Here, take my toy train!', gift: 'toyTrain' } } },
       { id: 'hut', name: 'Gail’s Beach Hut', at: [4.6, -3.4], parts: ['pail', 'hay', 'stain'],
-        keeper: { name: 'Gail', role: 'the beach keeper', shirt: 0xFFC94A, hat: 'cap', line: 'Fill your pail with sand, then rest on the hay!' } },
+        keeper: { name: 'Gail', role: 'the beach keeper', shirt: 0xFFC94A, hat: 'cap', line: 'Fill your pail with sand, then rest on the hay!', lines: ['We play at the beach!', 'Hay makes a soft bed for a nap.', 'My hut has a stained-glass window.', 'We laugh at the funny waves!'], errand: { thing: 'pail', name: 'red pail', at: [-6.0, -4.6], ask: 'My red pail rolled away! I think it went past Kay’s studio. Can you find it?', thanks: 'My pail! Thank you! Here is a beach chair for you.', gift: 'beachChair' } } },
     ],
     decor: [
       { w: 'beach', name: 'a sandy beach with shells', at: [-6.2, 2.6] }, { w: 'day', name: 'a sunny-day sunflower patch', at: [0.4, -0.4] },
@@ -50,11 +51,11 @@ export const HOODS = [
   { lesson: 13, name: 'The Ballpark', at: [33, 14], R: 9.6, seed: 4.2, mover: 'Coach Dee',
     buildings: [
       { id: 'field', name: 'Dee’s Ball Field', at: [-2.4, -3.0], parts: ['team', 'teach', 'speak', 'wheel'], site: [3.4, 2.6],
-        keeper: { name: 'Coach Dee', role: 'the baseball coach', shirt: 0xEF5B4C, hat: 'cap', line: 'Our team plays baseball! Speak up and cheer, please!' } },
+        keeper: { name: 'Coach Dee', role: 'the baseball coach', shirt: 0xEF5B4C, hat: 'cap', line: 'Our team plays baseball! Speak up and cheer, please!', lines: ['We play baseball after school!', 'Our team is quick!', 'I teach the team to throw.', 'Speak up and cheer, please!'], errand: { thing: 'baseball', name: 'baseball', at: [3.9, 6.8], ask: 'Our ball crashed over the fence! I think it is by the sheep farm. Can you find it, please?', thanks: 'You found it! You are a star player. This trophy is for you!', gift: 'trophy' } } },
       { id: 'farm', name: 'Seaside Sheep Farm', at: [1.2, 4.6], parts: ['sheep', 'weave', 'beach'], site: [3.2, 2.0],
-        keeper: { name: 'Jean', role: 'the farmer', shirt: 0x5DBA6B, hat: 'straw', line: 'My sheep eat by the beach. I weave their wool.' } },
+        keeper: { name: 'Jean', role: 'the farmer', shirt: 0x5DBA6B, hat: 'straw', line: 'My sheep eat by the beach. I weave their wool.', lines: ['My sheep eat by the beach.', 'I weave a basket from wool.', 'Sheep say baa! Can you speak like a sheep?', 'We hike in the hills with the sheep.'], errand: { thing: 'sheep', name: 'little sheep', at: [7.4, -0.4], ask: 'One little sheep ran away! I think she is near the clinic. Please find her!', thanks: 'Baa! She is home! Please take this basket of wool.', gift: 'woolBasket' } } },
       { id: 'clinic', name: 'Dr. Lee’s Smile Clinic', at: [5.2, -2.8], parts: ['teeth', 'sneeze', 'please'],
-        keeper: { name: 'Dr. Lee', role: 'the dentist', shirt: 0xFFFDF4, hat: 'bun', line: 'Brush your teeth, please! And cover your sneeze.' } },
+        keeper: { name: 'Dr. Lee', role: 'the dentist', shirt: 0xFFFDF4, hat: 'bun', line: 'Brush your teeth, please! And cover your sneeze.', lines: ['Brush your teeth after you eat!', 'Please cover your sneeze.', 'Clean teeth make a big smile.', 'An apple a day is good for your teeth.'], errand: { thing: 'tissue', name: 'tissue box', at: [-6.0, -0.8], ask: 'Achoo! I need my tissue box. Did I leave it at the ball field?', thanks: 'Achoo… thank you! This tooth friend is for you. Keep smiling!', gift: 'toothPlush' } } },
     ],
     decor: [
       { w: 'baseball', name: 'a giant baseball', at: [-6.6, 1.8] }, { w: 'crash', name: 'rocks where the waves crash', at: [6.6, 2.4] },
@@ -229,13 +230,52 @@ function moveIn(H, B, animate) {
   if (made['p:' + B.id]) return; const K = B.keeper, P = person(K.shirt, K.hat, K.name.length * 7, 0.95); const g = P.g; made['p:' + B.id] = P;
   const c = hoodGroup(H).localToWorld(V(B.at[0] * 0.5, 0, B.at[1] * 0.5)); g.position.copy(c); T.scene.add(g);
   const f = Object.assign(P, { K, H, to: null, wait: Math.random() * 2, phase: Math.random() * 6, speed: 0.6 + Math.random() * 0.3, bubble: null, bubbleT: 0 });
-  f.label = T.makeLabel(K.name, 'speech-label', () => hello(f)); people.push(f);
-  T.isleTap(g, [1.8, 2.8, 1.8], [0, 1.3, 0], () => hello(f));
+  f.label = T.makeLabel(K.name, 'speech-label', () => talkTo(f)); people.push(f);
+  T.isleTap(g, [1.8, 2.8, 1.8], [0, 1.3, 0], () => talkTo(f));
+  refreshMark(f); if (errandState(f) === 'asked') spawnThing(f);
   T.isleTap(bGroup(H, B), [6.5, 4, 5], [0, 2, 0], () => window.dispatchEvent(new CustomEvent('workshop', { detail: H.lesson })));
   if (animate) pop(g, g);
   return f;
 }
-function hello(f, text) { if (f.bubble) f.bubble.remove(); const t = text || f.K.line; f.bubble = T.makeLabel(t, 'speech-label', () => {}); f.bubbleT = 4.5; f.wait = 4.5; f.to = null; say(t); }
+// ---------------------------------------------------------------- chatter and errands: residents talk about town life; some ask for help and give a gift
+const ER = () => (st().err = st().err || {});
+const THINGS = {
+  tray: b => { b.box(0.7, 0.06, 0.4, 0xC98B4F, 0, 0.05, 0, { line: 0.01 }); [0xEF5B4C, 0x4FB3D9, 0xFFC94A].forEach((c, k) => b.ball(0.08, c, -0.2 + k * 0.2, 0.12, 0, { line: 0 })); },
+  clock: b => { b.cyl(0.32, 0.32, 0.1, 0xFFFDF4, 0, 0.32, 0, { rx: Math.PI / 2, seg: 16, line: 0.02 }); b.box(0.03, 0.2, 0.03, 0x2E2A4F, 0, 0.38, 0.06, { line: 0 }); b.box(0.15, 0.03, 0.03, 0x2E2A4F, 0.06, 0.32, 0.06, { line: 0 }); },
+  pail: b => { b.cyl(0.24, 0.18, 0.34, 0xEF5B4C, 0, 0.17, 0, { seg: 12, line: 0.01 }); },
+  baseball: b => { b.ball(0.22, 0xFFFDF4, 0, 0.22, 0, { line: 0.02 }); b.box(0.03, 0.3, 0.03, 0xEF5B4C, -0.08, 0.22, 0.2, { rz: 0.3, line: 0 }); },
+  sheep: b => { b.ball(0.32, 0xFFFDF4, 0, 0.45, 0, { line: 0.02 }); b.ball(0.15, 0x2E2A4F, 0.3, 0.55, 0, { line: 0.01 }); [[-0.12, -0.12], [0.12, -0.12], [-0.12, 0.12], [0.12, 0.12]].forEach(([x, z]) => b.box(0.07, 0.25, 0.07, 0x2E2A4F, x, 0.12, z, { line: 0 })); },
+  tissue: b => { b.box(0.5, 0.3, 0.35, 0x7FC8F8, 0, 0.15, 0, { line: 0.02 }); b.box(0.2, 0.25, 0.03, 0xFFFFFF, 0, 0.4, 0, { rz: 0.2, line: 0.01 }); },
+};
+function errandState(f) { const E = f.K.errand; return E ? ER()[f.K.name] : null; }
+function spawnThing(f) {
+  const E = f.K.errand, key = 't:' + f.K.name; if (made[key]) return;
+  const g = new T.THREE.Group(); g.position.set(E.at[0], 0, E.at[1]); g.scale.setScalar(1.6); hoodGroup(f.H).add(g); made[key] = g; const b = T.builder(g); THINGS[E.thing](b);
+  const glow = new T.THREE.Mesh(new T.THREE.RingGeometry(0.55, 0.75, 20), new T.THREE.MeshBasicMaterial({ color: 0xFFE27A, transparent: true, opacity: 0.8, side: T.THREE.DoubleSide })); glow.rotation.x = -Math.PI / 2; glow.position.y = 0.04; g.add(glow); g.userData.glow = glow;
+  const collect = () => {
+    if (ER()[f.K.name] !== 'asked') return; spark.remove(); things.splice(things.indexOf(rec), 1); ER()[f.K.name] = 'found'; save(); sfx('great');
+    const w = g.getWorldPosition(V(0, 0, 0)); T.sparkles(w.x, w.y + 0.6, w.z, 24); g.parent.remove(g); made[key] = null;
+    pip(`You found ${f.K.name}’s ${E.name}! Take it back to ${f.K.name}.`, { mood: 'happy', hold: 3200 }); refreshMark(f);
+  };
+  T.isleTap(g, [1.2, 1.2, 1.2], [0, 0.4, 0], collect);
+  const spark = T.makeLabel('✨', 'quest-mark find-spark', collect), rec = { g, spark }; things.push(rec);
+}
+const things = [];
+function refreshMark(f) {
+  const st8 = errandState(f), sym = !f.K.errand || st8 === 'done' ? '' : st8 === 'found' ? '🎁' : st8 === 'asked' ? '' : '❓';
+  if (!sym) { if (f.mark) { f.mark.remove(); f.mark = null; } return; }
+  if (!f.mark) f.mark = T.makeLabel(sym, 'quest-mark errand-mark', () => talkTo(f)); f.mark.textContent = sym;
+}
+async function talkTo(f) {
+  const E = f.K.errand, st8 = errandState(f);
+  if (E && !st8) { ER()[f.K.name] = 'asked'; save(); hello(f, E.ask, 6); spawnThing(f); refreshMark(f); return; }
+  if (E && st8 === 'found') { ER()[f.K.name] = 'done'; save(); hello(f, E.thanks, 6); sfx('fanfare'); giveCoins(5); HOME.giveGift(E.gift); refreshMark(f);
+    await wait(2200); pip('🎁 A gift for your house! Find it in your Furniture bag at home.', { hold: 3600 }); return; }
+  if (E && st8 === 'asked') { hello(f, `Did you find my ${E.name}? ${E.ask.split('!')[0]}!`); return; }
+  const L = f.K.lines; if (L && L.length) { f.li = ((f.li ?? -1) + 1) % L.length; hello(f, L[f.li]); return; }
+  hello(f);
+}
+function hello(f, text, secs = 4.5) { if (f.bubble) f.bubble.remove(); const t = text || f.K.line; f.bubble = T.makeLabel(t, 'speech-label', () => {}); f.bubbleT = secs; f.wait = secs; f.to = null; say(t); }
 function tick(t, dt) {
   for (const f of people) {
     const g = f.g, home = hoodGroup(f.H);
@@ -246,7 +286,9 @@ function tick(t, dt) {
     g.position.y = I.pos.y; const v = g.position.clone(); v.y += 2.1;
     if (f.bubble) { f.bubbleT -= dt; if (f.bubbleT <= 0) { f.bubble.remove(); f.bubble = null; } else T.placeLabel(f.bubble, v.clone().add(V(0, 0.3, 0))); }
     f.label.style.display = f.bubble ? 'none' : ''; if (!f.bubble) T.placeLabel(f.label, v);
+    if (f.mark) { f.mark.style.display = f.bubble ? 'none' : ''; if (!f.bubble) T.placeLabel(f.mark, v.clone().add(V(0, 0.9, 0))); }
   }
+  for (const r of things) { const w = r.g.getWorldPosition(V(0, 0, 0)); w.y += 1.5 + Math.sin(t * 3) * 0.15; T.placeLabel(r.spark, w); }
   if (wsLabel) { T.placeLabel(wsLabel, I.group.localToWorld(V(-6.4, 4.6, -4.2))); wsLabel.style.display = T.viewingNow() === 'word' ? '' : 'none'; }
 }
 const bDone = B => B.parts.every(w => st().parts[w]);
@@ -415,3 +457,15 @@ export async function grammarIntro(hooks) {
 
 // test tools: every Word Island word unlocked (enough right answers to buy its part)
 export function devUnlockWords() { const s = st(); Object.keys(PARTS).forEach(w => { s.ok[w] = Math.max(s.ok[w] || 0, NEED); }); save(); }
+
+// what the town is talking about (used by the main-island residents)
+export function townNews() {
+  const out = [], un = unreadLetters();
+  if (un.length) out.push('There is a letter for you at the lighthouse! Check your 📬 Mail.');
+  HOODS.forEach((H, i) => { const L = LESSONS[H.lesson]; if (!L) return;
+    if (letterRead(H.lesson) && L.news) out.push(...L.news);
+    else if (!letterArrived(H.lesson) && L.rumor && i > 0 && letterRead(HOODS[i - 1].lesson)) out.push(L.rumor); });
+  if (letterRead(12)) out.push('I heard a train whistle last night… but the old train has not run in years.');
+  return out;
+}
+T.wiThing = n => made['t:' + n];
