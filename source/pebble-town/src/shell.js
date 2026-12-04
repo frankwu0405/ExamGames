@@ -288,7 +288,7 @@ async function runFinale(preview = false) {
 export function previewFinale() { if (current || busy) return; runFinale(true); }
 function runStormPractice() { openScreen(AREAS.storm, true); }
 function openScreen(A, dark = false) {
-  current = A; snapshot(); pauseTown(true); hudEl.classList.add('hidden');
+  current = A; snapshot(); pauseTown(true); hudEl.classList.add('hidden'); screenEl.dataset.id = A.id || '';
   screenEl.innerHTML = ''; screenEl.classList.remove('hidden'); screenEl.classList.toggle('dark', dark); streakReset(); G.clearHelp();
   const bg = h('div', { class: 'screen-bg', style: { background: A.bg } }); const stage = h('div', { class: 'stage' });
   const top = h('div', { class: 'bar-top' }, h('button', { class: 'btn small paper', onclick: () => leaveArea() }, '← Town'), h('div', { class: 'title' }, A.title), miniRead(),
@@ -427,7 +427,7 @@ function mailRound(ui) {
 }
 let announced = '';
 function refreshOops() { const un = WI.unreadLetters(), m = Math.min(6, dueCount()) + un.length;
-  if (un.length && announced !== un.join() && !current) { announced = un.join(); setTimeout(() => { if (!current) pip(`📬 A letter from ${LESSONS[un[0]].from}! Tap Mail.`, { hold: 3500 }); }, 1200); } document.querySelectorAll('.mail-count').forEach(e => e.textContent = String(m)); document.querySelectorAll('.mail-btn').forEach(b => b.classList.toggle('has', m > 0));
+  if (un.length && announced !== un.join() && !current && hudEl && !hudEl.classList.contains('hidden')) { announced = un.join(); setTimeout(() => { if (!current) pip(`📬 A letter from ${LESSONS[un[0]].from}! Tap Mail.`, { hold: 3500 }); }, 1200); } document.querySelectorAll('.mail-count').forEach(e => e.textContent = String(m)); document.querySelectorAll('.mail-btn').forEach(b => b.classList.toggle('has', m > 0));
  const n = (S.oops || []).length; document.querySelectorAll('.oops-count').forEach(e => e.textContent = String(n)); document.querySelectorAll('.oops-btn').forEach(b => b.classList.toggle('has', n > 0)); }
 const OOPS = { id: 'oops', title: 'Oops Book — Try again!', bg: 'linear-gradient(#FFF4DC 0 70%, #FFE0C9 70%)', enter: ui => oopsMenu(ui) };
 function openOops() { if (current || busy) return; audioInit(); sfx('whoosh'); hush(); snapshot(); openScreen(OOPS); }

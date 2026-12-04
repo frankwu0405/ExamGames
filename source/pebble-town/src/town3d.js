@@ -649,6 +649,26 @@ function placeLabel(el, v) {
   const p = v.clone().project(camera); const x = (p.x * 0.5 + 0.5) * container.clientWidth, y = (-p.y * 0.5 + 0.5) * container.clientHeight;
   const hidden = p.z > 1 || x < -60 || x > container.clientWidth + 60; el.style.display = hidden ? 'none' : '';
   el.style.transform = `translate(-50%,-100%) translate(${x}px,${y}px)`; el.style.zIndex = String(1000 - Math.round(p.z * 1000));
+  el._x = x; el._y = y; el._z = p.z; el._hid = hidden;
+}
+// place labels that would overlap get nudged upward (nearest building keeps its spot), so every name stays tappable
+let declutterN = 0;
+function declutterLabels() {
+  const vis = e => !e._hid && e.style.display !== 'none' && e._x != null;
+  const L = [...labelLayer.querySelectorAll('.place-label')].filter(vis), M = [...labelLayer.querySelectorAll('.quest-mark')].filter(vis);
+  if (declutterN++ % 30 === 0 || L.some(e => !e._w)) L.forEach(e => { e._w = e.offsetWidth; e._h = e.offsetHeight; });
+  L.sort((a, b) => b._y - a._y); if (declutterN % 30 === 1) M.forEach(e => { e._w = e.offsetWidth; e._h = e.offsetHeight; });
+  const placed = [];
+  for (const e of [...L, ...M]) {
+    let y = e._y; const w = e._w || 0, hh = e._h || 0;
+    for (let k = 0; k < 8; k++) {
+      const hit = placed.find(o => Math.abs(o.x - e._x) < (o.w + w) / 2 + 4 && y > o.y - o.h - 4 && y - hh < o.y + 4);
+      if (!hit) break; y = hit.y - hit.h - 6;
+    }
+    if (M.includes(e) && e._y - y > 70) y = e._y;   // a quest mark stays near its person
+    placed.push({ x: e._x, y, w, h: hh });
+    if (y !== e._y) e.style.transform = `translate(-50%,-100%) translate(${e._x}px,${y}px)`;
+  }
 }
 export function setLabelHTML(area, html) { const P = places[area]; if (P && P.label) P.label.innerHTML = html; }
 
@@ -714,7 +734,7 @@ export function initTown(el, opts) {
   renderer.domElement.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse') return; const u = hitAt(e); renderer.domElement.style.cursor = u ? 'pointer' : 'grab';
     for (const k in places) if (places[k] && places[k].plot) places[k].hover = u && u.area === k ? 1 : 0; });
   const resize = () => { const w = el.clientWidth, h = el.clientHeight; renderer.setSize(w, h); camera.aspect = w / h;
-    camera.fov = w / h < 1 ? 58 : 38; camera.updateProjectionMatrix(); };
+    const asp = w / h; camera.fov = asp >= 1.44 ? 38 : Math.min(76, 2 * Math.atan(Math.tan(38 * Math.PI / 360) * 1.44 / asp) * 180 / Math.PI); camera.updateProjectionMatrix(); };
   addEventListener('resize', resize); resize();
   clock = new THREE.Clock(); loop();
 }
@@ -739,7 +759,7 @@ function loop() {
   for (let i = fx.length - 1; i >= 0; i--) { const f = fx[i]; f.life -= dt; f.m.position.addScaledVector(f.v, dt); if (f.grav) f.v.y -= f.grav * dt; else f.v.multiplyScalar(0.94);
     if (f.grow) f.m.scale.multiplyScalar(1 + dt * f.grow); if (f.spin) { f.m.rotation.x += dt * 6; f.m.rotation.y += dt * 4; }
     f.m.material.opacity = Math.max(0, Math.min(1, f.life)); if (f.life <= 0) { scene.remove(f.m); fx.splice(i, 1); } }
-  batchTick(); renderer.render(scene, camera);
+  declutterLabels(); batchTick(); renderer.render(scene, camera);
 }
 export function labelsVisible(v) { if (labelLayer) labelLayer.style.visibility = v ? '' : 'hidden'; }
 let snap = null;
