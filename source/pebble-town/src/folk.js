@@ -24,7 +24,7 @@ export const homeCount = progressOf => Object.keys(RESIDENTS).reduce((a, k) => a
 const HOME_LINES = {
   signs: ['We are painting new signs: Sunny Shore and The Ballpark!', 'Can you spell "train"? I can! T-R-A-I-N!', 'Paint, clay, tray… so many ai and ay words!', 'Next sign: TEAM. T-E-A-M!'],
   library: ['Shh! I am reading a book.', 'May I have another book, please?', 'I have a good idea: read by the pool!', 'We laugh at the funny jokes in this book.'],
-  detective: ['The setting is where a story happens.', 'I solved a case today!', 'Every story has characters.'],
+  detective: ['Every letter has clues. Who wrote it? Where are they?', 'I read Kay’s letter twice. Clues everywhere!', 'A good detective reads slowly.'],
   bridge: ['Now I can cross the river!', 'A sentence starts with a capital letter.', 'Don\'t forget the period at the end!'],
   market: ['Twelve plums for three friends? Four each!', 'Fresh bread! Two in each bag!', 'Can you share these cookies fairly?', 'Five bags, four apples in each. That is twenty!'],
   train: ['Choo choo! Round and round Pebble Town!', 'All aboard! Next stop… Pebble Town again!', 'I wish my train could go to the new islands.', 'One day we will lay tracks across the sea!'],

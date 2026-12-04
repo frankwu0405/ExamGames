@@ -17,6 +17,9 @@ export const LESSONS = {
       'We had a **special** surprise today: Pebble Town has room for us!',
       'Can you help Builder Bob build our new home by the sea?',
     ],
+    quiz: [['Who wrote this letter?', 'Kay', ['Coach Dee', 'Jay']], ['What does Kay do all day?', 'She paints pictures.', ['She plays baseball.', 'She drives a train.']],
+      ['Where do they play?', 'at the beach', ['in the mountains', 'at school']], ['Where does Kay’s family go on Sundays?', 'to the park', ['to the beach', 'to the zoo']],
+      ['What do they laugh at?', 'a funny joke', ['a gray train', 'a sheep']], ['What does Kay want?', 'a new home by the sea', ['a ball field', 'a new train']]],
     phonics: { name: 'ai or ay?', opts: ['ai', 'ay'], hint: 'ai is in the middle of a word. ay is at the end.' },
     spell: [
       { w: 'away', pic: '👋', ctx: 'The bird flew ___.' }, { w: 'paint', pic: '🎨', ctx: 'I ___ a picture.' },
@@ -48,6 +51,10 @@ export const LESSONS = {
       'A bird built a nest in the **tree**. It has a home. We do not!',
       'Can you build a ballpark for us, please?',
     ],
+    quiz: [['Who wrote this letter?', 'Coach Dee', ['Kay', 'Dr. Lee']], ['What does the team play after school?', 'baseball', ['soccer', 'tennis']],
+      ['What crashes into the wall?', 'the toy car', ['the train', 'a bird']], ['Where do they hike?', 'in the mountains', ['at the beach', 'in the park']],
+      ['What kind of lunch did they have?', 'a quick lunch', ['a big lunch', 'no lunch']], ['Where did the bird build a nest?', 'in the tree', ['on a rock', 'in the wall']],
+      ['What does Coach Dee need?', 'a ballpark', ['a paint studio', 'a new train']]],
     phonics: { name: 'ee or ea?', opts: ['ee', 'ea'], hint: 'Both say “ee”. Picture the word: which one does it use?' },
     spell: [
       { w: 'beach', pic: '🏖️', ctx: 'We play on the ___.' }, { w: 'teeth', pic: '🦷', ctx: 'I brush my ___.' },

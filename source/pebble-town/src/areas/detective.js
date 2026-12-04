@@ -1,9 +1,11 @@
 // DETECTIVE'S OFFICE — reading terms: title, author, character, setting.
-import { h, sfx, say, pip, mark, setQ, REPLAY, addBricks, giveCoins, burst, shake, cheer, wait, speakBtn } from '../core.js';
+import { S, setShelf, h, sfx, say, pip, mark, setQ, REPLAY, addBricks, giveCoins, burst, shake, cheer, wait, speakBtn } from '../core.js';
 import { STORIES, TERMS, STORY_QS } from '../data.js';
 import { menu, playRound } from '../shell.js';
 import { askChoice } from '../widgets.js';
 import { shuffle, pick } from '../mathgen.js';
+import { LESSONS, letterHTML } from '../lessons.js';
+import { letterRead } from '../wordisle.js';
 
 const ASK = {
   title: ['Find the TITLE.', 'The title is the name of the story.'],
@@ -15,12 +17,37 @@ const ASK = {
 export default {
   id: 'detective', dark: true, title: "Detective's Office — Reading",
   bg: 'linear-gradient(#3F3560 0 30%, #5B4C86 30% 62%, #7A5236 62% 64%, #9C6B45 64%)',
+  enter(ui) { finalsMenu(ui); },
+};
+// ---------- this term: "letter cases" — read a neighbour's letter, then answer questions about it
+const readLetters = () => Object.keys(LESSONS).filter(L => letterRead(L) && LESSONS[L].quiz);
+function finalsMenu(ui) {
+  setShelf(false);
+  const Ls = readLetters();
+  menu(ui, h('span', { style: { color: '#fff', textShadow: '0 2px 0 #2E2A4F' } }, 'Letter cases!'), [
+    ...Ls.map(L => ({ name: `${LESSONS[L].from}’s letter`, desc: 'Read it. Find the clues.', pic: '✉️', go: () => letterCase(ui, L) })),
+    ...(Ls.length ? [] : [{ name: 'No letters yet', desc: 'Read your 📬 Mail first!', pic: '📭', noTrack: true, go: () => pip('Open your Mail to get a letter!') }]),
+    { name: 'Midterm shelf', desc: 'Old cases and detective words', pic: '📦', color: '#E9E4D6', noTrack: true, go: () => { setShelf(true); OLD.enter(ui); } },
+  ]);
+  pip('Read the letter. Find the clues!');
+}
+function letterCase(ui, L) {
+  const Q = shuffle(LESSONS[L].quiz).slice(0, 4);
+  playRound(ui, { n: Q.length, again: () => letterCase(ui, L), ask: (i, host) => caseQ(host, L, Q[i]) });
+}
+REPLAY.letterq = (host, d) => caseQ(host, d.L, d.q);
+function caseQ(host, L, q) {
+  setQ('letterq', { L, q }, `${LESSONS[L].from}’s letter: ${q[0]}`);
+  host.append(h('div', { class: 'letter-paper mini' }, ...letterHTML(LESSONS[L], S.name).map(t => h('div', { class: 'letter-line', html: t }))));
+  return askChoice(host, { prompt: q[0], options: shuffle([q[1], ...q[2]]), answer: q[1], id: `lq${L}:${q[0]}`, long: true, hint: 'Look for the clue in the letter.' });
+}
+const OLD = {
   enter(ui) {
     menu(ui, h('span', { style: { color: '#fff', textShadow: '0 2px 0 #2E2A4F' } }, 'New cases!'), [
       { name: 'Solve a case', desc: 'Read a story. Find the clues.', pic: '🔎', go: () => round(ui) },
       { name: 'Detective words', desc: 'Title, author, character, setting', pic: '🕵️', go: () => terms(ui) },
+      { name: '← This term', desc: 'Letter cases', pic: '✨', color: '#FFE07A', noTrack: true, go: () => finalsMenu(ui) },
     ]);
-    pip('Read the story. Find the clues!');
   },
 };
 

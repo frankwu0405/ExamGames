@@ -699,3 +699,6 @@ body.home-in .home-room{display:block}
 .choice.emoji-choice{font-size:64px;min-width:140px;min-height:120px;line-height:1}
 
 .share-pile{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 8px;max-width:520px;margin:8px auto;font-size:34px;line-height:1.1;background:#FFF6E0;border:3px solid var(--ink);border-radius:16px;padding:10px 14px}
+
+.letter-paper.mini{max-width:560px;margin:0 auto 10px;padding:12px 18px;transform:none;background-image:repeating-linear-gradient(#FFFBEF 0 28px,#E8DFC7 28px 29px)}
+.letter-paper.mini .letter-line{font-size:17px;line-height:1.35;padding:1px 4px;cursor:default}
