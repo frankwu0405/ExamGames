@@ -12,6 +12,7 @@ import { TASK, SPELL, PLURAL, FILL, VOCAB } from './wordbridge.js';
 import { talk, talkEnd } from './story.js';
 import { shuffle } from './mathgen.js';
 import { LESSONS, soundItem } from './lessons.js';
+import { onSpelled } from './core.js';
 import * as HOME from './home.js';
 import { askChoice } from './widgets.js';
 
@@ -469,3 +470,6 @@ export function townNews() {
   return out;
 }
 T.wiThing = n => made['t:' + n];
+
+// Sign Shop spelling of a Word Island part's word also counts toward unlocking that part
+onSpelled(w => { if (!PARTS[w]) return; const s = st(); s.ok[w] = Math.min(NEED, (s.ok[w] || 0) + 1); save(); });

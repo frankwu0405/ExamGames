@@ -1,3 +1,10 @@
+// ======================================================================= THE WEEKLY KIT
+// One block below = one school week. From it the game makes, automatically:
+//   • the resident's LETTER (📬 Mail) and the Detective's "letter case" questions (quiz)
+//   • Word Island practice (spell + phonics + fill + grammar) and the Sign Shop / Library / Bridge / Workshop menus
+// To add a week: copy a block, fill it from the lesson sheet, then (only part that needs drawing) add the
+// neighbourhood + building parts in wordisle.js (HOODS + PARTS/DECOR). Pictures (pics) are only for words a picture
+// can show honestly — leave abstract words out and they are practised in sentences only.
 // Weekly lessons from Ms. Cray's class, as Word Island neighbourhoods.
 // Each one arrives as a LETTER from a new resident (in the 📬 Mail), written with that week's sentences.
 // Spelling words are the building parts, vocab words are the decorations, and the practice rounds add the week's
@@ -29,9 +36,10 @@ export const LESSONS = {
       { w: 'pail', pic: '🪣', ctx: 'Fill the ___ with sand.' }, { w: 'wait', pic: '⏳', ctx: 'Please ___ for me.' },
     ],
     vocab: ['beach', 'day', 'family', 'laugh', 'special'],
+    pics: { beach: '🏖️', day: '🌞', family: '👨‍👩‍👧', laugh: '😂' }, sound: 'ai and ay',
     fill: [['We play at the ___.', 'beach'], ['Today is a sunny ___.', 'day'], ['My ___ goes to the park on Sundays.', 'family'],
       ['We ___ at the funny joke.', 'laugh'], ['We had a ___ surprise today.', 'special']],
-    grammar: { name: 'The Simple Present', hint: 'He, she, it or one name? Add s!',
+    grammar: { machine: 'The -s Machine', blurb: 'he plays, they play', pic: '🔤', name: 'The Simple Present', hint: 'He, she, it or one name? Add s!',
       items: [['Kay ___ pictures.', ['paint', 'paints'], 'paints'], ['We ___ at the beach.', ['play', 'plays'], 'play'],
         ['My family ___ to the park.', ['go', 'goes'], 'goes'], ['The train ___ for us.', ['wait', 'waits'], 'waits'],
         ['I ___ the hay.', ['carry', 'carries'], 'carry'], ['She ___ a sunny day.', ['like', 'likes'], 'likes'],
@@ -64,10 +72,11 @@ export const LESSONS = {
       { w: 'speak', pic: '🗣️', ctx: 'Please ___ up!' }, { w: 'wheel', pic: '🛞', ctx: 'A bike has a front ___.' },
     ],
     vocab: ['baseball', 'crash', 'hike', 'quick', 'tree'],
+    pics: { baseball: '⚾', crashes: '💥', hike: '🥾', tree: '🌳' }, sound: 'ee and ea',
     fill: [['We play ___ after school.', 'baseball'], ['The toy car ___ into the wall.', 'crashes'], ['We ___ in the mountains.', 'hike'],
       ['We had a ___ lunch.', 'quick'], ['A bird built a nest in the ___.', 'tree']],
     fillKey: { crashes: 'crash' },
-    grammar: { name: 'Simple Present: spelling and irregular verbs', hint: 'Words ending in ch, sh, s, x or o add es. Consonant + y → ies. have → has.',
+    grammar: { machine: 'Spelling-rule Machine', blurb: 'es, ies, has, does', pic: '🛠️', name: 'Simple Present: spelling and irregular verbs', hint: 'Words ending in ch, sh, s, x or o add es. Consonant + y → ies. have → has.',
       items: [['Coach Dee ___ the team.', ['teachs', 'teaches'], 'teaches'], ['The bird ___ high.', ['flys', 'flies'], 'flies'],
         ['She ___ a bat.', ['haves', 'has'], 'has'], ['He ___ his homework.', ['dos', 'does'], 'does'],
         ['The dog ___ to the beach.', ['gos', 'goes'], 'goes'], ['Jean ___ wool.', ['weave', 'weaves'], 'weaves'],

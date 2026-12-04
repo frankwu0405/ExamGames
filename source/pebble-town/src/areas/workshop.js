@@ -5,7 +5,7 @@ import { menu, playRound, machineProgress } from '../shell.js';
 import { askChoice } from '../widgets.js';
 import { shuffle, pick } from '../mathgen.js';
 import { TASK, WHOSE, ADJ2, COMPARE2, CMP_SPELL } from '../wordbridge.js';
-import { LESSONS } from '../lessons.js';
+import { KIT_GRAMMAR } from '../finals.js';
 
 const PICS = { 1: '🔏', 2: '🎚️', 3: '🔄', 4: '🖨️', 5: '🫙', 6: '🏷️', 7: '⚖️' };
 export default {
@@ -14,15 +14,13 @@ export default {
   enter(ui) { finalsMenu(ui); },
 };
 // ---------- this term's machines (Lessons 10–13)
-const L12G = LESSONS[12].grammar, L13G = LESSONS[13].grammar;
 const presentQ = (G, L) => it => ({ prompt: it[0].replace('___', '<span class="wb-gap">?</span>'), speech: it[0].replace('___', 'blank'), options: shuffle(it[1].slice()), answer: it[2], id: `gr${L}:${it[0]}`, coins: 2, hint: G.hint });
 const FM = [
   { k: 'q', name: 'Question Maker', desc: 'Lesson 10: Who, What or Whose?', pic: '❓', items: WHOSE, run: (h0, it) => TASK.gram(h0, { ...it, type: 'q' }), help: 'Look at the answer. A person? Who. A thing? What. Who owns it? Whose.' },
   { k: 'adj', name: 'Describing Machine', desc: 'Lesson 11: find the adjective', pic: '🎨', items: ADJ2, run: (h0, it) => TASK.gram(h0, { ...it, type: 'adj' }), help: 'An adjective tells what something is like: big, red, funny…' },
   { k: 'cmp', name: 'Comparing Machine', desc: 'Lesson 11: big → bigger', pic: '⚖️', items: [...COMPARE2.map(x => ({ ...x, m: 'pick' })), ...CMP_SPELL.map(x => ({ ...x, m: 'spell' }))],
     run: (h0, it) => it.m === 'spell' ? TASK.spell(h0, it) : TASK.gram(h0, { ...it, type: 'cmp' }), help: 'To compare two things, add er: tall → taller.' },
-  { k: 's', name: 'The -s Machine', desc: 'Lesson 12: he plays, they play', pic: '🔤', items: L12G.items, run: (h0, it) => askChoice(h0, presentQ(L12G, 12)(it)), help: L12G.hint },
-  { k: 'es', name: 'Spelling-rule Machine', desc: 'Lesson 13: es, ies, has, does', pic: '🛠️', items: L13G.items, run: (h0, it) => askChoice(h0, presentQ(L13G, 13)(it)), help: L13G.hint },
+  ...KIT_GRAMMAR.map(G => ({ k: 'k' + G.L, name: G.machine || G.name, desc: `Lesson ${G.L}: ${G.blurb || G.name}`, pic: G.pic || '⚙️', items: G.items, run: (h0, it) => askChoice(h0, presentQ(G, G.L)(it)), help: G.hint })),
 ];
 const machine = name => h('div', { class: 'machine' }, h('div', { class: 'plate' }, name), h('div', { class: 'gears' }, h('span', {}, '⚙️'), h('span', {}, '⚙️')));
 function finalsMenu(ui) {
@@ -39,7 +37,7 @@ function fRound(ui, m) {
     const ok = await m.run(frame, items[i]); frame.querySelector('.gears').classList.add('spin'); return ok;
   } });
 }
-REPLAY.fgram = (host, d) => { const m = FM.find(x => x.k === d.k); const frame = machine(m.name); host.append(frame); return m.run(frame, d.it); };
+REPLAY.fgram = (host, d) => { const k = { s: 'k12', es: 'k13' }[d.k] || d.k, m = FM.find(x => x.k === k); const frame = machine(m.name); host.append(frame); return m.run(frame, d.it); };
 const OLD = {
   enter(ui) {
     menu(ui, 'Fix the machines!', [...Object.entries(GRAMMAR).map(([L, g]) => ({

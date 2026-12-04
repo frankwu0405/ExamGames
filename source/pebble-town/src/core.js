@@ -63,6 +63,10 @@ export function resetAll() { S = fresh(); save(); }
 export function rec(id) { return S.items[id] || (S.items[id] = { c: 0, w: 0, box: 0, miss: [], t: 0 }); }
 export function mark(id, ok, firstTry = true, wrongAnswer) {
   const r = rec(id); r.t = Date.now(); if (!ok && firstTry) logOops(wrongAnswer); if (firstTry) schedule(id, ok);
+  // one spelling memory for the whole town: Word Island spelling counts as the Sign Shop's first step, and
+  // Sign Shop spelling helps unlock that word's building part on Word Island
+  if (ok && firstTry) { if (id.startsWith('wb:spell:')) { const sr = rec('sp:' + id.slice(9)); sr.box = Math.max(sr.box, 1); }
+    else if (id.startsWith('sp:') && spelledHook) spelledHook(id.slice(3)); }
   if (ok) { r.c++; if (firstTry) r.box = Math.min(3, r.box + 1); }
   else { r.w++; r.box = Math.max(0, r.box - 1); if (wrongAnswer != null) { r.miss.unshift(String(wrongAnswer)); r.miss = r.miss.slice(0, 4); } }
   save();
@@ -98,6 +102,7 @@ export function touchSession() {
 }
 const sess = () => S.sess || 1;
 // practice on a station's Midterm shelf doesn't make mail cards (the final only covers the new lessons)
+let spelledHook = null; export const onSpelled = fn => { spelledHook = fn; };
 let shelf = false; export const setShelf = v => { shelf = !!v; };
 function schedule(id, ok) {
   if (!QCTX || REPLAYING || shelf || !REPLAY[QCTX.kind]) return;
