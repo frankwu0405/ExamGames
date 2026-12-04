@@ -285,3 +285,6 @@ export async function grammarIntro(hooks) {
   await talk('pip', 'Tap the 🗺 Islands button to start!');
   talkEnd(); await overview(1400); labelsVisible(true); F.folkLabels(true); hooks.hud(true);
 }
+
+// test tools: every Word Island word unlocked (enough right answers to buy its part)
+export function devUnlockWords() { const s = st(); Object.keys(PARTS).forEach(w => { s.ok[w] = Math.max(s.ok[w] || 0, NEED); }); save(); }

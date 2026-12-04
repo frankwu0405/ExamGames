@@ -5,6 +5,7 @@ import { CREDITS } from './images.gen.js';
 import { SPELLING, SENTENCES, GRAMMAR } from './data.js';
 import { progressOf, syncTown, previewFinale } from './shell.js';
 import { PLACE_NAMES } from './town3d.js';
+import { devBox } from './devtools.js';
 
 export function openParent() {
   sfx('pop');
@@ -65,6 +66,7 @@ function report() {
     ...sec(`Oops Book — mistakes to redo (${oops.length})${S.fixed ? ` · fixed so far: ${S.fixed}` : ''}`, h('p', { style: { margin: '0 0 6px', fontSize: '15px' } }, 'She can redo these from the 📕 Oops button in town. A question leaves the list when she gets it right first try.'), oopsTbl),
     ...sec('Places', places), ...sec('Spelling words to practise', spellTbl), ...sec('Weekly sentences with mistakes', sentTbl),
     ...sec('Grammar', gram), ...sec('Math', mathTbl),
+    ...sec('🧪 Test tools', devBox(() => ov.remove())),
     ...sec('Settings',
       h('p', {}, h('label', {}, 'Speaking speed ', rate)), h('p', {}, h('label', {}, 'Voice ', vsel)), h('p', {}, h('label', {}, sfxBox, ' Sound effects')),
       h('details', { style: { fontSize: '14px', margin: '8px 0' } }, h('summary', {}, 'Picture credits (Wikimedia Commons)'), ...Object.entries(CREDITS).map(([k, c]) => h('div', {}, `${k}: “${c.t}” by ${c.by || 'unknown'}, ${c.lic} — `, h('a', { href: c.url, target: '_blank' }, 'source')))),
