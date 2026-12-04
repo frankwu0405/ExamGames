@@ -1,10 +1,13 @@
 // LIBRARY — VOCAB words (Lessons 4–7), tested for MEANING only: pictures and sentences, never spelling.
-import { S, h, sfx, pip, mark, setQ, REPLAY, giveCoins, burst, shake, cheer, wait, choose, pic } from '../core.js';
+import { setShelf, S, h, sfx, pip, mark, setQ, REPLAY, giveCoins, burst, shake, cheer, wait, choose, pic } from '../core.js';
 import { VOCAB, SENTENCES } from '../data.js';
 import { menu, playRound } from '../shell.js';
 import { shuffle, pick } from '../mathgen.js';
 import { askChoice } from '../widgets.js';
 import { quick, vkey } from '../questions.js';
+import { FINAL_VOCAB, FINAL_SENTENCES, PICTURE_VOCAB } from '../finals.js';
+import { TASK } from '../wordbridge.js';
+import { setQ as setQ2 } from '../core.js';
 
 const id = v => 'lib:' + v.w;
 const known = list => list.filter(v => (S.items[id(v)] || { box: 0 }).box >= 1).length / list.length;
@@ -12,13 +15,40 @@ const known = list => list.filter(v => (S.items[id(v)] || { box: 0 }).box >= 1).
 export default {
   id: 'library', title: 'Library — Vocab Words',
   bg: 'linear-gradient(#E8E0F5 0 60%, #B98A5E 60% 62%, #D7AE7F 62%)',
+  enter(ui) { finalsMenu(ui); },
+};
+// ---------- this term (Lessons 10–13): meanings, the weekly sentences, and putting sentences in order
+const fid = v => 'flib:' + v.w;
+function finalsMenu(ui) {
+  setShelf(false);
+  menu(ui, 'New words: Lessons 10–13', [
+    { name: 'Which picture?', desc: 'Tap the right picture.', pic: '🖼️', go: () => fRound(ui, 'pic') },
+    { name: 'Fill the sentence', desc: 'Pick the word that fits.', pic: '🧩', color: '#FFE07A', go: () => fRound(ui, 'fill') },
+    { name: 'Build the sentence', desc: 'Put the words in order.', pic: '🧱', color: '#CFE8FF', go: () => fRound(ui, 'build') },
+    { name: 'Midterm shelf', desc: 'Lessons 4–7', pic: '📦', color: '#E9E4D6', noTrack: true, go: () => { setShelf(true); OLD.enter(ui); } },
+  ]);
+  pip('What does the word mean?');
+}
+function fRound(ui, kind) {
+  const list = kind === 'build' ? shuffle(FINAL_SENTENCES).slice(0, 6) : choose(kind === 'pic' ? PICTURE_VOCAB : FINAL_VOCAB, 8, fid);
+  playRound(ui, { n: list.length, again: () => fRound(ui, kind), ask: (i, host) => fAsk(host, kind, list[i]) });
+}
+REPLAY.flib = (host, d) => fAsk(host, d.kind, d.it);
+function fAsk(host, kind, it) {
+  if (kind === 'build') { setQ2('flib', { kind, it }, `Put the words in order: ${it.t}`); return TASK.sent(host, { t: it.t }); }
+  const pool = kind === 'pic' ? PICTURE_VOCAB : FINAL_VOCAB, same = pool.filter(x => x.w !== it.w && x.L === it.L), others = shuffle(same.length >= 2 ? same : pool.filter(x => x.w !== it.w)).slice(0, 2);
+  setQ2('flib', { kind, it }, kind === 'pic' ? `Which picture shows "${it.w}"?` : it.t);
+  if (kind === 'pic') { const pr = askChoice(host, { prompt: `Which picture shows <b style="font-size:40px;color:#57407D">${it.w}</b>?`, speech: `Which picture shows ${it.w}?`, options: shuffle([it.e, ...others.map(o => o.e)]), answer: it.e, id: fid(it), big: true, hint: it.t.replace('___', it.w) }); host.querySelectorAll('.choice').forEach(c => c.classList.add('emoji-choice')); return pr; }
+  return askChoice(host, { prompt: it.t.replace('___', '<span class="wb-gap">?</span>'), speech: it.t.replace('___', 'blank'), options: shuffle([it.w, ...others.map(o => o.w)]), answer: it.w, id: 'ffill:' + it.w, hint: 'Read the sentence again.' });
+}
+const OLD = {
   enter(ui) {
     menu(ui, 'Word meanings', [
       { name: 'Which picture?', desc: 'Tap the right picture.', pic: '🖼️', go: () => picPick(ui) },
       { name: 'Use it right', desc: 'Find the good sentence.', pic: '✅', color: '#FFE07A', go: () => quiz(ui, 'useit') },
       { name: 'Fill the sentence', desc: 'Pick the word that fits.', pic: '🧩', color: '#FFE07A', go: () => quiz(ui, 'cloze') },
+      { name: '← This term', desc: 'Back to the new words', pic: '✨', color: '#FFE07A', noTrack: true, go: () => finalsMenu(ui) },
     ]);
-    pip('What does the word mean?');
   },
 };
 
