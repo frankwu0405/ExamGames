@@ -697,3 +697,5 @@ body.home-in .home-room{display:block}
 .photo.emoji-pic{display:inline-grid;place-items:center;font-size:72px;background:#FFF6E0;border-radius:18px;border:3px solid var(--ink)}
 
 .choice.emoji-choice{font-size:64px;min-width:140px;min-height:120px;line-height:1}
+
+.share-pile{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 8px;max-width:520px;margin:8px auto;font-size:34px;line-height:1.1;background:#FFF6E0;border:3px solid var(--ink);border-radius:16px;padding:10px 14px}

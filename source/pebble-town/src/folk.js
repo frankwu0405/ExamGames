@@ -26,7 +26,7 @@ const HOME_LINES = {
   library: ['Shh! I am reading a book.', 'May I have another book, please?', 'I have a good idea: read by the pool!', 'We laugh at the funny jokes in this book.'],
   detective: ['The setting is where a story happens.', 'I solved a case today!', 'Every story has characters.'],
   bridge: ['Now I can cross the river!', 'A sentence starts with a capital letter.', 'Don\'t forget the period at the end!'],
-  market: ['Fresh plums! Two for ten dollars!', 'One plum, two plums, three plums!', 'A watermelon is about four kilograms.'],
+  market: ['Twelve plums for three friends? Four each!', 'Fresh bread! Two in each bag!', 'Can you share these cookies fairly?', 'Five bags, four apples in each. That is twenty!'],
   train: ['Choo choo! Round and round Pebble Town!', 'All aboard! Next stop… Pebble Town again!', 'I wish my train could go to the new islands.', 'One day we will lay tracks across the sea!'],
   workshop: ['My machines make bigger and better things!', 'Whose hammer is this? It is my hammer!', 'She fixes the train. He paints the wheel.', 'This bolt is taller than that one!'],
   science: ['Light helps us to see!', 'A shadow forms when something blocks the light.', 'Heat can change the shape of ice cream!'],

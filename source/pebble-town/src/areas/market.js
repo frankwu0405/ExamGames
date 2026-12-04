@@ -1,7 +1,8 @@
 // MARKET — math with 3-digit numbers (matching the teacher's Kahoot): numbers to 1000, column add/subtract
 // with regrouping, word problems answered in sentences, length (m, cm) and mass (kg, g).
-import { S, h, sfx, pip, mark, setQ, REPLAY, addBricks, giveCoins, burst, shake, cheer, tryAgain, wait } from '../core.js';
+import { setShelf, S, h, sfx, pip, mark, setQ, REPLAY, addBricks, giveCoins, burst, shake, cheer, tryAgain, wait } from '../core.js';
 import { menu, playRound } from '../shell.js';
+import { TASK } from '../wordbridge.js';
 import { askChoice, askNumber, numpad } from '../widgets.js';
 import { rnd, pick, shuffle, numWord3, numDistractors3, makeSum3, wordProblem3, UNIT_NAMES, LENGTH_UNITS, MASS_UNITS, RULER_THINGS, SCALE_THINGS } from '../mathgen.js';
 
@@ -11,6 +12,57 @@ const brick = k => ok => { if (ok) addBricks('m_' + k); return ok; };
 export default {
   id: 'market', title: 'Market — Math',
   bg: 'linear-gradient(#FFE3B8 0 55%, #E2B47E 55%)',
+  enter(ui) { finalsMenu(ui); },
+};
+// ---------- this term's stalls (Lessons 10–13): groups of (×), sharing (÷), division facts within 40, word problems
+const fmeter = k => [Math.min(8, S.bricks['f_' + k] || 0), 8, 'right'];
+function finalsMenu(ui) {
+  setShelf(false);
+  menu(ui, 'New stalls for the new lessons!', [
+    { name: 'Groups Stall', desc: 'Lessons 10–11: groups of', pic: '🧺', count: fmeter('grp'), go: () => fRound(ui, 'grp') },
+    { name: 'Sharing Stall', desc: 'Lesson 12: share it fairly', pic: '🍎', count: fmeter('share'), go: () => fRound(ui, 'share') },
+    { name: 'Division Stall', desc: 'Lesson 13: ÷ within 40', pic: '➗', count: fmeter('div'), go: () => fRound(ui, 'div') },
+    { name: 'Story Stall', desc: 'Lesson 13: × or ÷?', pic: '📖', color: '#FFE07A', count: fmeter('fstory'), go: () => fRound(ui, 'fstory') },
+    { name: 'Midterm shelf', desc: 'Big numbers, length, mass', pic: '📦', color: '#E9E4D6', noTrack: true, go: () => { setShelf(true); OLD.enter(ui); } },
+  ]);
+  pip('Pick a stall!');
+}
+function fRound(ui, k) {
+  playRound(ui, { n: 6, again: () => fRound(ui, k), ask: async (i, host) => { const it = FGEN[k](); setQ('fmath', { k, it }, it.label); const ok = await FSTALL[k](host, it); if (ok) addBricks('f_' + k); return ok; } });
+}
+REPLAY.fmath = (host, d) => FSTALL[d.k](host, d.it);
+const piles = (n, per, e) => h('div', { class: 'wb-nails' }, ...Array.from({ length: n }, () => h('div', { class: 'wb-group' }, e.repeat(per))));
+const SHARE = [['🍎', 'apples', 'friends'], ['🐚', 'shells', 'children'], ['🎨', 'paint pots', 'painters'], ['⚾', 'baseballs', 'teams'], ['🍪', 'cookies', 'plates']];
+const FGEN = {
+  grp: () => { const a = rnd(2, 5), b = rnd(2, 5); return { a, b, kind: pick(['same', 'nails', 'ducks', 'lanterns']), label: `${a} groups of ${b}` }; },
+  share: () => { const g = rnd(2, 5), each = rnd(2, 5), [e, thing, who] = pick(SHARE); return { g, each, e, thing, who, label: `Share ${g * each} ${thing} with ${g} ${who}` }; },
+  div: () => { const b = rnd(2, 5), q = rnd(2, Math.min(9, Math.floor(40 / b))), t = pick(['div', 'div', 'miss']); return { b, q, t, label: t === 'div' ? `${b * q} ÷ ${b}` : `${b} × ? = ${b * q}` }; },
+  fstory: () => {
+    const T = [
+      (a, b) => ({ q: `Coach Dee has <b>${a * b}</b> players. He makes <b>${a}</b> teams. How many players on each team?`, ans: b, op: '÷' }),
+      (a, b) => ({ q: `Kay paints <b>${a}</b> pictures. She needs <b>${b}</b> paint pots for each picture. How many paint pots does she need?`, ans: a * b, op: '×' }),
+      (a, b) => ({ q: `Jean has <b>${a * b}</b> sheep. <b>${b}</b> sheep fit in each pen. How many pens does she need?`, ans: a, op: '÷' }),
+      (a, b) => ({ q: `Jay's train has <b>${a}</b> cars. <b>${b}</b> people sit in each car. How many people ride the train?`, ans: a * b, op: '×' }),
+      (a, b) => ({ q: `Gail has <b>${a * b}</b> shells. She puts the same number in <b>${a}</b> pails. How many shells in each pail?`, ans: b, op: '÷' }),
+    ];
+    const a = rnd(2, 5), b = rnd(2, Math.min(8, Math.floor(40 / a))); const f = rnd(0, T.length - 1); const r = T[f](a, b); return { ...r, label: r.q.replace(/<[^>]+>/g, '') };
+  },
+};
+const FSTALL = {
+  grp: (host, it) => TASK.math(host, it),
+  share: (host, it) => askNumber(host, { prompt: `Share <b>${it.g * it.each}</b> ${it.thing} fairly with <b>${it.g}</b> ${it.who}. How many does each one get?`, answer: it.each, id: `fm:share:${it.g * it.each}/${it.g}`,
+    extra: h('div', { class: 'share-pile' }, ...Array.from({ length: it.g * it.each }, () => h('span', {}, it.e))), maxLen: 2, hint: `Give one to each, again and again. ${it.g * it.each} ÷ ${it.g}.` }),
+  div: (host, it) => it.t === 'div'
+    ? askNumber(host, { prompt: `<b style="font-size:44px">${it.b * it.q} ÷ ${it.b} = ?</b>`, speech: `${it.b * it.q} divided by ${it.b}`, answer: it.q, id: `fm:div:${it.b * it.q}/${it.b}`, maxLen: 2, extra: piles(it.q, it.b, '⚪'), hint: `How many groups of ${it.b} make ${it.b * it.q}? Count by ${it.b}s.` })
+    : askNumber(host, { prompt: `<b style="font-size:44px">${it.b} × ? = ${it.b * it.q}</b>`, speech: `${it.b} times what makes ${it.b * it.q}?`, answer: it.q, id: `fm:miss:${it.b}x${it.q}`, maxLen: 2, hint: `Count by ${it.b}s until you reach ${it.b * it.q}.` }),
+  fstory: async (host, it) => {
+    const op = await askChoice(host, { prompt: `${it.q}<br><small>Do we × or ÷?</small>`, options: ['×', '÷'], answer: it.op, id: 'fm:op:' + it.label, coins: 1, hint: it.op === '÷' ? 'We are sharing or splitting into groups. Divide!' : 'We have groups of the same size. Multiply!' });
+    host.innerHTML = '';
+    const n = await askNumber(host, { prompt: it.q, answer: it.ans, id: 'fm:story:' + it.label, maxLen: 2, hint: 'Write the number sentence first.' });
+    return op && n;
+  },
+};
+const OLD = {
   enter(ui) {
     menu(ui, 'Math Market', [
       { name: 'Number Stall', desc: 'Big numbers', pic: '🔢', count: meter('num'), go: () => round(ui, 'num') },
@@ -19,8 +71,8 @@ export default {
       { name: 'Ruler Stall', desc: 'Length: m and cm', pic: '📏', count: meter('len'), go: () => round(ui, 'len') },
       { name: 'Scale Stall', desc: 'Mass: kg and g', pic: '⚖️', count: meter('mass'), go: () => round(ui, 'mass') },
       { name: 'Puzzle Stall', desc: 'Missing numbers', pic: '🧩', color: '#FFE07A', count: meter('miss'), go: () => round(ui, 'miss') },
+      { name: '← This term', desc: 'Back to the new stalls', pic: '✨', color: '#FFE07A', noTrack: true, go: () => finalsMenu(ui) },
     ]);
-    pip('Pick a stall!');
   },
 };
 
