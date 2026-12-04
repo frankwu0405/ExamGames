@@ -1,19 +1,51 @@
 // WORKSHOP — grammar. One machine for each lesson's grammar topic.
-import { h, sfx, say, pip, mark, setQ, REPLAY, giveCoins, burst, shake, cheer, tryAgain, wait, speakBtn, choose } from '../core.js';
+import { setShelf, h, sfx, say, pip, mark, setQ, REPLAY, giveCoins, burst, shake, cheer, tryAgain, wait, speakBtn, choose } from '../core.js';
 import { GRAMMAR } from '../data.js';
 import { menu, playRound, machineProgress } from '../shell.js';
 import { askChoice } from '../widgets.js';
 import { shuffle, pick } from '../mathgen.js';
+import { TASK, WHOSE, ADJ2, COMPARE2, CMP_SPELL } from '../wordbridge.js';
+import { LESSONS } from '../lessons.js';
 
 const PICS = { 1: '🔏', 2: '🎚️', 3: '🔄', 4: '🖨️', 5: '🫙', 6: '🏷️', 7: '⚖️' };
 export default {
   id: 'workshop', title: 'Workshop — Grammar',
   bg: 'linear-gradient(#E9E2D3 0 58%, #8A6A4F 58% 60%, #B5916B 60%)',
+  enter(ui) { finalsMenu(ui); },
+};
+// ---------- this term's machines (Lessons 10–13)
+const L12G = LESSONS[12].grammar, L13G = LESSONS[13].grammar;
+const presentQ = (G, L) => it => ({ prompt: it[0].replace('___', '<span class="wb-gap">?</span>'), speech: it[0].replace('___', 'blank'), options: shuffle(it[1].slice()), answer: it[2], id: `gr${L}:${it[0]}`, coins: 2, hint: G.hint });
+const FM = [
+  { k: 'q', name: 'Question Maker', desc: 'Lesson 10: Who, What or Whose?', pic: '❓', items: WHOSE, run: (h0, it) => TASK.gram(h0, { ...it, type: 'q' }), help: 'Look at the answer. A person? Who. A thing? What. Who owns it? Whose.' },
+  { k: 'adj', name: 'Describing Machine', desc: 'Lesson 11: find the adjective', pic: '🎨', items: ADJ2, run: (h0, it) => TASK.gram(h0, { ...it, type: 'adj' }), help: 'An adjective tells what something is like: big, red, funny…' },
+  { k: 'cmp', name: 'Comparing Machine', desc: 'Lesson 11: big → bigger', pic: '⚖️', items: [...COMPARE2.map(x => ({ ...x, m: 'pick' })), ...CMP_SPELL.map(x => ({ ...x, m: 'spell' }))],
+    run: (h0, it) => it.m === 'spell' ? TASK.spell(h0, it) : TASK.gram(h0, { ...it, type: 'cmp' }), help: 'To compare two things, add er: tall → taller.' },
+  { k: 's', name: 'The -s Machine', desc: 'Lesson 12: he plays, they play', pic: '🔤', items: L12G.items, run: (h0, it) => askChoice(h0, presentQ(L12G, 12)(it)), help: L12G.hint },
+  { k: 'es', name: 'Spelling-rule Machine', desc: 'Lesson 13: es, ies, has, does', pic: '🛠️', items: L13G.items, run: (h0, it) => askChoice(h0, presentQ(L13G, 13)(it)), help: L13G.hint },
+];
+const machine = name => h('div', { class: 'machine' }, h('div', { class: 'plate' }, name), h('div', { class: 'gears' }, h('span', {}, '⚙️'), h('span', {}, '⚙️')));
+function finalsMenu(ui) {
+  setShelf(false);
+  menu(ui, 'New machines for the new lessons!', [...FM.map(m => ({ name: m.name, desc: m.desc, pic: m.pic, go: () => fRound(ui, m) })),
+    { name: 'Midterm shelf', desc: 'Lessons 1–7', pic: '📦', color: '#E9E4D6', noTrack: true, go: () => { setShelf(true); OLD.enter(ui); } }]);
+  pip('Pick a machine!');
+}
+function fRound(ui, m) {
+  const items = shuffle(m.items.slice()).slice(0, 8);
+  playRound(ui, { n: items.length, again: () => fRound(ui, m), ask: async (i, host) => {
+    const frame = machine(m.name); host.append(frame); if (i === 0) await pip(m.help);
+    setQ('fgram', { k: m.k, it: items[i] }, `${m.name}: ${String(items[i].t || items[i][0] || items[i].ctx || '').replace('___', '__')}`);
+    const ok = await m.run(frame, items[i]); frame.querySelector('.gears').classList.add('spin'); return ok;
+  } });
+}
+REPLAY.fgram = (host, d) => { const m = FM.find(x => x.k === d.k); const frame = machine(m.name); host.append(frame); return m.run(frame, d.it); };
+const OLD = {
   enter(ui) {
     menu(ui, 'Fix the machines!', [...Object.entries(GRAMMAR).map(([L, g]) => ({
       name: g.name, desc: `Lesson ${L}: ${g.topic}`, pic: PICS[L], count: [Math.round(machineProgress(L) * 6), 6, 'right'], go: () => round(ui, +L) })),
-      { name: 'Repair shop', desc: 'Find the wrong word.', pic: '🛠️', color: '#FFE07A', go: () => repair(ui) }]);
-    pip('Pick a machine!');
+      { name: 'Repair shop', desc: 'Find the wrong word.', pic: '🛠️', color: '#FFE07A', go: () => repair(ui) },
+      { name: '← This term', desc: 'Back to the new machines', pic: '✨', color: '#FFE07A', noTrack: true, go: () => finalsMenu(ui) }]);
   },
 };
 

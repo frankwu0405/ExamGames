@@ -310,3 +310,5 @@ async function finish(key, hooks) {
   talkEnd(); giveCoins(30); save(); if (key === 'word') setWorldOpen(true);
   await overview(1400); labelsVisible(true); F.folkLabels(true); hooks.hud(true);
 }
+
+export { WHOSE, ADJ2, COMPARE2, CMP_SPELL };

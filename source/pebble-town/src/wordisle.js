@@ -465,7 +465,7 @@ export function townNews() {
   HOODS.forEach((H, i) => { const L = LESSONS[H.lesson]; if (!L) return;
     if (letterRead(H.lesson) && L.news) out.push(...L.news);
     else if (!letterArrived(H.lesson) && L.rumor && i > 0 && letterRead(HOODS[i - 1].lesson)) out.push(L.rumor); });
-  if (letterRead(12)) out.push('I heard a train whistle last night… but the old train has not run in years.');
+  if (letterRead(12)) out.push('Our little train only goes round Pebble Town. I wish it could go to Word Island!', 'Kay wants to visit the Market by train. But there are no tracks to the islands yet…');
   return out;
 }
 T.wiThing = n => made['t:' + n];
