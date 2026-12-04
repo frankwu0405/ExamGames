@@ -759,7 +759,7 @@ function loop() {
   for (let i = fx.length - 1; i >= 0; i--) { const f = fx[i]; f.life -= dt; f.m.position.addScaledVector(f.v, dt); if (f.grav) f.v.y -= f.grav * dt; else f.v.multiplyScalar(0.94);
     if (f.grow) f.m.scale.multiplyScalar(1 + dt * f.grow); if (f.spin) { f.m.rotation.x += dt * 6; f.m.rotation.y += dt * 4; }
     f.m.material.opacity = Math.max(0, Math.min(1, f.life)); if (f.life <= 0) { scene.remove(f.m); fx.splice(i, 1); } }
-  declutterLabels(); batchTick(); renderer.render(scene, camera);
+  batchTick(); renderer.render(scene, camera);
 }
 export function labelsVisible(v) { if (labelLayer) labelLayer.style.visibility = v ? '' : 'hidden'; }
 let snap = null;
