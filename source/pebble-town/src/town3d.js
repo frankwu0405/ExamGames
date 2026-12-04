@@ -786,7 +786,7 @@ export function setSky(mode) {
 }
 export const T = {
   THREE, get scene() { return scene; }, get camera() { return camera; }, get controls() { return controls; }, get renderer() { return renderer; },
-  get batchStats() { return BSTATS; }, setBatching, setProgress, landField, places, PLOTS, decorObs, Y0, RX, RZ, SP, riverXAt, insideIsland, builder, outline, toon, raycastTargets, ticks, sparkles, dust, makeLabel, placeLabel, fly, waterMat, signTexture, tree,
+  get batchStats() { return BSTATS; }, setBatching, setProgress, landField, get ISLES() { return ISLES; }, places, PLOTS, decorObs, Y0, RX, RZ, SP, riverXAt, insideIsland, builder, outline, toon, raycastTargets, ticks, sparkles, dust, makeLabel, placeLabel, fly, waterMat, signTexture, tree,
 };
 
 // ---------------------------------------------------------------- the sky island with The Cave on it (a door to the story page)
@@ -850,7 +850,7 @@ export function setCameraAt(pos, target) { camera.position.copy(pos); controls.t
 export const WB_N = 28, WB_POSTS = 7;
 export const ISLES = {
   word: { name: 'Word Island', pos: new THREE.Vector3(RX + 30, Y0 - 0.5, 3), r: 13.4, seed: 1.3, top: 0x9BD36A },
-  grammar: { name: 'Grammar Isle', pos: new THREE.Vector3(RX + 36, Y0 - 0.7, -40), r: 11, top: 0xA8D9A0 },
+  grammar: { name: 'Grammar Isle', pos: new THREE.Vector3(RX + 36, Y0 - 0.7, -40), r: 11, seed: 2.7, top: 0xA8D9A0 },
 };
 export const WORD_ISLE = ISLES.word;
 export const BR = {};   // bridges by island key
