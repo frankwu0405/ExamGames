@@ -744,7 +744,26 @@ export function initTown(el, opts) {
 let trainOn = false, railRoute = null;
 export function trainRunning(on) { trainOn = !!on || !!railRoute; if (train) train.car.visible = trainOn; }
 // the railway (rail.js): once open, the train runs the whole line, station ↔ Word Island, waiting a little at each end
-export function setTrainRoute(r) { railRoute = r; if (train) { train.s = 0; train.L = r.getLength(); } }
+export function setTrainRoute(r) { railRoute = r; if (train) Object.assign(train, { L: r.getLength(), d: 0, v: 0, dir: 1, wait: 3, at: 'A', want: null }); }
+// The train drives between the ends ('A' = town station, d = 0; 'B' = Word Island, d = L): fast (much faster than walking),
+// speeding up and slowing down smoothly, waiting a few seconds at each end. Someone waiting at a stop calls it there.
+const TRAIN_V = 16, TRAIN_ACC = 9, TRAIN_WAIT = 4;
+export function callTrain(end) { if (train && railRoute) train.want = end; }
+function trainDrive(t, dt) {
+  const T_ = train, goal = T_.dir > 0 ? T_.L : 0;
+  if (T_.wait > 0) { T_.wait -= dt; if (T_.want && T_.want !== T_.at) T_.wait = Math.min(T_.wait, 0.5);   // someone is waiting at the other end: go now
+    if (T_.want === T_.at) { T_.wait = Math.max(T_.wait, 1.5); T_.want = null; }                         // they are here: wait for them to get on
+    if (T_.wait <= 0) { T_.dir = T_.at === 'A' ? 1 : -1; T_.at = null; } }
+  else {
+    if (T_.want && (T_.want === 'A') === (T_.dir > 0)) { T_.dir = -T_.dir; T_.v = 0; }                    // called from behind: turn round
+    const left = Math.abs((T_.dir > 0 ? T_.L : 0) - T_.d), stop = T_.v * T_.v / (2 * TRAIN_ACC);
+    T_.v = left <= stop + 0.05 ? Math.max(1.2, T_.v - TRAIN_ACC * dt) : Math.min(TRAIN_V, T_.v + TRAIN_ACC * dt);
+    T_.d += T_.dir * Math.min(left, T_.v * dt);
+    if (Math.abs((T_.dir > 0 ? T_.L : 0) - T_.d) < 0.01) { T_.d = T_.dir > 0 ? T_.L : 0; T_.v = 0; T_.at = T_.dir > 0 ? 'B' : 'A'; T_.wait = TRAIN_WAIT; if (T_.want === T_.at) T_.want = null; }
+  }
+  const u = Math.max(0, Math.min(1, T_.d / T_.L)), p = railRoute.getPointAt(u), tg = railRoute.getTangentAt(u);
+  T_.car.position.set(p.x, p.y - 0.66 + (T_.v > 0.5 ? Math.abs(Math.sin(t * 14)) * 0.03 : 0), p.z); T_.car.rotation.y = Math.atan2(-tg.z, tg.x) + (T_.dir < 0 ? Math.PI : 0);
+}
 // passengers: the train waits a few seconds at each end — 'A' the town station, 'B' the Word Island platform
 export const trainStop = () => (train && railRoute && trainOn ? train.at : null);
 export function trainBoard(g) { const s = train && train.seats.find(q => !q.who); if (!s) return false; s.who = g; train.car.add(g); g.position.set(s.x, 0.95, 0); g.rotation.set(0, Math.PI / 2, 0); return true; }
@@ -764,11 +783,7 @@ function loop() {
   for (const o of Object.values(wordObjs)) if (o.label) placeLabel(o.label, new THREE.Vector3(o.group.position.x, 2.6, o.group.position.z));
   if (places.__gear && places.workshop && places.workshop.disp >= 0.999) places.__gear.rotation.z = t * 1.2;
   if (places.__beam) { const B = places.__beam; B.pivot.rotation.y = t * 0.8; B.beam.material.opacity += ((B.on ? 0.35 : 0) - B.beam.material.opacity) * 0.05; }
-  if (train && trainOn && railRoute) { const run = train.L / 3.2, dw = 6, cyc = 2 * (run + dw), q = (train.s = (train.s + dt) % cyc);
-    const lin = q < dw ? 0 : q < dw + run ? (q - dw) / run : q < 2 * dw + run ? 1 : 1 - (q - 2 * dw - run) / run;
-    const u = lin * lin * (3 - 2 * lin), p = railRoute.getPointAt(u), tg = railRoute.getTangentAt(u), goingBack = q >= 2 * dw + run || q < dw;
-    train.at = q < dw ? 'A' : q >= dw + run && q < 2 * dw + run ? 'B' : null;
-    train.car.position.set(p.x, p.y - 0.66 + Math.abs(Math.sin(t * 14)) * 0.03, p.z); train.car.rotation.y = Math.atan2(-tg.z, tg.x) + (goingBack ? Math.PI : 0); }
+  if (train && trainOn && railRoute) trainDrive(t, dt);
   else if (train && trainOn) { train.t += dt * 0.12; const u = (Math.sin(train.t) + 1) / 2; const x = (1.5 + u * 15) * SP; train.car.position.x = x; train.car.rotation.y = Math.cos(train.t) >= 0 ? 0 : Math.PI;
     train.car.position.y = Math.abs(Math.sin(t * 14)) * 0.03; }
   for (let i = fx.length - 1; i >= 0; i--) { const f = fx[i]; f.life -= dt; f.m.position.addScaledVector(f.v, dt); if (f.grav) f.v.y -= f.grav * dt; else f.v.multiplyScalar(0.94);
@@ -864,10 +879,11 @@ export function setCameraAt(pos, target) { camera.position.copy(pos); controls.t
 // that is built plank by plank in the Bridge Builder (wordbridge.js): 28 planks, a post pair with a lantern after every 4.
 export const WB_N = 28, WB_POSTS = 7;
 export const ISLES = {
-  word: { name: 'Word Island', pos: new THREE.Vector3(RX + 30, Y0 - 0.5, 3), r: 13.4, seed: 1.3, top: 0x9BD36A },
+  word: { name: 'Word Island', pos: new THREE.Vector3(RX + 48, Y0 - 0.5, 3),   // far enough that the train is clearly quicker than the long walk
+    r: 13.4, seed: 1.3, top: 0x9BD36A },
   grammar: { name: 'Grammar Isle', pos: new THREE.Vector3(10, Y0 - 0.7, -46), r: 11, seed: 2.7, top: 0xA8D9A0 },
   // the west side (math and science) mirrors the east (language). Still in fog: their lessons come later.
-  nature: { name: 'Nature Isle', pos: new THREE.Vector3(-(RX + 30), Y0 - 0.6, 3), r: 12.5, seed: 4.1, top: 0x8CCB62, later: true, puffs: 10 },
+  nature: { name: 'Nature Isle', pos: new THREE.Vector3(-(RX + 48), Y0 - 0.6, 3), r: 12.5, seed: 4.1, top: 0x8CCB62, later: true, puffs: 10 },
   number: { name: 'Number Isle', pos: new THREE.Vector3(-36, Y0 - 0.8, -38), r: 11, seed: 5.3, top: 0xB5D98A, later: true, puffs: 10 },   // north-west, mirroring Grammar Isle; its bridge leaves the north-west shore by the Science Lab
 };
 export const WORD_ISLE = ISLES.word;

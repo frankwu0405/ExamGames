@@ -1,6 +1,6 @@
 // The walking avatar: Qin's own person in town. Tap the ground (or a place, building or person) and she walks there; or hold the joystick / arrow keys.
 // Walking works across the main island, over the river bridge and the rope bridges, and on the islands.
-import { T, ISLES, BR, blobR, setWalkHook, setFollow, groundHit, camYaw, isFlying, trainStop, trainBoard, trainAlight } from './town3d.js';
+import { T, ISLES, BR, blobR, setWalkHook, setFollow, groundHit, camYaw, isFlying, trainStop, trainBoard, trainAlight, callTrain } from './town3d.js';
 import * as F from './folk.js';
 import { S, save, h, sfx, pip, say } from './core.js';
 import * as WBR from './wordbridge.js';
@@ -114,7 +114,7 @@ export function rideTrain() {
 function getOff() { const r = ride; ride = null; trainAlight(av.g); av.g.rotation.set(0, pos.yaw, 0); pos.x = r.dest[0]; pos.z = r.dest[1]; pos.y = walkAt(pos.x, pos.z, 0) ?? T.Y0; shadow.visible = true; save(); }
 function rideStep() {   // true while she is sitting on the train
   if (!ride) return false;
-  if (!ride.on) { if (trainStop() === ride.from && trainBoard(av.g)) { ride.on = true; sfx('pop'); shadow.visible = false; ring.visible = false; } else return false; }
+  if (!ride.on) { callTrain(ride.from); if (trainStop() === ride.from && trainBoard(av.g)) { ride.on = true; sfx('pop'); shadow.visible = false; ring.visible = false; } else return false; }
   const w = av.g.getWorldPosition(new THREE.Vector3()); pos.x = w.x; pos.z = w.z; pos.y = w.y - 0.95;
   av.L.rotation.x *= 0.8; av.R.rotation.x *= 0.8; av.AL.rotation.x *= 0.8; av.AR.rotation.x *= 0.8;
   if (label) T.placeLabel(label, new THREE.Vector3(pos.x, w.y + 1.9, pos.z));

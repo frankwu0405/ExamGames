@@ -40,7 +40,7 @@ function build() {
   I.group.updateMatrixWorld(true);
   const end = I.group.localToWorld(V(-10.5, 0.06, -5.8));      // the platform on Word Island's west coast, north of the bridge gate
   const line = new THREE.LineCurve3(V(x0, 0.66, zT), V(x1, 0.66, zT));
-  const spur = new THREE.QuadraticBezierCurve3(V(x1, 0.66, zT), V(36, 0.5, zT + 0.3), end);
+  const spur = new THREE.QuadraticBezierCurve3(V(x1, 0.66, zT), V(x1 + (end.x - x1) * 0.5, 0.5, zT + 0.3), end);
   const route = new THREE.CurvePath(); route.add(line); route.add(spur);
   // the track over the sea: sleepers, two rails, and posts underneath
   const track = new THREE.Group(); track.visible = false; T.scene.add(track); const tb = T.builder(track);
@@ -115,7 +115,9 @@ export function roundNote(area) { const J = JOBS.find(j => j.area === area); if 
 
 // back in town after a round: show the new part going up; the line opens when all three are done
 export async function showPending(hooks) {
-  const s = st(); if (!s.pending) return false; const J = JOBS.find(j => j.area === s.pending); delete s.pending; save(); if (!J) return false; build();
+  const s = st(); if (!met() || isOpen()) return false; build();
+  if (!s.pending) { if (jobsDone() === JOBS.length) { await opening(hooks); return true; } return false; }   // all done but the opening was missed (app closed): open now
+  const J = JOBS.find(j => j.area === s.pending); delete s.pending; save(); if (!J) return false;
   hooks.hud(false); const part = PART[J.part](), at = J.part === 'signs' ? P.signs.children[0].position.clone() : P.end.clone();
   await T.fly(at.clone().add(V(-9, 9, 13)), at.clone(), 1500);
   if (J.part === 'track') await layTrack(); else { part.visible = true; sfx('build'); T.sparkles(at.x, at.y + 1.5, at.z, 26); }
