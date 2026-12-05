@@ -103,7 +103,7 @@ export function touchSession() {
 const sess = () => S.sess || 1;
 // practice on a station's Midterm shelf doesn't make mail cards (the final only covers the new lessons)
 let spelledHook = null; export const onSpelled = fn => { spelledHook = fn; };
-let shelf = false; export const setShelf = v => { shelf = !!v; };
+let shelf = false; export const setShelf = v => { shelf = !!v; }; export const shelfOn = () => shelf;
 function schedule(id, ok) {
   if (!QCTX || REPLAYING || shelf || !REPLAY[QCTX.kind]) return;
   if (JSON.stringify(QCTX.data).length > 1500) return;                  // keep the save small

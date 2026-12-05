@@ -4,6 +4,7 @@ import { S, save, h } from './core.js';
 import { SPELLING, SENTENCES, GRAMMAR, VOCAB } from './data.js';
 import { WB_N } from './town3d.js';
 import { devUnlockWords, devDeliverNext } from './wordisle.js';
+import { devRail } from './rail.js';
 
 const CP = 'pebbleTown_devCheckpoint';
 export const devAllowed = () => !/^\s*qin\s*$/i.test(S.name || '');
@@ -27,6 +28,7 @@ const ACTIONS = [
   ['📬 Make all mail due now', () => { const top = Math.max(0, ...Object.values(S.rev || {}).map(c => c.dueS || 0)); S.sess = Math.max(S.sess || 1, top); }],
   ['📕 Empty the Oops Book', () => { S.oops = []; }],
   ['💌 Deliver the next resident letter', () => devDeliverNext()],
+  ['🚂 Railway: finish the next shop job', () => devRail('job')],
 ];
 
 export function devBox(close) {

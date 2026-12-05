@@ -1,5 +1,5 @@
 // Shell: title screen, town HUD, opening places, rounds, results, rebuild celebrations.
-import { setShelf, runClear, clearQ, replayOops, oopsFixed, dueCards, dueCount, reviewed, protectStorage, unpackSave, writeSave, S, save, load, h, $, wait, sfx, say, hush, pip, pipMount, pipVisible, audioInit, musicStart, musicStop, giveCoins, confetti, burst, renderCoins, streakHit, streakReset, PIP_SVG, speakBtn, SPEAKER_SVG } from './core.js';
+import { setShelf, shelfOn, runClear, clearQ, replayOops, oopsFixed, dueCards, dueCount, reviewed, protectStorage, unpackSave, writeSave, S, save, load, h, $, wait, sfx, say, hush, pip, pipMount, pipVisible, audioInit, musicStart, musicStop, giveCoins, confetti, burst, renderCoins, streakHit, streakReset, PIP_SVG, speakBtn, SPEAKER_SVG } from './core.js';
 import { caveView, flyIntoCave, setCameraAt } from './town3d.js';
 import { cloudsIn, cloudsCovered, cloudsOut } from './clouds.js';
 import { T, initTown, labelsVisible, setProgress, setWords, setDecor, focus, overview, pauseTown, setIdleSpin, setLabelHTML, lighthouseOn, trainRunning, setSky, PLACE_NAMES, TOWN_WORDS, DECOR_LIST, decorThumb, decorFull, focusSpot, visit, viewing, setWorldOpen, WB_N, ISLES, isleFly, isleShown } from './town3d.js';
@@ -10,6 +10,7 @@ import * as WALK from './walk.js';
 import * as HOME from './home.js';
 import * as WBR from './wordbridge.js';
 import * as WI from './wordisle.js';
+import * as RAIL from './rail.js';
 import { LESSONS, letterHTML, letterText } from './lessons.js';
 import * as G from './guide.js';
 
@@ -66,7 +67,7 @@ export async function boot() {
   const fromCave = new URLSearchParams(location.search).get('from') === 'cave'; const curtain = fromCave ? cloudsCovered() : null;
   try { await Promise.race([Promise.all([document.fonts.load('40px Chewy'), document.fonts.load('bold 20px Andika')]), wait(1500)]); } catch (e) { }
   townEl = h('div', { id: 'town' }); document.body.append(townEl);
-  initTown(townEl, { onPick: id => WALK.isOn() ? WALK.toPlace(id) : openArea(id), onWordTap: tapWord, onPerson: id => { if (!busy && !current) ST.tapPerson(id); }, onCave: goCave }); WBR.syncBridge(); setWorldOpen(WBR.bridgeDone('word')); ['grammar', 'nature', 'number'].forEach(k => isleShown(k, WBR.bridgeDone('word')));   // the outer islands appear once Word Island is reached WI.syncWordIsle(WBR.bridgeDone('word'));
+  initTown(townEl, { onPick: id => WALK.isOn() ? WALK.toPlace(id) : openArea(id), onWordTap: tapWord, onPerson: id => { if (!busy && !current) ST.tapPerson(id); }, onCave: goCave }); WBR.syncBridge(); setWorldOpen(WBR.bridgeDone('word')); ['grammar', 'nature', 'number'].forEach(k => isleShown(k, WBR.bridgeDone('word'))); /* the outer islands appear once Word Island is reached */ WI.syncWordIsle(WBR.bridgeDone('word')); RAIL.sync();
   try { const l = document.createElement('link'); l.rel = 'prefetch'; l.href = 'cave.html'; document.head.append(l); } catch (e) { }
   T.onPersonProxy = id => { if (!busy && !current) ST.tapPerson(id); };
   F.initFolk({}); ST.setPipFace(PIP_SVG.replace('class="pip-svg"', ''));
@@ -124,7 +125,7 @@ function showTitle() {
     sfx('great'); titleEl.remove(); $('.hud-name').textContent = S.name; refreshReadBtn();
     setIdleSpin(false);
     if (!S.intro) { S.intro = true; save(); busy = true; try { await ST.opening(); if (!S.toured) await G.townTour({ placeLabel }); } finally { busy = false; } ST.topUpQuests(); }
-    else { hudEl.classList.remove('hidden'); pipVisible(true); labelsVisible(true); F.folkLabels(true); ST.refreshMission(); ST.topUpQuests(); await overview(900); if (S.toured && !S.story.wordIsle3) { busy = true; try { await ST.wordIsleIntro(); } finally { busy = false; } } if (S.toured && WBR.bridgeDone('word') && !S.story.gramIntro) { busy = true; try { await WI.grammarIntro(HOOKS); } finally { busy = false; } } if (!S.toured) { busy = true; try { await G.townTour({ placeLabel }); } finally { busy = false; } } else pip(`Welcome back, ${S.name}! ${nextGoal()}`, { hold: 6000 }); }
+    else { hudEl.classList.remove('hidden'); pipVisible(true); labelsVisible(true); F.folkLabels(true); ST.refreshMission(); ST.topUpQuests(); await overview(900); if (S.toured && !S.story.wordIsle3) { busy = true; try { await ST.wordIsleIntro(); } finally { busy = false; } } if (S.toured && WBR.bridgeDone('word') && !S.story.gramIntro) { busy = true; try { await WI.grammarIntro(HOOKS); } finally { busy = false; } } if (RAIL.canMeet()) { busy = true; try { await RAIL.meeting(HOOKS); } finally { busy = false; ST.refreshMission(); } } if (!S.toured) { busy = true; try { await G.townTour({ placeLabel }); } finally { busy = false; } } else pip(`Welcome back, ${S.name}! ${nextGoal()}`, { hold: 6000 }); }
     F.folkLabels(true); WALK.spawn();
   };
   input.addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
@@ -257,6 +258,8 @@ async function celebrateInner() {
     await focus('storm', { close: false }); lighthouseOn(true); sfx('fanfare');
     await ST.talk('mayor', `Every place has a ★! Go to the Lighthouse!`); ST.talkEnd();
   }
+  if (await RAIL.showPending(HOOKS)) ST.refreshMission();   // (test tools: T.railShow)
+  if (RAIL.canMeet()) { await RAIL.meeting(HOOKS); ST.refreshMission(); }
   if (!changed.length && !arrived.length) await overview(900);
   else { await wait(300); overview(1200); }
   before = null;
@@ -318,6 +321,7 @@ export async function playRound(ui, { n, ask, again }) {
     clearTimeout(spk); streakHit(!!ok); await wait(450);
   }
   giveCoins(3); const card = curCard; if (card) { const st = starsFor(right, n); S.done = S.done || {}; S.done[card] = Math.max(S.done[card] || 0, st); save(); }
+  if (current) RAIL.roundDone(current.id, starsFor(right, n), shelfOn());
   await results(ui, right, n, again);
 }
 const starsFor = (right, n) => { const r = right / n; return r >= 0.9 ? 3 : r >= 0.6 ? 2 : 1; };
@@ -461,6 +465,7 @@ function oopsRound(ui, entries) {
 function placeLabel(area) { return () => [...document.querySelectorAll('.place-label')].find(el => el.textContent.startsWith(PLACE_NAMES[area])); }
 
 // the same top bar the places use (← Town, read aloud, coins), so the islands feel like the same game
+T.railShow = () => RAIL.showPending(HOOKS);
 const HOOKS = { hud: v => hudEl.classList.toggle('hidden', !v),
   bar: (title, back) => { const el = h('div', { class: 'bar-top isle-bar' }, h('button', { class: 'btn small paper', onclick: () => { sfx('pop'); back(); } }, '← Town'), h('div', { class: 'title' }, title), miniRead(),
     h('div', { class: 'chip' }, h('i', { class: 'coin' }), h('span', { class: 'coin-count' }, String(S.coins)))); document.body.append(el); return () => el.remove(); } };
@@ -470,13 +475,14 @@ function missionChip() {
   if (viewing === 'word') return `<span class="m-people">📖 <b>Word Island</b></span><span class="m-goal">🔨 ${b.built}/${b.total} built</span>`;
   if (viewing === 'grammar') return `<span class="m-people">✏️ <b>Grammar Isle</b></span><span class="m-goal">${WBR.bridgeDone('grammar') ? 'Lessons coming soon' : '🌉 ' + WBR.bridgeMarks('grammar') + '/' + WB_N}</span>`;
   if (!S.story.finale) return null;
+  { const r = RAIL.chip(); if (r) return `<span class="m-people"><b>${F.folkCount()}</b>/${F.TOTAL_FOLK} home</span><span class="m-goal go">${r}</span>`; }
   const k = WBR.nextBridge();
   return `<span class="m-people"><b>${F.folkCount()}</b>/${F.TOTAL_FOLK} home</span><span class="m-goal${k ? ' go' : ''}">${k ? '🌉 ' + WBR.isleName(k) + ' ' + WBR.bridgeMarks(k) + '/' + WB_N : '🔨 ' + b.built + '/' + b.total + ' built'}</span>`;
 }
 function chapterPanel() {
   if (!S.story.finale) return null; const b = WI.buildStats();
   const rows = WBR.BRIDGE_ORDER.map(k => h('tr', {}, h('td', {}, WBR.isleName(k)), h('td', {}, WBR.bridgeDone(k) ? h('b', { style: { color: '#2A6E40' } }, '🌉 open') : `🌉 ${WBR.bridgeMarks(k)}/${WB_N} planks`), h('td', {}, k === 'word' ? `🔨 ${b.built}/${b.total} built` : '')));
-  return h('div', {}, h('h3', { style: { margin: '0 0 6px' } }, 'Chapter 2 · The fog is lifting'),
+  return h('div', {}, RAIL.checklist(a => WALK.isOn() ? WALK.toPlace(a) : openArea(a)) || '', h('h3', { style: { margin: '0 0 6px' } }, 'Chapter 2 · The fog is lifting'),
     h('ol', { class: 'mission-steps' }, h('li', {}, 'The Lighthouse light clears more fog every week.'), h('li', {}, 'Build the weekly bridge to a new island.'), h('li', {}, 'Practise with Builder Bob to build homes for new friends.')),
     h('table', { class: 'report' }, ...rows), h('p', { style: { margin: '10px 0 0', opacity: .75 } }, '✓ Chapter 1: you saved Pebble Town!'));
 }

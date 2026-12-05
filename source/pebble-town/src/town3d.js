@@ -738,7 +738,10 @@ export function initTown(el, opts) {
   addEventListener('resize', resize); resize();
   clock = new THREE.Clock(); loop();
 }
-let trainOn = false; export function trainRunning(on) { trainOn = on; if (train) train.car.visible = on; }
+let trainOn = false, railRoute = null;
+export function trainRunning(on) { trainOn = !!on || !!railRoute; if (train) train.car.visible = trainOn; }
+// the railway (rail.js): once open, the train runs the whole line, station ↔ Word Island, waiting a little at each end
+export function setTrainRoute(r) { railRoute = r; if (train) { train.s = 0; train.L = r.getLength(); } }
 function loop() {
   requestAnimationFrame(loop); if (!running) return;
   const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
@@ -754,7 +757,11 @@ function loop() {
   for (const o of Object.values(wordObjs)) if (o.label) placeLabel(o.label, new THREE.Vector3(o.group.position.x, 2.6, o.group.position.z));
   if (places.__gear && places.workshop && places.workshop.disp >= 0.999) places.__gear.rotation.z = t * 1.2;
   if (places.__beam) { const B = places.__beam; B.pivot.rotation.y = t * 0.8; B.beam.material.opacity += ((B.on ? 0.35 : 0) - B.beam.material.opacity) * 0.05; }
-  if (train && trainOn) { train.t += dt * 0.12; const u = (Math.sin(train.t) + 1) / 2; const x = (1.5 + u * 15) * SP; train.car.position.x = x; train.car.rotation.y = Math.cos(train.t) >= 0 ? 0 : Math.PI;
+  if (train && trainOn && railRoute) { const run = train.L / 3.2, dw = 4, cyc = 2 * (run + dw), q = (train.s = (train.s + dt) % cyc);
+    const lin = q < dw ? 0 : q < dw + run ? (q - dw) / run : q < 2 * dw + run ? 1 : 1 - (q - 2 * dw - run) / run;
+    const u = lin * lin * (3 - 2 * lin), p = railRoute.getPointAt(u), tg = railRoute.getTangentAt(u), goingBack = q >= 2 * dw + run || q < dw;
+    train.car.position.set(p.x, p.y - 0.66 + Math.abs(Math.sin(t * 14)) * 0.03, p.z); train.car.rotation.y = Math.atan2(-tg.z, tg.x) + (goingBack ? Math.PI : 0); }
+  else if (train && trainOn) { train.t += dt * 0.12; const u = (Math.sin(train.t) + 1) / 2; const x = (1.5 + u * 15) * SP; train.car.position.x = x; train.car.rotation.y = Math.cos(train.t) >= 0 ? 0 : Math.PI;
     train.car.position.y = Math.abs(Math.sin(t * 14)) * 0.03; }
   for (let i = fx.length - 1; i >= 0; i--) { const f = fx[i]; f.life -= dt; f.m.position.addScaledVector(f.v, dt); if (f.grav) f.v.y -= f.grav * dt; else f.v.multiplyScalar(0.94);
     if (f.grow) f.m.scale.multiplyScalar(1 + dt * f.grow); if (f.spin) { f.m.rotation.x += dt * 6; f.m.rotation.y += dt * 4; }
@@ -942,8 +949,8 @@ function buildIsles() {
     I.workshop = ws; isleTap(ws, [4, 4, 3.4], [0, 1.8, 0], tapEvt('word', 'workshop'));
     isleTap(g, [12, 2.8, 2.6], [0, 1.4, -9.4], tapEvt('word', 'houses')); isleTap(g, [2.8, 5.6, 2.4], [8.8, 2.8, -4.6], tapEvt('word', 'tower'));
     isleTap(g, [2.4, 2.6, 2.4], [0, 1.3, 0], tapEvt('word', 'fountain')); isleTap(g, [4.8, 1.2, 3.6], [-8.6, 0.6, 3.2], tapEvt('word', 'book'));
-    [[0, 0, 1.5], [-5.4, -9, 1.5], [-1.8, -9.8, 1.5], [1.8, -9.8, 1.5], [5.4, -9, 1.5], [8.8, -4.6, 1.7], [-8.6, 3.2, 1.9], [-6.4, -4.2, 2.5], [-10, -2.5, 0.8], [-9.4, -6.5, 0.8], [10.2, 1, 0.8], [2.8, -10.6, 0.8], [-3.4, -10.6, 0.8], [10, -6, 0.8], [-8, 8.6, 0.8], [8.6, 8, 0.8]].forEach(([x, z, r]) => T.walkObs.push({ key: 'word', x, z, r }));
-    [[-10, -2.5], [-9.4, -6.5], [10.2, 1], [2.8, -10.6], [-3.4, -10.6], [10, -6], [-8, 8.6], [8.6, 8]].forEach(([x, z], i) => tree(b, x, z, i % 3 ? 0.7 : 0.2));
+    [[0, 0, 1.5], [-5.4, -9, 1.5], [-1.8, -9.8, 1.5], [1.8, -9.8, 1.5], [5.4, -9, 1.5], [8.8, -4.6, 1.7], [-8.6, 3.2, 1.9], [-6.4, -4.2, 2.5], [-10, -2.5, 0.8], [-8.4, -7.8, 0.8], [10.2, 1, 0.8], [-11.5, -6.4, 2.0], [-9.3, -6.9, 0.8], [2.8, -10.6, 0.8], [-3.4, -10.6, 0.8], [10, -6, 0.8], [-8, 8.6, 0.8], [8.6, 8, 0.8]].forEach(([x, z, r]) => T.walkObs.push({ key: 'word', x, z, r }));
+    [[-10, -2.5], [-8.4, -7.8], [10.2, 1], [2.8, -10.6], [-3.4, -10.6], [10, -6], [-8, 8.6], [8.6, 8]].forEach(([x, z], i) => tree(b, x, z, i % 3 ? 0.7 : 0.2));
     // its bridge, from Pebble Town's east shore to the island's west edge, and the gate there
     const A = new THREE.Vector3(RX - 0.4, Y0 + 0.05, I.pos.z), B = new THREE.Vector3(I.pos.x - blobR(I.r, I.seed, Math.PI) + 0.5, I.pos.y + 0.05, I.pos.z);
     makeBridge('word', A, B); BR.word.gate = isleGate(I, B.clone().setY(I.pos.y), new THREE.Vector3(-1, 0, 0), I.name);
@@ -960,13 +967,13 @@ function buildIsles() {
     [[-8, -2], [8, -4], [0, -8.5], [-6.5, -7], [6, -8], [3, 7.5]].forEach(([x, z], i) => tree(b, x, z, i % 2 ? 0.7 : 0.2));
     // its bridge from Pebble Town's north shore (west of the Train Station) to the island's south coast (same 28 planks as before: S.gb still fits)
     const A = shorePoint(-2.6 * SP, -1), B = islePoint(I, A);   // west of the station's rails (they end near x -0.9)
-    makeBridge('grammar', A, B); Object.assign(BR.grammar, { fwd: 8, lift: 8 });   // cameras sit further out to sea, past the Train Station roof (the Cave is on the other side) BR.grammar.gate = isleGate(I, B.clone().setY(I.pos.y), new THREE.Vector3(A.x - B.x, 0, A.z - B.z).normalize(), I.name);
+    makeBridge('grammar', A, B); Object.assign(BR.grammar, { fwd: 8, lift: 8 }); BR.grammar.gate = isleGate(I, B.clone().setY(I.pos.y), new THREE.Vector3(A.x - B.x, 0, A.z - B.z).normalize(), I.name);   // cameras sit further out to sea, past the Train Station roof (the Cave is on the other side)
   }
   // ---- Nature Isle and Number Isle: empty land under fog, a closed gate, and only the stubs of an old bridge (nothing to build yet)
   for (const [key, A] of [['nature', new THREE.Vector3(-RX + 0.4, Y0 + 0.05, 3)], ['number', shorePoint(-14 * SP, -1)]]) {
     const I = ISLES[key]; I.key = key; const g = isleBase(I), b = I.b;
     [[-6, -5], [5, -6], [-7, 5], [6, 6], [0, -8], [-2, 7]].forEach(([x, z], i) => tree(b, x * I.r / 12, z * I.r / 12, i % 2 ? 0.7 : 0.2));
-    const B = islePoint(I, A); makeBridge(key, A, B, { broken: true });   // planks come when its lessons do BR[key].gate = isleGate(I, B.clone().setY(I.pos.y), new THREE.Vector3(A.x - B.x, 0, A.z - B.z).normalize(), I.name);
+    const B = islePoint(I, A); makeBridge(key, A, B, { broken: true }); BR[key].gate = isleGate(I, B.clone().setY(I.pos.y), new THREE.Vector3(A.x - B.x, 0, A.z - B.z).normalize(), I.name);   // broken: planks come when its lessons do
   }
 }
 // the island grows: a new patch of land swells out of its rim (local x, z = the patch centre), for the town to spread onto
