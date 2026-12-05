@@ -267,6 +267,7 @@ function refreshMark(f) {
   if (!f.mark) f.mark = T.makeLabel(sym, 'quest-mark errand-mark', () => talkTo(f)); f.mark.textContent = sym;
 }
 async function talkTo(f) {
+  if (f.trip) { hello(f, f.trip.back ? tripBack(f) : tripOut(f)); f.wait = 0; return; }   // on the way to town: no errands mid-bridge
   const E = f.K.errand, st8 = errandState(f);
   if (E && !st8) { ER()[f.K.name] = 'asked'; save(); hello(f, E.ask, 6); spawnThing(f); refreshMark(f); return; }
   if (E && st8 === 'found') { ER()[f.K.name] = 'done'; save(); hello(f, E.thanks, 6); sfx('fanfare'); giveCoins(5); HOME.giveGift(E.gift); refreshMark(f);
@@ -276,21 +277,64 @@ async function talkTo(f) {
   hello(f);
 }
 function hello(f, text, secs = 4.5) { if (f.bubble) f.bubble.remove(); const t = text || f.K.line; f.bubble = T.makeLabel(t, 'speech-label', () => {}); f.bubbleT = secs; f.wait = secs; f.to = null; say(t); }
+// ---------------------------------------------------------------- the long walk to town: now and then one resident walks over the bridge
+// to the mainland (shopping, the library…) and back. It is slow — which is why the Mayor will want a railway.
+const TRIP_TO = [['market', 'the Market', 'some grapes and eggs'], ['library', 'the Library', 'a new book'], ['workshop', 'the Workshop', 'a new paint brush'], ['signs', 'the Sign Shop', 'a sign for my door'], ['train', 'the Train Station', 'a train ride round town']];
+let tripClock = 45 + Math.random() * 40, tripping = null;
+const tripOut = f => `Off to ${f.trip.name} for ${f.trip.what}! It is a long walk from Word Island…`;
+const tripBack = f => ['Phew! That bridge is so long. My feet are tired!', 'Back home at last! Town is so far away.', 'I wish there was a train to Word Island…'][f.trip.n % 3];
+let tripN = 0;
+T.wiTrip = () => { tripClock = 0; return () => tripping && { name: tripping.K.name, to: tripping.trip && tripping.trip.name, back: tripping.trip && tripping.trip.back, left: tripping.trip && tripping.trip.pts.length, x: tripping.g.position.x, y: tripping.g.position.y, z: tripping.g.position.z }; };   // test tools
+function startTrip() {
+  if (!T.route || !T.walkY) return false;
+  const cand = shuffle(people.filter(f => !f.trip && !f.bubble && errandState(f) !== 'asked' && errandState(f) !== 'found')); if (!cand.length) return false;
+  const f = cand[0], g = f.g;
+  for (const [area, name, what] of shuffle(TRIP_TO.slice())) {
+    const pl = T.PLOTS.find(p => p.area === area); if (!pl) continue;
+    const d = Math.hypot(pl.x, pl.z) || 1, tx = pl.x - pl.x / d * (pl.r + 0.8), tz = pl.z - pl.z / d * (pl.r + 0.8);   // in front of the door (town side)
+    const out = T.route(g.position.x, g.position.z, tx, tz); if (!out || !out.length) continue;
+    f.trip = { pts: out.map(([x, z]) => V(x, 0, z)), back: false, name, what, n: tripN++, stay: 0 }; f.to = null; f.wait = 0; tripping = f;
+    if (f.mark) f.mark.style.display = 'none';
+    return true;
+  }
+  return false;
+}
+function tripStep(f, dt) {   // returns true while the trip is running
+  const tr = f.trip, g = f.g;
+  if (tr.stay > 0) { tr.stay -= dt; f.L.rotation.x *= 0.8; f.R.rotation.x *= 0.8; f.AL.rotation.x *= 0.8; f.AR.rotation.x *= 0.8;
+    if (tr.stay <= 0) { const home = hoodGroup(f.H).localToWorld(V((Math.random() - 0.5) * 2, 0, (Math.random() - 0.5) * 2)); const r = T.route(g.position.x, g.position.z, home.x, home.z);
+      tr.pts = r && r.length ? r.map(([x, z]) => V(x, 0, z)) : [home]; tr.back = true;
+      if (!f.bag) { const bag = new T.THREE.Group(); bag.userData.noBatch = true; T.builder(bag).box(0.32, 0.3, 0.2, 0xC98B4F, 0, 0, 0, { line: 0.02 }); bag.position.set(0.42, 0.55, 0.1); g.add(bag); f.bag = bag; } }
+    return true; }
+  const wp = tr.pts[0];
+  if (!wp) { if (!tr.back) { tr.stay = 6 + Math.random() * 5; return true; }   // in town: a little while at the shop
+    f.trip = null; tripping = null; if (f.bag) { g.remove(f.bag); f.bag = null; } f.wait = 2; g.position.y = I.pos.y; return false; }
+  if (f.wait > 0) { f.wait -= dt; return true; }   // stopped to chat
+  const dx = wp.x - g.position.x, dz = wp.z - g.position.z, d = Math.hypot(dx, dz);
+  if (d < 0.25) { tr.pts.shift(); return true; }
+  const sp = Math.min(d, 1.7 * dt); g.position.x += dx / d * sp; g.position.z += dz / d * sp; g.rotation.y = Math.atan2(dx, dz);
+  const y = T.walkY(g.position.x, g.position.z); if (y != null) g.position.y = y - 0.12;
+  f.phase += dt * 14; const sw = Math.sin(f.phase) * 0.55; f.L.rotation.x = sw; f.R.rotation.x = -sw; f.AL.rotation.x = -sw * 0.8; f.AR.rotation.x = f.bag ? 0 : sw * 0.8;
+  return true;
+}
 function tick(t, dt) {
+  if (!tripping && people.length && !document.hidden) { tripClock -= dt; if (tripClock <= 0) { tripClock = startTrip() ? 120 + Math.random() * 90 : 30; } }
   for (const f of people) {
     const g = f.g, home = hoodGroup(f.H);
+    if (f.trip && tripStep(f, dt)) { placeFolkLabels(f, dt); continue; }
     if (f.wait > 0) { f.wait -= dt; f.L.rotation.x *= 0.8; f.R.rotation.x *= 0.8; f.AL.rotation.x *= 0.8; f.AR.rotation.x *= 0.8; if (f.wait <= 0) { const a = Math.random() * Math.PI * 2, r = Math.random() * 2.2; f.to = home.localToWorld(V(Math.cos(a) * r, 0, Math.sin(a) * r)); } }
     else if (f.to) { const dx = f.to.x - g.position.x, dz = f.to.z - g.position.z, d = Math.hypot(dx, dz);
       if (d < 0.2) { f.to = null; f.wait = 2 + Math.random() * 5; }
       else { const sp = f.speed * dt; g.position.x += dx / d * sp; g.position.z += dz / d * sp; g.rotation.y = Math.atan2(dx, dz); f.phase += dt * f.speed * 9; const sw = Math.sin(f.phase) * 0.55; f.L.rotation.x = sw; f.R.rotation.x = -sw; f.AL.rotation.x = -sw * 0.8; f.AR.rotation.x = sw * 0.8; } }
-    g.position.y = I.pos.y; const v = g.position.clone(); v.y += 2.1;
-    if (f.bubble) { f.bubbleT -= dt; if (f.bubbleT <= 0) { f.bubble.remove(); f.bubble = null; } else T.placeLabel(f.bubble, v.clone().add(V(0, 0.3, 0))); }
-    f.label.style.display = f.bubble ? 'none' : ''; if (!f.bubble) T.placeLabel(f.label, v);
-    if (f.mark) { f.mark.style.display = f.bubble ? 'none' : ''; if (!f.bubble) T.placeLabel(f.mark, v.clone().add(V(0, 0.9, 0))); }
+    g.position.y = I.pos.y; placeFolkLabels(f, dt);
   }
   for (const r of things) { const w = r.g.getWorldPosition(V(0, 0, 0)); w.y += 1.5 + Math.sin(t * 3) * 0.15; T.placeLabel(r.spark, w); }
   if (wsLabel) { T.placeLabel(wsLabel, I.group.localToWorld(V(-6.4, 4.6, -4.2))); wsLabel.style.display = ''; }
 }
+function placeFolkLabels(f, dt) { const v = f.g.position.clone(); v.y += 2.1;
+  if (f.bubble) { f.bubbleT -= dt; if (f.bubbleT <= 0) { f.bubble.remove(); f.bubble = null; } else T.placeLabel(f.bubble, v.clone().add(V(0, 0.3, 0))); }
+  f.label.style.display = f.bubble ? 'none' : ''; if (!f.bubble) T.placeLabel(f.label, v);
+  if (f.mark) { f.mark.style.display = f.bubble || f.trip ? 'none' : ''; if (!f.bubble && !f.trip) T.placeLabel(f.mark, v.clone().add(V(0, 0.9, 0))); } }
 const bDone = B => B.parts.every(w => st().parts[w]);
 
 // ---------------------------------------------------------------- on load: rebuild what she has built

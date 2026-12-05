@@ -217,4 +217,4 @@ export function initWalk(o) { hooks = Object.assign(hooks, o); setWalkHook(onTap
 
 // camera back to her (after an activity or Builder Bob, or the Town button while walking)
 export async function recenter(ms = 800) { if (!on) return; const t = new THREE.Vector3(pos.x, pos.y + 1.3, pos.z); T.controls.minDistance = 8; await T.fly(t.clone().add(new THREE.Vector3(-Math.sin(camYaw()) * 17, 14, -Math.cos(camYaw()) * 17)), t, ms); }
-T.walkPlace = (x, z) => placeAt(x, z); T.walkPos = () => ({ x: pos.x, z: pos.z });
+T.walkPlace = (x, z) => placeAt(x, z); T.route = (sx, sz, tx, tz) => findPath(sx, sz, tx, tz); T.walkY = (x, z) => walkAt(x, z, 0); T.walkPos = () => ({ x: pos.x, z: pos.z });
