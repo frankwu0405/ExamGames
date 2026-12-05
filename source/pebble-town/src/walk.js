@@ -46,6 +46,9 @@ export function walkAt(x, z, c = CLEAR) {
     if (z < -12.4 * T.SP && x > 1.5) return null;   // behind the Train Station (its rails)
     return T.Y0 + 0.12;
   }
+  // walkable platforms (the railway's Word Island platform): { x, z, yaw, hw, hd, y }
+  for (const q of T.walkPads || []) { const dx = x - q.x, dz = z - q.z, cs = Math.cos(q.yaw), sn = Math.sin(q.yaw), lx = dx * cs - dz * sn, lz = dx * sn + dz * cs;
+    if (Math.abs(lx) < q.hw - Math.min(c, 0.3) && Math.abs(lz) < q.hd - Math.min(c, 0.3)) return q.y; }
   // the islands
   for (const k of ['word', 'grammar']) { if (!isleOpen(k)) continue; const I = ISLES[k], lx = x - I.pos.x, lz = z - I.pos.z; let ok = false;
     if (I.seed != null) ok = T.landField(I, lx, lz) < -0.9; else if (Math.hypot(lx, lz) < I.r - 0.9) ok = true;
@@ -114,7 +117,9 @@ export function rideTrain() {
 function getOff() { const r = ride; ride = null; trainAlight(av.g); av.g.rotation.set(0, pos.yaw, 0); pos.x = r.dest[0]; pos.z = r.dest[1]; pos.y = walkAt(pos.x, pos.z, 0) ?? T.Y0; shadow.visible = true; save(); }
 function rideStep() {   // true while she is sitting on the train
   if (!ride) return false;
-  if (!ride.on) { callTrain(ride.from); if (trainStop() === ride.from && trainBoard(av.g)) { ride.on = true; sfx('pop'); shadow.visible = false; ring.visible = false; } else return false; }
+  if (!ride.on) { const R = T.railStops(), at = R && (ride.from === 'A' ? R.station : R.platform);
+    if (!at || Math.hypot(pos.x - at[0], pos.z - at[1]) > 1.6) { ride = null; return false; }   // only from the stop
+    callTrain(ride.from); if (trainStop() === ride.from && trainBoard(av.g)) { ride.on = true; sfx('pop'); shadow.visible = false; ring.visible = false; } else return false; }
   const w = av.g.getWorldPosition(new THREE.Vector3()); pos.x = w.x; pos.z = w.z; pos.y = w.y - 0.95;
   av.L.rotation.x *= 0.8; av.R.rotation.x *= 0.8; av.AL.rotation.x *= 0.8; av.AR.rotation.x *= 0.8;
   if (label) T.placeLabel(label, new THREE.Vector3(pos.x, w.y + 1.9, pos.z));
@@ -125,7 +130,7 @@ function update(dt) {
   if (!av) return; if (rideStep()) return; const busy = hooks.busy(); let dx = 0, dz = 0, spd = 0;
   const sv = stick(); const mv = Math.hypot(sv.x, sv.y);
   if (on && !busy) {
-    if (mv > 0.14) { path = []; goalCb = null; const yw = camYaw(), fx = Math.sin(yw), fz = Math.cos(yw), rx = -fz, rz = fx; dx = fx * sv.y + rx * sv.x; dz = fz * sv.y + rz * sv.x; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l; spd = SPEED * Math.min(1, mv); }
+    if (mv > 0.14) { path = []; goalCb = null; if (ride && !ride.on) ride = null; const yw = camYaw(), fx = Math.sin(yw), fz = Math.cos(yw), rx = -fz, rz = fx; dx = fx * sv.y + rx * sv.x; dz = fz * sv.y + rz * sv.x; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l; spd = SPEED * Math.min(1, mv); }
     else if (path.length) { const [px, pz] = path[0], d = Math.hypot(px - pos.x, pz - pos.z); if (d < 0.22) { path.shift(); if (!path.length) arrived(); } else { dx = (px - pos.x) / d; dz = (pz - pos.z) / d; spd = SPEED; } }
   }
   if (spd > 0) { const nx = pos.x + dx * spd * dt, nz = pos.z + dz * spd * dt; let y = walkAt(nx, nz, 0.35);
@@ -164,10 +169,12 @@ function showMark(x, y, z) {
 }
 function ringPoints(x, z, r) { const out = []; for (let rr = r; rr <= r + 3; rr += 0.9) for (let a = 0; a < 20; a++) { const px = x + Math.cos(a / 20 * 6.283) * rr, pz = z + Math.sin(a / 20 * 6.283) * rr; if (walkAt(px, pz, 0.3) != null) out.push([px, pz, Math.hypot(px - pos.x, pz - pos.z)]); } return out.sort((p, q) => p[2] - q[2]); }
 function goTo(x, z, cb) {
+  if (!(ride && ride.on)) ride = null;   // going somewhere else: stop waiting for the train
   const p = findPath(pos.x, pos.z, x, z); if (!p) { pip('I can’t get there yet!', { hold: 2200 }); return false; }
   path = p; goalCb = cb || null; if (!p.length) arrived(); return true;
 }
 function goNear(x, z, r, cb) {
+  if (!(ride && ride.on)) ride = null;
   if (Math.hypot(pos.x - x, pos.z - z) < r + 1.4 && walkAt(pos.x, pos.z, 0) != null) { cb && cb(); return true; }
   for (const [px, pz] of ringPoints(x, z, r).slice(0, 6)) { const p = findPath(pos.x, pos.z, px, pz); if (p) { path = p; goalCb = cb || null; if (!p.length) arrived(); return true; } }
   pip('I can’t get there yet!', { hold: 2200 }); return false;
@@ -175,7 +182,7 @@ function goNear(x, z, r, cb) {
 function onTap(e, u) {
   if (!on || hooks.busy()) return false;
   if (ride && ride.on) return true;   // sitting on the train: enjoy the ride
-  if (u && u.train) { rideTrain(); return true; }
+  if (u && u.train && T.railStops && T.railStops()) { rideTrain(); return true; }
   ride = null;
   if (u && u.cave) return false;
   if (u && u.person != null) { const pp = F.personPos(u.person); if (pp) { goNear(pp.x, pp.z, 1.4, () => hooks.onPerson(u.person)); return true; } }

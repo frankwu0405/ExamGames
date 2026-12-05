@@ -694,9 +694,9 @@ const _ray = new THREE.Raycaster(), _mv = new THREE.Vector2(), _pl = new THREE.P
 export function groundHit(e, y) { const r = renderer.domElement.getBoundingClientRect(); _mv.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); _ray.setFromCamera(_mv, camera); _pl.constant = -y; return _ray.ray.intersectPlane(_pl, _pt) ? _pt.clone() : null; }
 export function camYaw() { const d = new THREE.Vector3(); camera.getWorldDirection(d); return Math.atan2(d.x, d.z); }
 export let worldOpen = false;
-export function setWorldOpen(v) { worldOpen = !!v; if (controls) controls.maxDistance = (v ? 82 : 60) * SP; }
+export function setWorldOpen(v) { worldOpen = !!v; if (controls) controls.maxDistance = (v ? 100 : 60) * SP; }
 export function overview(ms = 1100) { viewing = 'home'; if (controls) controls.minDistance = 16;
-  if (worldOpen) return fly(new THREE.Vector3(0, 50 * SP, 59 * SP), new THREE.Vector3(0, -0.5, -10 * SP), ms);   // the ring of islands, both sides
+  if (worldOpen) return fly(new THREE.Vector3(8, 58 * SP, 66 * SP), new THREE.Vector3(8, -0.5, -10 * SP), ms);   // the town and the near ends of the islands' bridges
   return fly(new THREE.Vector3(0, 31 * SP, 43 * SP), new THREE.Vector3(0, -0.5, 1.5 * SP), ms); }
 function fly(endPos, endTarget, ms) {
   if (flightDone) flightDone();
@@ -775,7 +775,7 @@ function loop() {
   if (flight) flight(); else if (followFn && followFn(dt)) { } else if (idleSpin) { const a = 0.0016; const p = camera.position, c = controls.target; const x = p.x - c.x, z = p.z - c.z; p.x = c.x + x * Math.cos(a) - z * Math.sin(a); p.z = c.z + x * Math.sin(a) + z * Math.cos(a); }
   controls.update();
   animated.forEach(f => f(t));
-  ticks.forEach(f => f(t, dt));
+  for (const f of ticks) { try { f(t, dt); } catch (e) { if (!f.bad) { f.bad = 1; console.error(e); } } }   // one broken tick must never stop the town drawing
   for (const k in places) { const P = places[k]; if (!P || !P.plot) continue;
     const hy = P.hover ? 0.25 + Math.sin(t * 6) * 0.08 : 0; if (!P.isBridge) P.group.position.y += ((Y0 + hy) - P.group.position.y) * 0.2;
     if (P.isBridge) P.planks.forEach((pl, i) => { const tg = pl.userData.t || 0; const s = pl.scale.y + (tg - pl.scale.y) * 0.15; pl.scale.set(1, Math.max(0.001, s), 1); pl.visible = s > 0.02; });

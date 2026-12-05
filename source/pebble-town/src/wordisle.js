@@ -5,7 +5,7 @@
 // The loop: PRACTISE (repeatable rounds, coins for every right answer, streak bonuses) → a word answered right twice unlocks
 // its part or decoration → coins BUILD it → finished buildings bring their owner to live there.
 import { S, save, h, sfx, say, hush, pip, wait, giveCoins, confetti, renderCoins } from './core.js';
-import { T, ISLES, isleFly, isleGrow, isleShown, labelsVisible, overview } from './town3d.js';
+import { T, ISLES, isleFly, isleGrow, isleShown, labelsVisible, overview, trainStop, trainBoard, trainAlight } from './town3d.js';
 import { person } from './folk.js';
 import * as F from './folk.js';
 import { TASK, SPELL, PLURAL, FILL, VOCAB } from './wordbridge.js';
@@ -69,6 +69,7 @@ export const HOODS = [
 const hoodOf = L => HOODS.find(H => H.lesson === +L);
 const firstHome = H => H.buildings.some(B => B.parts.every(w => st().parts[w]));
 export function letterArrived(L) { const H = hoodOf(L), i = HOODS.indexOf(H); if (i <= 0) return true; const s = st(); return !!(s.deliver && s.deliver >= H.lesson) || firstHome(HOODS[i - 1]); }
+export const homeOf = L => { const H = hoodOf(L); return !!(H && firstHome(H)); };   // a lesson's family has moved in
 export const letterRead = L => !!(st().read || {})[L];
 export function unreadLetters() { return HOODS.filter(H => LESSONS[H.lesson] && letterArrived(H.lesson) && !letterRead(H.lesson)).map(H => H.lesson); }
 export function markLetterRead(L) { const s = st(); s.read = s.read || {}; s.read[L] = 1; save(); }
@@ -279,7 +280,7 @@ async function talkTo(f) {
 function hello(f, text, secs = 4.5) { if (f.bubble) f.bubble.remove(); const t = text || f.K.line; f.bubble = T.makeLabel(t, 'speech-label', () => {}); f.bubbleT = secs; f.wait = secs; f.to = null; say(t); }
 // ---------------------------------------------------------------- the long walk to town: now and then one resident walks over the bridge
 // to the mainland (shopping, the library…) and back. It is slow — which is why the Mayor will want a railway.
-const TRIP_TO = [['market', 'the Market', 'some bread and milk'], ['library', 'the Library', 'a new book'], ['workshop', 'the Workshop', 'a new paint brush'], ['signs', 'the Sign Shop', 'a sign for my door'], ['train', 'the Train Station', 'a train ride round town']];
+const TRIP_TO = [['market', 'the Market', 'some bread and milk'], ['library', 'the Library', 'a new book'], ['workshop', 'the Workshop', 'a new paint brush'], ['signs', 'the Sign Shop', 'a sign for my door'], ['train', 'the Train Station', 'a look at the trains']];
 let tripClock = 45 + Math.random() * 40, tripping = null;
 const tripOut = f => f.trip.rail ? (f.trip.stay > 0 || f.trip.there ? `Shopping at ${f.trip.name}! Then the train home. Choo choo!` : `Off to ${f.trip.name} by train! Choo choo!`)
   : f.trip.stay > 0 || f.trip.there ? `Shopping at ${f.trip.name}! Then the long, long walk home…` : `Off to ${f.trip.name} for ${f.trip.what}! It is a long walk from Word Island…`;
@@ -301,7 +302,7 @@ function startTrip() {
   const cand = shuffle(people.filter(f => !f.trip && !f.bubble && errandState(f) !== 'asked' && errandState(f) !== 'found')); if (!cand.length) return false;
   const f = cand[0], g = f.g;
   const riverOk = T.places.bridge && T.places.bridge.disp >= 0.9;   // the Library and Sign Shop are across the river
-  for (const [area, name, what] of shuffle(TRIP_TO.filter(([a]) => riverOk || (a !== 'library' && a !== 'signs')))) {
+  for (const [area, name, what] of shuffle(TRIP_TO.filter(([a]) => (riverOk || (a !== 'library' && a !== 'signs')) && !(T.shopLocked && T.shopLocked(a))))) {
     const pl = T.PLOTS.find(p => p.area === area); if (!pl) continue;
     const d = Math.hypot(pl.x, pl.z) || 1, tx = pl.x - pl.x / d * (pl.r + 0.8), tz = pl.z - pl.z / d * (pl.r + 0.8);   // in front of the door (town side)
     const w = tripWay(g.position.x, g.position.z, tx, tz, true); if (!w) continue;
@@ -315,7 +316,7 @@ function tripStep(f, dt) {   // returns true while the trip is running
   const tr = f.trip, g = f.g;
   if (tr.stay > 0) { tr.stay -= dt; f.L.rotation.x *= 0.8; f.R.rotation.x *= 0.8; f.AL.rotation.x *= 0.8; f.AR.rotation.x *= 0.8;
     if (tr.stay <= 0) { const home = hoodGroup(f.H).localToWorld(V((Math.random() - 0.5) * 2, 0, (Math.random() - 0.5) * 2)); const r = tripWay(g.position.x, g.position.z, home.x, home.z, false);
-      tr.pts = r ? r.pts : tr.way.slice().reverse(); tr.back = true;   // no way found: go back the way she came
+      tr.pts = r ? r.pts : tr.way.slice().reverse(); if (r) tr.rail = r.rail; tr.back = true;   // no way found: go back the way she came
       if (!f.bag) { const bag = new T.THREE.Group(); bag.userData.noBatch = true; T.builder(bag).box(0.32, 0.3, 0.2, 0xC98B4F, 0, 0, 0, { line: 0.02 }); bag.position.set(0.42, 0.55, 0.1); g.add(bag); f.bag = bag; }
       f.bag.visible = true; }
     return true; }
@@ -324,8 +325,8 @@ function tripStep(f, dt) {   // returns true while the trip is running
     f.trip = null; tripping = null; if (f.bag) f.bag.visible = false; f.wait = 2; g.position.y = I.pos.y; return false; }
   if (tr.riding) { const r = tr.riding; f.L.rotation.x *= 0.8; f.R.rotation.x *= 0.8; f.AL.rotation.x *= 0.8; f.AR.rotation.x *= 0.8;
     const off = () => { g.position.set(r.dest.x, T.walkY(r.dest.x, r.dest.z) ?? T.Y0, r.dest.z); g.rotation.set(0, 0, 0); tr.riding = null; };
-    if (r.on) { if (T.trainStop() === r.to) { T.trainAlight(g); off(); } return true; }                    // riding: get off at the other end
-    r.t += dt; if (T.trainStop() === r.from && T.trainBoard(g)) { r.on = true; sfx('pop'); } else if (r.t > RIDE_WAIT) off();   // waiting on the platform
+    if (r.on) { if (trainStop() === r.to) { trainAlight(g); off(); } return true; }                    // riding: get off at the other end
+    r.t += dt; if (trainStop() === r.from && trainBoard(g)) { r.on = true; sfx('pop'); } else if (r.t > RIDE_WAIT) off();   // waiting on the platform
     return true; }
   if (wp.ride && Math.hypot(wp.x - g.position.x, wp.z - g.position.z) < 0.4) { tr.pts.shift(); tr.riding = { from: wp.from, to: wp.to, dest: wp.ride, t: 0, on: false }; g.rotation.y = 0; return true; }   // at the stop: wait for the train
   if (f.wait > 0) { f.wait -= dt; return true; }   // stopped to chat

@@ -42,7 +42,7 @@ function labelHTML(area) {
     const sub = S.story.finale ? '<span class="stars">Festival ★</span>' : r >= n ? '<span class="stars go">⚡ Ready!</span>' : `<span class="stars">🔒 ${r}/${n} ★</span>`;
     return `<span>${PLACE_NAMES[area]}</span>${sub}`;
   }
-  if (RAIL.met() && area === 'train') return `<span>🚂 ${PLACE_NAMES[area]}</span>${RAIL.isOpen() ? '<span class="stars go">Ride the train!</span>' : ''}`;
+  if (RAIL.met() && area === 'train') return `<span>${PLACE_NAMES[area]} 🚂</span>${RAIL.isOpen() ? '<span class="stars go">Ride the train!</span>' : ''}`;
   if (RAIL.met() && RAIL.openShops().includes(area)) { const j = RAIL.jobLine(area); return `<span>${PLACE_NAMES[area]}</span>${j ? `<span class="stars go">${j}</span>` : ''}`; }
   const p = progressOf(area), toStar = Math.min(1, p / ST.READY);
   const pc = Math.round((p < ST.READY ? toStar : p) * 100);
@@ -139,6 +139,7 @@ function showTitle() {
   document.body.append(titleEl);
 }
 function nextGoal() {
+  { const r = RAIL.chip(); if (r) return 'Help build the railway! Tap 🚂 Railway at the top to see the jobs.'; }
   if (S.story.finale) { const k = WBR.nextBridge(); if (k) return `The bridge to ${WBR.isleName(k)} needs ${WB_N - WBR.bridgeMarks(k)} more planks!`; return WBR.bridgeDone('word') ? 'Practise with Builder Bob to build new homes!' : 'Get ★★★ on every place!'; }
   if (ST.finaleUnlocked()) return 'Go to the Lighthouse!';
   const need = ST.BUILD_AREAS.filter(a => progressOf(a) < ST.READY).map(a => PLACE_NAMES[a]);

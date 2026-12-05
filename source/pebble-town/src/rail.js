@@ -25,11 +25,12 @@ const st = () => (S.rail = S.rail || { jobs: {} });
 // The Train Station is for riding the train; the Lighthouse and home are always open.
 const SECTIONS = [{ key: 'word', areas: ['detective', 'signs', 'library'] }];
 export const openShops = () => SECTIONS[0].areas;
-export const shopLocked = area => met() && area !== 'train' && area !== 'storm' && area !== 'home' && !openShops().includes(area);
+export const shopLocked = area => met() && !isOpen() && area !== 'train' && area !== 'storm' && area !== 'home' && !openShops().includes(area);   // until the next section is planned, everything reopens when Line 1 opens
+T.shopLocked = shopLocked;
 export const met = () => !!st().met;
 export const isOpen = () => !!st().open;
 const jobsDone = () => JOBS.filter(J => (st().jobs[J.area] || 0) >= NEED).length;
-export const canMeet = () => !met() && !!(S.story && S.story.finale) && WBR.bridgeDone('word') && WI.letterRead(12);
+export const canMeet = () => !met() && !!(S.story && S.story.finale) && WBR.bridgeDone('word') && WI.letterRead(12) && WI.homeOf(12);   // Kay lives on Word Island
 
 // ---------------------------------------------------------------- the 3D parts (built once, hidden until their job is done)
 const V = (x, y, z) => new T.THREE.Vector3(x, y, z);
@@ -61,7 +62,7 @@ function build() {
   // the Sign Shop's part: a sign in town by the station track, and the station name on the platform
   const signs = new THREE.Group(); signs.visible = false; T.scene.add(signs); const sb = T.builder(signs);
   const townSign = T.isleSign('TO WORD ISLAND →', 2.9, 0.55); townSign.position.set(19, 1.95, zT + 2.2); signs.add(townSign);
-  sb.box(0.12, 1.9, 0.12, 0x8A5A3B, townSign.position.x - 1.3, 0.95 + 0.6, townSign.position.z - 0.04); sb.box(0.12, 1.9, 0.12, 0x8A5A3B, townSign.position.x + 1.3, 0.95 + 0.6, townSign.position.z - 0.04);
+  sb.box(0.12, 1.9, 0.12, 0x8A5A3B, townSign.position.x - 1.52, 0.95 + 0.6, townSign.position.z - 0.04); sb.box(0.12, 1.9, 0.12, 0x8A5A3B, townSign.position.x + 1.52, 0.95 + 0.6, townSign.position.z - 0.04);
   const isleBoard = new THREE.Group(); isleBoard.position.copy(end); isleBoard.rotation.y = yawE; signs.add(isleBoard); const ib = T.builder(isleBoard);
   const nm = T.isleSign('WORD ISLAND', 2.6, 0.55); nm.position.set(-1.6, 2.1, -2.0); isleBoard.add(nm);
   ib.box(0.12, 2.2, 0.12, 0x8A5A3B, -2.85, 1.1, -2.06); ib.box(0.12, 2.2, 0.12, 0x8A5A3B, -0.35, 1.1, -2.06);
@@ -70,7 +71,11 @@ function build() {
   bb.box(1.1, 0.8, 0.08, 0xFFFDF4, -3.0, 1.15, -1.9); for (let r = 0; r < 3; r++) bb.box(0.8, 0.06, 0.02, 0x2E2A4F, -3.0, 1.35 - r * 0.2, -1.85, { line: 0 });
   bb.box(0.1, 1.2, 0.1, 0x8A5A3B, -3.0, 0.5, -1.95);
   bb.box(1.0, 1.3, 0.9, 0x4FB3D9, -0.5, 0.65, -1.5); bb.box(1.2, 0.14, 1.1, 0xEF5B4C, -0.5, 1.37, -1.5); bb.box(0.5, 0.35, 0.04, 0xBFE6F5, -0.5, 0.85, -1.04, { line: 0.01 });
-  P = { route, track, signs, board, end, stationAt: nearWalk(x0 - 0.6, zT + 1.6), platformAt: (() => { const q = I.group.localToWorld(V(-10, 0, -4.5)); return [q.x, q.z]; })() };   // a walkable spot by the platform
+  P = { route, track, signs, board, end, stationAt: nearWalk(x0 - 0.6, zT + 1.6), platformAt: null };   // on the platform
+  // Walk mode: the ticket booth, the timetable and the sign posts are solid
+  { const c = pg.localToWorld(V(-1.6, 0, -1.35)); (T.walkPads = T.walkPads || []).push({ x: c.x, z: c.z, yaw: yawE, hw: 2.4, hd: 1.7, y: end.y + 0.24 }); }   // the platform can be walked on
+  track.updateMatrixWorld(true); for (const [x, z, r] of [[-0.5, -1.5, 0.8], [-3.0, -1.95, 0.4], [-2.85, -2.06, 0.3], [-0.35, -2.06, 0.3]]) { const w = pg.localToWorld(V(x, 0, z)); T.walkObs.push({ key: 'word', x: w.x - I.pos.x, z: w.z - I.pos.z, r }); }
+  { const q = pg.localToWorld(V(-1.6, 0, -1.1)); P.platformAt = [q.x, q.z]; }   // waiting spot on the platform, beside the track
   return P;
 }
 T.railDbg = () => P && { track: P.track.visible, kids: P.track.children.length, vis: P.track.children.filter(m => m.visible).length, inScene: !!P.track.parent };
@@ -84,7 +89,7 @@ const PART = { track: () => P.track, signs: () => P.signs, board: () => P.board 
 export function sync() {
   if (!met()) return; build();
   for (const J of JOBS) PART[J.part]().visible = (st().jobs[J.area] || 0) >= NEED;
-  if (isOpen()) { setTrainRoute(P.route); trainRunning(true); passenger(); }
+  if (isOpen()) { setTrainRoute(P.route); trainRunning(true); passenger(); if (!HOME.hasKey('study')) HOME.awardKey('study'); }
 }
 export const railStops = () => isOpen() && P ? { platform: P.platformAt, station: P.stationAt } : null;
 T.railStops = railStops;   // Word Island residents ride the train once the line is open
@@ -95,7 +100,7 @@ export async function meeting(hooks) {
   const I = T.ISLES.word, b = T.BR.word, mid = b.point(0.5);
   await T.fly(mid.clone().add(V(-6, 9, 16)), mid.clone().add(V(0, -1, 0)), 1800);
   await talk('mayor', 'Look at our friends from Word Island. They walk ALL the way over the long bridge to get to town!');
-  await talk('pip', 'Kay walks to the Market. Mrs. Egg walks to the Workshop. It takes so long!');
+  await talk('pip', 'Kay walks all the way to the Market. It takes so long!');
   await talk('mayor', 'I have an idea. Let’s build a RAILWAY from our Train Station to Word Island!');
   const mid2 = P.route.getPointAt(0.7); await T.fly(mid2.clone().add(V(-4, 22, 26)), mid2.clone(), 1500);   // the sea between the station and Word Island
   await talk('mayor', 'Three shops in town will help. Each one makes its own part.');
@@ -132,12 +137,11 @@ async function layTrack() {   // the crew lays the track out over the sea, a str
   const e = P.end; T.dust(e.x, e.y + 0.2, e.z, 20);
 }
 async function opening(hooks) {
-  st().open = 1; save(); setTrainRoute(P.route); trainRunning(true); passenger();
+  HOME.awardKey('study'); giveCoins(20); st().open = 1; save(); setTrainRoute(P.route); trainRunning(true); passenger();
   const e = P.end; await T.fly(e.clone().add(V(-12, 10, 16)), e.clone(), 1600);
   sfx('fanfare'); confetti(innerWidth / 2, innerHeight / 3, 90);
   await talk('mayor', 'The railway is OPEN! Jay will drive the train between Pebble Town and Word Island.');
   await talk('pip', `Choo choo! Our friends can ride the train to town. You can too, ${S.name}: tap the train to ride it!`);
-  HOME.awardKey('study'); giveCoins(20);
   await talk('mayor', `Thank you, ${S.name}! Here is a key for you: the Study in your house is open now. 📚`);
   talkEnd(); await overview(1400); hooks.hud(true);
 }
