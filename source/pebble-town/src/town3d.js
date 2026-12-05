@@ -296,7 +296,7 @@ function buildClouds() {
   for (let i = 0; i < 9; i++) {
     const c = new THREE.Group(); c.userData.noBatch = true; const b = builder(c); const n = 3 + Math.floor(Math.random() * 3);
     for (let k = 0; k < n; k++) b.ball(1 + Math.random() * 0.8, 0xFFFFFF, k * 1.3 - n * 0.6, Math.random() * 0.5, Math.random() * 0.8, { line: 0, shadow: false });
-    const a = Math.random() * Math.PI * 2, r = (28 + Math.random() * 12) * SP, y = (i % 3 === 0 ? -9 : 7) + Math.random() * 5;
+    const a = Math.random() * Math.PI * 2, r = (28 + Math.random() * 12) * SP, y = (i % 3 === 0 ? -9 : 15) + Math.random() * 4;   // upper ones above the outer islands, so they never drift through a town
     rigidMerge(c); c.position.set(Math.cos(a) * r, y, Math.sin(a) * r); scene.add(c);
     const sp = 0.01 + Math.random() * 0.015; animated.push(t => { const aa = a + t * sp; c.position.x = Math.cos(aa) * r; c.position.z = Math.sin(aa) * r; c.lookAt(0, c.position.y, 0); });
   }
@@ -850,7 +850,7 @@ export function setCameraAt(pos, target) { camera.position.copy(pos); controls.t
 export const WB_N = 28, WB_POSTS = 7;
 export const ISLES = {
   word: { name: 'Word Island', pos: new THREE.Vector3(RX + 30, Y0 - 0.5, 3), r: 13.4, seed: 1.3, top: 0x9BD36A },
-  grammar: { name: 'Grammar Isle', pos: new THREE.Vector3(RX + 36, Y0 - 0.7, -40), r: 11, seed: 2.7, top: 0xA8D9A0 },
+  grammar: { name: 'Grammar Isle', pos: new THREE.Vector3(10, Y0 - 0.7, -46), r: 11, seed: 2.7, top: 0xA8D9A0 },   // north, behind the Cave: its bridge leaves the north shore west of the Train Station, so the railway east to Word Island never crosses it
 };
 export const WORD_ISLE = ISLES.word;
 export const BR = {};   // bridges by island key
@@ -909,6 +909,10 @@ function makeBridge(key, A, B, { sag = 1.3 } = {}) {
       r.rotation.order = 'YZX'; r.rotation.set(0, yaw, Math.atan2(p.y - q.y, Math.hypot(p.x - q.x, p.z - q.z))); r.visible = false; bg.add(r); return r; })); }
   BR[key] = W; return W;
 }
+// where the main island's coast is at x (side = -1 north, +1 south), a little inland; and an island's coast point facing P
+function shorePoint(x, side) { let z = 0; while (insideIsland(x, z + side * 0.2, 0)) z += side * 0.2; return new THREE.Vector3(x, Y0 + 0.05, z - side * 0.4); }
+function islePoint(I, P) { const dx = P.x - I.pos.x, dz = P.z - I.pos.z, L = Math.hypot(dx, dz); let t = 0; while (t < L && landField(I, dx / L * t, dz / L * t) < 0) t += 0.1;
+  t -= 0.5; return new THREE.Vector3(I.pos.x + dx / L * t, I.pos.y + 0.05, I.pos.z + dz / L * t); }
 function buildIsles() {
   // ---- Word Island: the WORD houses, the plaza with the ink fountain, the Word Workshop, the book tower, the open book, and room for new homes
   { const I = ISLES.word; I.key = 'word'; const g = isleBase(I), b = I.b;
@@ -945,7 +949,8 @@ function buildIsles() {
     [[-4.6, -3.6, 1.8], [-1.4, -3.6, 2.2], [2.6, -3.6, 2.7], [-4, 4.4, 2.4], [5.6, 2.6, 0.8], [6.8, 2.6, 1.0], [8.2, 2.6, 1.3], [-8, -2, 0.8], [8, -4, 0.8], [0, -8.5, 0.8], [-6.5, -7, 0.8], [6, -8, 0.8], [3, 7.5, 0.8]].forEach(([x, z, r]) => T.walkObs.push({ key: 'grammar', x, z, r }));
     const st = isleSign('ADJECTIVES', 3.2, 0.6); st.position.set(-4, 2.4, 3.2); g.add(st); b.box(0.12, 2.2, 0.12, 0x8A5A3B, -5.6, 1.1, 3.2); b.box(0.12, 2.2, 0.12, 0x8A5A3B, -2.4, 1.1, 3.2);
     [[-8, -2], [8, -4], [0, -8.5], [-6.5, -7], [6, -8], [3, 7.5]].forEach(([x, z], i) => tree(b, x, z, i % 2 ? 0.7 : 0.2));
-    const W0 = ISLES.word, aN = Math.atan2(W0.r - 0.4, 4), A = new THREE.Vector3(W0.pos.x + 4, W0.pos.y + 0.05, W0.pos.z - blobR(W0.r, W0.seed, aN) * Math.sin(aN) + 0.5), B = new THREE.Vector3(I.pos.x - 2, I.pos.y + 0.05, I.pos.z + I.r - 0.4);
+    // its bridge from Pebble Town's north shore (west of the Train Station) to the island's south coast (same 28 planks as before: S.gb still fits)
+    const A = shorePoint(-1 * SP, -1), B = islePoint(I, A);
     makeBridge('grammar', A, B); BR.grammar.gate = isleGate(I, B.clone().setY(I.pos.y), new THREE.Vector3(A.x - B.x, 0, A.z - B.z).normalize(), I.name);
   }
 }
@@ -1041,7 +1046,7 @@ export function bridgeFocus(key, i, ms = 900) { const W = BR[key]; const p = W.p
   return fly(p.clone().addScaledVector(W.dir, -1.2).addScaledVector(W.n, 15).setY(p.y + 5.5), p.clone().addScaledVector(W.dir, -0.2).setY(p.y - 3.0), ms); }
 export function bridgeWide(key, ms = 1400) { const W = BR[key]; const p = W.point(0.5); return fly(p.clone().addScaledVector(W.dir, -4).addScaledVector(W.n, 24).setY(p.y + 9), p.clone().addScaledVector(W.dir, 2).setY(p.y - 3), ms); }
 export function isleView(key) { const I = ISLES[key], p = I.pos, r = I.r;
-  return key === 'grammar' ? { pos: new THREE.Vector3(p.x + r * 1.5, p.y + r * 1.15, p.z + r * 1.9), target: new THREE.Vector3(p.x, p.y + 1, p.z) }
+  return key === 'grammar' ? { pos: new THREE.Vector3(p.x + r * 0.9, p.y + r * 1.25, p.z + r * 2.0), target: new THREE.Vector3(p.x, p.y + 1, p.z) }
     : { pos: new THREE.Vector3(p.x - r * 0.4, p.y + r * 1.25, p.z + r * 2.0), target: new THREE.Vector3(p.x, p.y + 0.5, p.z + 1) }; }
 export function isleFly(key, ms = 1600) { const v = isleView(key); return fly(v.pos, v.target, ms); }
 export function wordIsleView() { return isleView('word'); }

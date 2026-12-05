@@ -56,7 +56,7 @@ export function walkAt(x, z, c = CLEAR) {
 }
 
 // ---------------------------------------------------------------- finding a way (A* on a coarse grid)
-const GX0 = -T.RX - 3, GZ0 = -58, GW = Math.ceil((ISLES.word.pos.x + 36 - GX0) / CELL), GH = Math.ceil((T.RZ + 4 - GZ0) / CELL);
+const GX0 = -T.RX - 3, GZ0 = -62, GW = Math.ceil((ISLES.word.pos.x + 36 - GX0) / CELL), GH = Math.ceil((T.RZ + 4 - GZ0) / CELL);
 const cellOf = (x, z) => [Math.round((x - GX0) / CELL), Math.round((z - GZ0) / CELL)];
 const centre = (i, j) => [GX0 + i * CELL, GZ0 + j * CELL];
 function findPath(sx, sz, tx, tz) {
