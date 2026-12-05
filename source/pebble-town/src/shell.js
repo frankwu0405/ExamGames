@@ -177,7 +177,7 @@ function buildHud() {
   const refreshGo = () => { for (const b of goBar.children) { const k = b.dataset.k; b.classList.toggle('on', viewing === k); b.hidden = k === 'grammar' && !WBR.bridgeDone('word'); }
     dockDot.hidden = !(S.story.wordIsle3 && WBR.nextBridge());
     const wb = document.querySelector('.walk-btn'); if (wb) wb.classList.toggle('on', WALK.isOn());
-    const hb = document.querySelector('.hud-bottom'); if (hb) hb.textContent = viewing === 'home' ? 'Tap a place to play!' : viewing === 'grammar' && !WBR.bridgeDone('grammar') ? 'Build the bridge to visit!' : 'Tap a building!';
+    const hb = document.querySelector('.hud-bottom'); if (hb) hb.textContent = viewing === 'home' ? 'Tap a place to play!' : viewing === 'grammar' && !WBR.bridgeDone('grammar') ? 'Build the bridge to visit!' : ISLES[viewing] && ISLES[viewing].later ? 'Lost in the fog…' : 'Tap a building!';
     ST.refreshMission(); };
   setInterval(refreshGo, 400); setTimeout(refreshGo, 0);
   // game dock: the things she does in town
@@ -497,9 +497,9 @@ function openSeaChart() {
   document.body.append(ov);
 }
 const runBridge = key => { busy = true; WBR.openBridge(key, HOOKS).then(async () => { if (WBR.bridgeDone('word') && !S.story.gramIntro) await WI.grammarIntro(HOOKS); if (key === 'word' && WBR.bridgeDone('word')) WI.syncWordIsle(true); }).finally(() => { busy = false; }); };
-window.addEventListener('bridge', e => { if (busy || current) return; sfx('pop'); const k = e.detail || WBR.nextBridge(); if (!k) { pip('All the bridges are built! Visit the islands.', { hold: 3500 }); return; } runBridge(k); });
+window.addEventListener('bridge', e => { if (busy || current) return; sfx('pop'); const k = e.detail || WBR.nextBridge(); if (!k) { pip('Both bridges are built! Visit the islands.', { hold: 3500 }); return; } runBridge(k); });
 window.addEventListener('isle', e => { if (busy || current) return; sfx('pop'); const k = e.detail;
-  if (ISLES[k] && ISLES[k].later) { isleFly(k, 1400); pip(`That is ${ISLES[k].name}. Its old bridge is broken. Maybe one day…`, { hold: 4000 }); return; }   // west islands: nothing to build yet
+  if (ISLES[k] && ISLES[k].later) { (async () => { if (WALK.isOn()) await WALK.setOn(false); await visit(k, 1400, true); })(); pip(`That is ${ISLES[k].name}. Its old bridge is broken. Maybe one day…`, { hold: 4000 }); return; }   // west islands: nothing to build yet
   if (!WBR.bridgeDone(k)) return runBridge(k);
   goTo(k); });
 async function goTo(k) {

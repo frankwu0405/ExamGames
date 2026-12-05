@@ -279,9 +279,9 @@ async function talkTo(f) {
 function hello(f, text, secs = 4.5) { if (f.bubble) f.bubble.remove(); const t = text || f.K.line; f.bubble = T.makeLabel(t, 'speech-label', () => {}); f.bubbleT = secs; f.wait = secs; f.to = null; say(t); }
 // ---------------------------------------------------------------- the long walk to town: now and then one resident walks over the bridge
 // to the mainland (shopping, the library…) and back. It is slow — which is why the Mayor will want a railway.
-const TRIP_TO = [['market', 'the Market', 'some grapes and eggs'], ['library', 'the Library', 'a new book'], ['workshop', 'the Workshop', 'a new paint brush'], ['signs', 'the Sign Shop', 'a sign for my door'], ['train', 'the Train Station', 'a train ride round town']];
+const TRIP_TO = [['market', 'the Market', 'some bread and milk'], ['library', 'the Library', 'a new book'], ['workshop', 'the Workshop', 'a new paint brush'], ['signs', 'the Sign Shop', 'a sign for my door'], ['train', 'the Train Station', 'a train ride round town']];
 let tripClock = 45 + Math.random() * 40, tripping = null;
-const tripOut = f => `Off to ${f.trip.name} for ${f.trip.what}! It is a long walk from Word Island…`;
+const tripOut = f => f.trip.stay > 0 || f.trip.there ? `Shopping at ${f.trip.name}! Then the long, long walk home…` : `Off to ${f.trip.name} for ${f.trip.what}! It is a long walk from Word Island…`;
 const tripBack = f => ['Phew! That bridge is so long. My feet are tired!', 'Back home at last! Town is so far away.', 'I wish there was a train to Word Island…'][f.trip.n % 3];
 let tripN = 0;
 T.wiTrip = () => { tripClock = 0; return () => tripping && { name: tripping.K.name, to: tripping.trip && tripping.trip.name, back: tripping.trip && tripping.trip.back, left: tripping.trip && tripping.trip.pts.length, x: tripping.g.position.x, y: tripping.g.position.y, z: tripping.g.position.z }; };   // test tools
@@ -289,11 +289,12 @@ function startTrip() {
   if (!T.route || !T.walkY) return false;
   const cand = shuffle(people.filter(f => !f.trip && !f.bubble && errandState(f) !== 'asked' && errandState(f) !== 'found')); if (!cand.length) return false;
   const f = cand[0], g = f.g;
-  for (const [area, name, what] of shuffle(TRIP_TO.slice())) {
+  const riverOk = T.places.bridge && T.places.bridge.disp >= 0.9;   // the Library and Sign Shop are across the river
+  for (const [area, name, what] of shuffle(TRIP_TO.filter(([a]) => riverOk || (a !== 'library' && a !== 'signs')))) {
     const pl = T.PLOTS.find(p => p.area === area); if (!pl) continue;
     const d = Math.hypot(pl.x, pl.z) || 1, tx = pl.x - pl.x / d * (pl.r + 0.8), tz = pl.z - pl.z / d * (pl.r + 0.8);   // in front of the door (town side)
     const out = T.route(g.position.x, g.position.z, tx, tz); if (!out || !out.length) continue;
-    f.trip = { pts: out.map(([x, z]) => V(x, 0, z)), back: false, name, what, n: tripN++, stay: 0 }; f.to = null; f.wait = 0; tripping = f;
+    f.trip = { pts: out.map(([x, z]) => V(x, 0, z)), way: [[g.position.x, g.position.z], ...out], back: false, name, what, n: tripN++, stay: 0 }; f.to = null; f.wait = 0; tripping = f;
     if (f.mark) f.mark.style.display = 'none';
     return true;
   }
@@ -303,18 +304,19 @@ function tripStep(f, dt) {   // returns true while the trip is running
   const tr = f.trip, g = f.g;
   if (tr.stay > 0) { tr.stay -= dt; f.L.rotation.x *= 0.8; f.R.rotation.x *= 0.8; f.AL.rotation.x *= 0.8; f.AR.rotation.x *= 0.8;
     if (tr.stay <= 0) { const home = hoodGroup(f.H).localToWorld(V((Math.random() - 0.5) * 2, 0, (Math.random() - 0.5) * 2)); const r = T.route(g.position.x, g.position.z, home.x, home.z);
-      tr.pts = r && r.length ? r.map(([x, z]) => V(x, 0, z)) : [home]; tr.back = true;
-      if (!f.bag) { const bag = new T.THREE.Group(); bag.userData.noBatch = true; T.builder(bag).box(0.32, 0.3, 0.2, 0xC98B4F, 0, 0, 0, { line: 0.02 }); bag.position.set(0.42, 0.55, 0.1); g.add(bag); f.bag = bag; } }
+      tr.pts = (r && r.length ? r : tr.way.slice().reverse()).map(([x, z]) => V(x, 0, z)); tr.back = true;   // no way found: go back the way she came
+      if (!f.bag) { const bag = new T.THREE.Group(); bag.userData.noBatch = true; T.builder(bag).box(0.32, 0.3, 0.2, 0xC98B4F, 0, 0, 0, { line: 0.02 }); bag.position.set(0.42, 0.55, 0.1); g.add(bag); f.bag = bag; }
+      f.bag.visible = true; }
     return true; }
   const wp = tr.pts[0];
-  if (!wp) { if (!tr.back) { tr.stay = 6 + Math.random() * 5; return true; }   // in town: a little while at the shop
-    f.trip = null; tripping = null; if (f.bag) { g.remove(f.bag); f.bag = null; } f.wait = 2; g.position.y = I.pos.y; return false; }
+  if (!wp) { if (!tr.back) { tr.stay = 6 + Math.random() * 5; tr.there = true; return true; }   // in town: a little while at the shop
+    f.trip = null; tripping = null; if (f.bag) f.bag.visible = false; f.wait = 2; g.position.y = I.pos.y; return false; }
   if (f.wait > 0) { f.wait -= dt; return true; }   // stopped to chat
   const dx = wp.x - g.position.x, dz = wp.z - g.position.z, d = Math.hypot(dx, dz);
   if (d < 0.25) { tr.pts.shift(); return true; }
   const sp = Math.min(d, 1.7 * dt); g.position.x += dx / d * sp; g.position.z += dz / d * sp; g.rotation.y = Math.atan2(dx, dz);
   const y = T.walkY(g.position.x, g.position.z); if (y != null) g.position.y = y - 0.12;
-  f.phase += dt * 14; const sw = Math.sin(f.phase) * 0.55; f.L.rotation.x = sw; f.R.rotation.x = -sw; f.AL.rotation.x = -sw * 0.8; f.AR.rotation.x = f.bag ? 0 : sw * 0.8;
+  f.phase += dt * 14; const sw = Math.sin(f.phase) * 0.55; f.L.rotation.x = sw; f.R.rotation.x = -sw; f.AL.rotation.x = -sw * 0.8; f.AR.rotation.x = f.bag && f.bag.visible ? 0 : sw * 0.8;
   return true;
 }
 function tick(t, dt) {
@@ -421,7 +423,7 @@ export async function openWorkshop(hooks, lesson) {
   syncWordIsle(true);
   if (s.migrated === 1 && H === HOODS[0]) { s.migrated = 2; save(); const M = H.buildings[0], g = bGroup(H, M), wp = g.getWorldPosition(V(0, 0, 0));
     await T.fly(wp.clone().add(V(-5, 6, 8)), wp.clone().add(V(0, -0.8, 0)), 1200); sfx('fanfare'); confetti(innerWidth / 2, innerHeight / 3, 60);
-    const f = made['p:' + M.id]; if (f) hello(f, `Hi, ${S.name}! I’m ${M.keeper.name}. ${M.keeper.line}`);
+    const f = made['p:' + M.id]; if (f && !f.trip) hello(f, `Hi, ${S.name}! I’m ${M.keeper.name}. ${M.keeper.line}`);
     await talk('pip', 'The other friends are waiting in Pebble Town. Practise the words to build their homes!'); talkEnd(); }
   let c0 = I.group.localToWorld(V(H.at[0], 0, H.at[1])); T.fly(c0.clone().add(V(-6, 13, 15)), c0.clone().add(V(0, -2.5, 0)), 1200);
 

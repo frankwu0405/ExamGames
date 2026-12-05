@@ -693,7 +693,7 @@ export function camYaw() { const d = new THREE.Vector3(); camera.getWorldDirecti
 export let worldOpen = false;
 export function setWorldOpen(v) { worldOpen = !!v; if (controls) controls.maxDistance = (v ? 82 : 60) * SP; }
 export function overview(ms = 1100) { viewing = 'home'; if (controls) controls.minDistance = 16;
-  if (worldOpen) return fly(new THREE.Vector3(17 * SP, 47 * SP, 58 * SP), new THREE.Vector3(15 * SP, -0.5, -9 * SP), ms);
+  if (worldOpen) return fly(new THREE.Vector3(0, 50 * SP, 59 * SP), new THREE.Vector3(0, -0.5, -10 * SP), ms);   // the ring of islands, both sides
   return fly(new THREE.Vector3(0, 31 * SP, 43 * SP), new THREE.Vector3(0, -0.5, 1.5 * SP), ms); }
 function fly(endPos, endTarget, ms) {
   if (flightDone) flightDone();
@@ -875,8 +875,14 @@ function isleBase(I) {
   const under = new THREE.Mesh(new THREE.ConeGeometry(I.r * 0.92, I.r * 1.1, 20), toon(0x7A5236)); under.rotation.x = Math.PI; under.position.y = -1.4 - I.r * 0.55; outline(under, 0.05); g.add(under);
   for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2; b.ball(0.9, 0x8C6A48, Math.cos(a) * I.r * 0.62, -3.5 - (i % 3), Math.sin(a) * I.r * 0.62); }
   // fog over the island until its bridge is done
-  I.fogMat = new THREE.MeshBasicMaterial({ color: 0xF4F7FA, transparent: true, opacity: 0.72, depthWrite: false });
-  const puffs = []; for (let i = 0; i < (I.puffs || 16); i++) { const a = Math.random() * Math.PI * 2, r = Math.random() * I.r * 0.85; const m = new THREE.Mesh(new THREE.SphereGeometry(1.8 + Math.random() * 1.6, 12, 8), I.fogMat);
+  I.fogMat = new THREE.MeshBasicMaterial({ color: 0xF4F7FA, transparent: true, opacity: I.later ? 0.9 : 0.72, depthWrite: false });
+  const puffs = [];
+  if (I.later) {   // not reached yet: the whole island, top to bottom, sits inside one lumpy cloud bank — only a faint shape shows
+    const core = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), I.fogMat); core.scale.set(I.r * 1.4, I.r * 1.0, I.r * 1.4); core.position.y = -I.r * 0.42; g.add(core);
+    for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2 + Math.random() * 0.4, up = i % 3 === 0 ? 0.55 : i % 3 === 1 ? 0.05 : -0.6;
+      const m = new THREE.Mesh(new THREE.SphereGeometry(I.r * (0.38 + Math.random() * 0.12), 14, 10), I.fogMat);
+      m.position.set(Math.cos(a) * I.r * 1.1, -I.r * 0.42 + up * I.r * 0.95, Math.sin(a) * I.r * 1.1); g.add(m); puffs.push([m, m.position.x, Math.random() * 6]); }
+  } else for (let i = 0; i < (I.puffs || 16); i++) { const a = Math.random() * Math.PI * 2, r = Math.random() * I.r * 0.85; const m = new THREE.Mesh(new THREE.SphereGeometry(1.8 + Math.random() * 1.6, 12, 8), I.fogMat);
     m.position.set(Math.cos(a) * r, 1.4 + Math.random() * 2.4, Math.sin(a) * r); m.scale.y = 0.6; g.add(m); puffs.push([m, m.position.x, Math.random() * 6]); }
   I.label = makeLabel(I.name + ' 🔒', 'place-label', () => window.dispatchEvent(new CustomEvent('isle', { detail: I.key })));
   const lp = new THREE.Vector3(I.pos.x, I.pos.y + 6.5, I.pos.z);
@@ -892,7 +898,7 @@ function isleGate(I, at, dir, label) {
   return { gate, doors };
 }
 // a long rope bridge from A to B (world points on the two islands' edges), hidden plank by plank until built
-function makeBridge(key, A, B, { sag = 1.3 } = {}) {
+function makeBridge(key, A, B, { sag = 1.3, broken = false } = {}) {
   const d = new THREE.Vector3().subVectors(B, A).setY(0), len = d.length(); d.normalize(); const n = new THREE.Vector3(-d.z, 0, d.x);
   const W = { key, a: A.clone(), b: B.clone(), dir: d, n, len, sag, planks: [], posts: [], ropes: [], side: 1 };
   W.point = t => new THREE.Vector3(A.x + (B.x - A.x) * t, A.y + (B.y - A.y) * t - sag * Math.sin(Math.PI * t), A.z + (B.z - A.z) * t);
@@ -901,13 +907,13 @@ function makeBridge(key, A, B, { sag = 1.3 } = {}) {
   // short stubs of old planks at both ends
   for (let k = 0; k < 3; k++) { plank(0.5, A.clone().addScaledVector(d, -0.3 - k * 0.62), 0); plank(0.5, B.clone().addScaledVector(d, 0.3 + k * 0.62), 0); }
   const seg = len / WB_N;
-  for (let i = 0; i < WB_N; i++) { const p = W.point((i + 0.5) / WB_N), p0 = W.point(i / WB_N), p1 = W.point((i + 1) / WB_N);
+  for (let i = 0; i < (broken ? 0 : WB_N); i++) { const p = W.point((i + 0.5) / WB_N), p0 = W.point(i / WB_N), p1 = W.point((i + 1) / WB_N);
     const m = plank(seg * 0.82, p, Math.atan2(p1.y - p0.y, Math.hypot(p1.x - p0.x, p1.z - p0.z))); m.visible = false; m.userData.home = p.clone(); W.planks.push(m); }
   const post = p => { const grp = new THREE.Group(); grp.position.copy(p); grp.rotation.y = yaw; bg.add(grp); const pb = builder(grp, true);
     [-0.88, 0.88].forEach(z => { pb.box(0.18, 1.5, 0.18, 0x6B4A33, 0, 0.55, z); pb.box(0.34, 0.34, 0.34, 0xFFF4D6, 0, 1.45, z, { line: 0.03 }); pb.cone(0.3, 0.3, 0xEF5B4C, 0, 1.76, z, { seg: 4, ry: Math.PI / 4, line: 0.02 }); });
     grp.traverse(m => { if (m.isMesh && m.material.color && m.material.color.getHex() === 0xFFF4D6) { m.material.emissive = new THREE.Color(0xFFC94A); m.material.emissiveIntensity = 0.9; } }); return grp; };
   post(A.clone().addScaledVector(d, -0.2));
-  for (let k = 1; k <= WB_POSTS; k++) { const p = W.point(k / WB_POSTS), q = W.point((k - 1) / WB_POSTS); const g2 = post(p); g2.visible = false; W.posts.push(g2);
+  for (let k = 1; k <= (broken ? 0 : WB_POSTS); k++) { const p = W.point(k / WB_POSTS), q = W.point((k - 1) / WB_POSTS); const g2 = post(p); g2.visible = false; W.posts.push(g2);
     W.ropes.push([-0.88, 0.88].map(z => { const r = new THREE.Mesh(new THREE.BoxGeometry(p.distanceTo(q), 0.05, 0.05), smat(0xD8C49A)); r.position.copy(p).add(q).multiplyScalar(0.5).addScaledVector(n, z); r.position.y += 1.05;
       r.rotation.order = 'YZX'; r.rotation.set(0, yaw, Math.atan2(p.y - q.y, Math.hypot(p.x - q.x, p.z - q.z))); r.visible = false; bg.add(r); return r; })); }
   W.group = bg; BR[key] = W; return W;
@@ -960,7 +966,7 @@ function buildIsles() {
   for (const [key, A] of [['nature', new THREE.Vector3(-RX + 0.4, Y0 + 0.05, 3)], ['number', shorePoint(-14 * SP, -1)]]) {
     const I = ISLES[key]; I.key = key; const g = isleBase(I), b = I.b;
     [[-6, -5], [5, -6], [-7, 5], [6, 6], [0, -8], [-2, 7]].forEach(([x, z], i) => tree(b, x * I.r / 12, z * I.r / 12, i % 2 ? 0.7 : 0.2));
-    const B = islePoint(I, A); makeBridge(key, A, B); BR[key].gate = isleGate(I, B.clone().setY(I.pos.y), new THREE.Vector3(A.x - B.x, 0, A.z - B.z).normalize(), I.name);
+    const B = islePoint(I, A); makeBridge(key, A, B, { broken: true });   // planks come when its lessons do BR[key].gate = isleGate(I, B.clone().setY(I.pos.y), new THREE.Vector3(A.x - B.x, 0, A.z - B.z).normalize(), I.name);
   }
 }
 // the island grows: a new patch of land swells out of its rim (local x, z = the patch centre), for the town to spread onto
