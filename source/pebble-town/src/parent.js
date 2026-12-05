@@ -1,6 +1,6 @@
 // Grown-ups page: what's mastered, what keeps going wrong, and settings.
 import { S, save, h, sfx, say, englishVoices, setVoice, resetAll, exportSave, importSave, isProtected, protectStorage, backupLink, shortenLink, unpackSave, writeSave } from './core.js';
-import { cloud, syncNow, turnOn, fetchSave, sendMessage, idFor, progressOf as saveProgress, summary } from './cloud.js';
+import { cloud, syncNow, turnOn, fetchSave, listBackups, backupNow, sendMessage, idFor, progressOf as saveProgress, summary } from './cloud.js';
 import { CREDITS } from './images.gen.js';
 import { SPELLING, SENTENCES, GRAMMAR } from './data.js';
 import { progressOf, syncTown, previewFinale } from './shell.js';
@@ -157,9 +157,19 @@ function cloudBox() {
         (() => { let prev = null; try { prev = JSON.parse(localStorage.getItem('pebbleTown_v1_before_restore') || 'null'); } catch (e) { }
           return prev && prev.items ? btn('paper', '↩️ Undo the last load', () => {
             if (!confirm(`Before the last load, this device had:\n${prev.name || '?'}: ${summary(prev)}\n\nNow it has:\n${S.name}: ${summary(S)}\n\nGo back to the earlier progress?`)) { msg.textContent = 'Nothing changed.'; return; }
-            writeSave(prev); location.reload(); }) : ''; })()),
-      h('p', { style: { margin: '8px 0 0', fontSize: '15px' } }, 'This device: ' + summary(S)));
+            prev.pushCloud = 1; writeSave(prev); location.reload(); }) : ''; })()),
+      h('p', { style: { margin: '8px 0 0', fontSize: '15px' } }, 'This device: ' + summary(S)),
+      olderCopies());
   };
+  // the rolling backups (one per play day, last 5) — each can be brought back
+  const olderCopies = () => { const box = h('div', { style: { marginTop: '8px' } });
+    box.append(btn('paper', '🕘 Older copies', async () => { box.textContent = 'Looking…'; const list = await listBackups();
+      box.textContent = ''; if (!list.length) { box.append(h('p', { style: { margin: '4px 0', fontSize: '15px' } }, 'No older copies yet. One is kept each play day (the last 5).')); return; }
+      for (const b of list) box.append(h('div', { style: { display: 'flex', alignItems: 'center', gap: '8px', margin: '4px 0', fontSize: '15px' } },
+        h('span', { style: { flex: '1' } }, `${new Date(b.t).toLocaleString()}${b.why && b.why !== 'daily' ? ' (' + b.why + ')' : ''}: ${summary(b.save)}`),
+        btn('red', 'Bring back', async () => { if (!confirm(`Go back to the copy from ${new Date(b.t).toLocaleString()}?\n${summary(b.save)}\n\nNow this device has:\n${summary(S)}`)) return;
+          box.textContent = 'Keeping a copy of today first…'; await backupNow('before going back'); const o = b.save; o.cloudCode = S.cloudCode; o.cloudOff = ''; o.pushCloud = 1; writeSave(o); location.reload(); })));
+    })); return box; };
   draw(); return h('div', {}, out, msg);
 }
 function messageBox() {

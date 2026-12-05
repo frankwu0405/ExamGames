@@ -34,9 +34,30 @@ export async function syncNow(force) {
     if (!force && d === lastSent) { cloud.busy = false; return true; }
     const r = await fetch(`${BASE}/saves/${seg(S.cloudCode)}?key=${KEY}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, keepalive: d.length < 60000, body: JSON.stringify(fields({ d, t: Date.now(), game: GAME })) });
     if (!r.ok) throw new Error('HTTP ' + r.status);
-    lastSent = d; cloud.last = Date.now(); cloud.err = ''; cloud.busy = false; return true;
+    lastSent = d; cloud.last = Date.now(); cloud.err = ''; cloud.busy = false; rollBackup(d); return true;
   } catch (e) { cloud.err = String(e.message || e); cloud.busy = false; return false; }
 }
+// Rolling backups: besides the live copy, keep the last 5 play days as separate cloud copies (<code>-BK0…BK4).
+// One is written at most every 18 hours of real time, after a good sync, so a bad day (or a bad update of the game) can be undone.
+const BK_N = 5, BK_GAP = 18 * 3600e3, BK_KEY = 'pebbleTown_v1_backup';
+const bkId = (code, i) => `${code}-BK${i}`;   // idFor never makes a second '-', so this can't clash with a player
+async function putBackup(d, why) {
+  let st = {}; try { st = JSON.parse(localStorage.getItem(BK_KEY) || '{}'); } catch (e) { }
+  const i = ((st.i ?? -1) + 1) % BK_N;
+  const r = await fetch(`${BASE}/saves/${seg(bkId(S.cloudCode, i))}?key=${KEY}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(fields({ d, t: Date.now(), game: GAME, why: why || 'daily' })) });
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  localStorage.setItem(BK_KEY, JSON.stringify({ i, t: Date.now() }));
+}
+async function rollBackup(d) { try { const st = JSON.parse(localStorage.getItem(BK_KEY) || '{}'); if (Date.now() - (st.t || 0) < BK_GAP) return; await putBackup(d); } catch (e) { /* next time */ } }
+// an extra copy right now, e.g. before the game reshapes her save
+export async function backupNow(why) { if (!S.cloudCode) return false; try { await putBackup(await packSave(), why); return true; } catch (e) { return false; } }
+// the older copies, newest first: [{ i, t, why, save }]
+export async function listBackups() { const out = [];
+  await Promise.all(Array.from({ length: BK_N }, async (_, i) => { try {
+    const r = await fetch(`${BASE}/saves/${seg(bkId(S.cloudCode, i))}?key=${KEY}`, { signal: AbortSignal.timeout(6000) }); if (!r.ok) return;
+    const j = await r.json(); out.push({ i, t: +j.fields.t.integerValue, why: (j.fields.why || {}).stringValue || '', save: await unpackSave(j.fields.d.stringValue) });
+  } catch (e) { } }));
+  return out.sort((a, b) => b.t - a.t); }
 export async function turnOn() { const id = idFor(S.name); if (!id) throw new Error('no name'); S.cloudCode = id; S.cloudOff = ''; save(); const ok = await syncNow(true); if (!ok) { const bad = cloud.err; S.cloudCode = ''; save(); throw new Error(bad || 'offline'); } return S.cloudCode; }
 export async function fetchSave(code) {
   const r = await fetch(`${BASE}/saves/${seg(code)}?key=${KEY}`, { signal: AbortSignal.timeout(6000) }); if (r.status === 404) throw new Error('nocode'); if (!r.ok) throw new Error('HTTP ' + r.status);
@@ -57,6 +78,8 @@ document.addEventListener('visibilitychange', async () => { if (!S.cloudCode) re
 const blank = () => !S.coins && !Object.keys(S.items || {}).length && !(S.decor || []).length;
 export async function cloudStart(confirmFn) {
   const id = idFor(S.name); if (!id || S.cloudOff === id) return false;
+  // a grown-up deliberately went back to an older copy: that copy becomes the cloud copy (don't pull the newer one back in)
+  if (S.pushCloud) { delete S.pushCloud; if (S.cloudCode === id) { save(); syncNow(true); } else save(); return false; }
   if (S.cloudCode === id && !blank()) { const g = await cloudAhead(); if (g) { writeSave(mergeSaves(g.save, S)); location.reload(); return true; } syncNow(); return false; }
   try {
     const { save: o, t } = await fetchSave(id).catch(e => { if (e.message === 'nocode') return { save: null }; throw e; });
