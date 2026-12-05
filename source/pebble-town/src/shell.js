@@ -211,7 +211,7 @@ export async function openArea(id) {
   if (current || busy) return;
   if (id === 'storm') return lighthouse();
   if (id === 'home') return HOME.enter();
-  if (RAIL.met() && id === 'train') { if (RAIL.isOpen()) window.dispatchEvent(new Event('train-tap')); else pip('The railway is not ready yet. Help the shops build it! 🚂', { hold: 3200 }); return; }   // the station is for riding now
+  if (RAIL.met() && id === 'train') { if (RAIL.isOpen()) window.dispatchEvent(new Event('train-tap')); else { pip(RAIL.stillToDo(), { hold: 5200 }); (async () => { busy = true; try { if (await RAIL.showPending(HOOKS)) { ST.refreshMission(); refreshLabels(); } } finally { busy = false; } })(); } return; }   // the station is for riding now
   if (RAIL.shopLocked(id)) { sfx('pop'); pip(`${PLACE_NAMES[id]} is closed for now. It will help with a later part of the railway!`, { hold: 3400 }); return; }
   const A = AREAS[id]; if (!A) return;
   audioInit(); sfx('whoosh'); hush(); current = A; S.lastArea = id; save();

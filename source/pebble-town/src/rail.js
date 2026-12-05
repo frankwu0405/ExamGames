@@ -114,6 +114,8 @@ export function roundDone(area, stars, shelf) {
   if (!met() || isOpen() || shelf || stars < 2) return; const J = JOBS.find(j => j.area === area); if (!J) return;
   const s = st(), n = s.jobs[area] || 0; if (n >= NEED) return; s.jobs[area] = n + 1; if (n + 1 >= NEED) s.pending = area; save();
 }
+export function stillToDo() { const left = JOBS.filter(J => (st().jobs[J.area] || 0) < NEED).map(J => `${J.icon} ${J.shop} (${st().jobs[J.area] || 0}/${NEED})`);
+  return left.length ? `The railway is not ready yet. Still to do: ${left.join(', ')}. A good round is 2★ or more!` : 'The railway is almost ready!'; }
 export function jobLine(area) { const n = st().jobs[area] || 0; return isOpen() ? '' : n >= NEED ? '🚂 ✓' : `🚂 ${n}/${NEED}`; }
 export function roundNote(area) { const J = JOBS.find(j => j.area === area); if (!J || !met() || isOpen()) return ''; const n = st().jobs[area] || 0;
   return n >= NEED ? '' : `🚂 Railway job: ${J.job.toLowerCase()} (${n}/${NEED} rounds)`; }
