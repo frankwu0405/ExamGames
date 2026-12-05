@@ -525,7 +525,13 @@ export function townNews() {
   HOODS.forEach((H, i) => { const L = LESSONS[H.lesson]; if (!L) return;
     if (letterRead(H.lesson) && L.news) out.push(...L.news);
     else if (!letterArrived(H.lesson) && L.rumor && i > 0 && letterRead(HOODS[i - 1].lesson)) out.push(L.rumor); });
-  if (letterRead(12)) out.push('Our little train only goes round Pebble Town. I wish it could go to Word Island!', 'Kay wants to visit the Market by train. But there are no tracks to the islands yet…');
+  const R = S.rail || {}, jobs = R.jobs || {};
+  if (R.open) out.push('Have you ridden the new train to Word Island? Jay drives it!', 'Kay comes to the Market by train now. So fast!');
+  else if (R.met) { out.push('The Mayor wants a railway to Word Island! Everyone is helping.');
+    if ((jobs.detective || 0) < 2) out.push('The detectives are looking for the best way across the sea…');
+    if ((jobs.signs || 0) < 2) out.push('The Sign Shop needs to paint the station signs!');
+    if ((jobs.library || 0) < 2) out.push('The Library is getting the timetable ready.'); }
+  else if (letterRead(12)) out.push('Our little train only goes round Pebble Town. I wish it could go to Word Island!', 'Kay wants to visit the Market by train. But there are no tracks to the islands yet…');
   return out;
 }
 T.wiThing = n => made['t:' + n];

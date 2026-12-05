@@ -196,7 +196,10 @@ export function sayBubble(id, text, secs = 3.5) {
 }
 let newsSrc = null; export function setNews(fn) { newsSrc = fn; }
 // town residents mix their own lines with news about what's happening (new neighbours, letters, rumours)
-export function randomLine(id) { const f = folk[id]; const news = newsSrc ? newsSrc() : []; if (news.length && Math.random() < 0.6) return news[Math.floor(Math.random() * news.length)]; return f.lines[Math.floor(Math.random() * f.lines.length)]; }
+// once the railway is open the station folk talk about the new line, not the old loop
+const TRAIN_OPEN = ['All aboard for Word Island!', 'Next stop: Word Island! Mind the gap!', 'Jay drives the new train. I check the tickets!', 'Choo choo! Over the sea we go!'];
+export function randomLine(id) { const f = folk[id]; const news = newsSrc ? newsSrc() : []; if (news.length && Math.random() < 0.6) return news[Math.floor(Math.random() * news.length)];
+  const L = f.area === 'train' && T.railStops && T.railStops() ? TRAIN_OPEN : f.lines; return L[Math.floor(Math.random() * L.length)]; }
 export function setQuest(id, on) {
   const f = folk[id]; if (!f) return; f.quest = on;
   if (on && !f.mark) f.mark = T.makeLabel('!', 'quest-mark', () => T.onPersonProxy && T.onPersonProxy(id));
