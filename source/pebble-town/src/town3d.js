@@ -949,8 +949,8 @@ function buildIsles() {
     I.workshop = ws; isleTap(ws, [4, 4, 3.4], [0, 1.8, 0], tapEvt('word', 'workshop'));
     isleTap(g, [12, 2.8, 2.6], [0, 1.4, -9.4], tapEvt('word', 'houses')); isleTap(g, [2.8, 5.6, 2.4], [8.8, 2.8, -4.6], tapEvt('word', 'tower'));
     isleTap(g, [2.4, 2.6, 2.4], [0, 1.3, 0], tapEvt('word', 'fountain')); isleTap(g, [4.8, 1.2, 3.6], [-8.6, 0.6, 3.2], tapEvt('word', 'book'));
-    [[0, 0, 1.5], [-5.4, -9, 1.5], [-1.8, -9.8, 1.5], [1.8, -9.8, 1.5], [5.4, -9, 1.5], [8.8, -4.6, 1.7], [-8.6, 3.2, 1.9], [-6.4, -4.2, 2.5], [-10, -2.5, 0.8], [-8.4, -7.8, 0.8], [10.2, 1, 0.8], [-11.5, -6.4, 2.0], [-9.3, -6.9, 0.8], [2.8, -10.6, 0.8], [-3.4, -10.6, 0.8], [10, -6, 0.8], [-8, 8.6, 0.8], [8.6, 8, 0.8]].forEach(([x, z, r]) => T.walkObs.push({ key: 'word', x, z, r }));
-    [[-10, -2.5], [-8.4, -7.8], [10.2, 1], [2.8, -10.6], [-3.4, -10.6], [10, -6], [-8, 8.6], [8.6, 8]].forEach(([x, z], i) => tree(b, x, z, i % 3 ? 0.7 : 0.2));
+    [[0, 0, 1.5], [-5.4, -9, 1.5], [-1.8, -9.8, 1.5], [1.8, -9.8, 1.5], [5.4, -9, 1.5], [8.8, -4.6, 1.7], [-8.6, 3.2, 1.9], [-6.4, -4.2, 2.5], [-11.2, 4.8, 0.8], [-8.4, -7.8, 0.8], [10.2, 1, 0.8], [-11.8, -6.6, 1.2], [2.8, -10.6, 0.8], [-3.4, -10.6, 0.8], [10, -6, 0.8], [-8, 8.6, 0.8], [8.6, 8, 0.8]].forEach(([x, z, r]) => T.walkObs.push({ key: 'word', x, z, r }));
+    [[-11.2, 4.8], [-8.4, -7.8], [10.2, 1], [2.8, -10.6], [-3.4, -10.6], [10, -6], [-8, 8.6], [8.6, 8]].forEach(([x, z], i) => tree(b, x, z, i % 3 ? 0.7 : 0.2));
     // its bridge, from Pebble Town's east shore to the island's west edge, and the gate there
     const A = new THREE.Vector3(RX - 0.4, Y0 + 0.05, I.pos.z), B = new THREE.Vector3(I.pos.x - blobR(I.r, I.seed, Math.PI) + 0.5, I.pos.y + 0.05, I.pos.z);
     makeBridge('word', A, B); BR.word.gate = isleGate(I, B.clone().setY(I.pos.y), new THREE.Vector3(-1, 0, 0), I.name);

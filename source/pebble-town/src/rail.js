@@ -63,7 +63,7 @@ function build() {
   bb.box(1.1, 0.8, 0.08, 0xFFFDF4, -3.0, 1.15, -1.9); for (let r = 0; r < 3; r++) bb.box(0.8, 0.06, 0.02, 0x2E2A4F, -3.0, 1.35 - r * 0.2, -1.85, { line: 0 });
   bb.box(0.1, 1.2, 0.1, 0x8A5A3B, -3.0, 0.5, -1.95);
   bb.box(1.0, 1.3, 0.9, 0x4FB3D9, -0.5, 0.65, -1.5); bb.box(1.2, 0.14, 1.1, 0xEF5B4C, -0.5, 1.37, -1.5); bb.box(0.5, 0.35, 0.04, 0xBFE6F5, -0.5, 0.85, -1.04, { line: 0.01 });
-  P = { route, track, signs, board, end, stationAt: [T.PLOTS.find(p => p.area === 'train').x - 2.2, T.PLOTS.find(p => p.area === 'train').z + 3.6], platformAt: (() => { const q = end.clone().add(V(-Math.cos(yawE) * 1.6 - Math.sin(yawE) * 1.4, 0, Math.sin(yawE) * 1.6 - Math.cos(yawE) * 1.4)); return [q.x, q.z]; })() };
+  P = { route, track, signs, board, end, stationAt: [T.PLOTS.find(p => p.area === 'train').x - 2.2, T.PLOTS.find(p => p.area === 'train').z + 3.6], platformAt: (() => { const q = I.group.localToWorld(V(-10, 0, -4.5)); return [q.x, q.z]; })() };   // a walkable spot by the platform
   return P;
 }
 T.railDbg = () => P && { track: P.track.visible, kids: P.track.children.length, vis: P.track.children.filter(m => m.visible).length, inScene: !!P.track.parent };
@@ -76,6 +76,7 @@ export function sync() {
   if (isOpen()) { setTrainRoute(P.route); trainRunning(true); }
 }
 export const railStops = () => isOpen() && P ? { platform: P.platformAt, station: P.stationAt } : null;
+T.railStops = railStops;   // Word Island residents ride the train once the line is open
 
 // ---------------------------------------------------------------- the meeting
 export async function meeting(hooks) {
