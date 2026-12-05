@@ -850,7 +850,10 @@ export function setCameraAt(pos, target) { camera.position.copy(pos); controls.t
 export const WB_N = 28, WB_POSTS = 7;
 export const ISLES = {
   word: { name: 'Word Island', pos: new THREE.Vector3(RX + 30, Y0 - 0.5, 3), r: 13.4, seed: 1.3, top: 0x9BD36A },
-  grammar: { name: 'Grammar Isle', pos: new THREE.Vector3(10, Y0 - 0.7, -46), r: 11, seed: 2.7, top: 0xA8D9A0 },   // north, behind the Cave: its bridge leaves the north shore west of the Train Station, so the railway east to Word Island never crosses it
+  grammar: { name: 'Grammar Isle', pos: new THREE.Vector3(10, Y0 - 0.7, -46), r: 11, seed: 2.7, top: 0xA8D9A0 },
+  // the west side (math and science) mirrors the east (language). Still in fog: their lessons come later.
+  nature: { name: 'Nature Isle', pos: new THREE.Vector3(-(RX + 30), Y0 - 0.6, 3), r: 12.5, seed: 4.1, top: 0x8CCB62, later: true, puffs: 10 },
+  number: { name: 'Number Isle', pos: new THREE.Vector3(-36, Y0 - 0.8, -38), r: 11, seed: 5.3, top: 0xB5D98A, later: true, puffs: 10 },   // north, behind the Cave: its bridge leaves the north shore west of the Train Station, so the railway east to Word Island never crosses it
 };
 export const WORD_ISLE = ISLES.word;
 export const BR = {};   // bridges by island key
@@ -873,7 +876,7 @@ function isleBase(I) {
   for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2; b.ball(0.9, 0x8C6A48, Math.cos(a) * I.r * 0.62, -3.5 - (i % 3), Math.sin(a) * I.r * 0.62); }
   // fog over the island until its bridge is done
   I.fogMat = new THREE.MeshBasicMaterial({ color: 0xF4F7FA, transparent: true, opacity: 0.72, depthWrite: false });
-  const puffs = []; for (let i = 0; i < 16; i++) { const a = Math.random() * Math.PI * 2, r = Math.random() * I.r * 0.85; const m = new THREE.Mesh(new THREE.SphereGeometry(1.8 + Math.random() * 1.6, 12, 8), I.fogMat);
+  const puffs = []; for (let i = 0; i < (I.puffs || 16); i++) { const a = Math.random() * Math.PI * 2, r = Math.random() * I.r * 0.85; const m = new THREE.Mesh(new THREE.SphereGeometry(1.8 + Math.random() * 1.6, 12, 8), I.fogMat);
     m.position.set(Math.cos(a) * r, 1.4 + Math.random() * 2.4, Math.sin(a) * r); m.scale.y = 0.6; g.add(m); puffs.push([m, m.position.x, Math.random() * 6]); }
   I.label = makeLabel(I.name + ' 🔒', 'place-label', () => window.dispatchEvent(new CustomEvent('isle', { detail: I.key })));
   const lp = new THREE.Vector3(I.pos.x, I.pos.y + 6.5, I.pos.z);
@@ -952,6 +955,12 @@ function buildIsles() {
     // its bridge from Pebble Town's north shore (west of the Train Station) to the island's south coast (same 28 planks as before: S.gb still fits)
     const A = shorePoint(-1 * SP, -1), B = islePoint(I, A);
     makeBridge('grammar', A, B); BR.grammar.gate = isleGate(I, B.clone().setY(I.pos.y), new THREE.Vector3(A.x - B.x, 0, A.z - B.z).normalize(), I.name);
+  }
+  // ---- Nature Isle and Number Isle: empty land under fog, a closed gate, and only the stubs of an old bridge (nothing to build yet)
+  for (const [key, A] of [['nature', new THREE.Vector3(-RX + 0.4, Y0 + 0.05, 3)], ['number', shorePoint(-14 * SP, -1)]]) {
+    const I = ISLES[key]; I.key = key; const g = isleBase(I), b = I.b;
+    [[-6, -5], [5, -6], [-7, 5], [6, 6], [0, -8], [-2, 7]].forEach(([x, z], i) => tree(b, x * I.r / 12, z * I.r / 12, i % 2 ? 0.7 : 0.2));
+    const B = islePoint(I, A); makeBridge(key, A, B); BR[key].gate = isleGate(I, B.clone().setY(I.pos.y), new THREE.Vector3(A.x - B.x, 0, A.z - B.z).normalize(), I.name);
   }
 }
 // the island grows: a new patch of land swells out of its rim (local x, z = the patch centre), for the town to spread onto
@@ -1047,6 +1056,7 @@ export function bridgeFocus(key, i, ms = 900) { const W = BR[key]; const p = W.p
 export function bridgeWide(key, ms = 1400) { const W = BR[key]; const p = W.point(0.5); return fly(p.clone().addScaledVector(W.dir, -4).addScaledVector(W.n, 24).setY(p.y + 9), p.clone().addScaledVector(W.dir, 2).setY(p.y - 3), ms); }
 export function isleView(key) { const I = ISLES[key], p = I.pos, r = I.r;
   return key === 'grammar' ? { pos: new THREE.Vector3(p.x + r * 0.9, p.y + r * 1.25, p.z + r * 2.0), target: new THREE.Vector3(p.x, p.y + 1, p.z) }
+    : I.later ? { pos: new THREE.Vector3(p.x + r * 0.6, p.y + r * 1.9, p.z + r * 2.8), target: new THREE.Vector3(p.x, p.y + 0.5, p.z) }   // still in fog: look from further off
     : { pos: new THREE.Vector3(p.x - r * 0.4, p.y + r * 1.25, p.z + r * 2.0), target: new THREE.Vector3(p.x, p.y + 0.5, p.z + 1) }; }
 export function isleFly(key, ms = 1600) { const v = isleView(key); return fly(v.pos, v.target, ms); }
 export function wordIsleView() { return isleView('word'); }

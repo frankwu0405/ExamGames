@@ -2,7 +2,7 @@
 import { setShelf, runClear, clearQ, replayOops, oopsFixed, dueCards, dueCount, reviewed, protectStorage, unpackSave, writeSave, S, save, load, h, $, wait, sfx, say, hush, pip, pipMount, pipVisible, audioInit, musicStart, musicStop, giveCoins, confetti, burst, renderCoins, streakHit, streakReset, PIP_SVG, speakBtn, SPEAKER_SVG } from './core.js';
 import { caveView, flyIntoCave, setCameraAt } from './town3d.js';
 import { cloudsIn, cloudsCovered, cloudsOut } from './clouds.js';
-import { T, initTown, labelsVisible, setProgress, setWords, setDecor, focus, overview, pauseTown, setIdleSpin, setLabelHTML, lighthouseOn, trainRunning, setSky, PLACE_NAMES, TOWN_WORDS, DECOR_LIST, decorThumb, decorFull, focusSpot, visit, viewing, setWorldOpen, WB_N } from './town3d.js';
+import { T, initTown, labelsVisible, setProgress, setWords, setDecor, focus, overview, pauseTown, setIdleSpin, setLabelHTML, lighthouseOn, trainRunning, setSky, PLACE_NAMES, TOWN_WORDS, DECOR_LIST, decorThumb, decorFull, focusSpot, visit, viewing, setWorldOpen, WB_N, ISLES, isleFly } from './town3d.js';
 import { SPELLING, SENTENCES, GRAMMAR } from './data.js';
 import * as F from './folk.js';
 import * as ST from './story.js';
@@ -499,6 +499,7 @@ function openSeaChart() {
 const runBridge = key => { busy = true; WBR.openBridge(key, HOOKS).then(async () => { if (WBR.bridgeDone('word') && !S.story.gramIntro) await WI.grammarIntro(HOOKS); if (key === 'word' && WBR.bridgeDone('word')) WI.syncWordIsle(true); }).finally(() => { busy = false; }); };
 window.addEventListener('bridge', e => { if (busy || current) return; sfx('pop'); const k = e.detail || WBR.nextBridge(); if (!k) { pip('All the bridges are built! Visit the islands.', { hold: 3500 }); return; } runBridge(k); });
 window.addEventListener('isle', e => { if (busy || current) return; sfx('pop'); const k = e.detail;
+  if (ISLES[k] && ISLES[k].later) { isleFly(k, 1400); pip(`That is ${ISLES[k].name}. Its old bridge is broken. Maybe one day…`, { hold: 4000 }); return; }   // west islands: nothing to build yet
   if (!WBR.bridgeDone(k)) return runBridge(k);
   goTo(k); });
 async function goTo(k) {
