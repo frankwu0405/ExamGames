@@ -2,7 +2,7 @@
 import { setShelf, runClear, clearQ, replayOops, oopsFixed, dueCards, dueCount, reviewed, protectStorage, unpackSave, writeSave, S, save, load, h, $, wait, sfx, say, hush, pip, pipMount, pipVisible, audioInit, musicStart, musicStop, giveCoins, confetti, burst, renderCoins, streakHit, streakReset, PIP_SVG, speakBtn, SPEAKER_SVG } from './core.js';
 import { caveView, flyIntoCave, setCameraAt } from './town3d.js';
 import { cloudsIn, cloudsCovered, cloudsOut } from './clouds.js';
-import { T, initTown, labelsVisible, setProgress, setWords, setDecor, focus, overview, pauseTown, setIdleSpin, setLabelHTML, lighthouseOn, trainRunning, setSky, PLACE_NAMES, TOWN_WORDS, DECOR_LIST, decorThumb, decorFull, focusSpot, visit, viewing, setWorldOpen, WB_N, ISLES, isleFly } from './town3d.js';
+import { T, initTown, labelsVisible, setProgress, setWords, setDecor, focus, overview, pauseTown, setIdleSpin, setLabelHTML, lighthouseOn, trainRunning, setSky, PLACE_NAMES, TOWN_WORDS, DECOR_LIST, decorThumb, decorFull, focusSpot, visit, viewing, setWorldOpen, WB_N, ISLES, isleFly, isleShown } from './town3d.js';
 import { SPELLING, SENTENCES, GRAMMAR } from './data.js';
 import * as F from './folk.js';
 import * as ST from './story.js';
@@ -66,7 +66,7 @@ export async function boot() {
   const fromCave = new URLSearchParams(location.search).get('from') === 'cave'; const curtain = fromCave ? cloudsCovered() : null;
   try { await Promise.race([Promise.all([document.fonts.load('40px Chewy'), document.fonts.load('bold 20px Andika')]), wait(1500)]); } catch (e) { }
   townEl = h('div', { id: 'town' }); document.body.append(townEl);
-  initTown(townEl, { onPick: id => WALK.isOn() ? WALK.toPlace(id) : openArea(id), onWordTap: tapWord, onPerson: id => { if (!busy && !current) ST.tapPerson(id); }, onCave: goCave }); WBR.syncBridge(); setWorldOpen(WBR.bridgeDone('word')); WI.syncWordIsle(WBR.bridgeDone('word'));
+  initTown(townEl, { onPick: id => WALK.isOn() ? WALK.toPlace(id) : openArea(id), onWordTap: tapWord, onPerson: id => { if (!busy && !current) ST.tapPerson(id); }, onCave: goCave }); WBR.syncBridge(); setWorldOpen(WBR.bridgeDone('word')); ['grammar', 'nature', 'number'].forEach(k => isleShown(k, WBR.bridgeDone('word')));   // the outer islands appear once Word Island is reached WI.syncWordIsle(WBR.bridgeDone('word'));
   try { const l = document.createElement('link'); l.rel = 'prefetch'; l.href = 'cave.html'; document.head.append(l); } catch (e) { }
   T.onPersonProxy = id => { if (!busy && !current) ST.tapPerson(id); };
   F.initFolk({}); ST.setPipFace(PIP_SVG.replace('class="pip-svg"', ''));

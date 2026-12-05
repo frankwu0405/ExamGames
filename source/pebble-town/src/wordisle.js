@@ -5,7 +5,7 @@
 // The loop: PRACTISE (repeatable rounds, coins for every right answer, streak bonuses) → a word answered right twice unlocks
 // its part or decoration → coins BUILD it → finished buildings bring their owner to live there.
 import { S, save, h, sfx, say, hush, pip, wait, giveCoins, confetti, renderCoins } from './core.js';
-import { T, ISLES, isleFly, isleGrow, labelsVisible, overview } from './town3d.js';
+import { T, ISLES, isleFly, isleGrow, isleShown, labelsVisible, overview } from './town3d.js';
 import { person } from './folk.js';
 import * as F from './folk.js';
 import { TASK, SPELL, PLURAL, FILL, VOCAB } from './wordbridge.js';
@@ -491,7 +491,7 @@ export async function openWorkshop(hooks, lesson) {
 // ---- the next island appears: Grammar Isle (once the Word Island bridge is done)
 export async function grammarIntro(hooks) {
   S.story = S.story || {}; S.story.gramIntro = 1; save(); hooks.hud(false); labelsVisible(false); F.folkLabels(false);
-  await isleFly('grammar', 2400); sfx('great');
+  ['grammar', 'nature', 'number'].forEach(k => isleShown(k, true)); await isleFly('grammar', 2400); sfx('great');
   await talk('pip', 'Look! The light reaches further!');
   await talk('mayor', 'Another island! That is Grammar Isle. Friends want to live there too.');
   await talk('mayor', `${S.name}, build a bridge to it with this week’s grammar: adjectives, and bigger, smaller, taller!`);

@@ -296,7 +296,7 @@ function buildClouds() {
   for (let i = 0; i < 9; i++) {
     const c = new THREE.Group(); c.userData.noBatch = true; const b = builder(c); const n = 3 + Math.floor(Math.random() * 3);
     for (let k = 0; k < n; k++) b.ball(1 + Math.random() * 0.8, 0xFFFFFF, k * 1.3 - n * 0.6, Math.random() * 0.5, Math.random() * 0.8, { line: 0, shadow: false });
-    const a = Math.random() * Math.PI * 2, r = (28 + Math.random() * 12) * SP, y = (i % 3 === 0 ? -9 : 15) + Math.random() * 4;   // upper ones above the outer islands, so they never drift through a town
+    const a = Math.random() * Math.PI * 2, r = (28 + Math.random() * 12) * SP, y = (i % 3 === 0 ? -17 : 15) + Math.random() * 4;   // upper ones above the outer islands, so they never drift through a town
     rigidMerge(c); c.position.set(Math.cos(a) * r, y, Math.sin(a) * r); scene.add(c);
     const sp = 0.01 + Math.random() * 0.015; animated.push(t => { const aa = a + t * sp; c.position.x = Math.cos(aa) * r; c.position.z = Math.sin(aa) * r; c.lookAt(0, c.position.y, 0); });
   }
@@ -722,7 +722,7 @@ export function initTown(el, opts) {
   controls.minPolarAngle = 0.35; controls.maxPolarAngle = 1.2; controls.rotateSpeed = 0.6; controls.zoomSpeed = 0.7;
   hemi = new THREE.HemisphereLight(0xEAF6FF, 0x8C7A5B, 1.35); scene.add(hemi);
   sun = new THREE.DirectionalLight(0xFFF2DA, 2.1); sun.position.set(-18 * SP, 32, 14 * SP); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
-  Object.assign(sun.shadow.camera, { left: -28 * SP, right: 28 * SP, top: 22 * SP, bottom: -22 * SP, near: 1, far: 110 }); sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0.03; scene.add(sun);
+  Object.assign(sun.shadow.camera, { left: -28 * SP, right: 28 * SP, top: 26 * SP, bottom: -22 * SP, near: 1, far: 110 }); sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0.03; scene.add(sun);
   initBatch(scene); buildIsland(); buildPlaces(); buildTrain(); buildClouds(); buildWordObjects(); buildSkyIsland(opts.onCave); buildIsles();
   for (const pl of PLOTS) { const P = places[pl.area]; P.label = makeLabel(pl.name, 'place-label', () => onPick(pl.area)); P.labelPos = new THREE.Vector3(P.group.position.x, P.height + (pl.area === 'bridge' ? 1.2 : 1.6), P.group.position.z); }
   // tap vs drag
@@ -853,7 +853,7 @@ export const ISLES = {
   grammar: { name: 'Grammar Isle', pos: new THREE.Vector3(10, Y0 - 0.7, -46), r: 11, seed: 2.7, top: 0xA8D9A0 },
   // the west side (math and science) mirrors the east (language). Still in fog: their lessons come later.
   nature: { name: 'Nature Isle', pos: new THREE.Vector3(-(RX + 30), Y0 - 0.6, 3), r: 12.5, seed: 4.1, top: 0x8CCB62, later: true, puffs: 10 },
-  number: { name: 'Number Isle', pos: new THREE.Vector3(-36, Y0 - 0.8, -38), r: 11, seed: 5.3, top: 0xB5D98A, later: true, puffs: 10 },   // north, behind the Cave: its bridge leaves the north shore west of the Train Station, so the railway east to Word Island never crosses it
+  number: { name: 'Number Isle', pos: new THREE.Vector3(-36, Y0 - 0.8, -38), r: 11, seed: 5.3, top: 0xB5D98A, later: true, puffs: 10 },   // north-west, mirroring Grammar Isle; its bridge leaves the north-west shore by the Science Lab
 };
 export const WORD_ISLE = ISLES.word;
 export const BR = {};   // bridges by island key
@@ -880,7 +880,7 @@ function isleBase(I) {
     m.position.set(Math.cos(a) * r, 1.4 + Math.random() * 2.4, Math.sin(a) * r); m.scale.y = 0.6; g.add(m); puffs.push([m, m.position.x, Math.random() * 6]); }
   I.label = makeLabel(I.name + ' 🔒', 'place-label', () => window.dispatchEvent(new CustomEvent('isle', { detail: I.key })));
   const lp = new THREE.Vector3(I.pos.x, I.pos.y + 6.5, I.pos.z);
-  ticks.push(t => { puffs.forEach(([m, x, ph]) => { m.position.x = x + Math.sin(t * 0.25 + ph) * 0.6; }); placeLabel(I.label, lp); });
+  ticks.push(t => { puffs.forEach(([m, x, ph]) => { m.position.x = x + Math.sin(t * 0.25 + ph) * 0.6; }); if (I.hidden) I.label.style.display = 'none'; else placeLabel(I.label, lp); });
   return g;
 }
 // a gate standing at a world point, its doorway facing along dir (toward the bridge)
@@ -910,7 +910,7 @@ function makeBridge(key, A, B, { sag = 1.3 } = {}) {
   for (let k = 1; k <= WB_POSTS; k++) { const p = W.point(k / WB_POSTS), q = W.point((k - 1) / WB_POSTS); const g2 = post(p); g2.visible = false; W.posts.push(g2);
     W.ropes.push([-0.88, 0.88].map(z => { const r = new THREE.Mesh(new THREE.BoxGeometry(p.distanceTo(q), 0.05, 0.05), smat(0xD8C49A)); r.position.copy(p).add(q).multiplyScalar(0.5).addScaledVector(n, z); r.position.y += 1.05;
       r.rotation.order = 'YZX'; r.rotation.set(0, yaw, Math.atan2(p.y - q.y, Math.hypot(p.x - q.x, p.z - q.z))); r.visible = false; bg.add(r); return r; })); }
-  BR[key] = W; return W;
+  W.group = bg; BR[key] = W; return W;
 }
 // where the main island's coast is at x (side = -1 north, +1 south), a little inland; and an island's coast point facing P
 function shorePoint(x, side) { let z = 0; while (insideIsland(x, z + side * 0.2, 0)) z += side * 0.2; return new THREE.Vector3(x, Y0 + 0.05, z - side * 0.4); }
@@ -953,8 +953,8 @@ function buildIsles() {
     const st = isleSign('ADJECTIVES', 3.2, 0.6); st.position.set(-4, 2.4, 3.2); g.add(st); b.box(0.12, 2.2, 0.12, 0x8A5A3B, -5.6, 1.1, 3.2); b.box(0.12, 2.2, 0.12, 0x8A5A3B, -2.4, 1.1, 3.2);
     [[-8, -2], [8, -4], [0, -8.5], [-6.5, -7], [6, -8], [3, 7.5]].forEach(([x, z], i) => tree(b, x, z, i % 2 ? 0.7 : 0.2));
     // its bridge from Pebble Town's north shore (west of the Train Station) to the island's south coast (same 28 planks as before: S.gb still fits)
-    const A = shorePoint(-1 * SP, -1), B = islePoint(I, A);
-    makeBridge('grammar', A, B); BR.grammar.gate = isleGate(I, B.clone().setY(I.pos.y), new THREE.Vector3(A.x - B.x, 0, A.z - B.z).normalize(), I.name);
+    const A = shorePoint(-2.6 * SP, -1), B = islePoint(I, A);   // west of the station's rails (they end near x -0.9)
+    makeBridge('grammar', A, B); Object.assign(BR.grammar, { fwd: 8, lift: 8 });   // cameras sit further out to sea, past the Train Station roof (the Cave is on the other side) BR.grammar.gate = isleGate(I, B.clone().setY(I.pos.y), new THREE.Vector3(A.x - B.x, 0, A.z - B.z).normalize(), I.name);
   }
   // ---- Nature Isle and Number Isle: empty land under fog, a closed gate, and only the stubs of an old bridge (nothing to build yet)
   for (const [key, A] of [['nature', new THREE.Vector3(-RX + 0.4, Y0 + 0.05, 3)], ['number', shorePoint(-14 * SP, -1)]]) {
@@ -1052,12 +1052,14 @@ export function bridgeGate(key, open, animate = true) {
 }
 // the camera on the open-water side of the bridge, looking at plank i
 export function bridgeFocus(key, i, ms = 900) { const W = BR[key]; const p = W.point(Math.min(1, (i + 0.5) / WB_N));
-  return fly(p.clone().addScaledVector(W.dir, -1.2).addScaledVector(W.n, 15).setY(p.y + 5.5), p.clone().addScaledVector(W.dir, -0.2).setY(p.y - 3.0), ms); }
-export function bridgeWide(key, ms = 1400) { const W = BR[key]; const p = W.point(0.5); return fly(p.clone().addScaledVector(W.dir, -4).addScaledVector(W.n, 24).setY(p.y + 9), p.clone().addScaledVector(W.dir, 2).setY(p.y - 3), ms); }
+  return fly(p.clone().addScaledVector(W.dir, W.fwd ?? -1.2).addScaledVector(W.n, 15 * (W.side || 1)).setY(p.y + (W.lift || 5.5)), p.clone().addScaledVector(W.dir, -0.2).setY(p.y - 3.0), ms); }
+export function bridgeWide(key, ms = 1400) { const W = BR[key]; const p = W.point(0.5); return fly(p.clone().addScaledVector(W.dir, -4).addScaledVector(W.n, 24 * (W.side || 1)).setY(p.y + 9), p.clone().addScaledVector(W.dir, 2).setY(p.y - 3), ms); }
 export function isleView(key) { const I = ISLES[key], p = I.pos, r = I.r;
   return key === 'grammar' ? { pos: new THREE.Vector3(p.x + r * 0.9, p.y + r * 1.25, p.z + r * 2.0), target: new THREE.Vector3(p.x, p.y + 1, p.z) }
     : I.later ? { pos: new THREE.Vector3(p.x + r * 0.6, p.y + r * 1.9, p.z + r * 2.8), target: new THREE.Vector3(p.x, p.y + 0.5, p.z) }   // still in fog: look from further off
     : { pos: new THREE.Vector3(p.x - r * 0.4, p.y + r * 1.25, p.z + r * 2.0), target: new THREE.Vector3(p.x, p.y + 0.5, p.z + 1) }; }
+// an island not discovered yet is not there at all (Grammar Isle appears when Word Island's bridge is done)
+export function isleShown(key, on) { const I = ISLES[key], W = BR[key]; if (!I || !I.group) return; I.hidden = !on; I.group.visible = on; if (W) { W.group.visible = on; if (W.gate) W.gate.gate.visible = on; } }
 export function isleFly(key, ms = 1600) { const v = isleView(key); return fly(v.pos, v.target, ms); }
 export function wordIsleView() { return isleView('word'); }
 // An invisible tap target on an island: tapping it runs fn (islands are explored by tapping, like the places on the main island).

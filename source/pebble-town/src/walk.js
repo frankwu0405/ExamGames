@@ -30,10 +30,10 @@ const bridgeBuilt = () => { const P = T.places.bridge; return P && P.disp >= 0.9
 const isleOpen = k => k === 'word' ? WBR.bridgeDone('word') : k === 'grammar' ? WBR.bridgeDone('grammar') : false;
 
 export function walkAt(x, z, c = CLEAR) {
-  // rope bridges (walkable once built), with a little run-up onto each shore
+  // rope bridges (walkable once built), with a little run-up onto each shore; paths keep to the middle of the planks, not along the posts
   for (const k of ['word', 'grammar']) { const W = BR[k]; if (!W || !isleOpen(k)) continue;
     const dx = x - W.a.x, dz = z - W.a.z, t = dx * W.dir.x + dz * W.dir.z, ac = dx * W.n.x + dz * W.n.z;
-    if (t >= -3.2 && t <= W.len + 3.2 && Math.abs(ac) < 0.95) return (t <= 0 ? W.a.y : t >= W.len ? W.b.y : W.point(t / W.len).y) + 0.12; }
+    if (t >= -3.2 && t <= W.len + 3.2 && Math.abs(ac) < 0.95 - Math.min(c, 0.45)) return (t <= 0 ? W.a.y : t >= W.len ? W.b.y : W.point(t / W.len).y) + 0.12; }
   // the river bridge
   if (bridgeBuilt()) { const g = T.places.bridge.group, ry = g.rotation.y, cs = Math.cos(ry), sn = Math.sin(ry), dx = x - g.position.x, dz = z - g.position.z;
     const lx = dx * cs - dz * sn, lz = dx * sn + dz * cs; if (Math.abs(lx) <= 4.7 && Math.abs(lz) < 0.85) return arch(lx) + 0.12; }
@@ -43,7 +43,7 @@ export function walkAt(x, z, c = CLEAR) {
     for (const p of T.PLOTS) if (p.area !== 'bridge' && Math.hypot(p.x - x, p.z - z) < p.r + c) return null;
     for (const p of T.decorObs) if (Math.hypot(p.x - x, p.z - z) < p.r + c) return null;
     for (const f of T.FILLERS) if (f.g.visible && Math.hypot(f.x - x, f.z - z) < f.r * 0.8 + c * 0.6) return null;
-    if (z < -12.4 * T.SP && x > 0) return null;
+    if (z < -12.4 * T.SP && x > 1.5) return null;   // behind the Train Station (its rails)
     return T.Y0 + 0.12;
   }
   // the islands
