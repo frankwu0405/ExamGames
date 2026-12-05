@@ -712,3 +712,6 @@ body.home-in .home-room{display:block}
 .rail-job .rail-txt small { font-size: 15px; opacity: .85; }
 .rail-job.done .rail-txt { opacity: .6; }
 .rail-job .btn { min-width: 64px; min-height: 44px; }
+
+/* shops that are closed while the railway is built have no sign */
+.place-label.shop-locked { display: none !important; }

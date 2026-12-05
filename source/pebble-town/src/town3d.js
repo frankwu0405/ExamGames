@@ -288,7 +288,10 @@ function buildTrain() {
   for (const x of [-0.55, 0.55]) for (const z of [-0.62, 0.62]) cb.cyl(0.32, 0.32, 0.12, 0x2E2A4F, x, 0.95, z, { rx: Math.PI / 2, line: 0 });
   const wag = (x, c) => { cb.box(1.6, 0.9, 1.1, c, x, 1.3, 0); for (const xx of [x - 0.5, x + 0.5]) for (const z of [-0.58, 0.58]) cb.cyl(0.26, 0.26, 0.1, 0x2E2A4F, xx, 0.92, z, { rx: Math.PI / 2, line: 0 }); };
   wag(-2, 0xFFC94A); wag(-3.9, 0x4FB3D9);
-  car.position.set(9 * SP, 0, zT); car.visible = false; train = { car, zT, t: 0 };
+  car.position.set(9 * SP, 0, zT); car.visible = false; train = { car, zT, t: 0, at: null, seats: [-1.55, -2.45, -3.45, -4.35].map(x => ({ x, who: null })) };
+  // tap the train to ride it (once the railway is open)
+  const hit = new THREE.Mesh(new THREE.BoxGeometry(6.2, 2.6, 2), new THREE.MeshBasicMaterial({ visible: false })); hit.position.set(-1.6, 1.4, 0); car.add(hit); raycastTargets.push(hit);
+  hit.userData = { train: true, obj: hit, tap: () => { if (railRoute && trainOn) window.dispatchEvent(new Event('train-tap')); } };
 }
 
 // Clouds drifting around the island
@@ -742,6 +745,10 @@ let trainOn = false, railRoute = null;
 export function trainRunning(on) { trainOn = !!on || !!railRoute; if (train) train.car.visible = trainOn; }
 // the railway (rail.js): once open, the train runs the whole line, station ↔ Word Island, waiting a little at each end
 export function setTrainRoute(r) { railRoute = r; if (train) { train.s = 0; train.L = r.getLength(); } }
+// passengers: the train waits a few seconds at each end — 'A' the town station, 'B' the Word Island platform
+export const trainStop = () => (train && railRoute && trainOn ? train.at : null);
+export function trainBoard(g) { const s = train && train.seats.find(q => !q.who); if (!s) return false; s.who = g; train.car.add(g); g.position.set(s.x, 0.95, 0); g.rotation.set(0, Math.PI / 2, 0); return true; }
+export function trainAlight(g) { if (!train) return; const s = train.seats.find(q => q.who === g); if (s) s.who = null; if (g.parent === train.car) { train.car.remove(g); scene.add(g); } }
 function loop() {
   requestAnimationFrame(loop); if (!running) return;
   const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
@@ -757,9 +764,10 @@ function loop() {
   for (const o of Object.values(wordObjs)) if (o.label) placeLabel(o.label, new THREE.Vector3(o.group.position.x, 2.6, o.group.position.z));
   if (places.__gear && places.workshop && places.workshop.disp >= 0.999) places.__gear.rotation.z = t * 1.2;
   if (places.__beam) { const B = places.__beam; B.pivot.rotation.y = t * 0.8; B.beam.material.opacity += ((B.on ? 0.35 : 0) - B.beam.material.opacity) * 0.05; }
-  if (train && trainOn && railRoute) { const run = train.L / 3.2, dw = 4, cyc = 2 * (run + dw), q = (train.s = (train.s + dt) % cyc);
+  if (train && trainOn && railRoute) { const run = train.L / 3.2, dw = 6, cyc = 2 * (run + dw), q = (train.s = (train.s + dt) % cyc);
     const lin = q < dw ? 0 : q < dw + run ? (q - dw) / run : q < 2 * dw + run ? 1 : 1 - (q - 2 * dw - run) / run;
     const u = lin * lin * (3 - 2 * lin), p = railRoute.getPointAt(u), tg = railRoute.getTangentAt(u), goingBack = q >= 2 * dw + run || q < dw;
+    train.at = q < dw ? 'A' : q >= dw + run && q < 2 * dw + run ? 'B' : null;
     train.car.position.set(p.x, p.y - 0.66 + Math.abs(Math.sin(t * 14)) * 0.03, p.z); train.car.rotation.y = Math.atan2(-tg.z, tg.x) + (goingBack ? Math.PI : 0); }
   else if (train && trainOn) { train.t += dt * 0.12; const u = (Math.sin(train.t) + 1) / 2; const x = (1.5 + u * 15) * SP; train.car.position.x = x; train.car.rotation.y = Math.cos(train.t) >= 0 ? 0 : Math.PI;
     train.car.position.y = Math.abs(Math.sin(t * 14)) * 0.03; }

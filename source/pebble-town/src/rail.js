@@ -6,7 +6,8 @@
 // When all three are done Jay drives the first train, residents ride it into town, and the Study at home opens.
 // The town's own Train Station is the railway's station; its old loop track becomes the start of the line.
 import { S, save, h, sfx, pip, wait, confetti, giveCoins } from './core.js';
-import { T, setTrainRoute, trainRunning, overview } from './town3d.js';
+import { T, setTrainRoute, trainRunning, overview, trainBoard } from './town3d.js';
+import * as F from './folk.js';
 import { talk, talkEnd } from './story.js';
 import * as WBR from './wordbridge.js';
 import * as WI from './wordisle.js';
@@ -19,6 +20,12 @@ export const JOBS = [
   { area: 'library', icon: '📚', shop: 'Library', job: 'Print the timetable and tickets', part: 'board', done: 'The timetable and the ticket booth are ready!' },
 ];
 const st = () => (S.rail = S.rail || { jobs: {} });
+// While the town builds the railway, only the shops helping with the current section are open (Frank, Dec 5).
+// Line 1 (Word Island): Detective's Office, Sign Shop, Library. The next sections add their own shops here.
+// The Train Station is for riding the train; the Lighthouse and home are always open.
+const SECTIONS = [{ key: 'word', areas: ['detective', 'signs', 'library'] }];
+export const openShops = () => SECTIONS[0].areas;
+export const shopLocked = area => met() && area !== 'train' && area !== 'storm' && area !== 'home' && !openShops().includes(area);
 export const met = () => !!st().met;
 export const isOpen = () => !!st().open;
 const jobsDone = () => JOBS.filter(J => (st().jobs[J.area] || 0) >= NEED).length;
@@ -63,17 +70,21 @@ function build() {
   bb.box(1.1, 0.8, 0.08, 0xFFFDF4, -3.0, 1.15, -1.9); for (let r = 0; r < 3; r++) bb.box(0.8, 0.06, 0.02, 0x2E2A4F, -3.0, 1.35 - r * 0.2, -1.85, { line: 0 });
   bb.box(0.1, 1.2, 0.1, 0x8A5A3B, -3.0, 0.5, -1.95);
   bb.box(1.0, 1.3, 0.9, 0x4FB3D9, -0.5, 0.65, -1.5); bb.box(1.2, 0.14, 1.1, 0xEF5B4C, -0.5, 1.37, -1.5); bb.box(0.5, 0.35, 0.04, 0xBFE6F5, -0.5, 0.85, -1.04, { line: 0.01 });
-  P = { route, track, signs, board, end, stationAt: [T.PLOTS.find(p => p.area === 'train').x - 2.2, T.PLOTS.find(p => p.area === 'train').z + 3.6], platformAt: (() => { const q = I.group.localToWorld(V(-10, 0, -4.5)); return [q.x, q.z]; })() };   // a walkable spot by the platform
+  P = { route, track, signs, board, end, stationAt: nearWalk(x0 - 0.6, zT + 1.6), platformAt: (() => { const q = I.group.localToWorld(V(-10, 0, -4.5)); return [q.x, q.z]; })() };   // a walkable spot by the platform
   return P;
 }
 T.railDbg = () => P && { track: P.track.visible, kids: P.track.children.length, vis: P.track.children.filter(m => m.visible).length, inScene: !!P.track.parent };
+// the nearest walkable spot to (x, z)
+function nearWalk(x, z) { if (!T.walkY || T.walkY(x, z) != null) return [x, z]; for (let r = 0.4; r < 4; r += 0.4) for (let a = 0; a < 6.28; a += 0.5) { const px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r; if (T.walkY(px, pz) != null) return [px, pz]; } return [x, z]; }
+// someone is always on the train
+let rider = null; function passenger() { if (rider) return; rider = F.person(0x7A5BA6, 'hat', 0, 0.9).g; trainBoard(rider); }
 const PART = { track: () => P.track, signs: () => P.signs, board: () => P.board };
 
 // on load: show what is built; the train runs the whole line once it is open
 export function sync() {
   if (!met()) return; build();
   for (const J of JOBS) PART[J.part]().visible = (st().jobs[J.area] || 0) >= NEED;
-  if (isOpen()) { setTrainRoute(P.route); trainRunning(true); }
+  if (isOpen()) { setTrainRoute(P.route); trainRunning(true); passenger(); }
 }
 export const railStops = () => isOpen() && P ? { platform: P.platformAt, station: P.stationAt } : null;
 T.railStops = railStops;   // Word Island residents ride the train once the line is open
@@ -98,6 +109,7 @@ export function roundDone(area, stars, shelf) {
   if (!met() || isOpen() || shelf || stars < 2) return; const J = JOBS.find(j => j.area === area); if (!J) return;
   const s = st(), n = s.jobs[area] || 0; if (n >= NEED) return; s.jobs[area] = n + 1; if (n + 1 >= NEED) s.pending = area; save();
 }
+export function jobLine(area) { const n = st().jobs[area] || 0; return isOpen() ? '' : n >= NEED ? '🚂 ✓' : `🚂 ${n}/${NEED}`; }
 export function roundNote(area) { const J = JOBS.find(j => j.area === area); if (!J || !met() || isOpen()) return ''; const n = st().jobs[area] || 0;
   return n >= NEED ? '' : `🚂 Railway job: ${J.job.toLowerCase()} (${n}/${NEED} rounds)`; }
 
@@ -118,11 +130,11 @@ async function layTrack() {   // the crew lays the track out over the sea, a str
   const e = P.end; T.dust(e.x, e.y + 0.2, e.z, 20);
 }
 async function opening(hooks) {
-  st().open = 1; save(); setTrainRoute(P.route); trainRunning(true);
+  st().open = 1; save(); setTrainRoute(P.route); trainRunning(true); passenger();
   const e = P.end; await T.fly(e.clone().add(V(-12, 10, 16)), e.clone(), 1600);
   sfx('fanfare'); confetti(innerWidth / 2, innerHeight / 3, 90);
   await talk('mayor', 'The railway is OPEN! Jay will drive the train between Pebble Town and Word Island.');
-  await talk('pip', 'Choo choo! Now our friends can ride the train to town!');
+  await talk('pip', `Choo choo! Our friends can ride the train to town. You can too, ${S.name}: tap the train to ride it!`);
   HOME.awardKey('study'); giveCoins(20);
   await talk('mayor', `Thank you, ${S.name}! Here is a key for you: the Study in your house is open now. 📚`);
   talkEnd(); await overview(1400); hooks.hud(true);

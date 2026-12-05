@@ -1,6 +1,6 @@
 // The walking avatar: Qin's own person in town. Tap the ground (or a place, building or person) and she walks there; or hold the joystick / arrow keys.
 // Walking works across the main island, over the river bridge and the rope bridges, and on the islands.
-import { T, ISLES, BR, blobR, setWalkHook, setFollow, groundHit, camYaw, isFlying } from './town3d.js';
+import { T, ISLES, BR, blobR, setWalkHook, setFollow, groundHit, camYaw, isFlying, trainStop, trainBoard, trainAlight } from './town3d.js';
 import * as F from './folk.js';
 import { S, save, h, sfx, pip, say } from './core.js';
 import * as WBR from './wordbridge.js';
@@ -102,8 +102,27 @@ export function placeAt(x, z) { spawn(); const f = walkAt(x, z, 0.2) != null ? [
 export const avatarPos = () => ({ x: pos.x, y: pos.y, z: pos.z });
 export const isOn = () => on;
 
+// ---------------------------------------------------------------- riding the train (railway open): walk to the nearest stop, wait, ride, get off
+let ride = null;
+export function rideTrain() {
+  const R = T.railStops && T.railStops(); if (!R || ride || !av) return;
+  const fromA = Math.hypot(pos.x - R.station[0], pos.z - R.station[1]) < Math.hypot(pos.x - R.platform[0], pos.z - R.platform[1]);
+  const at = fromA ? R.station : R.platform, dest = fromA ? R.platform : R.station;
+  pip(fromA ? 'To the train! Next stop: Word Island!' : 'To the train! Next stop: Pebble Town!', { hold: 2600 });
+  goTo(at[0], at[1], () => { ride = { on: false, from: fromA ? 'A' : 'B', to: fromA ? 'B' : 'A', dest }; pip('Wait here for the train… 🚂', { hold: 2600 }); });
+}
+function getOff() { const r = ride; ride = null; trainAlight(av.g); av.g.rotation.set(0, pos.yaw, 0); pos.x = r.dest[0]; pos.z = r.dest[1]; pos.y = walkAt(pos.x, pos.z, 0) ?? T.Y0; shadow.visible = true; save(); }
+function rideStep() {   // true while she is sitting on the train
+  if (!ride) return false;
+  if (!ride.on) { if (trainStop() === ride.from && trainBoard(av.g)) { ride.on = true; sfx('pop'); shadow.visible = false; ring.visible = false; } else return false; }
+  const w = av.g.getWorldPosition(new THREE.Vector3()); pos.x = w.x; pos.z = w.z; pos.y = w.y - 0.95;
+  av.L.rotation.x *= 0.8; av.R.rotation.x *= 0.8; av.AL.rotation.x *= 0.8; av.AR.rotation.x *= 0.8;
+  if (label) T.placeLabel(label, new THREE.Vector3(pos.x, w.y + 1.9, pos.z));
+  if (trainStop() === ride.to) { const to = ride.to; getOff(); sfx('great'); pip(to === 'B' ? 'Word Island! Thank you, Jay! 🚂' : 'Pebble Town! All change! 🚂', { hold: 2600 }); return false; }
+  return true;
+}
 function update(dt) {
-  if (!av) return; const busy = hooks.busy(); let dx = 0, dz = 0, spd = 0;
+  if (!av) return; if (rideStep()) return; const busy = hooks.busy(); let dx = 0, dz = 0, spd = 0;
   const sv = stick(); const mv = Math.hypot(sv.x, sv.y);
   if (on && !busy) {
     if (mv > 0.14) { path = []; goalCb = null; const yw = camYaw(), fx = Math.sin(yw), fz = Math.cos(yw), rx = -fz, rz = fx; dx = fx * sv.y + rx * sv.x; dz = fz * sv.y + rz * sv.x; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l; spd = SPEED * Math.min(1, mv); }
@@ -155,6 +174,9 @@ function goNear(x, z, r, cb) {
 }
 function onTap(e, u) {
   if (!on || hooks.busy()) return false;
+  if (ride && ride.on) return true;   // sitting on the train: enjoy the ride
+  if (u && u.train) { rideTrain(); return true; }
+  ride = null;
   if (u && u.cave) return false;
   if (u && u.person != null) { const pp = F.personPos(u.person); if (pp) { goNear(pp.x, pp.z, 1.4, () => hooks.onPerson(u.person)); return true; } }
   if (u && u.area === 'home') { goTo(T.HOME.x, T.HOME.z, () => hooks.onPick('home')); return true; }
@@ -178,7 +200,7 @@ function follow(dt) {
   return true;
 }
 export async function setOn(v) {
-  if (v === on) return; on = v; document.body.classList.toggle('walking', on); path = []; goalCb = null;
+  if (v === on) return; if (!v && ride) { if (ride.on) getOff(); ride = null; } on = v; document.body.classList.toggle('walking', on); path = []; goalCb = null;
   const c = T.controls; c.minDistance = on ? 8 : 16;
   if (on) { spawn(); const yw = camYaw(), t = new THREE.Vector3(pos.x, pos.y + 1.3, pos.z); await T.fly(t.clone().add(new THREE.Vector3(-Math.sin(yw) * 17, 14, -Math.cos(yw) * 17)), t, 900);
     if (!S.story.walkIntro) { S.story.walkIntro = 1; save(); pip('Tap the ground to walk! Tap a building to go there.', { hold: 5000 }); } }

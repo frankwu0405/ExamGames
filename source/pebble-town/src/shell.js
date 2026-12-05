@@ -42,12 +42,14 @@ function labelHTML(area) {
     const sub = S.story.finale ? '<span class="stars">Festival ★</span>' : r >= n ? '<span class="stars go">⚡ Ready!</span>' : `<span class="stars">🔒 ${r}/${n} ★</span>`;
     return `<span>${PLACE_NAMES[area]}</span>${sub}`;
   }
+  if (RAIL.met() && area === 'train') return `<span>🚂 ${PLACE_NAMES[area]}</span>${RAIL.isOpen() ? '<span class="stars go">Ride the train!</span>' : ''}`;
+  if (RAIL.met() && RAIL.openShops().includes(area)) { const j = RAIL.jobLine(area); return `<span>${PLACE_NAMES[area]}</span>${j ? `<span class="stars go">${j}</span>` : ''}`; }
   const p = progressOf(area), toStar = Math.min(1, p / ST.READY);
   const pc = Math.round((p < ST.READY ? toStar : p) * 100);
   return `<span>${PLACE_NAMES[area]}</span><span class="bar${p < ST.READY ? ' first' : ''}"><i style="--p:${pc}%"></i></span><span class="stars">${starsOf(p)}</span>`;
 }
 function refreshLabels() {
-  for (const a of Object.keys(PLACE_NAMES)) setLabelHTML(a, labelHTML(a));
+  for (const a of Object.keys(PLACE_NAMES)) { setLabelHTML(a, labelHTML(a)); const P = T.places[a]; if (P && P.label) P.label.classList.toggle('shop-locked', RAIL.shopLocked(a)); }
   document.querySelectorAll('.place-label').forEach(el => { const a = Object.keys(PLACE_NAMES).find(k => el.textContent.startsWith(PLACE_NAMES[k])); if (a) { el.classList.toggle('done', progressOf(a) >= 1); el.classList.toggle('ready', a !== 'storm' && progressOf(a) >= ST.READY); } });
 }
 function cloudForProgress() { if (S.story.finale) F.cloudGone(); else F.cloudSize(1.35 - 0.55 * ST.readyCount() / ST.BUILD_AREAS.length); }
@@ -125,7 +127,7 @@ function showTitle() {
     sfx('great'); titleEl.remove(); $('.hud-name').textContent = S.name; refreshReadBtn();
     setIdleSpin(false);
     if (!S.intro) { S.intro = true; save(); busy = true; try { await ST.opening(); if (!S.toured) await G.townTour({ placeLabel }); } finally { busy = false; } ST.topUpQuests(); }
-    else { hudEl.classList.remove('hidden'); pipVisible(true); labelsVisible(true); F.folkLabels(true); ST.refreshMission(); ST.topUpQuests(); await overview(900); if (S.toured && !S.story.wordIsle3) { busy = true; try { await ST.wordIsleIntro(); } finally { busy = false; } } if (S.toured && WBR.bridgeDone('word') && !S.story.gramIntro) { busy = true; try { await WI.grammarIntro(HOOKS); } finally { busy = false; } } if (RAIL.canMeet()) { busy = true; try { await RAIL.meeting(HOOKS); } finally { busy = false; ST.refreshMission(); } } if (!S.toured) { busy = true; try { await G.townTour({ placeLabel }); } finally { busy = false; } } else pip(`Welcome back, ${S.name}! ${nextGoal()}`, { hold: 6000 }); }
+    else { hudEl.classList.remove('hidden'); pipVisible(true); labelsVisible(true); F.folkLabels(true); ST.refreshMission(); ST.topUpQuests(); await overview(900); if (S.toured && !S.story.wordIsle3) { busy = true; try { await ST.wordIsleIntro(); } finally { busy = false; } } if (S.toured && WBR.bridgeDone('word') && !S.story.gramIntro) { busy = true; try { await WI.grammarIntro(HOOKS); } finally { busy = false; } } if (RAIL.canMeet()) { busy = true; try { await RAIL.meeting(HOOKS); } finally { busy = false; ST.refreshMission(); refreshLabels(); } } if (!S.toured) { busy = true; try { await G.townTour({ placeLabel }); } finally { busy = false; } } else pip(`Welcome back, ${S.name}! ${nextGoal()}`, { hold: 6000 }); }
     F.folkLabels(true); WALK.spawn();
   };
   input.addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
@@ -208,6 +210,8 @@ export async function openArea(id) {
   if (current || busy) return;
   if (id === 'storm') return lighthouse();
   if (id === 'home') return HOME.enter();
+  if (RAIL.met() && id === 'train') { if (RAIL.isOpen()) window.dispatchEvent(new Event('train-tap')); else pip('The railway is not ready yet. Help the shops build it! 🚂', { hold: 3200 }); return; }   // the station is for riding now
+  if (RAIL.shopLocked(id)) { sfx('pop'); pip(`${PLACE_NAMES[id]} is closed for now. It will help with a later part of the railway!`, { hold: 3400 }); return; }
   const A = AREAS[id]; if (!A) return;
   audioInit(); sfx('whoosh'); hush(); current = A; S.lastArea = id; save();
   snapshot();
@@ -258,8 +262,8 @@ async function celebrateInner() {
     await focus('storm', { close: false }); lighthouseOn(true); sfx('fanfare');
     await ST.talk('mayor', `Every place has a ★! Go to the Lighthouse!`); ST.talkEnd();
   }
-  if (await RAIL.showPending(HOOKS)) ST.refreshMission();   // (test tools: T.railShow)
-  if (RAIL.canMeet()) { await RAIL.meeting(HOOKS); ST.refreshMission(); }
+  if (await RAIL.showPending(HOOKS)) { ST.refreshMission(); refreshLabels(); }   // (test tools: T.railShow)
+  if (RAIL.canMeet()) { await RAIL.meeting(HOOKS); ST.refreshMission(); refreshLabels(); }
   if (!changed.length && !arrived.length) await overview(900);
   else { await wait(300); overview(1200); }
   before = null;
@@ -465,7 +469,7 @@ function oopsRound(ui, entries) {
 function placeLabel(area) { return () => [...document.querySelectorAll('.place-label')].find(el => el.textContent.startsWith(PLACE_NAMES[area])); }
 
 // the same top bar the places use (← Town, read aloud, coins), so the islands feel like the same game
-T.railShow = () => RAIL.showPending(HOOKS);
+T.railShow = () => RAIL.showPending(HOOKS).then(() => refreshLabels());
 const HOOKS = { hud: v => hudEl.classList.toggle('hidden', !v),
   bar: (title, back) => { const el = h('div', { class: 'bar-top isle-bar' }, h('button', { class: 'btn small paper', onclick: () => { sfx('pop'); back(); } }, '← Town'), h('div', { class: 'title' }, title), miniRead(),
     h('div', { class: 'chip' }, h('i', { class: 'coin' }), h('span', { class: 'coin-count' }, String(S.coins)))); document.body.append(el); return () => el.remove(); } };
@@ -521,6 +525,7 @@ const ISLE_TALK = { word: { houses: 'W-O-R-D! The first four houses spell WORD.'
 window.addEventListener('isletap', e => { if (busy || current) return; const { key, what } = e.detail; sfx('pop');
   if (what === 'workshop') return window.dispatchEvent(new Event('workshop'));
   let t = (ISLE_TALK[key] || {})[what]; if (typeof t === 'function') t = t(); if (t) pip(t, { hold: 3500 }); });
+window.addEventListener('train-tap', async () => { if (busy || current) return; sfx('pop'); if (!WALK.isOn()) await WALK.setOn(true); WALK.rideTrain(); });   // ride the train (Walk mode)
 window.addEventListener('wordisle', () => window.dispatchEvent(new CustomEvent('isle', { detail: 'word' })));
 window.addEventListener('workshop', e => { if (busy || current) return; sfx('pop');
   if (!WBR.bridgeDone('word')) { pip('First build the bridge to Word Island!', { hold: 3000 }); return; }

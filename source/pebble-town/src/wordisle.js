@@ -286,14 +286,14 @@ const tripOut = f => f.trip.rail ? (f.trip.stay > 0 || f.trip.there ? `Shopping 
 const tripBack = f => f.trip.rail ? ['The train is so fast! Thank you for the railway!', 'Jay is a great train driver!', 'Home already! I love the train.'][f.trip.n % 3]
   : ['Phew! That bridge is so long. My feet are tired!', 'Back home at last! Town is so far away.', 'I wish there was a train to Word Island…'][f.trip.n % 3];
 let tripN = 0;
-T.wiTrip = () => { tripClock = 0; return () => tripping && { name: tripping.K.name, to: tripping.trip && tripping.trip.name, back: tripping.trip && tripping.trip.back, left: tripping.trip && tripping.trip.pts.length, rail: tripping.trip && tripping.trip.rail, riding: tripping.trip && tripping.trip.riding, vis: tripping.g.visible, rides: tripping.trip && tripping.trip.pts.filter(p => p.ride).length, x: tripping.g.position.x, y: tripping.g.position.y, z: tripping.g.position.z }; };   // test tools
+T.wiTrip = () => { tripClock = 0; return () => tripping && { name: tripping.K.name, to: tripping.trip && tripping.trip.name, back: tripping.trip && tripping.trip.back, left: tripping.trip && tripping.trip.pts.length, rail: tripping.trip && tripping.trip.rail, riding: tripping.trip && tripping.trip.riding && (tripping.trip.riding.on ? 'on' : 'wait'), vis: tripping.g.visible, rides: tripping.trip && tripping.trip.pts.filter(p => p.ride).length, x: tripping.g.position.x, y: tripping.g.position.y, z: tripping.g.position.z }; };   // test tools
 // a way from A to B, riding the train between the Word Island platform and the town station when the line is open
-const RIDE = 14;   // seconds on the train
+const RIDE_WAIT = 90;   // if the train never comes (it always does), walk on after this long
 function tripWay(ax, az, bx, bz, toTown) {
   const R = T.railStops && T.railStops(); if (!R) { const r = T.route(ax, az, bx, bz); return r && r.length ? { pts: r.map(([x, z]) => V(x, 0, z)), rail: false } : null; }
   const [s1, s2] = toTown ? [R.platform, R.station] : [R.station, R.platform];
   const a = T.route(ax, az, s1[0], s1[1]), b = T.route(s2[0], s2[1], bx, bz); if (!a || !b) return null;
-  const ride = V(s1[0], 0, s1[1]); ride.ride = V(s2[0], 0, s2[1]);
+  const ride = V(s1[0], 0, s1[1]); ride.ride = V(s2[0], 0, s2[1]); ride.from = toTown ? 'B' : 'A'; ride.to = toTown ? 'A' : 'B';   // A = town station, B = Word Island platform
   return { pts: [...a.map(([x, z]) => V(x, 0, z)), ride, ...b.map(([x, z]) => V(x, 0, z))], rail: true };
 }
 function startTrip() {
@@ -305,7 +305,7 @@ function startTrip() {
     const pl = T.PLOTS.find(p => p.area === area); if (!pl) continue;
     const d = Math.hypot(pl.x, pl.z) || 1, tx = pl.x - pl.x / d * (pl.r + 0.8), tz = pl.z - pl.z / d * (pl.r + 0.8);   // in front of the door (town side)
     const w = tripWay(g.position.x, g.position.z, tx, tz, true); if (!w) continue;
-    f.trip = { pts: w.pts, way: [V(g.position.x, 0, g.position.z), ...w.pts.map(p => p.ride ? Object.assign(p.ride.clone(), { ride: p.clone() }) : p.clone())], rail: w.rail, back: false, name, what, n: tripN++, stay: 0 }; f.to = null; f.wait = 0; tripping = f;
+    f.trip = { pts: w.pts, way: [V(g.position.x, 0, g.position.z), ...w.pts.map(p => p.ride ? Object.assign(p.ride.clone(), { ride: p.clone(), from: p.to, to: p.from }) : p.clone())], rail: w.rail, back: false, name, what, n: tripN++, stay: 0 }; f.to = null; f.wait = 0; tripping = f;
     if (f.mark) f.mark.style.display = 'none';
     return true;
   }
@@ -322,8 +322,12 @@ function tripStep(f, dt) {   // returns true while the trip is running
   const wp = tr.pts[0];
   if (!wp) { if (!tr.back) { tr.stay = 6 + Math.random() * 5; tr.there = true; return true; }   // in town: a little while at the shop
     f.trip = null; tripping = null; if (f.bag) f.bag.visible = false; f.wait = 2; g.position.y = I.pos.y; return false; }
-  if (tr.riding > 0) { tr.riding -= dt; if (tr.riding <= 0) { g.position.set(tr.rideTo.x, T.walkY(tr.rideTo.x, tr.rideTo.z) ?? T.Y0, tr.rideTo.z); g.visible = true; } return true; }
-  if (wp.ride && Math.hypot(wp.x - g.position.x, wp.z - g.position.z) < 0.4) { tr.pts.shift(); tr.riding = RIDE; tr.rideTo = wp.ride; g.visible = false; return true; }   // on the train
+  if (tr.riding) { const r = tr.riding; f.L.rotation.x *= 0.8; f.R.rotation.x *= 0.8; f.AL.rotation.x *= 0.8; f.AR.rotation.x *= 0.8;
+    const off = () => { g.position.set(r.dest.x, T.walkY(r.dest.x, r.dest.z) ?? T.Y0, r.dest.z); g.rotation.set(0, 0, 0); tr.riding = null; };
+    if (r.on) { if (T.trainStop() === r.to) { T.trainAlight(g); off(); } return true; }                    // riding: get off at the other end
+    r.t += dt; if (T.trainStop() === r.from && T.trainBoard(g)) { r.on = true; sfx('pop'); } else if (r.t > RIDE_WAIT) off();   // waiting on the platform
+    return true; }
+  if (wp.ride && Math.hypot(wp.x - g.position.x, wp.z - g.position.z) < 0.4) { tr.pts.shift(); tr.riding = { from: wp.from, to: wp.to, dest: wp.ride, t: 0, on: false }; g.rotation.y = 0; return true; }   // at the stop: wait for the train
   if (f.wait > 0) { f.wait -= dt; return true; }   // stopped to chat
   const dx = wp.x - g.position.x, dz = wp.z - g.position.z, d = Math.hypot(dx, dz);
   if (d < 0.25) { tr.pts.shift(); return true; }
@@ -346,7 +350,7 @@ function tick(t, dt) {
   for (const r of things) { const w = r.g.getWorldPosition(V(0, 0, 0)); w.y += 1.5 + Math.sin(t * 3) * 0.15; T.placeLabel(r.spark, w); }
   if (wsLabel) { T.placeLabel(wsLabel, I.group.localToWorld(V(-6.4, 4.6, -4.2))); wsLabel.style.display = ''; }
 }
-function placeFolkLabels(f, dt) { const v = f.g.position.clone(); v.y += 2.1;
+function placeFolkLabels(f, dt) { const v = f.g.getWorldPosition(V(0, 0, 0)); v.y += 2.1;   // world position: riders sit in the train
   if (!f.g.visible) { f.label.style.display = 'none'; if (f.mark) f.mark.style.display = 'none'; if (f.bubble) { f.bubble.remove(); f.bubble = null; } return; }
   if (f.bubble) { f.bubbleT -= dt; if (f.bubbleT <= 0) { f.bubble.remove(); f.bubble = null; } else T.placeLabel(f.bubble, v.clone().add(V(0, 0.3, 0))); }
   f.label.style.display = f.bubble ? 'none' : ''; if (!f.bubble) T.placeLabel(f.label, v);
