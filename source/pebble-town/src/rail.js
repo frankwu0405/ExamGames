@@ -25,7 +25,9 @@ const st = () => (S.rail = S.rail || { jobs: {} });
 // The Train Station is for riding the train; the Lighthouse and home are always open.
 const SECTIONS = [{ key: 'word', areas: ['detective', 'signs', 'library'] }];
 export const openShops = () => SECTIONS[0].areas;
-export const shopLocked = area => met() && !isOpen() && area !== 'train' && area !== 'storm' && area !== 'home' && !openShops().includes(area);   // until the next section is planned, everything reopens when Line 1 opens
+// Frank, Dec 5: once the line is open, EVERY mainland shop closes (signs hidden) until they reopen before the finals with a new story.
+export const shopLocked = area => met() && area !== 'train' && area !== 'storm' && area !== 'home' && (isOpen() || !openShops().includes(area));
+export const closedLine = name => isOpen() ? `${name} is closed for now. It will open again before the big test!` : `${name} is closed for now. It will help with a later part of the railway!`;
 T.shopLocked = shopLocked;
 export const met = () => !!st().met;
 export const isOpen = () => !!st().open;
@@ -96,7 +98,7 @@ function canopy(b, x, z, w, d, y = 0.12, ry = 0) { for (const [px, pz] of [[-1, 
 // Word Island's land grows out under its platform when the track is laid
 let landGrown = false; function growLand(animate) { if (landGrown) return; landGrown = true; isleGrow('word', -11.6, -7.2, 4.6, 3.3, animate);
   // clear the town platform: trees and rocks in front of it are taken away
-  for (const f of T.FILLERS) if (f.x > -0.5 && f.x < 9.5 && f.z < -12.6 && f.z > -18.5) { f.g.visible = false; f.r = 0; } }
+  for (const f of T.FILLERS) if (f.x > -1 && f.x < 10 && f.z < -10.3 && f.z > -18.5) { f.g.visible = false; f.r = 0; } }
 // the nearest walkable spot to (x, z)
 function nearWalk(x, z) { if (!T.walkY || T.walkY(x, z) != null) return [x, z]; for (let r = 0.4; r < 4; r += 0.4) for (let a = 0; a < 6.28; a += 0.5) { const px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r; if (T.walkY(px, pz) != null) return [px, pz]; } return [x, z]; }
 // someone is always on the train
@@ -173,6 +175,7 @@ async function opening(hooks) {
   await talk('mayor', 'The railway is OPEN! Jay will drive the train between Pebble Town and Word Island.');
   await talk('pip', `Choo choo! Our friends can ride the train to town. You can too, ${S.name}: tap the train to ride it!`);
   await talk('mayor', `Thank you, ${S.name}! Here is a key for you: the Study in your house is open now. 📚`);
+  await talk('mayor', 'The shops in town worked so hard. They are closed for a little rest now. Visit Word Island and Builder Bob!');
   talkEnd(); await overview(1400); hooks.hud(true);
 }
 

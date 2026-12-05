@@ -280,7 +280,7 @@ async function talkTo(f) {
 function hello(f, text, secs = 4.5) { if (f.bubble) f.bubble.remove(); const t = text || f.K.line; f.bubble = T.makeLabel(t, 'speech-label', () => {}); f.bubbleT = secs; f.wait = secs; f.to = null; say(t); }
 // ---------------------------------------------------------------- the long walk to town: now and then one resident walks over the bridge
 // to the mainland (shopping, the library…) and back. It is slow — which is why the Mayor will want a railway.
-const TRIP_TO = [['market', 'the Market', 'some bread and milk'], ['library', 'the Library', 'a new book'], ['workshop', 'the Workshop', 'a new paint brush'], ['signs', 'the Sign Shop', 'a sign for my door'], ['train', 'the Train Station', 'a look at the trains']];
+const TRIP_TO = [['market', 'the Market', 'some bread and milk'], ['library', 'the Library', 'a new book'], ['workshop', 'the Workshop', 'a new paint brush'], ['signs', 'the Sign Shop', 'a sign for my door'], ['train', 'the Train Station', 'a look at the trains'], ['storm', 'the Lighthouse', 'a look at the sea']];
 let tripClock = 45 + Math.random() * 40, tripping = null;
 const tripOut = f => f.trip.rail ? (f.trip.stay > 0 || f.trip.there ? `Shopping at ${f.trip.name}! Then the train home. Choo choo!` : `Off to ${f.trip.name} by train! Choo choo!`)
   : f.trip.stay > 0 || f.trip.there ? `Shopping at ${f.trip.name}! Then the long, long walk home…` : `Off to ${f.trip.name} for ${f.trip.what}! It is a long walk from Word Island…`;
@@ -532,7 +532,7 @@ export function townNews() {
     if (letterRead(H.lesson) && L.news) out.push(...L.news);
     else if (!letterArrived(H.lesson) && L.rumor && i > 0 && letterRead(HOODS[i - 1].lesson)) out.push(L.rumor); });
   const R = S.rail || {}, jobs = R.jobs || {};
-  if (R.open) out.push('Have you ridden the new train to Word Island? Jay drives it!', 'Kay comes to the Market by train now. So fast!');
+  if (R.open) out.push('Have you ridden the new train to Word Island? Jay drives it!', 'Kay rides the train to town now. So fast!');
   else if (R.met) { out.push('The Mayor wants a railway to Word Island! Everyone is helping.');
     if ((jobs.detective || 0) < 2) out.push('The detectives are looking for the best way across the sea…');
     if ((jobs.signs || 0) < 2) out.push('The Sign Shop needs to paint the station signs!');

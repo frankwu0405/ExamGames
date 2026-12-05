@@ -518,6 +518,7 @@ function spotFor(r, big = false) {
   if (!STATIC) STATIC = decorPool().map(([x, z]) => {
     if (!insideIsland(x, z, 1.2)) return null; if (z < -12 * SP && x > -1 * SP) return null;
     let room = Math.abs(x - riverXAt(z)) - 2.9;
+    if (x > -2 && x < 25) room = Math.min(room, z + 13.8);   // keep clear of the railway: the town platform, its canopy and the track
     for (const p of PLOTS) room = Math.min(room, Math.hypot(p.x - x, p.z - z) - (p.area === 'bridge' ? 3.4 : p.r + 0.4));
     for (const w of Object.values(WORD_SPOTS)) room = Math.min(room, Math.hypot(w.x - x, w.z - z) - 1.4);
     for (let m = 0; m < 3; m += 0.25) if (!insideIsland(x, z, 1.2 + m)) { room = Math.min(room, m); break; }
@@ -890,6 +891,7 @@ export const WORD_ISLE = ISLES.word;
 export const BR = {};   // bridges by island key
 const isleTile = ch => new THREE.MeshBasicMaterial({ map: signTexture(ch, { w: 128, h: 128, bg: '#FFF4D6', font: 'bold 104px Chewy, "Comic Sans MS", sans-serif' }) });
 const isleSign = (txt, w = 2.6, h = 0.6) => new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: signTexture(txt, { w: 512, h: Math.round(512 * h / w), font: 'bold 60px Chewy, "Comic Sans MS", sans-serif' }) }));
+T.decorAt = () => decorPlaced.filter(d => d.kind).map(d => [d.kind, +d.x.toFixed(1), +d.z.toFixed(1), d.r]);   // test tools
 T.isleSign = isleSign; T.isleTap = isleTap; T.viewingNow = () => viewing; T.FILLERS = FILLERS; T.groupThumb = groupThumb; T.BR = BR; T.walkObs = [];
 // an uneven island outline (like the main island's coast): radius at angle a
 export const blobR = (R, seed, a) => R * (1 + 0.075 * Math.sin(3 * a + seed) + 0.05 * Math.sin(5 * a + seed * 1.7) + 0.03 * Math.sin(8 * a + seed * 2.3));
