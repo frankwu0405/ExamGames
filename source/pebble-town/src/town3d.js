@@ -762,7 +762,7 @@ function trainDrive(t, dt) {
     if (Math.abs((T_.dir > 0 ? T_.L : 0) - T_.d) < 0.01) { T_.d = T_.dir > 0 ? T_.L : 0; T_.v = 0; T_.at = T_.dir > 0 ? 'B' : 'A'; T_.wait = TRAIN_WAIT; if (T_.want === T_.at) T_.want = null; }
   }
   const u = Math.max(0, Math.min(1, T_.d / T_.L)), p = railRoute.getPointAt(u), tg = railRoute.getTangentAt(u);
-  T_.car.position.set(p.x, p.y - 0.66 + (T_.v > 0.5 ? Math.abs(Math.sin(t * 14)) * 0.03 : 0), p.z); T_.car.rotation.y = Math.atan2(-tg.z, tg.x) + (T_.dir < 0 ? Math.PI : 0);
+  T_.car.position.set(p.x, p.y - 0.66 + (T_.v > 0.5 ? Math.abs(Math.sin(t * 14)) * 0.03 : 0), p.z); T_.car.rotation.y = Math.atan2(-tg.z, tg.x);   // push-pull: the engine always faces Word Island
 }
 // passengers: the train waits a few seconds at each end — 'A' the town station, 'B' the Word Island platform
 export const trainStop = () => (train && railRoute && trainOn ? train.at : null);

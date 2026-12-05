@@ -30,6 +30,9 @@ const bridgeBuilt = () => { const P = T.places.bridge; return P && P.disp >= 0.9
 const isleOpen = k => k === 'word' ? WBR.bridgeDone('word') : k === 'grammar' ? WBR.bridgeDone('grammar') : false;
 
 export function walkAt(x, z, c = CLEAR) {
+  // walkable platforms (the railway's stations): { x, z, yaw, hw, hd, y }
+  for (const q of T.walkPads || []) { const dx = x - q.x, dz = z - q.z, cs = Math.cos(q.yaw), sn = Math.sin(q.yaw), lx = dx * cs - dz * sn, lz = dx * sn + dz * cs;
+    if (Math.abs(lx) < q.hw - Math.min(c, 0.3) && Math.abs(lz) < q.hd - Math.min(c, 0.3)) return q.y; }
   // rope bridges (walkable once built), with a little run-up onto each shore; paths keep to the middle of the planks, not along the posts
   for (const k of ['word', 'grammar']) { const W = BR[k]; if (!W || !isleOpen(k)) continue;
     const dx = x - W.a.x, dz = z - W.a.z, t = dx * W.dir.x + dz * W.dir.z, ac = dx * W.n.x + dz * W.n.z;
@@ -46,9 +49,6 @@ export function walkAt(x, z, c = CLEAR) {
     if (z < -12.4 * T.SP && x > 1.5) return null;   // behind the Train Station (its rails)
     return T.Y0 + 0.12;
   }
-  // walkable platforms (the railway's Word Island platform): { x, z, yaw, hw, hd, y }
-  for (const q of T.walkPads || []) { const dx = x - q.x, dz = z - q.z, cs = Math.cos(q.yaw), sn = Math.sin(q.yaw), lx = dx * cs - dz * sn, lz = dx * sn + dz * cs;
-    if (Math.abs(lx) < q.hw - Math.min(c, 0.3) && Math.abs(lz) < q.hd - Math.min(c, 0.3)) return q.y; }
   // the islands
   for (const k of ['word', 'grammar']) { if (!isleOpen(k)) continue; const I = ISLES[k], lx = x - I.pos.x, lz = z - I.pos.z; let ok = false;
     if (I.seed != null) ok = T.landField(I, lx, lz) < -0.9; else if (Math.hypot(lx, lz) < I.r - 0.9) ok = true;

@@ -338,7 +338,8 @@ function tripStep(f, dt) {   // returns true while the trip is running
   return true;
 }
 function tick(t, dt) {
-  if (!tripping && people.length && !document.hidden) { tripClock -= dt; if (tripClock <= 0) { tripClock = startTrip() ? 120 + Math.random() * 90 : 30; } }
+  // trips are more often once the train runs
+  if (!tripping && people.length && !document.hidden) { tripClock -= dt; if (tripClock <= 0) { tripClock = startTrip() ? (T.railStops && T.railStops() ? 45 + Math.random() * 45 : 120 + Math.random() * 90) : 30; } }
   for (const f of people) {
     const g = f.g, home = hoodGroup(f.H);
     if (f.trip && tripStep(f, dt)) { placeFolkLabels(f, dt); continue; }

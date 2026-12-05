@@ -6,7 +6,7 @@
 // When all three are done Jay drives the first train, residents ride it into town, and the Study at home opens.
 // The town's own Train Station is the railway's station; its old loop track becomes the start of the line.
 import { S, save, h, sfx, pip, wait, confetti, giveCoins } from './core.js';
-import { T, setTrainRoute, trainRunning, overview, trainBoard } from './town3d.js';
+import { T, setTrainRoute, trainRunning, overview, trainBoard, trainAlight, trainStop, isleGrow } from './town3d.js';
 import * as F from './folk.js';
 import { talk, talkEnd } from './story.js';
 import * as WBR from './wordbridge.js';
@@ -37,7 +37,7 @@ const V = (x, y, z) => new T.THREE.Vector3(x, y, z);
 let P = null;   // { route, track, signs, board, platformAt, stationAt }
 function build() {
   if (P) return P; const { THREE } = T, SP = T.SP, I = T.ISLES.word;
-  const zT = -13.2 * SP, x0 = 1.5 * SP, x1 = 17.5 * SP;
+  const zT = -13.2 * SP, x0 = 6 * SP, x1 = 17.5 * SP;   // the train stops with its wagons beside the town platform
   I.group.updateMatrixWorld(true);
   const end = I.group.localToWorld(V(-10.5, 0.06, -5.8));      // the platform on Word Island's west coast, north of the bridge gate
   const line = new THREE.LineCurve3(V(x0, 0.66, zT), V(x1, 0.66, zT));
@@ -59,19 +59,30 @@ function build() {
   pb.box(3.6, 0.28, 1.5, 0xD9CFBF, -1.6, -0.02, -1.35); pb.box(3.6, 0.06, 0.18, 0xFFC94A, -1.6, 0.14, -0.68, { line: 0 });
   pb.box(0.6, 0.1, 1.6, 0x8A5A3B, 0.2, -0.02, 0, { line: 0.02 });   // buffer stop
   pb.box(0.2, 0.6, 1.4, 0xEF5B4C, 0.45, 0.3, 0);
+  canopy(pb, -1.6, -1.35, 3.8, 1.5);
+  pb.box(1.2, 0.12, 0.42, 0x8A5A3B, -2.4, 0.55, -1.85); pb.box(0.1, 0.4, 0.38, 0x8A5A3B, -2.9, 0.33, -1.85); pb.box(0.1, 0.4, 0.38, 0x8A5A3B, -1.9, 0.33, -1.85);   // bench
+  // the town station: a proper platform with a canopy along the track, where the train waits
+  const tY = T.Y0, tp = { x: 4.4, z: zT + 1.38, hw: 3.4, hd: 0.72 };
+  tb.box(tp.hw * 2, 0.34, tp.hd * 2, 0xD9CFBF, tp.x, tY + 0.13, tp.z); tb.box(tp.hw * 2, 0.06, 0.18, 0xFFC94A, tp.x, tY + 0.32, tp.z - tp.hd + 0.12, { line: 0 });
+  canopy(tb, tp.x, tp.z, tp.hw * 2 - 0.4, tp.hd * 2, tY + 0.3, 0);
+  tb.box(1.2, 0.12, 0.42, 0x8A5A3B, 2.6, tY + 0.85, tp.z + 0.35); tb.box(0.1, 0.4, 0.38, 0x8A5A3B, 2.1, tY + 0.63, tp.z + 0.35); tb.box(0.1, 0.4, 0.38, 0x8A5A3B, 3.1, tY + 0.63, tp.z + 0.35);
+  tb.cyl(0.07, 0.08, 2.0, 0x2E2A4F, 7.4, tY + 1.3, tp.z + 0.4, { line: 0.02 }); tb.ball(0.2, 0xFFE9A0, 7.4, tY + 2.4, tp.z + 0.4, { line: 0.02 });   // lamp
+  (T.walkPads = T.walkPads || []).push({ x: tp.x, z: tp.z, yaw: 0, hw: tp.hw, hd: tp.hd, y: tY + 0.3 });
   // the Sign Shop's part: a sign in town by the station track, and the station name on the platform
   const signs = new THREE.Group(); signs.visible = false; T.scene.add(signs); const sb = T.builder(signs);
   const townSign = T.isleSign('TO WORD ISLAND →', 2.9, 0.55); townSign.position.set(19, 1.95, zT + 2.2); signs.add(townSign);
   sb.box(0.12, 1.9, 0.12, 0x8A5A3B, townSign.position.x - 1.52, 0.95 + 0.6, townSign.position.z - 0.04); sb.box(0.12, 1.9, 0.12, 0x8A5A3B, townSign.position.x + 1.52, 0.95 + 0.6, townSign.position.z - 0.04);
   const isleBoard = new THREE.Group(); isleBoard.position.copy(end); isleBoard.rotation.y = yawE; signs.add(isleBoard); const ib = T.builder(isleBoard);
-  const nm = T.isleSign('WORD ISLAND', 2.6, 0.55); nm.position.set(-1.6, 2.1, -2.0); isleBoard.add(nm);
-  ib.box(0.12, 2.2, 0.12, 0x8A5A3B, -2.85, 1.1, -2.06); ib.box(0.12, 2.2, 0.12, 0x8A5A3B, -0.35, 1.1, -2.06);
+  const nm = T.isleSign('WORD ISLAND', 2.6, 0.55); nm.position.set(-1.6, 2.95, -2.06); isleBoard.add(nm);   // on top of the canopy
+  const tn = T.isleSign('PEBBLE TOWN', 2.6, 0.55); tn.position.set(4.4, T.Y0 + 3.25, zT + 1.38 + 0.72); signs.add(tn);
   // the Library's part: a timetable board and a little ticket booth on the platform
   const board = new THREE.Group(); board.position.copy(end); board.rotation.y = yawE; T.scene.add(board); board.visible = false; const bb = T.builder(board);
   bb.box(1.1, 0.8, 0.08, 0xFFFDF4, -3.0, 1.15, -1.9); for (let r = 0; r < 3; r++) bb.box(0.8, 0.06, 0.02, 0x2E2A4F, -3.0, 1.35 - r * 0.2, -1.85, { line: 0 });
   bb.box(0.1, 1.2, 0.1, 0x8A5A3B, -3.0, 0.5, -1.95);
+  const tt = new THREE.Group(); T.scene.add(tt); board.userData.town = tt; const tbb = T.builder(tt);   // town platform timetable
+  tbb.box(1.1, 0.8, 0.08, 0xFFFDF4, 6.4, T.Y0 + 1.45, zT + 2.0); for (let r = 0; r < 3; r++) tbb.box(0.8, 0.06, 0.02, 0x2E2A4F, 6.4, T.Y0 + 1.65 - r * 0.2, zT + 2.05, { line: 0 }); tbb.box(0.1, 1.2, 0.1, 0x8A5A3B, 6.4, T.Y0 + 0.8, zT + 1.98);
   bb.box(1.0, 1.3, 0.9, 0x4FB3D9, -0.5, 0.65, -1.5); bb.box(1.2, 0.14, 1.1, 0xEF5B4C, -0.5, 1.37, -1.5); bb.box(0.5, 0.35, 0.04, 0xBFE6F5, -0.5, 0.85, -1.04, { line: 0.01 });
-  P = { route, track, signs, board, end, stationAt: nearWalk(x0 - 0.6, zT + 1.6), platformAt: null };   // on the platform
+  P = { route, track, signs, board, end, yawE, pgLocal: (x, z) => { track.updateMatrixWorld(true); return pg.localToWorld(V(x, 0.26, z)); }, stationAt: [4.8, zT + 1.3], platformAt: null };   // on the platform
   // Walk mode: the ticket booth, the timetable and the sign posts are solid
   { const c = pg.localToWorld(V(-1.6, 0, -1.35)); (T.walkPads = T.walkPads || []).push({ x: c.x, z: c.z, yaw: yawE, hw: 2.4, hd: 1.7, y: end.y + 0.24 }); }   // the platform can be walked on
   track.updateMatrixWorld(true); for (const [x, z, r] of [[-0.5, -1.5, 0.8], [-3.0, -1.95, 0.4], [-2.85, -2.06, 0.3], [-0.35, -2.06, 0.3]]) { const w = pg.localToWorld(V(x, 0, z)); T.walkObs.push({ key: 'word', x: w.x - I.pos.x, z: w.z - I.pos.z, r }); }
@@ -79,16 +90,33 @@ function build() {
   return P;
 }
 T.railDbg = () => P && { track: P.track.visible, kids: P.track.children.length, vis: P.track.children.filter(m => m.visible).length, inScene: !!P.track.parent };
+// a little station roof on four posts
+function canopy(b, x, z, w, d, y = 0.12, ry = 0) { for (const [px, pz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) b.cyl(0.07, 0.07, 2.2, 0xEF5B4C, x + px * (w / 2 - 0.15), y + 1.1, z + pz * (d / 2 - 0.12), { line: 0.02 });
+  b.box(w + 0.3, 0.14, d + 0.5, 0xF6F1E4, x, y + 2.28, z); b.box(w + 0.4, 0.1, 0.16, 0xEF5B4C, x, y + 2.2, z + d / 2 + 0.25, { line: 0 }); b.box(w + 0.4, 0.1, 0.16, 0xEF5B4C, x, y + 2.2, z - d / 2 - 0.25, { line: 0 }); }
+// Word Island's land grows out under its platform when the track is laid
+let landGrown = false; function growLand(animate) { if (landGrown) return; landGrown = true; isleGrow('word', -11.6, -7.2, 4.6, 3.3, animate);
+  // clear the town platform: trees and rocks in front of it are taken away
+  for (const f of T.FILLERS) if (f.x > -0.5 && f.x < 9.5 && f.z < -12.6 && f.z > -18.5) { f.g.visible = false; f.r = 0; } }
 // the nearest walkable spot to (x, z)
 function nearWalk(x, z) { if (!T.walkY || T.walkY(x, z) != null) return [x, z]; for (let r = 0.4; r < 4; r += 0.4) for (let a = 0; a < 6.28; a += 0.5) { const px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r; if (T.walkY(px, pz) != null) return [px, pz]; } return [x, z]; }
 // someone is always on the train
-let rider = null; function passenger() { if (rider) return; rider = F.person(0x7A5BA6, 'hat', 0, 0.9).g; trainBoard(rider); }
+// two everyday commuters: wait on a platform, ride across, get off, wait for the train back (residents travel too)
+const COMMUTERS = [[0x7A5BA6, 'hat'], [0xE88A3C, 'cap']]; let riders = null;
+function spotAt(stop, i) { const q = stop === 'A' ? V(3.2 + i * 2.4, T.Y0 + 0.3, -13.2 * T.SP + 1.55) : P.pgLocal(-2.6 + i * 1.5, -1.5); return q; }
+function passenger() { if (riders) return; riders = COMMUTERS.map(([c, hat], i) => { const g = F.person(c, hat, 0, 0.9).g; T.scene.add(g); const r = { g, i, at: i ? 'B' : 'A', on: false, wait: 3 + i * 9 }; stand(r); return r; });
+  T.ticks.push((t, dt) => { for (const r of riders) {
+    if (r.on) { if (trainStop() === r.to) { trainAlight(r.g); r.on = false; r.at = r.to; r.wait = 6 + Math.random() * 30; stand(r); } continue; }
+    r.wait -= dt; r.g.position.y = r.base + Math.abs(Math.sin(t * 2 + r.i)) * 0.02;
+    if (r.wait <= 0 && trainStop() === r.at && trainBoard(r.g)) { r.on = true; r.to = r.at === 'A' ? 'B' : 'A'; }
+  } }); }
+function stand(r) { const q = spotAt(r.at, r.i); r.g.position.copy(q); r.base = q.y; r.g.rotation.set(0, r.at === 'A' ? Math.PI : P.yawE + Math.PI / 2 + Math.PI, 0); }
 const PART = { track: () => P.track, signs: () => P.signs, board: () => P.board };
 
 // on load: show what is built; the train runs the whole line once it is open
 export function sync() {
   if (!met()) return; build();
   for (const J of JOBS) PART[J.part]().visible = (st().jobs[J.area] || 0) >= NEED;
+  P.board.userData.town.visible = P.board.visible; if (P.track.visible) growLand(false);
   if (isOpen()) { setTrainRoute(P.route); trainRunning(true); passenger(); if (!HOME.hasKey('study')) HOME.awardKey('study'); }
 }
 export const railStops = () => isOpen() && P ? { platform: P.platformAt, station: P.stationAt } : null;
@@ -127,7 +155,7 @@ export async function showPending(hooks) {
   const J = JOBS.find(j => j.area === s.pending); delete s.pending; save(); if (!J) return false;
   hooks.hud(false); const part = PART[J.part](), at = J.part === 'signs' ? P.signs.children[0].position.clone() : P.end.clone();
   await T.fly(at.clone().add(V(-9, 9, 13)), at.clone(), 1500);
-  if (J.part === 'track') await layTrack(); else { part.visible = true; sfx('build'); T.sparkles(at.x, at.y + 1.5, at.z, 26); }
+  if (J.part === 'track') await layTrack(); else { part.visible = true; if (part.userData.town) part.userData.town.visible = true; sfx('build'); T.sparkles(at.x, at.y + 1.5, at.z, 26); }
   sfx('great'); await pip(`${J.icon} ${J.done}`, { mood: 'happy', hold: 3200 }); await wait(1200);
   if (jobsDone() === JOBS.length) await opening(hooks); else { await overview(1200); hooks.hud(true); }
   return true;
@@ -136,7 +164,7 @@ async function layTrack() {   // the crew lays the track out over the sea, a str
   const kids = P.track.children.slice(); kids.forEach(m => m.visible = false); P.track.visible = true; sfx('hammer');
   const per = Math.max(1, Math.ceil(kids.length / 40));
   for (let i = 0; i < kids.length; i += per) { for (let k = i; k < i + per && k < kids.length; k++) kids[k].visible = true; if (i % (per * 8) === 0) sfx('build'); await wait(45); }
-  const e = P.end; T.dust(e.x, e.y + 0.2, e.z, 20);
+  growLand(true); const e = P.end; T.dust(e.x, e.y + 0.2, e.z, 20);
 }
 async function opening(hooks) {
   HOME.awardKey('study'); giveCoins(20); st().open = 1; save(); setTrainRoute(P.route); trainRunning(true); passenger();
