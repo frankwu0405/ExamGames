@@ -170,15 +170,19 @@ function showMark(x, y, z) {
 function ringPoints(x, z, r) { const out = []; for (let rr = r; rr <= r + 3; rr += 0.9) for (let a = 0; a < 20; a++) { const px = x + Math.cos(a / 20 * 6.283) * rr, pz = z + Math.sin(a / 20 * 6.283) * rr; if (walkAt(px, pz, 0.3) != null) out.push([px, pz, Math.hypot(px - pos.x, pz - pos.z)]); } return out.sort((p, q) => p[2] - q[2]); }
 function goTo(x, z, cb) {
   if (!(ride && ride.on)) ride = null;   // going somewhere else: stop waiting for the train
-  const p = findPath(pos.x, pos.z, x, z); if (!p) { pip('I can’t get there yet!', { hold: 2200 }); return false; }
+  const p = findPath(pos.x, pos.z, x, z); if (!p) { if (cb) return lift(x, z, cb); pip('I can’t get there yet!', { hold: 2200 }); return false; }
   path = p; goalCb = cb || null; if (!p.length) arrived(); return true;
 }
 function goNear(x, z, r, cb) {
   if (!(ride && ride.on)) ride = null;
   if (Math.hypot(pos.x - x, pos.z - z) < r + 1.4 && walkAt(pos.x, pos.z, 0) != null) { cb && cb(); return true; }
   for (const [px, pz] of ringPoints(x, z, r).slice(0, 6)) { const p = findPath(pos.x, pos.z, px, pz); if (p) { path = p; goalCb = cb || null; if (!p.length) arrived(); return true; } }
+  if (cb) { const [px, pz] = ringPoints(x, z, r)[0] || [x, z]; return lift(px, pz, cb); }
   pip('I can’t get there yet!', { hold: 2200 }); return false;
 }
+// no way to walk there yet (e.g. the river bridge isn't built): Pip gives her a lift to a place or a train stop
+function lift(x, z, cb) { T.dust(pos.x, pos.y + 0.3, pos.z, 12); placeAt(x, z); T.dust(pos.x, pos.y + 0.3, pos.z, 12); sfx('pop');
+  pip('No path yet, so I gave you a lift! 🐦', { hold: 2200 }); setTimeout(() => cb && cb(), 300); return true; }
 function onTap(e, u) {
   if (!on || hooks.busy()) return false;
   if (ride && ride.on) return true;   // sitting on the train: enjoy the ride
