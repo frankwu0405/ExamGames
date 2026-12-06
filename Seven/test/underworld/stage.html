@@ -73,7 +73,9 @@ body.slow #cyan{opacity:.7}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 <link rel="stylesheet" href="fonts.css"><link rel="stylesheet" href="ui.css">
-<script>window.UW_HOME='../index.html';window.UW_PK='rocketbase_g4_test_ds';
+<script>/* inside the game: share its number arrays, so his real island (borrowed from the game) can be drawn here */
+try{if(parent!==window&&parent.UWHOST)["Float32Array","Float64Array","Uint32Array","Int32Array","Uint16Array","Int16Array","Uint8Array","Int8Array","Uint8ClampedArray"].forEach(n=>{window[n]=parent[n];});}catch(e){}
+window.UW_HOME='../index.html';window.UW_PK='rocketbase_g4_test_ds';
 try{if(/[?&]test=1/.test(location.search))sessionStorage.setItem('uw_dev','1');}catch(e){}
 document.addEventListener('DOMContentLoaded',()=>{try{if(sessionStorage.getItem('uw_dev'))document.body.classList.add('dev');}catch(e){}});</script>
 </head>
@@ -677,7 +679,7 @@ const noiseBuf=()=>{const b=AC.createBuffer(1,AC.sampleRate*2,AC.sampleRate),d=b
 const mtof=n=>440*2**((n-69)/12);
 function impulse(sec){const n=AC.sampleRate*sec,b=AC.createBuffer(2,n,AC.sampleRate);for(let c=0;c<2;c++){const d=b.getChannelData(c);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,2.6);}return b;}
 function gainTo(par,v,t=.25){if(AC)par.setTargetAtTime(v,AC.currentTime,t);}
-function audio(){if(AC){if(AC.state==='suspended')AC.resume();return;}try{AC=new (window.AudioContext||window.webkitAudioContext)();NB=noiseBuf();
+function audio(){if(AC){if(AC.state==='suspended')AC.resume();return;}try{AC=(()=>{try{return parent!==window&&parent.__AC&&parent.__AC()}catch(e){return null}})()||new (window.AudioContext||window.webkitAudioContext)();NB=noiseBuf();
   const cmp=AC.createDynamicsCompressor();cmp.threshold.value=-16;cmp.ratio.value=4;cmp.connect(AC.destination);
   OUT=AC.createGain();OUT.gain.value=soundOn?1:0;OUT.connect(cmp);
   REV=AC.createConvolver();REV.buffer=impulse(2.4);const rv=AC.createGain();rv.gain.value=.5;REV.connect(rv);rv.connect(OUT);
@@ -1839,7 +1841,7 @@ async function fallback(){S.camMode='follow';music(0);snd('ok');banner('The Glit
   await tween(1.8,k=>{bike.position.lerpVectors(b1,out,eIn(k));bike.rotation.z=k*3;seatCadet();S.camOver.l.copy(bike.position);});
   PG.glitch1=true;saveP();
   flipT('THROWN BACK HOME','The Glitch is back, and stronger. Round 2 runs on Hard Mode.');await wait(2.8);
-  document.body.style.transition='opacity .8s';document.body.style.opacity=0;setTimeout(()=>location.href=HOME_URL?HOME_URL+'?fallback=1':'index.html?fallback=1',850);}
+  document.body.style.transition='opacity .8s';document.body.style.opacity=0;setTimeout(()=>(()=>{try{if(parent!==window&&parent.UWHOST){parent.UWHOST.finish({fallback:1});return;}}catch(e){}location.href=HOME_URL?HOME_URL+'?fallback=1':'index.html?fallback=1';})(),850);}
 
 function finish(){breakCore();}
 

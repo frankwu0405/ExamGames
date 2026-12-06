@@ -73,7 +73,9 @@ body.cine #lbT,body.cine #lbB{height:9vh}body.cine #tl,body.cine #tr{opacity:.25
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 <link rel="stylesheet" href="fonts.css"><link rel="stylesheet" href="ui.css">
-<script>window.UW_HOME='../index.html';window.UW_PK='rocketbase_g4_test_ds';
+<script>/* inside the game: share its number arrays, so his real island (borrowed from the game) can be drawn here */
+try{if(parent!==window&&parent.UWHOST)["Float32Array","Float64Array","Uint32Array","Int32Array","Uint16Array","Int16Array","Uint8Array","Int8Array","Uint8ClampedArray"].forEach(n=>{window[n]=parent[n];});}catch(e){}
+window.UW_HOME='../index.html';window.UW_PK='rocketbase_g4_test_ds';
 try{if(/[?&]test=1/.test(location.search))sessionStorage.setItem('uw_dev','1');}catch(e){}
 document.addEventListener('DOMContentLoaded',()=>{try{if(sessionStorage.getItem('uw_dev'))document.body.classList.add('dev');}catch(e){}});</script>
 </head>
@@ -103,6 +105,7 @@ import {mergeBufferGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 {
 THREE.ColorManagement.legacyMode=false;
 let GROUND_M;
+const HOST=(()=>{try{return parent!==window&&parent.UWHOST?parent:null}catch(e){return null}})();
 const T=THREE,box=document.getElementById('view'),V3=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),TAU=Math.PI*2;
 let seed=11;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
 const gl=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});gl.setPixelRatio(Math.min(devicePixelRatio,1.75));box.prepend(gl.domElement);
@@ -125,18 +128,19 @@ const hemi=new T.HemisphereLight(0xcfd8ff,0x40305a,.7);scene.add(hemi);
 /* the planet: one island, two faces */
 const planet=new T.Group();scene.add(planet);
 const R=30.6;
-/* home side: the base, simplified */
-{const g=new T.CylinderGeometry(R,R,1.5,96,4);g.translate(0,-.75,0);planet.add(new T.Mesh(g,std(0x8178c2,{roughness:.9,metalness:0})));
-  const pad=new T.Mesh(new T.CylinderGeometry(5.2,5.2,.2,40),std(0x9aa0ba,{metalness:.1}));pad.position.y=.1;planet.add(pad);
-  const tower=new T.Mesh(new T.BoxGeometry(.9,10,.9),std(0xdfe4ec,{metalness:.3}));tower.position.set(-1.6,5,0);planet.add(tower);
-  const rk=new T.Group();rk.position.set(1,0,0);planet.add(rk);const bodyR=new T.Mesh(new T.CylinderGeometry(.9,.9,6,24),std(0xf4f6fb,{metalness:.2}));bodyR.position.y=3.6;rk.add(bodyR);
+/* home side: the base, simplified (only when this page runs on its own; inside the game his real island is used) */
+const fakeHome=new T.Group();planet.add(fakeHome);
+{const g=new T.CylinderGeometry(R,R,1.5,96,4,!!HOST);g.translate(0,-.75,0);planet.add(new T.Mesh(g,std(0x8178c2,{roughness:.9,metalness:0,side:T.DoubleSide})));
+  const pad=new T.Mesh(new T.CylinderGeometry(5.2,5.2,.2,40),std(0x9aa0ba,{metalness:.1}));pad.position.y=.1;fakeHome.add(pad);
+  const tower=new T.Mesh(new T.BoxGeometry(.9,10,.9),std(0xdfe4ec,{metalness:.3}));tower.position.set(-1.6,5,0);fakeHome.add(tower);
+  const rk=new T.Group();rk.position.set(1,0,0);fakeHome.add(rk);const bodyR=new T.Mesh(new T.CylinderGeometry(.9,.9,6,24),std(0xf4f6fb,{metalness:.2}));bodyR.position.y=3.6;rk.add(bodyR);
   const nose=new T.Mesh(new T.ConeGeometry(.9,2,24),std(0xff8a3d,{metalness:.1}));nose.position.y=7.6;rk.add(nose);
   for(let i=0;i<3;i++){const f=new T.Mesh(new T.BoxGeometry(.1,1.4,1.2),std(0xff8a3d));const a=i/3*TAU;f.position.set(Math.cos(a)*.9,1.2,Math.sin(a)*.9);f.rotation.y=-a;rk.add(f);}
   const cols=[0x3ddc97,0xffd23f,0xff8a3d,0x35e7ff,0xff7ad0,0x7a5cfa];
-  for(let k=0;k<6;k++){const a=-Math.PI/2+k*TAU/6+TAU/12,x=Math.cos(a)*12.2,z=Math.sin(a)*12.2;const base=new T.Mesh(new T.CylinderGeometry(2,2.2,1.2,20),std(0xeef1f8,{metalness:.1}));base.position.set(x,.6,z);planet.add(base);
-    const d=new T.Mesh(new T.SphereGeometry(1.9,20,12,0,TAU,0,Math.PI/2),std(cols[k],{metalness:.1}));d.position.set(x,1.2,z);planet.add(d);}
-  const sa=.474,sx=Math.cos(sa)*20.6,sz=Math.sin(sa)*20.6;const shed=new T.Mesh(new T.CylinderGeometry(2.6,2.6,5.2,20,1,false,0,Math.PI),std(0xb8c0d0,{metalness:.4}));shed.rotation.z=Math.PI/2;shed.rotation.y=-sa;shed.position.set(sx,0,sz);planet.add(shed);
-  for(let i=0;i<22;i++){const a=rnd()*TAU,r=16+rnd()*12;if(Math.abs(Math.atan2(Math.sin(a-sa),Math.cos(a-sa)))<.3)continue;const r2=new T.Mesh(new T.DodecahedronGeometry(.5+rnd()*.9,0),std(0x625aa6,{roughness:.9,metalness:0}));r2.position.set(Math.cos(a)*r,.2,Math.sin(a)*r);planet.add(r2);}}
+  for(let k=0;k<6;k++){const a=-Math.PI/2+k*TAU/6+TAU/12,x=Math.cos(a)*12.2,z=Math.sin(a)*12.2;const base=new T.Mesh(new T.CylinderGeometry(2,2.2,1.2,20),std(0xeef1f8,{metalness:.1}));base.position.set(x,.6,z);fakeHome.add(base);
+    const d=new T.Mesh(new T.SphereGeometry(1.9,20,12,0,TAU,0,Math.PI/2),std(cols[k],{metalness:.1}));d.position.set(x,1.2,z);fakeHome.add(d);}
+  const sa=.474,sx=Math.cos(sa)*20.6,sz=Math.sin(sa)*20.6;const shed=new T.Mesh(new T.CylinderGeometry(2.6,2.6,5.2,20,1,false,0,Math.PI),std(0xb8c0d0,{metalness:.4}));shed.rotation.z=Math.PI/2;shed.rotation.y=-sa;shed.position.set(sx,0,sz);fakeHome.add(shed);
+  for(let i=0;i<22;i++){const a=rnd()*TAU,r=16+rnd()*12;if(Math.abs(Math.atan2(Math.sin(a-sa),Math.cos(a-sa)))<.3)continue;const r2=new T.Mesh(new T.DodecahedronGeometry(.5+rnd()*.9,0),std(0x625aa6,{roughness:.9,metalness:0}));r2.position.set(Math.cos(a)*r,.2,Math.sin(a)*r);fakeHome.add(r2);}}
 /* the rim cracks that light up when the planet turns */
 const rimM=glow(0xff2442,0);const rim=new T.Mesh(new T.TorusGeometry(R+.05,.22,6,160),rimM);rim.rotation.x=Math.PI/2;rim.position.y=-.9;planet.add(rim);
 
@@ -667,7 +671,7 @@ const noiseBuf=()=>{const b=AC.createBuffer(1,AC.sampleRate*2,AC.sampleRate),d=b
 const mtof=n=>440*2**((n-69)/12);
 function impulse(sec){const n=AC.sampleRate*sec,b=AC.createBuffer(2,n,AC.sampleRate);for(let c=0;c<2;c++){const d=b.getChannelData(c);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,2.6);}return b;}
 function gainTo(par,v,t=.25){if(AC)par.setTargetAtTime(v,AC.currentTime,t);}
-function audio(){if(AC){if(AC.state==='suspended')AC.resume();return;}try{AC=new (window.AudioContext||window.webkitAudioContext)();NB=noiseBuf();
+function audio(){if(AC){if(AC.state==='suspended')AC.resume();return;}try{AC=(HOST&&HOST.__AC&&HOST.__AC())||new (window.AudioContext||window.webkitAudioContext)();NB=noiseBuf();
   const cmp=AC.createDynamicsCompressor();cmp.threshold.value=-16;cmp.ratio.value=4;cmp.connect(AC.destination);
   OUT=AC.createGain();OUT.gain.value=soundOn?1:0;OUT.connect(cmp);
   REV=AC.createConvolver();REV.buffer=impulse(2.4);const rv=AC.createGain();rv.gain.value=.5;REV.connect(rv);rv.connect(OUT);
@@ -802,7 +806,14 @@ function setRider(p,f,roll=0,up){R0.pos.copy(p);if(f&&f.lengthSq()>1e-6)R0.fwd.c
 
 /* ---- places ---- */
 const SA=.474,SDIR=V3(Math.cos(SA),0,Math.sin(SA)),SPERP=V3(-Math.sin(SA),0,Math.cos(SA));
-const SHED_OUT=SDIR.clone().multiplyScalar(25).setY(.45);
+let REAL=null,HSC=1,homeK=0;const HOMESKY=new T.Color(0x6f63b5);
+const HOMEG=new T.Group();
+function adopt(){const objs=HOST.UWHOST.lend();objs.forEach(o=>HOMEG.add(o));}
+if(HOST){REAL=HOST.UWHOST.info();HSC=R/REAL.R;fakeHome.visible=false;HOMEG.scale.setScalar(HSC);planet.add(HOMEG);
+  if(!new URLSearchParams(location.search).get('embed'))adopt();
+  /* give the island back whenever this page goes away (landing at a stage, or home) */
+  addEventListener('pagehide',()=>{try{HOST.UWHOST.giveBack();}catch(e){}});}
+const SHED_OUT=HOST?SDIR.clone().multiplyScalar((REAL.shedR-3.6)*HSC).setY(.45+.95*HSC*.2):SDIR.clone().multiplyScalar(25).setY(.45);
 const HA=Math.atan2(D.hives[1],D.hives[0]),EA=-HA,EDIR=V3(Math.cos(EA),0,Math.sin(EA)),EPERP=V3(-Math.sin(EA),0,Math.cos(EA));   /* where he goes over the edge: a long run across the base first */
 const RIMC=EDIR.clone().multiplyScalar(R).setY(-.75),RHO=7;          /* the bike loops over the rim around this point */
 const rimPos=ph=>RIMC.clone().addScaledVector(EDIR,RHO*Math.sin(ph)).addScaledVector(YUP,RHO*Math.cos(ph));
@@ -952,7 +963,7 @@ function homeScene(){sw('home');trailOn=false;homeSide();ringG.visible=false;bik
   camMode='hold';camHold.p.copy(SHED_OUT).addScaledVector(SDIR,4.5).addScaledVector(SPERP,6).add(V3(0,2.4,0));camHold.l.copy(SHED_OUT).addScaledVector(SDIR,-1.5).add(V3(0,.6,0));
   obj('At the hoverbike shed. Ready to fly.');
   panel(`<h2>The Underworld</h2><p class="k">Expedition 1 · Ring 1</p><p>Fly round to the Glitch’s side of the planet, pick where to land, and win back the Underworld stage by stage.</p>
-  <div class="row"><button class="big" id="bGo">Fly to the dark side</button><button class="ghost" id="bSkipTrip">Skip the trip</button>${window.UW_HOME?'<button class="ghost" id="bBackHome">Back home</button>':''}</div>`);if(window.UW_HOME)$('bBackHome').onclick=()=>{location.href=window.UW_HOME;};
+  <div class="row"><button class="big" id="bGo">Fly to the dark side</button><button class="ghost" id="bSkipTrip">Skip the trip</button>${window.UW_HOME?'<button class="ghost" id="bBackHome">Back home</button>':''}</div>`);if(window.UW_HOME)$('bBackHome').onclick=()=>{if(HOST){const s_=1/HSC,p=cam.position,l=camLook;HOST.UWHOST.finish({p:[p.x*s_,p.y*s_,p.z*s_],l:[l.x*s_,l.y*s_,l.z*s_],fov:cam.fov});}else location.href=window.UW_HOME;};
   $('bGo').onclick=()=>{audio();launch(false);};$('bSkipTrip').onclick=()=>{audio();launch(true);};}
 
 const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=(rnd()*(i+1))|0;[a[i],a[j]]=[a[j],a[i]];}return a;};
@@ -1013,7 +1024,8 @@ async function launch(skip){panel('');sw('trip');
   cine(true);skipF=1;$('bSkip').style.display='block';trailOn=true;trailReset();
   obj('Taking off.');snd('ignite');
   /* 1 · lift-off, seen from the ground by the shed */
-  const lowCam=SHED_OUT.clone().addScaledVector(SPERP,3.2).addScaledVector(SDIR,3.4).add(V3(0,.4,0));
+  const lowCam=HOST?SHED_OUT.clone().addScaledVector(SPERP,4.2).addScaledVector(SDIR,-6.5).add(V3(0,2.2,0)):SHED_OUT.clone().addScaledVector(SPERP,3.2).addScaledVector(SDIR,3.4).add(V3(0,.4,0));
+  if(HOST)tw2(4,k=>{homeK=1-k;});
   shot(()=>({p:lowCam,l:R0.pos.clone().add(V3(0,.3,0)),u:YUP}),7,true);
   await tw2(1.4,k=>{setRider(SHED_OUT.clone().add(V3(0,1.4*ease(k),0)),SDIR,Math.sin(k*Math.PI)*.12,YUP);bikeSp=k*.5;});
   snd('whoosh',.6);boost=1;
@@ -1195,7 +1207,8 @@ async function flyHome(){panel('');sw('trip');ctl.enabled=false;$('skyb').style.
   homeSide();music(0);
   shot(()=>({p:SHED_OUT.clone().addScaledVector(SPERP,9).addScaledVector(SDIR,7).add(V3(0,5,0)),l:R0.pos.clone(),u:YUP}),3,true);
   const a=R0.pos.clone();await fly([a,a.clone().lerp(SHED_OUT,.5).add(V3(0,8,0)),SHED_OUT.clone().addScaledVector(SDIR,2).add(V3(0,1.2,0)),SHED_OUT],3,{sp:.6,up:YUP});
-  setRider(SHED_OUT,SDIR,0,YUP);cine(false);trailOn=false;snd('thud');say('Home again. The crystals you won are safe in the shed.',3800);homeScene();if(window.UW_HOME){await sleep(1.6);$('fadeTxt').textContent='Home';await fade(true,700);location.href=window.UW_HOME+'?from=underworld';}}
+  setRider(SHED_OUT,SDIR,0,YUP);cine(false);trailOn=false;snd('thud');say('Home again. The crystals you won are safe in the shed.',3800);homeScene();if(HOST){panel('');obj('Home again.');await tw2(1.2,k=>{homeK=k;});const s_=1/HSC,p=cam.position,l=camLook;HOST.UWHOST.finish({p:[p.x*s_,p.y*s_,p.z*s_],l:[l.x*s_,l.y*s_,l.z*s_],fov:cam.fov});return;}
+  if(window.UW_HOME){await sleep(1.6);$('fadeTxt').textContent='Home';await fade(true,700);location.href=window.UW_HOME+'?from=underworld';}}
 
 /* ---- buttons ---- */
 $('bSkip').onclick=()=>{skipF=7;$('bSkip').style.display='none';};
@@ -1226,7 +1239,7 @@ function tick(){requestAnimationFrame(tick);const dt=Math.min(.05,clock.getDelta
   if(shakeT>0){cam.position.x+=(Math.random()-.5)*shakeT*.4;cam.position.y+=(Math.random()-.5)*shakeT*.4;shakeT=Math.max(0,shakeT-dt*1.5);}
   /* light: daylight on the base side, red light on the Glitch's side */
   const f=sideK;const LL=applyLit(t);haze.material.opacity=.4*f*(.3+.7*LL);sunS.material.opacity=Math.max(0,1-f*1.6);sunS.visible=f<.62;sun.intensity=1.7*(1-f)+.05;hemi.intensity=.7-.2*f;hemi.color.copy(c1.setHex(0xcfd8ff).lerp(c2.setHex(0x6a2030),f));hemi.groundColor.copy(c1.setHex(0x40305a).lerp(c2.setHex(0x0a0306),f));
-  bg.copy(c1.setHex(0x0b1033).lerp(c2.setHex(0x0a0306),f));coreLight.intensity=(2.4*f+.2)*LL;rimLights.forEach(l=>l.intensity=1.4*f*LL);hemi.intensity*=lerp(.25,1,LL);rimM.emissiveIntensity=Math.max(2.2*Math.sin(f*Math.PI),.4*f);bloom.threshold=.9-.2*f;
+  bg.copy(c1.setHex(0x0b1033).lerp(c2.setHex(0x0a0306),f));if(homeK>0){bg.lerp(HOMESKY,homeK);hemi.intensity=.7+homeK*.5;}coreLight.intensity=(2.4*f+.2)*LL;rimLights.forEach(l=>l.intensity=1.4*f*LL);hemi.intensity*=lerp(.25,1,LL);rimM.emissiveIntensity=Math.max(2.2*Math.sin(f*Math.PI),.4*f);bloom.threshold=.9-.2*f;
   flowT.offset.x-=dt*.25;storm.rotation.z+=dt*.08;storm.material.opacity=.05+.15*f;beam.scale.x=beam.scale.z=1+.25*Math.sin(t*13);bhLight.intensity=2.6*f*LL;if(LL>=.99)beam.material.opacity=(.4+.15*Math.sin(t*9))*f;
   disk.rotation.z+=dt*.9;lens.material.opacity=.85+.15*Math.sin(t*3);
   for(let i=0;i<IN;i++){const d=idt[i];d.a+=dt*(26/(d.r+2));d.r-=dt*(1.2+16/(d.r+1));if(d.r<3.6){d.r=12+rnd()*28;d.a=rnd()*TAU;}ip[i*3]=Math.cos(d.a)*d.r;ip[i*3+1]=Math.sin(d.a)*d.r;ip[i*3+2]=d.z*Math.min(1,d.r/8);}ig.attributes.position.needsUpdate=true;
@@ -1259,6 +1272,11 @@ if(WON||FROM){darkSide();LIT.L=1;LIT.rev=40;LIT.G=1;LIT.bh=1;const s=STAGES.find
   const c0=realmW(Math.cos(s.ac)*44,14,Math.sin(s.ac)*44);cam.up.set(0,-1,0);cam.position.copy(c0);camLook.copy(g);ctl.target.copy(g);history.replaceState(null,'',location.pathname);
   shot(()=>({p:c0,l:R0.pos.clone(),u:DUP}),4,true);
   (async()=>{sw('trip');await sleep(.6);await riseOut();await toSky(false,!!justWon);})();}
+else if(HOST&&new URLSearchParams(location.search).get('embed')){homeScene();panel('');history.replaceState(null,'',location.pathname);
+  (async()=>{homeK=1;const lowCam=SHED_OUT.clone().addScaledVector(SPERP,4.2).addScaledVector(SDIR,-6.5).add(V3(0,2.2,0)),look=R0.pos.clone().add(V3(0,.6,0)),s_=1/HSC;
+    cam.position.copy(lowCam);camLook.copy(look);cam.up.set(0,1,0);cam.lookAt(look);size();
+    await HOST.UWHOST.ready(new REAL.THREE.Vector3(lowCam.x*s_,lowCam.y*s_,lowCam.z*s_),new REAL.THREE.Vector3(look.x*s_,look.y*s_,look.z*s_),cam.fov);
+    adopt();HOST.UWHOST.shown();audio();launch(false);})();}
 else{homeScene();if(FALLBACK){history.replaceState(null,'',location.pathname);shakeT=1.2;snd('thud');say('Ugh… we crash-landed right by the shed. He’s back, and stronger. We’ll need Hard Mode to beat him for good.',7000);}}
 tick();
 

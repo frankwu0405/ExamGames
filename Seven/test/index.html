@@ -989,6 +989,7 @@ body.sheet-open #bubble{display:none!important}
 .tm-card.uw{background:linear-gradient(170deg,#3a0a1a,#14040c);border-color:#ff5a76;box-shadow:0 8px 0 #0a0206}
 .tm-card.uw .tm-sub{color:#ffc2cd}.tm-card.uw small{color:#ffb3bf}.uw-art svg{width:100%;height:100%}
 .chip.core{gap:6px}.core-ic{width:18px;height:18px;display:inline-block;background:linear-gradient(135deg,#ff6a80,#8a0016 60%,#2a0008);clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);filter:drop-shadow(0 0 4px #ff2442)}
+.uw-frame{position:fixed;inset:0;width:100%;height:100%;border:0;z-index:60;background:transparent;transition:opacity .12s}
 </style></head>
 <body>
 <div id="space"></div><div id="labels"></div><div id="hud"></div>
@@ -1468,7 +1469,7 @@ const mastery = keys => keys.length ? keys.reduce((t, k) => t + Math.min(2, boxO
 function addStars(n) { S.stars += n; save(); updateHUD(); try { refreshHangarBadge(); } catch (e) {} }
 
 /* =============== sound =============== */
-let AC = null, MASTER = null, MUSICG = null, musicTimer = null;
+let AC = null, MASTER = null, MUSICG = null, musicTimer = null; window.__AC = () => { try { audioInit && audioInit(); } catch (e) {} return AC; };
 function audioInit() {
   if (AC) { if (AC.state === 'suspended') AC.resume(); return AC; }
   try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; }
@@ -5961,7 +5962,7 @@ const HUB = (() => {
   const glowTexH = (() => { const cv = document.createElement('canvas'); cv.width = cv.height = 128; const x = cv.getContext('2d'); const g = x.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.35, 'rgba(255,255,255,.35)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); return new T.CanvasTexture(cv); })();
   const halo = (c, s, o = .5) => { const sp = new T.Sprite(new T.SpriteMaterial({ map: glowTexH, color: c, transparent: true, opacity: o, blending: T.AdditiveBlending, depthWrite: false, fog: false })); sp.scale.setScalar(s); return sp; };
   /* planets: home Earth, and Planet Krix — the crystal planet the Glitch took over */
-  const sky = new T.Group(); scene.add(sky);
+  const sky = new T.Group(); sky.userData.keep = 1; scene.add(sky);
   const planetTex = (draw, w = 512, hh = 256) => { const cv = document.createElement('canvas'); cv.width = w; cv.height = hh; draw(cv.getContext('2d'), w, hh); const t = new T.CanvasTexture(cv); t.encoding = T.sRGBEncoding; return t; };
   const earth = new T.Mesh(new T.SphereGeometry(9, 48, 32), new T.MeshStandardMaterial({ roughness: .7, map: planetTex((x, w, hh) => { x.fillStyle = '#2e6fe0'; x.fillRect(0, 0, w, hh); for (let i = 0; i < 26; i++) { x.fillStyle = i % 3 ? '#4fbf6a' : '#3a9a55'; x.beginPath(); x.ellipse(Math.random() * w, hh * .2 + Math.random() * hh * .6, 18 + Math.random() * 46, 10 + Math.random() * 28, Math.random() * 3, 0, 7); x.fill(); } x.fillStyle = 'rgba(255,255,255,.75)'; for (let i = 0; i < 40; i++) { x.beginPath(); x.ellipse(Math.random() * w, Math.random() * hh, 20 + Math.random() * 50, 3 + Math.random() * 5, 0, 0, 7); x.fill(); } x.fillStyle = '#fff'; x.fillRect(0, 0, w, 14); x.fillRect(0, hh - 14, w, 14); }) }));
   earth.position.set(-150, -14, -120); earth.add(halo(0x6fb0ff, 26, .45)); sky.add(earth);
@@ -5977,7 +5978,7 @@ const HUB = (() => {
   $('#labels').append(krixLabel);
   const DARK_DIR = new T.Vector3(-1, 0, .42).normalize();
   const darkGlow = halo(0x7a2be2, 340, 0); darkGlow.position.copy(DARK_DIR).multiplyScalar(420).setY(-70); scene.add(darkGlow);
-  const darkGlow2 = halo(0xff3fb0, 160, 0); darkGlow2.position.copy(DARK_DIR).multiplyScalar(400).setY(-55); scene.add(darkGlow2);
+  const darkGlow2 = halo(0xff3fb0, 160, 0); darkGlow.userData.keep = 1; darkGlow2.position.copy(DARK_DIR).multiplyScalar(400).setY(-55); darkGlow2.userData.keep = 1; scene.add(darkGlow2);
   function krixHeal(k) { // 0 = Glitch everywhere … 1 = freed
     krix.material.emissiveIntensity = 1.2 - k * .7; krixRing.material.color.setHex(k >= 1 ? 0x35e7ff : 0xff3fb0); krixHalo.material.color.setHex(k >= 1 ? 0x6fdcff : 0xff5ad0); krixBits.forEach((b, i) => b.visible = i / krixBits.length >= k * .85);
   }
@@ -6001,7 +6002,7 @@ const HUB = (() => {
     const top = new T.Mesh(gt, new T.MeshStandardMaterial({ vertexColors: true, roughness: .92, metalness: 0 })); top.receiveShadow = true; top.userData.isl = 1; ground.add(top);
     // rocky underside: jagged cone with strata
     const prof = [[R, -1.55], [R * .985, -2.6], [R * .93, -4.4], [R * .82, -7], [R * .66, -10.5], [R * .48, -14], [R * .3, -17.5], [R * .14, -21], [.01, -24]].map(([x, y]) => new T.Vector2(x, y));
-    const gu = new T.LatheGeometry(prof, 120); const pa = gu.attributes.position, uc = [], rc = new T.Color(), r1 = new T.Color(0x5a4a86), r2 = new T.Color(0x3a2e62), r3 = new T.Color(0x7a6aa8);
+    const gu = new T.LatheGeometry(prof, 120); gu.userData = { rocky: 1 }; const pa = gu.attributes.position, uc = [], rc = new T.Color(), r1 = new T.Color(0x5a4a86), r2 = new T.Color(0x3a2e62), r3 = new T.Color(0x7a6aa8);
     for (let i = 0; i < pa.count; i++) { const x = pa.getX(i), y = pa.getY(i), z = pa.getZ(i), r = Math.hypot(x, z) || 1, k = 1 + (nz(x * .7 + y * .4, z * .7 - y * .3) * .09 + Math.sin(y * 1.9 + Math.atan2(z, x) * 7) * .025) * Math.min(1, -y / 3);
       pa.setXYZ(i, x * k, y + nz(x, z) * .5 * Math.min(1, -y / 4), z * k); const s = Math.sin(y * 1.4 + nz(x, z) * 2) * .5 + .5; rc.copy(r2).lerp(r1, s).lerp(r3, Math.max(0, Math.sin(y * 3.1) - .7) * 2); uc.push(rc.r, rc.g, rc.b); }
     gu.setAttribute('color', new T.Float32BufferAttribute(uc, 3)); gu.computeVertexNormals();
@@ -6194,7 +6195,7 @@ const HUB = (() => {
   function crewSay(id, text, secs = 3.5) { const c = crew[id]; if (!c) return; c.bub.textContent = text; c.bub.classList.remove('hidden'); c.bubT = performance.now() + secs * 1000; c.wave = 1.2; }
   function setQuest(id, on) { const c = crew[id]; if (!c) return; c.quest = on; c.mark.classList.toggle('hidden', !on || !c.g.visible); }
   /* ---------- the Glitch ---------- */
-  const glitch = new T.Group(); scene.add(glitch);
+  const glitch = new T.Group(); glitch.userData.keep = 1; scene.add(glitch);
   { const gb = new T.Group(); glitch.add(gb); glitch.userData.gb = gb;
     mesh(new T.SphereGeometry(1, 24, 18), 0x8E5CF7, { parent: gb, outline: .05 });
     mesh(new T.SphereGeometry(.7, 20, 14), 0xC7B2FF, { y: -.25, z: .45, parent: gb, outline: 0 });
@@ -6561,7 +6562,15 @@ const HUB = (() => {
     firework, blastParts, showAll(v) { showAll = v; refresh(); },
     setLook, engineTest(s = 2.2) { engineTest = s; SFX.whoosh(); }, setVehicles, vehiclePos: id => VEH[id] ? VEH[id].position.clone() : null, thumb, drawRocketIcon,
     rocketView() { ctl.auto = false; const ly = 3.93; ctl.yaw = ly + Math.atan2(Math.sin(ctl.yaw - ly), Math.cos(ctl.yaw - ly)); return animateTo({ yaw: ly, pitch: .25, dist: 15, tx: 0, ty: 4, tz: 0 }, 900); },
-    gl: () => renderer, shadowDirty() { shadowDirty = 2; }, pause(p) { paused = p; if (!p && qualPending) { qualPending = false; applyQual(); } if (!p) last = performance.now(); if (!p) animateTo({ yaw: ctl.yaw, pitch: .62, dist: ovDist(), tx: 0, ty: 1.5, tz: 0 }, 700); },
+    gl: () => renderer,
+    /* the Underworld layer borrows the island itself (not a copy) and hands it back */
+    lend() { const out = scene.children.filter(o => !o.isLight && !o.userData.keep && !(o.isPoints) && !(o.isMesh && o.geometry && o.geometry.parameters && o.geometry.parameters.radius >= 50) && o !== sun.target);
+      ground.traverse(o => { if (o.geometry && o.geometry.userData && o.geometry.userData.rocky) { o.userData.wasVis = o.visible; o.visible = false; } });
+      out.forEach(o => scene.remove(o)); return out; },
+    takeBack(objs) { objs.forEach(o => { if (o.parent) o.parent.remove(o); scene.add(o); }); ground.traverse(o => { if (o.geometry && o.geometry.userData && o.geometry.userData.rocky) o.visible = o.userData.wasVis ?? true; }); shadowDirty = 2; },
+    setView(p, l, fov) { tween = null; ctl.auto = false; const d = new T.Vector3().subVectors(p, l), L = d.length(); ctl.target.copy(l); ctl.dist = L; ctl.pitch = Math.asin(d.y / L); ctl.yaw = Math.atan2(d.z, d.x); if (fov) { cam.fov = fov; cam.updateProjectionMatrix(); } },
+    flyView(p, l, ms = 1200) { const d = new T.Vector3().subVectors(p, l), L = d.length(); let yaw = Math.atan2(d.z, d.x); yaw = ctl.yaw + Math.atan2(Math.sin(yaw - ctl.yaw), Math.cos(yaw - ctl.yaw)); ctl.auto = false; return animateTo({ yaw, pitch: Math.asin(d.y / L), dist: L, tx: l.x, ty: l.y, tz: l.z }, ms); },
+    camFov(f) { if (f) { cam.fov = f; cam.updateProjectionMatrix(); } return cam.fov; }, shadowDirty() { shadowDirty = 2; }, pause(p) { paused = p; if (!p && qualPending) { qualPending = false; applyQual(); } if (!p) last = performance.now(); if (!p) animateTo({ yaw: ctl.yaw, pitch: .62, dist: ovDist(), tx: 0, ty: 1.5, tz: 0 }, 700); },
     refresh, celebrate, launch, reset, orbit, enter, labelEl: id => { const G = groups.find(x => x.st.id === id); return G && G.lab; },
   };
 })();
@@ -6883,7 +6892,7 @@ const WALK = (() => {
     HUB.addPicker(picker); HUB.onTick(tick);
     set(S.settings.view !== 'sky', true);
   }
-  return { init, toggle: () => { SFX.tap(); set(!on); }, set, get on() { return on; }, pos };
+  return { init, toggle: () => { SFX.tap(); set(!on); }, set, get on() { return on; }, pos, avatar: () => av };
 })();
 /* =========================================================
    WORDS · Journeys vocabulary & spelling, semester 2 (Lessons 8–15).
@@ -7989,12 +7998,30 @@ const UW = (() => {
     <circle cx="100" cy="100" r="92" fill="url(#uwg)" stroke="#141B3D" stroke-width="6"/><path d="M14 112 Q100 86 186 112 L186 120 Q100 96 14 120Z" fill="#ff2442" opacity=".55"/>
     <path d="M86 118 L86 70 L80 70 L100 30 L120 70 L114 70 L114 118Z" fill="#0a0408" stroke="#ff2442" stroke-width="3"/><rect x="97" y="10" width="6" height="26" fill="#ff2442" opacity=".8"/>
     <circle cx="100" cy="76" r="5" fill="#ffd0d6"/><circle cx="56" cy="138" r="4" fill="#ff2442"/><circle cx="146" cy="146" r="4" fill="#ff2442"/><circle cx="118" cy="160" r="3" fill="#7affe0"/></svg>`; }
+  /* Go: the Underworld opens as a layer over the game and borrows his real island, so lift-off starts from his own base */
+  let frame = null, lent = null, keepVis = [];
   function go() { try { const R = ensureRide(), pa = (PAINTS.find(x => x.id === R.paint) || PAINTS[0]).c, la = (LASERS.find(x => x.id === R.laser) || LASERS[0]).c;
       localStorage.setItem(LOOK, JSON.stringify({ suit: pa, paint: pa, laser: la, name: S.name || 'CADET' })); } catch (e) {}
-    SFX.tap(); const f = h('div', { class: 'tr-fade' }); document.body.append(f); setTimeout(() => { location.href = 'underworld/index.html'; }, 500); }
+    if (frame) return; SFX.tap(); audioInit(); STORY_BUSY = true; hudShow(false); document.body.classList.add('away');
+    if (WALK.on) WALK.set(false, true);
+    frame = h('iframe', { class: 'uw-frame', src: 'underworld/index.html?embed=1', allow: 'autoplay' }); frame.style.opacity = '0'; document.body.append(frame);
+    window.UWHOST = HOST; }
+  const HOST = {
+    /* the layer tells us its first camera; we glide there so the switch is invisible */
+    async ready(p, l, fov) { await HUB.flyView(p, l, 1300); HUB.camFov(fov); await new Promise(r => setTimeout(r, 60)); },
+    info() { return { R: HUB.islandR(), shedA: SHED_A, shedR: SHED_R, THREE: window.THREE }; },
+    lend() { const sb = HOME.bike; keepVis = []; const hide = o => { if (o) { keepVis.push([o, o.visible]); o.visible = false; } };
+      if (sb) hide(sb.root); hide(WALK.avatar && WALK.avatar()); lent = HUB.lend(); HUB.pause(true); return lent; },
+    shown() { if (frame) frame.style.opacity = '1'; },
+    giveBack() { if (lent) { HUB.takeBack(lent); lent = null; } keepVis.forEach(([o, v]) => o.visible = v); keepVis = []; },
+    /* home again: hand the island back, match the camera, close the layer */
+    finish(opt = {}) { HOST.giveBack(); if (opt.p) HUB.setView(new THREE.Vector3(...opt.p), new THREE.Vector3(...opt.l), opt.fov); HUB.pause(false);
+      requestAnimationFrame(() => requestAnimationFrame(() => { if (frame) frame.remove(); frame = null; STORY_BUSY = false; hudShow(true); document.body.classList.remove('away'); HUB.camFov(42);
+        HUB.flyView && setTimeout(() => HUB.overview(1400), 1600); arrive(opt.fallback ? '?fallback=1' : ''); })); }
+  };
   /* coming back: bring the crystals and Ember Cores home, and after the Glitch's fallback some buildings glitch red */
-  function arrive() {
-    const q = new URLSearchParams(location.search), b = read(BANK); let said = false;
+  function arrive(qs) {
+    const q = new URLSearchParams(qs ?? location.search), b = read(BANK); let said = false;
     if (b && (b.gems || b.cores)) { S.gems = (S.gems || 0) + (b.gems || 0); S.cores = (S.cores || 0) + (b.cores || 0); try { localStorage.removeItem(BANK); } catch (e) {} save(); updateHUD && updateHUD();
       setTimeout(() => bolt(`You brought home ${b.gems || 0} 💎` + (b.cores ? ` and ${b.cores} Ember Core${b.cores > 1 ? 's' : ''}!` : '!'), { ms: 6000 }), 900); said = true; }
     if (q.get('fallback')) { S.uwFix = pickBroken(); save(); const n = S.uwFix.length; setTimeout(() => bolt(n ? `We crash-landed by the shed! The Glitch hit our base too. Tap the ${n} red building${n > 1 ? 's' : ''} to fix them.` : 'We crash-landed by the shed! He’s back, and stronger. Next time, Hard Mode.', { ms: 8000 }), said ? 6500 : 900); }
