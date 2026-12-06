@@ -679,11 +679,12 @@ function audio(){if(AC){if(AC.state==='suspended')AC.resume();return;}try{AC=(HO
   MUS=AC.createGain();MUS.gain.value=musicOn?.5:0;MF=AC.createBiquadFilter();MF.type='lowpass';MF.frequency.value=16000;MUS.connect(MF);MF.connect(OUT);const mr=AC.createGain();mr.gain.value=.35;MF.connect(mr);mr.connect(REV);
   startMusic();startHum();}catch(e){}}
 
-/* music: "Final Descent", the Underworld's theme (all made in the browser).
-   D minor, i–VI–iv–V (Dm, Bb, Gm, A), slow and heavy. Techy: a pulsing 16th-note synth bass like a machine running.
-   Epic: a huge low "braam" on every chord, a choir pad, deep taiko hits and a slow brass melody that climbs to
-   the tense C# before each loop. Fighting brings in full drums, a brighter pulse and the melody an octave higher. */
-const PROG=[[50,53,57,62],[46,50,53,58],[43,46,50,55],[45,49,52,57]],BPM=76,SIX=60/BPM/4;let mStep=0,mNext=0,mLevel=0;
+/* music, all made in the browser. Two tracks in D minor that share one melody:
+   "Final Descent" (main theme: trip, map, walking the stages), 76 BPM, i–VI–iv–V: a techy 16th-note synth pulse,
+   huge low braams, choir, taiko and snare, and a slow brass melody that climbs to the tense C# before each loop.
+   "Cut the Strings" (fights), 150 BPM, a chord every bar: pounding kick, snare, fast hats, a gritty galloping bass,
+   a racing arpeggio, off-beat brass stabs and the same melody at double speed. They switch on a bar line. */
+const PROG=[[50,53,57,62],[46,50,53,58],[43,46,50,55],[45,49,52,57]],BPM=76;let SIX=60/BPM/4,mStep=0,mNext=0,mLevel=0,mWant=0;
 /* the brass melody over 8 bars (128 steps): [note, start step, length in steps] */
 const MEL=[[74,0,12],[72,12,4],[69,16,16], [70,32,12],[69,44,4],[65,48,16], [67,64,8],[70,72,8],[74,80,12],[72,92,4], [73,96,16],[76,112,8],[73,120,8]];
 let LEAD,CHOIR,PULSE,BRAAM;
@@ -691,7 +692,7 @@ function lay(v){const g=AC.createGain();g.gain.value=v;g.connect(MUS);return g;}
 function startMusic(){PAD=lay(.5);BASS=lay(.5);KICK=lay(.7);DRUM=lay(0);LEAD=lay(.3);CHOIR=lay(.4);PULSE=lay(.24);BRAAM=lay(.55);ARP=PULSE;
   /* the lead sits in a wide dark echo */
   const dl=AC.createDelay(1.2);dl.delayTime.value=SIX*6;const fb=AC.createGain();fb.gain.value=.3;const af=AC.createBiquadFilter();af.type='lowpass';af.frequency.value=1800;LEAD.connect(dl);dl.connect(af);af.connect(fb);fb.connect(dl);af.connect(MUS);
-  mNext=AC.currentTime+.15;setInterval(()=>{if(!AC||AC.state!=='running')return;if(mNext<AC.currentTime-.5)mNext=AC.currentTime+.05;while(mNext<AC.currentTime+.14){mPlay(mStep,mNext);mNext+=SIX;mStep++;}},30);}
+  mNext=AC.currentTime+.15;setInterval(()=>{if(!AC||AC.state!=='running')return;if(mNext<AC.currentTime-.5)mNext=AC.currentTime+.05;while(mNext<AC.currentTime+.14){if((mStep&15)===0&&mWant!==mLevel){mLevel=mWant;mStep=0;SIX=60/(mLevel?150:76)/4;}(mLevel?bPlay:mPlay)(mStep,mNext);mNext+=SIX;mStep++;}},30);}
 function tone(type,f,t,dur,dest,vol,cut=0,q=1){const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;let n=o;if(cut){const fl=AC.createBiquadFilter();fl.type='lowpass';fl.frequency.setValueAtTime(cut*2.2,t);fl.frequency.exponentialRampToValueAtTime(cut,t+dur*.6);fl.Q.value=q;o.connect(fl);n=fl;}
   n.connect(g);g.connect(dest);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.start(t);o.stop(t+dur+.02);}
 function noiseHit(t,dur,dest,vol,type,f,q=1){const s=AC.createBufferSource(),fl=AC.createBiquadFilter(),g=AC.createGain();s.buffer=NB;fl.type=type;fl.frequency.value=f;fl.Q.value=q;s.connect(fl);fl.connect(g);g.connect(dest);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);s.start(t,Math.random()*1.4);s.stop(t+dur+.02);}
@@ -702,21 +703,21 @@ function swell(notes,t,dur,dest,vol,{cut0=300,cut1=1400,att=.35,det=9,type='sawt
     o.connect(fl);fl.connect(g);g.connect(dest);const v=vol/notes.length;g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+att);g.gain.setValueAtTime(v,t+Math.max(att,dur-.35));g.gain.linearRampToValueAtTime(.0001,t+dur+.25);o.start(t);o.stop(t+dur+.3);}));}
 /* taiko: a deep pitched drop with a skin slap */
 function taiko(t,vol,f=95){const o=AC.createOscillator(),g=AC.createGain();o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f*.42,t+.35);o.connect(g);g.connect(KICK);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+.7);o.start(t);o.stop(t+.72);noiseHit(t,.09,KICK,vol*.35,'lowpass',900);}
-function mPlay(st,t){const bar=st>>4,i=st&15,s8=st&127,ch=PROG[(bar>>1)&3],root=ch[0];
+function mPlay(st,t){const L=1,bar=st>>4,i=st&15,s8=st&127,ch=PROG[(bar>>1)&3],root=ch[0];
   /* every chord (2 bars): a huge low braam, the choir and a dark pad */
-  if((st&31)===0){swell([root-24,root-17],t,SIX*30,BRAAM,.5,{cut0:120,cut1:mLevel?900:520,att:.5,det:14,q:2});
+  if((st&31)===0){swell([root-24,root-17],t,SIX*30,BRAAM,.5,{cut0:120,cut1:L?900:520,att:.5,det:14,q:2});
     swell(ch.slice(1),t,SIX*31,CHOIR,.12,{type:'triangle',det:6,att:1.4,cut0:500,cut1:1100});
     swell([ch[1]+12,ch[2]+12],t,SIX*31,CHOIR,.05,{type:'sawtooth',det:8,att:1.8,form:780});
     swell(ch.map(n=>n-12),t,SIX*31,PAD,.06,{cut0:260,cut1:620,att:1.2,det:10});}
   /* the machine pulse: 16th-note synth bass, octave jumps, filter breathing with the chord */
-  const pat=[0,0,12,0,0,12,0,7,0,0,12,0,0,12,7,12],pf=mLevel?1500:650;
-  if(mLevel||i%2===0)tone('sawtooth',mtof(root-24+pat[i]),t,SIX*.9,PULSE,mLevel?.3:.22,pf*(.6+.4*Math.sin((st%32)/32*Math.PI)),6);
+  const pat=[0,0,12,0,0,12,0,7,0,0,12,0,0,12,7,12],pf=L?1500:650;
+  if(L||i%2===0)tone('sawtooth',mtof(root-24+pat[i]),t,SIX*.9,PULSE,L?.3:.22,pf*(.6+.4*Math.sin((st%32)/32*Math.PI)),6);
   /* sub weight on the beat */
   if(i===0||i===8)tone('sine',mtof(root-24),t,SIX*7,BASS,.5);
   /* the brass melody: rests the first time round when exploring, then enters; an octave up in a fight */
-  const m=MEL.find(x=>x[1]===s8);if(m&&(mLevel||(st>>7)%2===1))swell([m[0]+(mLevel?0:-12)],t,SIX*m[2],LEAD,mLevel?.2:.16,{cut0:400,cut1:mLevel?2600:1500,att:.12,det:7,q:1.5});
+  const m=MEL.find(x=>x[1]===s8);if(m&&(L||(st>>7)%2===1))swell([m[0]+(L?0:-12)],t,SIX*m[2],LEAD,L?.2:.16,{cut0:400,cut1:L?2600:1500,att:.12,det:7,q:1.5});
   /* taiko: sparse and heavy when exploring, a full pattern in a fight */
-  if(!mLevel){if(i===0&&(bar&1)===0)taiko(t,.9);if(i===10&&(bar&3)===3)taiko(t,.6,120);}
+  if(!L){if(i===0&&(bar&1)===0)taiko(t,.9);if(i===10&&(bar&3)===3)taiko(t,.6,120);}
   else{if(i===0||i===3||i===8||i===11)taiko(t,i%8===0?1:.7,i%8===0?90:120);
     if(i===4||i===12){noiseHit(t,.3,DRUM,.55,'bandpass',1400,.7);tone('triangle',160,t,.12,DRUM,.3);}
     if(i%2===1)noiseHit(t,.03,DRUM,.1,'highpass',8000);
@@ -726,7 +727,33 @@ function mPlay(st,t){const bar=st>>4,i=st&15,s8=st&127,ch=PROG[(bar>>1)&3],root=
     s.connect(fl);fl.connect(g);g.connect(PAD);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.14,t+d*.95);g.gain.linearRampToValueAtTime(.0001,t+d);s.start(t);s.stop(t+d+.05);}
   /* a techy glitch: two quick crushed blips at the end of every 4th bar */
   if((bar&3)===3&&(i===14||i===15))tone('square',mtof(root+(i===14?7:0)),t,SIX*.3,PULSE,.05,3000,1);}
-function music(lv){mLevel=lv;if(!AC)return;gainTo(DRUM.gain,lv?.9:0,.4);gainTo(KICK.gain,lv?.95:.7,.4);gainTo(BASS.gain,lv?.55:.5,.4);gainTo(PAD.gain,lv?.4:.5,.6);gainTo(PULSE.gain,lv?.32:.24,.4);gainTo(LEAD.gain,lv?.38:.3,.5);gainTo(CHOIR.gain,lv?.45:.4,.6);gainTo(BRAAM.gain,lv?.6:.55,.5);}
+/* the battle track: faster, harder, same key and melody */
+const shaper=(()=>{let c=null;return()=>{if(c)return c;const n=1024,cv=new Float32Array(n);for(let i=0;i<n;i++){const x=i/n*2-1;cv[i]=Math.tanh(x*3.2);}c=cv;return c;};})();
+function grit(f,t,dur,vol){const o=AC.createOscillator(),ws=AC.createWaveShaper(),fl=AC.createBiquadFilter(),g=AC.createGain();o.type='sawtooth';o.frequency.value=f;ws.curve=shaper();fl.type='lowpass';fl.frequency.setValueAtTime(1800,t);fl.frequency.exponentialRampToValueAtTime(380,t+dur);fl.Q.value=4;
+  o.connect(ws);ws.connect(fl);fl.connect(g);g.connect(BASS);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.005);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.start(t);o.stop(t+dur+.02);}
+function kick(t,vol){const o=AC.createOscillator(),g=AC.createGain();o.frequency.setValueAtTime(160,t);o.frequency.exponentialRampToValueAtTime(42,t+.12);o.connect(g);g.connect(KICK);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+.3);o.start(t);o.stop(t+.32);}
+function bPlay(st,t){const bar=st>>4,i=st&15,ch=PROG[bar&3],root=ch[0],ph=bar&7;
+  /* a crash and a braam to open every 4-bar phrase */
+  if(i===0&&(bar&3)===0){noiseHit(t,1.4,DRUM,.32,'highpass',5200);swell([root-24,root-17],t,SIX*60,BRAAM,.45,{cut0:200,cut1:1100,att:.08,det:16,q:2});}
+  /* pad and choir hold the chord each bar */
+  if(i===0){swell(ch.slice(1),t,SIX*15,CHOIR,.09,{type:'triangle',det:6,att:.3,cut0:600,cut1:1400});swell(ch.map(n=>n-12),t,SIX*15,PAD,.05,{cut0:400,cut1:900,att:.2,det:10});}
+  /* drums: kick on every beat with taiko on top, snare on 2 and 4, 16th hats, open hat off-beats */
+  if(i%4===0)kick(t,1);if(i===0||i===8)taiko(t,.55,100);
+  if(i===4||i===12){noiseHit(t,.2,DRUM,.6,'bandpass',1700,.7);tone('triangle',190,t,.09,DRUM,.32);}
+  noiseHit(t,.025,DRUM,i%2?.08:.12,'highpass',8500);if(i%4===2)noiseHit(t,.12,DRUM,.1,'highpass',6500);
+  /* a snare roll into every new phrase */
+  if((bar&3)===3&&i>=8)noiseHit(t,.07,DRUM,.18+(i-8)*.04,'bandpass',1900,.8);
+  /* gritty galloping bass */
+  const gal=[1,0,1,1,1,0,1,1,1,0,1,1,1,0,1,1];if(gal[i])grit(mtof(root-24+(i===14?12:0)),t,SIX*.9,.34);
+  /* racing arpeggio through the chord */
+  const ar=[0,1,2,3,2,1,2,3,0,1,2,3,3,2,1,2][i];tone('sawtooth',mtof(ch[ar]+12),t,SIX*.7,PULSE,.13,2400+(ph*300),4);
+  /* brass stabs on the off-beats */
+  if(i===6||i===14)swell([ch[1],ch[2],ch[3]],t,SIX*1.2,LEAD,.12,{cut0:900,cut1:2600,att:.01,det:10,q:1.5});
+  /* the melody at double speed, so it is still his theme */
+  const s4=(st&63)*2,m=MEL.find(x=>x[1]===s4||x[1]===s4+1);if(m&&(bar&4))swell([m[0]],t,SIX*Math.max(2,m[2]/2),LEAD,.16,{cut0:700,cut1:3000,att:.03,det:7,q:1.5});
+  /* glitch blips at the end of every 4th bar */
+  if((bar&3)===3&&(i===13||i===15))tone('square',mtof(root+12+(i===13?7:0)),t,SIX*.4,PULSE,.06,3500,1);}
+function music(lv){mWant=0;/* the trip and map always play the main theme */if(!AC)return;gainTo(DRUM.gain,.9,.4);gainTo(KICK.gain,.95,.4);gainTo(BASS.gain,.55,.4);gainTo(PAD.gain,lv?.36:.42,.6);gainTo(PULSE.gain,lv?.36:.32,.4);gainTo(LEAD.gain,.38,.5);gainTo(CHOIR.gain,lv?.38:.45,.6);gainTo(BRAAM.gain,.6,.5);}
 
 /* the saber hum: two buzzing saws through a filter. The faster the blade tip moves, the louder and higher it gets, so every swing goes "vwoom" */
 let HUM=null;const tipLast=V3(),tipNow=V3();let tipSp=0;
