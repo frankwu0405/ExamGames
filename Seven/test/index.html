@@ -6567,7 +6567,9 @@ const HUB = (() => {
     lend() { const out = scene.children.filter(o => !o.isLight && !o.userData.keep && !(o.isPoints) && !(o.isMesh && o.geometry && o.geometry.parameters && o.geometry.parameters.radius >= 50) && o !== sun.target);
       ground.traverse(o => { if (o.geometry && o.geometry.userData && o.geometry.userData.rocky) { o.userData.wasVis = o.visible; o.visible = false; } });
       out.forEach(o => scene.remove(o)); return out; },
-    takeBack(objs) { objs.forEach(o => { if (o.parent) o.parent.remove(o); scene.add(o); }); ground.traverse(o => { if (o.geometry && o.geometry.userData && o.geometry.userData.rocky) o.visible = o.userData.wasVis ?? true; }); shadowDirty = 2; },
+    lendSky() { scene.remove(sky); return sky; },
+    lendGlitch() { glitch.userData.wasVis = glitch.visible; glitch.userData.wasPos = glitch.position.clone(); glitch.userData.wasRot = glitch.rotation.clone(); glitch.userData.wasSc = glitch.scale.clone(); scene.remove(glitch); return glitch; },
+    takeBack(objs) { objs.forEach(o => { if (o.parent) o.parent.remove(o); if (o === glitch && glitch.userData.wasPos) { glitch.visible = glitch.userData.wasVis; glitch.position.copy(glitch.userData.wasPos); glitch.rotation.copy(glitch.userData.wasRot); glitch.scale.copy(glitch.userData.wasSc); } scene.add(o); }); ground.traverse(o => { if (o.geometry && o.geometry.userData && o.geometry.userData.rocky) o.visible = o.userData.wasVis ?? true; }); shadowDirty = 2; },
     setView(p, l, fov) { tween = null; ctl.auto = false; const d = new T.Vector3().subVectors(p, l), L = d.length(); ctl.target.copy(l); ctl.dist = L; ctl.pitch = Math.asin(d.y / L); ctl.yaw = Math.atan2(d.z, d.x); if (fov) { cam.fov = fov; cam.updateProjectionMatrix(); } },
     flyView(p, l, ms = 1200) { const d = new T.Vector3().subVectors(p, l), L = d.length(); let yaw = Math.atan2(d.z, d.x); yaw = ctl.yaw + Math.atan2(Math.sin(yaw - ctl.yaw), Math.cos(yaw - ctl.yaw)); ctl.auto = false; return animateTo({ yaw, pitch: Math.asin(d.y / L), dist: L, tx: l.x, ty: l.y, tz: l.z }, ms); },
     camFov(f) { if (f) { cam.fov = f; cam.updateProjectionMatrix(); } return cam.fov; }, shadowDirty() { shadowDirty = 2; }, pause(p) { paused = p; if (!p && qualPending) { qualPending = false; applyQual(); } if (!p) last = performance.now(); if (!p) animateTo({ yaw: ctl.yaw, pitch: .62, dist: ovDist(), tx: 0, ty: 1.5, tz: 0 }, 700); },
@@ -8012,6 +8014,8 @@ const UW = (() => {
     info() { return { R: HUB.islandR(), shedA: SHED_A, shedR: SHED_R, THREE: window.THREE }; },
     lend() { const sb = HOME.bike; keepVis = []; const hide = o => { if (o) { keepVis.push([o, o.visible]); o.visible = false; } };
       if (sb) hide(sb.root); hide(WALK.avatar && WALK.avatar()); lent = HUB.lend(); HUB.pause(true); return lent; },
+    lendSky() { const g = HUB.lendSky(); lent.push(g); return g; },
+    lendGlitch() { const g = HUB.lendGlitch(); lent.push(g); return g; },
     shown() { if (frame) frame.style.opacity = '1'; },
     giveBack() { if (lent) { HUB.takeBack(lent); lent = null; } keepVis.forEach(([o, v]) => o.visible = v); keepVis = []; },
     /* home again: hand the island back, match the camera, close the layer */

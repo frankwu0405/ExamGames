@@ -808,11 +808,17 @@ function setRider(p,f,roll=0,up){R0.pos.copy(p);if(f&&f.lengthSq()>1e-6)R0.fwd.c
 const SA=.474,SDIR=V3(Math.cos(SA),0,Math.sin(SA)),SPERP=V3(-Math.sin(SA),0,Math.cos(SA));
 let REAL=null,HSC=1,homeK=0;const HOMESKY=new T.Color(0x6f63b5);
 const HOMEG=new T.Group();
-function adopt(){const objs=HOST.UWHOST.lend();objs.forEach(o=>HOMEG.add(o));}
+let skyG=null,skyMats=[],skyDim=1;
+function adopt(){const objs=HOST.UWHOST.lend();objs.forEach(o=>HOMEG.add(o));
+  /* the other planets in his sky stay where they are; on the dark side they dim so the Underworld is the focus */
+  try{const sk=HOST.UWHOST.lendSky();skyG=new T.Group();skyG.scale.setScalar(HSC);skyG.add(sk);scene.add(skyG);
+    sk.traverse(o=>{const ms=o.material?(Array.isArray(o.material)?o.material:[o.material]):[];ms.forEach(m=>{if(!skyMats.find(x=>x.m===m))skyMats.push({m,c:m.color?m.color.clone():null,e:m.emissiveIntensity,o:m.opacity});});});}catch(e){}}
+function dimSky(k){if(!skyMats.length||Math.abs(k-skyDim)<.01)return;skyDim=k;skyMats.forEach(x=>{if(x.c)x.m.color.copy(x.c).multiplyScalar(k);if(x.e!==undefined)x.m.emissiveIntensity=x.e*k;if(x.m.transparent)x.m.opacity=x.o*k;});}
+function restoreSky(){dimSky(1);}
 if(HOST){REAL=HOST.UWHOST.info();HSC=R/REAL.R;fakeHome.visible=false;HOMEG.scale.setScalar(HSC);planet.add(HOMEG);
   if(!new URLSearchParams(location.search).get('embed'))adopt();
   /* give the island back whenever this page goes away (landing at a stage, or home) */
-  addEventListener('pagehide',()=>{try{HOST.UWHOST.giveBack();}catch(e){}});}
+  addEventListener('pagehide',()=>{try{restoreSky();HOST.UWHOST.giveBack();}catch(e){}});}
 const SHED_OUT=HOST?SDIR.clone().multiplyScalar((REAL.shedR-3.6)*HSC).setY(.45+.95*HSC*.2):SDIR.clone().multiplyScalar(25).setY(.45);
 const HA=Math.atan2(D.hives[1],D.hives[0]),EA=-HA,EDIR=V3(Math.cos(EA),0,Math.sin(EA)),EPERP=V3(-Math.sin(EA),0,Math.cos(EA));   /* where he goes over the edge: a long run across the base first */
 const RIMC=EDIR.clone().multiplyScalar(R).setY(-.75),RHO=7;          /* the bike loops over the rim around this point */
@@ -963,7 +969,7 @@ function homeScene(){sw('home');trailOn=false;homeSide();ringG.visible=false;bik
   camMode='hold';camHold.p.copy(SHED_OUT).addScaledVector(SDIR,4.5).addScaledVector(SPERP,6).add(V3(0,2.4,0));camHold.l.copy(SHED_OUT).addScaledVector(SDIR,-1.5).add(V3(0,.6,0));
   obj('At the hoverbike shed. Ready to fly.');
   panel(`<h2>The Underworld</h2><p class="k">Expedition 1 · Ring 1</p><p>Fly round to the Glitch’s side of the planet, pick where to land, and win back the Underworld stage by stage.</p>
-  <div class="row"><button class="big" id="bGo">Fly to the dark side</button><button class="ghost" id="bSkipTrip">Skip the trip</button>${window.UW_HOME?'<button class="ghost" id="bBackHome">Back home</button>':''}</div>`);if(window.UW_HOME)$('bBackHome').onclick=()=>{if(HOST){const s_=1/HSC,p=cam.position,l=camLook;HOST.UWHOST.finish({p:[p.x*s_,p.y*s_,p.z*s_],l:[l.x*s_,l.y*s_,l.z*s_],fov:cam.fov});}else location.href=window.UW_HOME;};
+  <div class="row"><button class="big" id="bGo">Fly to the dark side</button><button class="ghost" id="bSkipTrip">Skip the trip</button>${window.UW_HOME?'<button class="ghost" id="bBackHome">Back home</button>':''}</div>`);if(window.UW_HOME)$('bBackHome').onclick=()=>{if(HOST){restoreSky();const s_=1/HSC,p=cam.position,l=camLook;HOST.UWHOST.finish({p:[p.x*s_,p.y*s_,p.z*s_],l:[l.x*s_,l.y*s_,l.z*s_],fov:cam.fov});}else location.href=window.UW_HOME;};
   $('bGo').onclick=()=>{audio();launch(false);};$('bSkipTrip').onclick=()=>{audio();launch(true);};}
 
 const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=(rnd()*(i+1))|0;[a[i],a[j]]=[a[j],a[i]];}return a;};
@@ -1060,24 +1066,49 @@ async function launch(skip){panel('');sw('trip');
   cine(true);streak=0;shot(()=>({p:sideCam(),l:sideLook().lerp(R0.pos,.3),u:YUP}),2.5,true);
   if(ph<Math.PI-.02)await arcTo(ph,Math.PI,Math.max(.5,(Math.PI-ph)*2.2));
   const a0=R0.pos.clone(),arr=ARRIVE();
-  await fly([a0,a0.clone().lerp(arr,.5).addScaledVector(DUP,-1),arr],1.8,{sp:.6,up:DUP});
-  setRider(arr,inwardW(),0,DUP);darkSide();bikeSp=.15;music(0);
-  /* 6 · his eye opens */
-  const gw=glitch.getWorldPosition(V3()),gfw=inwardW().negate();
-  shot(()=>({p:gw.clone().addScaledVector(gfw,9.5).addScaledVector(DUP,1.2),l:gw.clone().addScaledVector(DUP,.6),u:DUP}),6,true);
-  const V=glitch.userData.visor;V.scale.y=.05;glitch.userData.pupil.visible=false;
-  await sleep(.9);snd('growl');
-  await tw2(.7,k=>{LIT.G=ease(k);V.scale.y=lerp(.05,1,ease(k));});glitch.userData.pupil.visible=true;snd('glitch');
-  $('glitchfx').classList.add('on');setTimeout(()=>$('glitchfx').classList.remove('on'),900);
-  say('So you came round the back, little cadet. Then SEE what you are up against.',4200,'???');
+  /* he turns straight for the tower… and hits the Glitch's invisible dome. Only the patch he hits lights up */
+  const towerP=realmW(0,hAt(0,0)+8,0),hit=arr.clone().lerp(towerP,.3),inw=inwardW(),sideV=V3().crossVectors(inw,DUP).normalize();
+  shot(()=>({p:arr.clone().lerp(hit,.5).addScaledVector(sideV,13).addScaledVector(DUP,3).addScaledVector(inw,-4),l:R0.pos.clone().lerp(hit,.3),u:DUP}),4,true);
+  boost=1;await fly([a0,a0.clone().lerp(arr,.5).addScaledVector(DUP,-1),arr,hit],2.3,{sp:.9,up:DUP});
+  domeHit(hit);snd('thud');snd('zap');shakeT=.9;boost=0;bikeSp=.2;
+  const back=arr.clone().addScaledVector(inw,-3.5).addScaledVector(DUP,2);
+  await tw2(1.5,k=>{const e=1-Math.pow(1-k,3),a=hit.clone().lerp(back,e),b=back.clone().lerp(arr,e);setRider(a.lerp(b,e),inw,TAU*e,DUP);});
+  setRider(arr,inw,0,DUP);darkSide();bikeSp=.15;music(0);
+  say('Whoa! A shield! The whole Underworld is under an invisible dome. It’s weak at the edge, though. We’ll slip in at the rim.',5200);
   await sleep(2.6);
+  /* 6 · on top of his tower: the old purple Glitch… and the new power that changes him */
+  const gw=glitch.getWorldPosition(V3()),gfw=inwardW().negate(),first=!PG.tf;
+  const old=oldGlitch();glitch.visible=false;
+  shot(()=>({p:gw.clone().addScaledVector(gfw,12).addScaledVector(DUP,1.6),l:gw.clone().addScaledVector(DUP,.2),u:DUP}),6,true);
+  await sleep(.7);snd('glitch');
+  say(first?'You followed me all the way here, little cadet? How sweet.':'Back again? Then watch me again.',3200,'The Glitch');
+  await sleep(first?2.4:1.4);
+  /* his own new energy source: a dark, glitchy red ball swallows him */
+  const ball=makeDarkBall();ball.g.position.copy(glitch.position);realm.add(ball.g);snd('zap');
+  await tw2(first?1.6:1,k=>{const e=ease(k);ball.g.scale.setScalar(Math.max(.001,e*1.15));ball.u.uT.value+=.02;if(old)old.scale.setScalar(old.userData.s0*(1-e*.35));});
+  if(old)old.visible=false;shakeT=.5;$('glitchfx').classList.add('on');setTimeout(()=>$('glitchfx').classList.remove('on'),900);
+  /* the ball powers the tower beam, and he tears the black hole open himself */
+  await sleep(.4);snd('alarm');LIT.bh=1;const sc1=bhScale();tw2(2.2,k=>{bh.scale.setScalar(Math.max(.001,sc1*(Math.sin(k*Math.PI)*.5+ease(k))));});snd('zap');shakeT=.8;
+  shot(()=>({p:gw.clone().addScaledVector(gfw,16).addScaledVector(DUP,-3),l:gw.clone().addScaledVector(DUP,6),u:DUP}),4,true);
+  await sleep(2.2);
+  /* red eyes roll open on the ball as it wakes */
+  shot(()=>({p:gw.clone().addScaledVector(gfw,9.5).addScaledVector(DUP,.8),l:gw.clone(),u:DUP}),6,true);await sleep(.5);snd('growl');
+  await tw2(1.1,k=>{ball.lid(ease(k));ball.roll(k);});await sleep(.5);
+  /* it hatches: the ball breaks apart and the new black-and-red Glitch is inside */
+  burst(gw,60,5,0xff2442);burst(gw,30,3,0x111111);snd('thud');shakeT=.7;glitch.visible=true;const s0=glitch.scale.x;
+  const V=glitch.userData.visor;V.scale.y=.05;glitch.userData.pupil.visible=false;LIT.G=1;
+  await tw2(.6,k=>{ball.g.scale.setScalar(Math.max(.001,1.15*(1-ease(k))));glitch.scale.setScalar(Math.max(.001,s0*ease(k)));glitch.rotation.y=(1-ease(k))*TAU;});realm.remove(ball.g);glitch.scale.setScalar(s0);
+  await sleep(.3);await tw2(.6,k=>{V.scale.y=lerp(.05,1,ease(k));});glitch.userData.pupil.visible=true;snd('glitch');
+  $('glitchfx').classList.add('on');setTimeout(()=>$('glitchfx').classList.remove('on'),900);
+  say('Down here, I’m not the little Glitch you chased away. Now SEE what you are up against.',4200,'The Glitch');
+  if(first){PG.tf=1;saveP();}
+  await sleep(2.8);
   /* 7 · the reveal: from the rim, looking in. The land lights up ring by ring from the beam outward */
   const camR=arr.clone().addScaledVector(inwardW(),-7).addScaledVector(DUP,7.5);
   shot(()=>({p:camR,l:realmW(0,hAt(0,0)+4,0).lerp(R0.pos,.3),u:DUP}),3,true);
   await sleep(.5);music(1);snd('alarm');
   tw2(3.4,k=>{LIT.rev=lerp(0,40,ease(k));LIT.L=clamp(k*1.3-.15,0,1);});
   await sleep(1);
-  const sc1=bhScale();tw2(2.2,k=>{bh.scale.setScalar(Math.max(.001,sc1*(Math.sin(k*Math.PI)*.5+ease(k))));});LIT.bh=1;snd('zap');shakeT=.6;
   await sleep(.6);title('THE UNDERWORLD','The Glitch’s side of the planet · Ring 1',3800);
   await sleep(3.4);
   /* 8 · stop at the rim, on his own side, and pick where to go */
@@ -1085,6 +1116,37 @@ async function launch(skip){panel('');sw('trip');
   say('There it is. We hold here at the edge. Our first stop is marked.',5000);
   await toSky(false,true);}
 
+/* the Glitch's invisible dome: only a patch of red hexagons lights up where he hits it, then fades */
+function domeHit(p){const c=realmW(0,0,0),r=p.distanceTo(c),n=p.clone().sub(c).normalize(),a=V3().crossVectors(n,Math.abs(n.y)<.9?V3(0,1,0):V3(1,0,0)).normalize(),b=V3().crossVectors(n,a);
+  const m=new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide,uniforms:{uHit:{value:p.clone()},uA:{value:a},uB:{value:b},uT:{value:0}},
+    vertexShader:'varying vec3 vW;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}',
+    fragmentShader:`uniform vec3 uHit,uA,uB;uniform float uT;varying vec3 vW;
+      vec2 hx(vec2 p){vec2 s=vec2(1.,1.7320508);vec2 a=mod(p,s)-s*.5;vec2 b=mod(p-s*.5,s)-s*.5;return dot(a,a)<dot(b,b)?a:b;}
+      void main(){vec3 d=vW-uHit;vec2 q=vec2(dot(d,uA),dot(d,uB));float r=length(q);if(dot(d,d)>400.)discard;
+        float front=uT*11.;float ring=smoothstep(front-2.5,front,r)*(1.-smoothstep(front,front+.5,r));float inside=1.-smoothstep(front*.75,front,r);
+        vec2 h=hx(q/1.3);float hd=max(abs(h.x)*.866+abs(h.y)*.5,abs(h.y));float edge=smoothstep(.37,.47,hd);
+        float fade=(1.-smoothstep(.7,1.7,uT))*(1.-smoothstep(7.,13.,r));float flash=(1.-smoothstep(0.,1.6,r))*(1.-smoothstep(0.,.5,uT));
+        float a=(edge*.75*inside+ring*1.1+flash*1.5)*fade;if(a<.004)discard;gl_FragColor=vec4(vec3(1.,.16,.28)*a*1.7,a);}`});
+  const sp=new T.Mesh(new T.SphereGeometry(r,96,64),m);sp.position.copy(c);scene.add(sp);tw2(1.8,k=>{m.uniforms.uT.value=k*1.8;}).then(()=>{scene.remove(sp);sp.geometry.dispose();m.dispose();});}
+/* the purple Glitch from the home game (borrowed from it inside the game; the old draft model when this page runs alone) */
+function oldGlitch(){let g=null;try{if(HOST){g=HOST.UWHOST.lendGlitch();}}catch(e){g=null;}if(!g)g=makeGlitch1();
+  g.visible=true;g.position.copy(glitch.position);g.rotation.set(0,glitch.rotation.y,0);const s0=HOST?1.6:1.3;g.scale.setScalar(s0);g.userData.s0=s0;realm.add(g);const lt=new T.PointLight(0xd9c8ff,2.4,14,1.6);lt.position.set(0,1.5,3.5);g.add(lt);g.up.copy(DUP);g.lookAt(R0.pos);
+  g.traverse(o=>{o.visible=o.visible!==false;});return g;}
+/* his new energy source: a dark, glitchy red ball, with eyes that roll open when it wakes */
+function makeDarkBall(){const g=new T.Group(),u={uT:{value:0}};
+  const m=new T.ShaderMaterial({uniforms:u,vertexShader:`uniform float uT;varying vec3 vP;varying vec3 vN;float h(vec3 p){return fract(sin(dot(p,vec3(12.9898,78.233,37.719)))*43758.5453);}
+      void main(){vP=position;vN=normalize(normalMatrix*normal);vec3 p=position+normal*(h(floor(position*3.+floor(uT*9.)))-.5)*.35;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}`,
+    fragmentShader:`uniform float uT;varying vec3 vP;varying vec3 vN;float h(vec3 p){return fract(sin(dot(p,vec3(12.9898,78.233,37.719)))*43758.5453);}
+      void main(){float n=h(floor(vP*2.2+vec3(0.,floor(uT*10.),0.)));float n2=h(floor(vP*5.)+floor(uT*16.));float vein=step(.86,n)*(.6+.4*sin(uT*9.+n*20.));
+        float scan=step(.9,fract(vP.y*1.6-uT*1.4));float rim=pow(1.-abs(vN.z),2.);
+        vec3 c=vec3(.05,0.,.015)+vec3(.85,.03,.1)*(vein*.9+scan*.18+rim*.45+step(.97,n2)*.6);gl_FragColor=vec4(c,1.);}`});
+  const ball=new T.Mesh(new T.IcosahedronGeometry(2.4,4),m);g.add(ball);
+  const eyes=[-1,1].map(s=>{const e=new T.Group();e.position.set(s*.8,.45,2.05);g.add(e);const lid=new T.Group();e.add(lid);
+    const w=new T.Mesh(new T.SphereGeometry(.5,20,14),new T.MeshBasicMaterial({color:0x1a0006}));lid.add(w);
+    const iris=new T.Mesh(new T.SphereGeometry(.28,16,12),new T.MeshBasicMaterial({color:0xff2442}));iris.position.z=.3;lid.add(iris);
+    const pup=new T.Mesh(new T.SphereGeometry(.16,10,8),new T.MeshBasicMaterial({color:0xffe0e4}));pup.position.z=.55;lid.add(pup);lid.scale.y=.02;return {e,lid,iris,pup};});
+  g.up.copy(DUP);const spin=()=>{u.uT.value+=.016;g.lookAt(R0.pos);requestAnimationFrame(()=>{if(g.parent)spin();});};spin();
+  return {g,u,lid:k=>eyes.forEach(x=>x.lid.scale.y=Math.max(.02,k)),roll:k=>eyes.forEach((x,i)=>{const a=k*TAU*1.5+i*.4,r=(1-k)*.28;x.iris.position.set(Math.cos(a)*r,Math.sin(a)*r,.3);x.pup.position.set(Math.cos(a)*r*1.4,Math.sin(a)*r*1.4,.55);})};}
 /* the barrier gate: three energy rings strung between two floating rocks across his path */
 const barrier=new T.Group();ringG.add(barrier);
 const bRocks=[0,1].map(()=>{const m=new T.Mesh(new T.DodecahedronGeometry(1.3,0),mBas);m.scale.set(1,1.4,1);barrier.add(m);return m;});
@@ -1207,7 +1269,7 @@ async function flyHome(){panel('');sw('trip');ctl.enabled=false;$('skyb').style.
   homeSide();music(0);
   shot(()=>({p:SHED_OUT.clone().addScaledVector(SPERP,9).addScaledVector(SDIR,7).add(V3(0,5,0)),l:R0.pos.clone(),u:YUP}),3,true);
   const a=R0.pos.clone();await fly([a,a.clone().lerp(SHED_OUT,.5).add(V3(0,8,0)),SHED_OUT.clone().addScaledVector(SDIR,2).add(V3(0,1.2,0)),SHED_OUT],3,{sp:.6,up:YUP});
-  setRider(SHED_OUT,SDIR,0,YUP);cine(false);trailOn=false;snd('thud');say('Home again. The crystals you won are safe in the shed.',3800);homeScene();if(HOST){panel('');obj('Home again.');await tw2(1.2,k=>{homeK=k;});const s_=1/HSC,p=cam.position,l=camLook;HOST.UWHOST.finish({p:[p.x*s_,p.y*s_,p.z*s_],l:[l.x*s_,l.y*s_,l.z*s_],fov:cam.fov});return;}
+  setRider(SHED_OUT,SDIR,0,YUP);cine(false);trailOn=false;snd('thud');say('Home again. The crystals you won are safe in the shed.',3800);homeScene();if(HOST){panel('');obj('Home again.');await tw2(1.2,k=>{homeK=k;});const s_=1/HSC,p=cam.position,l=camLook;restoreSky();HOST.UWHOST.finish({p:[p.x*s_,p.y*s_,p.z*s_],l:[l.x*s_,l.y*s_,l.z*s_],fov:cam.fov});return;}
   if(window.UW_HOME){await sleep(1.6);$('fadeTxt').textContent='Home';await fade(true,700);location.href=window.UW_HOME+'?from=underworld';}}
 
 /* ---- buttons ---- */
@@ -1239,7 +1301,7 @@ function tick(){requestAnimationFrame(tick);const dt=Math.min(.05,clock.getDelta
   if(shakeT>0){cam.position.x+=(Math.random()-.5)*shakeT*.4;cam.position.y+=(Math.random()-.5)*shakeT*.4;shakeT=Math.max(0,shakeT-dt*1.5);}
   /* light: daylight on the base side, red light on the Glitch's side */
   const f=sideK;const LL=applyLit(t);haze.material.opacity=.4*f*(.3+.7*LL);sunS.material.opacity=Math.max(0,1-f*1.6);sunS.visible=f<.62;sun.intensity=1.7*(1-f)+.05;hemi.intensity=.7-.2*f;hemi.color.copy(c1.setHex(0xcfd8ff).lerp(c2.setHex(0x6a2030),f));hemi.groundColor.copy(c1.setHex(0x40305a).lerp(c2.setHex(0x0a0306),f));
-  bg.copy(c1.setHex(0x0b1033).lerp(c2.setHex(0x0a0306),f));if(homeK>0){bg.lerp(HOMESKY,homeK);hemi.intensity=.7+homeK*.5;}coreLight.intensity=(2.4*f+.2)*LL;rimLights.forEach(l=>l.intensity=1.4*f*LL);hemi.intensity*=lerp(.25,1,LL);rimM.emissiveIntensity=Math.max(2.2*Math.sin(f*Math.PI),.4*f);bloom.threshold=.9-.2*f;
+  bg.copy(c1.setHex(0x0b1033).lerp(c2.setHex(0x0a0306),f));if(homeK>0){bg.lerp(HOMESKY,homeK);hemi.intensity=.7+homeK*.5;}dimSky(1-.72*sideK);coreLight.intensity=(2.4*f+.2)*LL;rimLights.forEach(l=>l.intensity=1.4*f*LL);hemi.intensity*=lerp(.25,1,LL);rimM.emissiveIntensity=Math.max(2.2*Math.sin(f*Math.PI),.4*f);bloom.threshold=.9-.2*f;
   flowT.offset.x-=dt*.25;storm.rotation.z+=dt*.08;storm.material.opacity=.05+.15*f;beam.scale.x=beam.scale.z=1+.25*Math.sin(t*13);bhLight.intensity=2.6*f*LL;if(LL>=.99)beam.material.opacity=(.4+.15*Math.sin(t*9))*f;
   disk.rotation.z+=dt*.9;lens.material.opacity=.85+.15*Math.sin(t*3);
   for(let i=0;i<IN;i++){const d=idt[i];d.a+=dt*(26/(d.r+2));d.r-=dt*(1.2+16/(d.r+1));if(d.r<3.6){d.r=12+rnd()*28;d.a=rnd()*TAU;}ip[i*3]=Math.cos(d.a)*d.r;ip[i*3+1]=Math.sin(d.a)*d.r;ip[i*3+2]=d.z*Math.min(1,d.r/8);}ig.attributes.position.needsUpdate=true;
