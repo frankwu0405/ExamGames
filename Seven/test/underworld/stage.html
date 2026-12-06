@@ -687,25 +687,48 @@ function audio(){if(AC){if(AC.state==='suspended')AC.resume();return;}try{AC=(()
   MUS=AC.createGain();MUS.gain.value=musicOn?.5:0;MF=AC.createBiquadFilter();MF.type='lowpass';MF.frequency.value=16000;MUS.connect(MF);MF.connect(OUT);const mr=AC.createGain();mr.gain.value=.35;MF.connect(mr);mr.connect(REV);
   startMusic();startHum();}catch(e){}}
 
-/* music: a dark synth loop in D minor (Dm, Bb, Gm, A). Exploring = pad, bass and arp; fighting adds drums and drive */
-const PROG=[[50,53,57,62],[46,50,53,58],[43,46,50,55],[45,49,52,57]],BPM=100,SIX=60/BPM/4;let mStep=0,mNext=0,mLevel=0;
+/* music: "The Puppeteer", the Underworld's own theme (all made in the browser).
+   D minor with a sour flat second (Eb). A crooked music-box tune for the puppeteer, a clockwork tick-tock for his castle,
+   a lub-dub heartbeat bass for the machines, a falling drone for the black hole every 8 bars, and glitch stutters.
+   Exploring = music box, ticks, heartbeat and pad. Fighting adds heavy drums, a driving bass and a saw lead on the tune. */
+const PROG=[[50,53,57,62],[51,55,58,63],[46,50,53,58],[45,49,52,57]],BPM=88,SIX=60/BPM/4;let mStep=0,mNext=0,mLevel=0;
+/* 8 bars of tune, 16 steps a bar, matching the chords two bars each (Dm, Eb, Bb, A). 0 = rest */
+const TUNE=[74,0,77,0,75,0,74,0, 69,0,0,0,70,0,69,0,  70,0,74,0,72,0,70,0, 67,0,0,0,63,0,67,0,
+            74,0,77,0,74,0,72,0, 70,0,0,0,65,0,70,0,  73,0,76,0,73,0,70,0, 69,0,0,0,0,0,61,0];
+let MBOX,LEAD,TICK;
 function lay(v){const g=AC.createGain();g.gain.value=v;g.connect(MUS);return g;}
-function startMusic(){PAD=lay(.5);BASS=lay(.42);KICK=lay(.35);DRUM=lay(0);
-  ARP=lay(.16);const dl=AC.createDelay(1);dl.delayTime.value=SIX*3;const fb=AC.createGain();fb.gain.value=.38;const af=AC.createBiquadFilter();af.type='lowpass';af.frequency.value=2400;ARP.disconnect();ARP.connect(MUS);ARP.connect(dl);dl.connect(af);af.connect(fb);fb.connect(dl);af.connect(MUS);
+function startMusic(){PAD=lay(.45);BASS=lay(.5);KICK=lay(0);DRUM=lay(0);TICK=lay(.6);LEAD=lay(0);
+  /* the music box rings through a dark echo */
+  MBOX=lay(.5);ARP=MBOX;const dl=AC.createDelay(1);dl.delayTime.value=SIX*3;const fb=AC.createGain();fb.gain.value=.34;const af=AC.createBiquadFilter();af.type='lowpass';af.frequency.value=2600;MBOX.connect(dl);dl.connect(af);af.connect(fb);fb.connect(dl);af.connect(MUS);
   mNext=AC.currentTime+.15;setInterval(()=>{if(!AC||AC.state!=='running')return;if(mNext<AC.currentTime-.5)mNext=AC.currentTime+.05;while(mNext<AC.currentTime+.14){mPlay(mStep,mNext);mNext+=SIX;mStep++;}},30);}
 function tone(type,f,t,dur,dest,vol,cut=0,q=1){const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;let n=o;if(cut){const fl=AC.createBiquadFilter();fl.type='lowpass';fl.frequency.setValueAtTime(cut*2.2,t);fl.frequency.exponentialRampToValueAtTime(cut,t+dur*.6);fl.Q.value=q;o.connect(fl);n=fl;}
   n.connect(g);g.connect(dest);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.start(t);o.stop(t+dur+.02);}
 function noiseHit(t,dur,dest,vol,type,f,q=1){const s=AC.createBufferSource(),fl=AC.createBiquadFilter(),g=AC.createGain();s.buffer=NB;fl.type=type;fl.frequency.value=f;fl.Q.value=q;s.connect(fl);fl.connect(g);g.connect(dest);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);s.start(t,Math.random()*1.4);s.stop(t+dur+.02);}
-function mPlay(st,t){const bar=st>>4,i=st&15,ch=PROG[(bar>>1)&3];
-  if((st&31)===0)ch.forEach((n,j)=>{[-7,7].forEach(dt=>{const o=AC.createOscillator(),g=AC.createGain(),fl=AC.createBiquadFilter();o.type='sawtooth';o.frequency.value=mtof(n-12+(j===3?0:0));o.detune.value=dt;fl.type='lowpass';fl.frequency.value=700;fl.Q.value=.7;
-    o.connect(fl);fl.connect(g);g.connect(PAD);const d=SIX*32;g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(.05,t+1.4);g.gain.setValueAtTime(.05,t+d-.8);g.gain.linearRampToValueAtTime(.0001,t+d+.4);o.start(t);o.stop(t+d+.5);});});
-  if(i%2===0)tone('sawtooth',mtof(ch[0]-24+(i===14?12:0)),t,SIX*1.7,BASS,i%4===0?.5:.32,mLevel?520:300,4);
-  const ap=[0,2,1,3,2,1,3,2][i&7];if(mLevel||i%2===0)tone('triangle',mtof(ch[ap]+12+(i>=8&&mLevel?12:0)),t,SIX*.9,ARP,.22);
-  if(i===0||i===8||(mLevel&&(i===10||i===6))){const o=AC.createOscillator(),g=AC.createGain();o.frequency.setValueAtTime(150,t);o.frequency.exponentialRampToValueAtTime(38,t+.22);o.connect(g);g.connect(KICK);g.gain.setValueAtTime(.9,t);g.gain.exponentialRampToValueAtTime(.0001,t+.32);o.start(t);o.stop(t+.34);}
-  if(i===4||i===12){noiseHit(t,.18,DRUM,.55,'bandpass',1800,.7);tone('triangle',190,t,.1,DRUM,.3);}
-  if(i%2===1||i===14)noiseHit(t,i===14?.14:.04,DRUM,.22,'highpass',7000);
-  if(mLevel&&i===15&&(bar&1))for(let k=0;k<4;k++)noiseHit(t+k*SIX/4,.03,DRUM,.18,'bandpass',3000+k*900,3);}
-function music(lv){mLevel=lv;if(!AC)return;gainTo(DRUM.gain,lv?.9:0,.4);gainTo(KICK.gain,lv?.9:.35,.4);gainTo(BASS.gain,lv?.55:.42,.4);gainTo(PAD.gain,lv?.36:.5,.6);}
+/* one music-box note: a bell (sine plus a soft overtone) with a slightly wonky pitch, like a worn-out toy */
+function bell(n,t,vol,dest=MBOX){const f=mtof(n);[[1,1],[2.01,.28],[3.98,.08]].forEach(([m,v])=>{const o=AC.createOscillator(),g=AC.createGain();o.type='sine';o.frequency.setValueAtTime(f*m*(1+(Math.random()-.5)*.006),t);
+  o.connect(g);g.connect(dest);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol*v,t+.006);g.gain.exponentialRampToValueAtTime(.0001,t+1.1/m);o.start(t);o.stop(t+1.2);});}
+function mPlay(st,t){const bar=st>>4,i=st&15,ch=PROG[(bar>>1)&3],tn=TUNE[st&127];
+  /* pad: low, dark, slow swell on every chord */
+  if((st&31)===0)ch.forEach((n,j)=>{[-8,8].forEach(dt=>{const o=AC.createOscillator(),g=AC.createGain(),fl=AC.createBiquadFilter();o.type='sawtooth';o.frequency.value=mtof(n-12);o.detune.value=dt;fl.type='lowpass';fl.frequency.value=560;fl.Q.value=.8;
+    o.connect(fl);fl.connect(g);g.connect(PAD);const d=SIX*32;g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(.045,t+1.8);g.gain.setValueAtTime(.045,t+d-.8);g.gain.linearRampToValueAtTime(.0001,t+d+.4);o.start(t);o.stop(t+d+.5);});});
+  /* the black hole: a deep drone that falls away every 8 bars */
+  if((st&127)===0){const o=AC.createOscillator(),g=AC.createGain(),d=SIX*64;o.type='sine';o.frequency.setValueAtTime(62,t);o.frequency.exponentialRampToValueAtTime(33,t+d);o.connect(g);g.connect(BASS);g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(.3,t+2);g.gain.linearRampToValueAtTime(.0001,t+d);o.start(t);o.stop(t+d+.1);}
+  /* heartbeat bass (lub-dub); in a fight it drives on every eighth */
+  const root=ch[0]-24;
+  if(mLevel){if(i%2===0)tone('sawtooth',mtof(root+(i===14?12:0)),t,SIX*1.6,BASS,i%4===0?.42:.28,600,5);}
+  else if(i===0||i===3||i===8||i===11){tone('sine',mtof(root),t,SIX*2.2,BASS,i===0||i===8?.55:.38);tone('sawtooth',mtof(root),t,SIX*1.2,BASS,.12,260,2);}
+  /* the castle's clockwork: tick... tock... */
+  if(i%4===0)noiseHit(t,.03,TICK,.16,'bandpass',i%8===0?3400:2300,9);
+  if(mLevel&&i%2===1)noiseHit(t,.02,TICK,.07,'highpass',7500);
+  /* the puppeteer's music box, and in a fight a saw lead plays the same tune lower */
+  if(tn){bell(tn,t,mLevel?.13:.2);if(mLevel)tone('sawtooth',mtof(tn-12),t,SIX*1.8,LEAD,.12,1700,3);}
+  /* glitch: every 4 bars the tune stutters and breaks up */
+  if((bar&3)===3&&i>=12){const n=TUNE[(st&127)-(i-12)-4]||74;for(let k=0;k<2;k++)tone('square',mtof(n+(k?-1:0)+(i===15?-12:0)),t+k*SIX/2,SIX*.35,MBOX,.05,2400,2);}
+  /* fight drums: heavy kick on a lurching pattern, a big snare, a fill to end each phrase */
+  if(mLevel){if(i===0||i===6||i===8||i===11){const o=AC.createOscillator(),g=AC.createGain();o.frequency.setValueAtTime(140,t);o.frequency.exponentialRampToValueAtTime(36,t+.25);o.connect(g);g.connect(KICK);g.gain.setValueAtTime(1,t);g.gain.exponentialRampToValueAtTime(.0001,t+.38);o.start(t);o.stop(t+.4);}
+    if(i===4||i===12){noiseHit(t,.26,DRUM,.6,'bandpass',1500,.6);tone('triangle',170,t,.12,DRUM,.32);}
+    if(i===15&&(bar&1))for(let k=0;k<4;k++)noiseHit(t+k*SIX/4,.04,DRUM,.2,'bandpass',2600+k*700,3);}}
+function music(lv){mLevel=lv;if(!AC)return;gainTo(DRUM.gain,lv?.9:0,.4);gainTo(KICK.gain,lv?.95:0,.4);gainTo(BASS.gain,lv?.6:.5,.4);gainTo(PAD.gain,lv?.32:.45,.6);gainTo(MBOX.gain,lv?.35:.5,.5);gainTo(LEAD.gain,lv?.5:0,.5);gainTo(TICK.gain,lv?.8:.6,.4);}
 
 /* the saber hum: two buzzing saws through a filter. The faster the blade tip moves, the louder and higher it gets, so every swing goes "vwoom" */
 let HUM=null;const tipLast=V3(),tipNow=V3();let tipSp=0;
