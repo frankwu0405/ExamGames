@@ -1,0 +1,63 @@
+/* Rocket Base look for the Underworld pages: same fonts, ink outlines, chunky buttons and white
+   speech bubbles as the home game. The world stays dark and red; only the interface changes. */
+:root{--gk:#141B3D;--gk2:#4A5280;--gpanel:#EEF1F8;--gyellow:#FFD23F;--gorange:#FF7A3D;--gteal:#22C3B5;--gmint:#3DDC97;--gred:#F0476A;
+  --gdisp:'Fredoka','Arial Rounded MT Bold','Trebuchet MS',sans-serif;--gread:'Andika','Segoe UI',Arial,sans-serif}
+html,body{font-family:var(--gread)!important;font-size:18px}
+.hud{font-family:var(--gdisp)!important}
+/* top-left title */
+#tl h1{font:600 24px var(--gdisp)!important;color:#fff;text-shadow:0 3px 0 var(--gk),0 0 10px #0008}
+#tl p{font:700 15px var(--gread)!important;color:#fff!important;text-shadow:0 2px 0 var(--gk)!important}
+/* chips and buttons */
+.chip{font:600 16px var(--gdisp)!important;color:var(--gk)!important;background:var(--gpanel)!important;border:3px solid var(--gk)!important;border-radius:14px!important;box-shadow:0 4px 0 var(--gk);padding:5px 12px!important;min-height:0!important}
+.sh i{border-radius:3px;background:var(--gteal)!important;border:2px solid var(--gk)}.sh i.off{background:#c9cfdd!important}
+.btn,.big,.ghost{font:600 16px var(--gdisp)!important;color:var(--gk)!important;background:linear-gradient(180deg,rgba(255,255,255,.4),rgba(255,255,255,0) 50%),var(--gpanel)!important;border:3px solid var(--gk)!important;border-radius:14px!important;box-shadow:0 5px 0 var(--gk);padding:7px 14px 9px!important;min-height:0!important;transition:transform .07s,box-shadow .07s}
+.btn:active,.big:active,.ghost:active{transform:translateY(4px);box-shadow:0 1px 0 var(--gk)}
+.btn.on{background:linear-gradient(180deg,rgba(255,255,255,.4),rgba(255,255,255,0) 50%),var(--gyellow)!important}
+.big{font-size:21px!important;padding:10px 22px 12px!important;background:linear-gradient(180deg,rgba(255,255,255,.4),rgba(255,255,255,0) 50%),var(--gorange)!important;color:#fff!important}
+.ghost{background:var(--gpanel)!important}
+/* speech: Bolt in a white bubble, the villains in a dark red one */
+#say{font:700 18px/1.3 var(--gread)!important;color:var(--gk)!important;background:#fff!important;border:3px solid var(--gk)!important;border-radius:18px!important;box-shadow:0 4px 0 #0006;padding:10px 16px!important}
+#say b{font:600 15px var(--gdisp)!important;color:#fff!important;background:var(--gteal);border:2px solid var(--gk);border-radius:9px;padding:0 8px;margin-right:8px}
+#say.foe,#say.glitch{background:#2a0712!important;color:#ffe5ea!important;border-color:#ff2442!important}
+#say.foe b,#say.glitch b{background:#ff2442!important;color:#fff!important}
+/* big banners */
+#banner{font-family:var(--gdisp)!important;-webkit-text-stroke:0!important;color:#fff!important;text-shadow:0 5px 0 var(--gk),0 0 30px #ff2442!important}
+#banner b{font:700 clamp(34px,6vw,62px) var(--gdisp)!important;color:#fff!important;text-shadow:0 5px 0 var(--gk),0 0 30px #000!important}
+#banner.win b{color:#7affe0!important}
+#banner span,#sub{font:700 19px var(--gread)!important;color:#fff!important;text-shadow:0 2px 0 var(--gk)!important}
+#title b{font-family:var(--gdisp)!important;font-weight:700!important;text-shadow:0 6px 0 var(--gk),0 0 30px #ff2442!important}
+#title span{font-family:var(--gdisp)!important}
+/* enemy box */
+#ebox{background:var(--gpanel)!important;color:var(--gk);border:3px solid var(--gk)!important;border-radius:16px;box-shadow:0 5px 0 var(--gk)}
+#ebox b{font:600 19px var(--gdisp)}#ebox .lv{color:#C9501A!important;font-family:var(--gdisp)}#ebox small{color:var(--gk2)!important;font-weight:700}
+#ebox .hp{background:#c9cfdd!important;border:2px solid var(--gk);border-radius:8px;height:13px!important;overflow:hidden}#ebox .hp i{background:var(--gmint)!important}
+/* question cards (battle and flight) */
+#qp,#qcard{background:var(--gpanel)!important;color:var(--gk)!important;border:3px solid var(--gk)!important;border-radius:20px!important;box-shadow:0 6px 0 var(--gk);padding:14px 16px 16px!important}
+#qp.mini{background:rgba(238,241,248,.95)!important}
+#qq,#qtext{font:700 22px/1.35 var(--gread)!important;color:var(--gk)!important}
+.qtag,#qq .qtag{font:600 13px var(--gdisp)!important;color:#fff!important;background:var(--gteal);border:2px solid var(--gk)!important;border-radius:9px;letter-spacing:.03em!important}
+#qo button,#qopts button,#qq .hear{font:700 19px var(--gread)!important;color:var(--gk)!important;background:#fff!important;border:3px solid var(--gk)!important;border-radius:14px!important;box-shadow:0 4px 0 var(--gk);transition:transform .07s}
+#qo button:active,#qopts button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--gk)}
+#qo button.good,#qopts button.good{background:var(--gmint)!important}#qo button.bad,#qopts button.bad{opacity:.4}
+#qo button.go{background:var(--gyellow)!important}#qo button.sel{background:#bff5e9!important}
+#qo .numv,#qo .typein{font:600 26px var(--gdisp)!important;color:var(--gk)!important;background:#fff!important;border:3px solid var(--gk)!important;border-radius:12px}
+#qo .slots span{border-bottom-color:var(--gk2)!important;color:var(--gk);font-family:var(--gdisp)!important}
+#qo .olist div{border:2px dashed var(--gk2)!important;border-radius:10px;color:var(--gk2)!important;font-family:var(--gread)!important;font-weight:700}
+#qm,#qmsg{font:700 16px var(--gread)!important;color:var(--gk2)!important}#qm b,#qmsg b{color:#1E9A63!important}#qm i,#qmsg i{color:#C9501A!important}
+#qq table.qfig th,#qq table.qfig td{border-color:var(--gk2)!important;color:var(--gk)}
+/* map panels and pins */
+#panel{background:var(--gpanel)!important;color:var(--gk)!important;border:3px solid var(--gk)!important;border-radius:20px;box-shadow:0 6px 0 var(--gk)}
+#panel h2{font:600 30px/1.1 var(--gdisp)!important;color:var(--gk)}#panel .k{font:600 14px var(--gdisp)!important;color:#B5274A!important}
+#panel .small,#panel dt{color:var(--gk2)!important;font-weight:700}
+#pins .pin{background:var(--gpanel)!important;color:var(--gk)!important;border:3px solid var(--gk)!important;border-radius:14px;box-shadow:0 4px 0 var(--gk)}
+#pins .pin b{font:600 16px var(--gdisp)!important}#pins .pin small{color:var(--gk2)!important;font-weight:700}
+#pins .pin::after{background:var(--gk)!important;width:3px!important}
+#pins .pin.sug{background:var(--gyellow)!important}#pins .pin.sug small{color:var(--gk)!important}
+#pins .pin.dot{background:#7affe0!important;border-radius:50%!important}
+.rlab{font:600 16px var(--gdisp)!important;background:var(--gpanel)!important;color:var(--gk)!important;border:3px solid var(--gk)!important;border-radius:12px}
+#over h2,#card b{font-family:var(--gdisp)!important;text-shadow:0 5px 0 var(--gk)}
+#over p{font:700 19px var(--gread)!important}
+#load,#fade{font-family:var(--gdisp)!important}
+#hint{font:700 14px var(--gread)!important;color:#fff!important;background:#0E133099!important;border:2px dashed #ffffff55;border-radius:18px}
+/* Frank's test tools only show with ?test=1 */
+body:not(.dev) #bTest,body:not(.dev) #tmenu{display:none!important}
