@@ -8004,7 +8004,7 @@ const UW = (() => {
   let frame = null, lent = null, keepVis = [];
   function go() { try { const R = ensureRide(), pa = (PAINTS.find(x => x.id === R.paint) || PAINTS[0]).c, la = (LASERS.find(x => x.id === R.laser) || LASERS[0]).c;
       localStorage.setItem(LOOK, JSON.stringify({ suit: pa, paint: pa, laser: la, name: S.name || 'CADET' })); } catch (e) {}
-    if (frame) return; SFX.tap(); audioInit(); STORY_BUSY = true; hudShow(false); document.body.classList.add('away');
+    if (frame) return; SFX.tap(); audioInit(); musicStop(); STORY_BUSY = true; hudShow(false); document.body.classList.add('away');
     if (WALK.on) WALK.set(false, true);
     frame = h('iframe', { class: 'uw-frame', src: 'underworld/index.html?embed=1', allow: 'autoplay' }); frame.style.opacity = '0'; document.body.append(frame);
     window.UWHOST = HOST; }
@@ -8020,7 +8020,7 @@ const UW = (() => {
     giveBack() { if (lent) { HUB.takeBack(lent); lent = null; } keepVis.forEach(([o, v]) => o.visible = v); keepVis = []; },
     /* home again: hand the island back, match the camera, close the layer */
     finish(opt = {}) { HOST.giveBack(); if (opt.p) HUB.setView(new THREE.Vector3(...opt.p), new THREE.Vector3(...opt.l), opt.fov); HUB.pause(false);
-      requestAnimationFrame(() => requestAnimationFrame(() => { if (frame) frame.remove(); frame = null; STORY_BUSY = false; hudShow(true); document.body.classList.remove('away'); HUB.camFov(42);
+      requestAnimationFrame(() => requestAnimationFrame(() => { if (frame) frame.remove(); frame = null; STORY_BUSY = false; hudShow(true); document.body.classList.remove('away'); HUB.camFov(42); if (S.settings.music) musicStart();
         HUB.flyView && setTimeout(() => HUB.overview(1400), 1600); arrive(opt.fallback ? '?fallback=1' : ''); })); }
   };
   /* coming back: bring the crystals and Ember Cores home, and after the Glitch's fallback some buildings glitch red */
