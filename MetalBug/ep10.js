@@ -70,6 +70,7 @@ function e10Frame(titleText,sub){
 function e10Save(){save();renderTray();}
 function e10Next(){e10AudioStop();Snd.music(true);const E=e10State();E.step++;e10Save();e10Render();}
 function startEp10(){
+ e11Stop();
  e10EnsurePhonicsSet();e10Migrate();ep10Install(true);E9ON=false;E10ON=true;trayEpisode=10;RUN++;Mic.off();Snd.theme(false);Snd.music(true);
  $('#title')?.remove();world.style.visibility='';bez.style.visibility='';stage.style.touchAction='';panelView=null;$('#ret').style.display='none';setStatic(0);$('#curtain').classList.add('up');
  document.querySelectorAll('.pin').forEach(p=>p.remove());micBtn.classList.add('hide');$('#tray').style.visibility='';e10RewardCatchup();e10Render();
@@ -227,3 +228,4 @@ function e10Migrate(){
  if(E.ch<4){const intro=E10_TEXT[E.ch].length+(E.ch===3?2:1);if(E.step>=intro)E.step=intro;}
  E.intros ||= {};E.phonicsVersion=2;e10Save();
 }
+
