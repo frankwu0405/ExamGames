@@ -1,6 +1,6 @@
 /* The Gate 11: Vex Goes First — four touch-first incident reconstructions. */
 var E11ON=false;
-let e11PageStart=12,e11VoiceToken=0,e11VoiceTimer=null;
+let e11PageStart=12,e11VoiceToken=0,e11VoiceTimer=null,e11Speaking=false;
 function e11State(){return S.e11||(S.e11={ch:0,step:0,bank:0,run:0,earned:[],receipts:{},tasks:{},intros:{},words:{},correct:0,misses:0});}
 function e11Save(){save();renderTray();}
 function ep11Install(pages=false){
@@ -11,20 +11,20 @@ function ep11Install(pages=false){
  }else if(pages)e11PageStart=pgs.findIndex(p=>p.dataset.ep11);
 }
 function e11Shot(ch,beat){const r=E11_RECTS[ch][beat];const key='e11_'+ch+'_'+beat;SHOT[key]=[e11PageStart+ch,r[0]*IW,r[1]*IH,r[2]*IW,r[3]*IH];return key;}
-function e11Stop(){E11ON=false;e11AudioStop();stage.classList.remove('e11active');delete stage.dataset.e11;}
-function e11AudioStop(){e11VoiceToken++;clearTimeout(e11VoiceTimer);window.speechSynthesis?.cancel();}
+function e11Stop(){E11ON=false;if(typeof E11FX!=='undefined')E11FX.clear();e11AudioStop();stage.classList.remove('e11active');delete stage.dataset.e11;}
+function e11AudioStop(){e11Speaking=false;if(typeof E11FX!=='undefined')E11FX.silence();e11VoiceToken++;clearTimeout(e11VoiceTimer);window.speechSynthesis?.cancel();}
 function e11Speak(text,done=()=>{},fail=()=>{}){
  e11AudioStop();const token=e11VoiceToken;Snd.music(false);
  if(!window.speechSynthesis||typeof SpeechSynthesisUtterance==='undefined'){fail('Audio unavailable.');return;}
- const u=new SpeechSynthesisUtterance(text);u.lang='en-US';u.rate=.87;
+ e11Speaking=true;const u=new SpeechSynthesisUtterance(text);u.lang='en-US';u.rate=.87;
  const voices=window.speechSynthesis.getVoices();u.voice=voices.find(v=>v.lang==='en-US'&&/samantha|aria|jenny|google us/i.test(v.name))||voices.find(v=>v.lang==='en-US')||null;
  const current=()=>token===e11VoiceToken&&E11ON;
- u.onend=()=>{if(current()){clearTimeout(e11VoiceTimer);done();}};
- u.onerror=()=>{if(current()){clearTimeout(e11VoiceTimer);fail('Tap to retry sound.');}};
- e11VoiceTimer=setTimeout(()=>{if(current())fail('Tap to retry sound.');},Math.max(12000,text.split(/\s+/).length*1100));
- try{window.speechSynthesis.speak(u);}catch{fail('Tap to retry sound.');}
+ u.onend=()=>{if(current()){clearTimeout(e11VoiceTimer);e11Speaking=false;done();}};
+ u.onerror=()=>{if(current()){clearTimeout(e11VoiceTimer);e11Speaking=false;fail('Tap to retry sound.');}};
+ e11VoiceTimer=setTimeout(()=>{if(current()){e11Speaking=false;fail('Tap to retry sound.');}},Math.max(12000,text.split(/\s+/).length*1100));
+ try{window.speechSynthesis.speak(u);}catch{e11Speaking=false;fail('Tap to retry sound.');}
 }
-function e11Button(text,fn,cls='go'){const b=el('button',cls,text);b.type='button';b.onclick=()=>{if(E11ON)fn(b);};return b;}
+function e11Button(text,fn,cls='go'){const b=el('button',cls,text);b.type='button';b.onclick=()=>{if(E11ON){if(typeof E11FX!=='undefined')E11FX.unlock();fn(b);}};return b;}
 function startEp11(){
  e10Stop();E9ON=false;E11ON=true;document.title='The Gate 11: Vex Goes First';ep11Install(true);e11State();trayEpisode=11;RUN++;Mic.off();Snd.theme(false);Snd.music(true);
  $('#title')?.remove();world.style.visibility='';bez.style.visibility='';stage.style.touchAction='';panelView=null;$('#ret').style.display='none';setStatic(0);$('#curtain').classList.add('up');
@@ -78,10 +78,10 @@ function e11Mission(){
 }
 function e11ReplayEnding(root,next){
  root.replaceChildren(el('div','e11head','CONNECTION LOST'));const scene=e11Scene(root,3,1);const captions=['Vex almost reaches it…','Crunch! Toby bites the cable.','Click. The doorway disappears.'];let i=0;const caption=el('p','e11cue',captions[0]);root.append(caption);
- const advance=e11Button('Next ▸',()=>{i++;if(i>=3){next();return;}caption.textContent=captions[i];const beat=i===1?2:3,r=E11_RECTS[3][beat];scene.style.aspectRatio=`${1360*r[2]}/${765*r[3]}`;scene.style.backgroundSize=`${100/r[2]}% ${100/r[3]}%`;scene.style.backgroundPosition=`${r[0]/(1-r[2])*100}% ${r[1]/(1-r[3])*100}%`;cam(e11Shot(3,beat));sfx(i===1?'pin':'bad');if(i===2)advance.textContent='Continue ▸';});root.append(advance);
+ const advance=e11Button('Next ▸',()=>{i++;if(i>=3){next();return;}caption.textContent=captions[i];const beat=i===1?2:3,r=E11_RECTS[3][beat];scene.style.aspectRatio=`${1360*r[2]}/${765*r[3]}`;scene.style.backgroundSize=`${100/r[2]}% ${100/r[3]}%`;scene.style.backgroundPosition=`${r[0]/(1-r[2])*100}% ${r[1]/(1-r[3])*100}%`;cam(e11Shot(3,beat));if(typeof E11FX!=='undefined')E11FX.attach(3,beat,scene,true);if(i===2)advance.textContent='Continue ▸';});root.append(advance);
 }
 function e11Mark(word,pattern){const span=el('span');const re=pattern.endsWith('_e')?new RegExp(pattern[0]+'|e$','g'):new RegExp(pattern,'g');let pos=0;for(const m of word.matchAll(re)){span.append(document.createTextNode(word.slice(pos,m.index)),el('mark','',m[0]));pos=m.index+m[0].length;}span.append(document.createTextNode(word.slice(pos)));return span;}
-function e11Intro(){
+function e11IntroLegacy(){
  const E=e11State(),r=E11_RULES[E.ch],t=E.intros[E.ch]||(E.intros[E.ch]={heard:[],guide:0});const root=e11Frame(r.label,'Touch a word. Hear its sound.');root.append(el('div','e11pattern',r.pattern));if(E.ch<3)root.append(e11Button('◖ Sound',()=>e11Speak(['eye. night. shine.','A. cage. aim.','ow! house. ground.'][E.ch]),'e11icon'));const grid=el('div','e11models');
  r.models.forEach(([word,pattern],i)=>{const b=e11Button('',()=>{e11Speak(word,()=>{if(!t.heard.includes(i))t.heard.push(i);e11Save();e11Render();},msg=>e11Notice(root,msg));},'e11model'+(t.heard.includes(i)?' charged':''));b.append(e11Mark(word,pattern));grid.append(b);});root.append(grid);
  // Exploration is ungraded. A printed fallback keeps unsupported audio from blocking a lesson.
@@ -91,7 +91,7 @@ function e11Intro(){
  }else root.append(e11Button('Use the signal ▸',e11Next));
 }
 function e11MakeQueue(ch,bank){const modes=['gap','sound','build','reverse','build'];return E11_BANKS[bank][ch].map(([a,b,no],i)=>({id:i,a,b,no,mode:modes[i]}));}
-function e11Round(){
+function e11RoundLegacy(){
  const E=e11State(),ch=E.ch,t=e11Task('phon:'+ch,()=>({queue:shuffle(e11MakeQueue(ch,E.bank)),index:0,selected:[],mistakes:0,reviewAdded:false}));
  if(t.done){e11Next();return;}
  const item=t.queue[t.index],mode=item.mode,root=e11Frame(E11_RULES[ch].label,{gap:'Repair the missing phrase.',sound:'Read it. Tune the matching signal.',build:'Hear it. Rebuild the transmission.',reverse:'Read it. Rebuild it with sounds.'}[mode]);
@@ -131,5 +131,5 @@ function e11Advance(t,item){
  if(t.index>=t.queue.length){t.done=true;e11Save();if(t.mistakes===0)e11Pay('clean:'+E.ch,2);if(E.run)e11Pay('practice:phon:'+E.run+':'+E.ch,1);e11Next();}else e11Render();
 }
 function e11Award(){const E=e11State(),w=CARDS11[E.ch],root=e11Frame('INCIDENT RECOVERED');stageH(35);cam(e11Shot(E.ch,3));const reveal=el('div','e11cardReveal');reveal.append(cardEl(w,{spin:true}));root.append(reveal,e11Button(E.earned.includes(w)?'Continue ▸':'Keep card ▸',()=>{if(!E.earned.includes(w))E.earned.push(w);e11Pay('card:'+w,4);E.ch++;E.step=0;e11Save();e11Render();}));sfx('card');}
-function e11Finish(){const E=e11State();E.complete=true;e11Pay('episode',4);e11Save();stageH(42);cam(e11Shot(3,3));cap('VEX GOES FIRST');const root=e11Frame('THE CONNECTION IS GONE');const cards=el('div','e11collection');CARDS11.forEach(w=>{const b=e11Button('',()=>zoomCard(w),'e11card');const im=el('img');im.src=CARD[w];im.alt=w;b.append(im);cards.append(b);});root.append(cards,el('p','e11cue','Vex is on the other side. What happens next?'),e11Button('Replay ↻',()=>{S.e11={...E,ch:0,step:0,bank:1-E.bank,run:E.run+1,tasks:{},intros:{},complete:false};e11Save();e11Render();},'go alt'),e11Button('Home ▸',()=>{e11Stop();title();}));}
-function e11Render(){if(!E11ON)return;const E=e11State();stage.classList.add('e11active');stage.dataset.e11=E.ch;trayEpisode=11;renderTray();if(E.ch>=4){e11Finish();return;}if(E.step<4){e11Read();return;}stageH(36);cap(E11_NAMES[E.ch]);cam(e11Shot(E.ch,E.ch===3?1:0),{dur:700});[e11Mission,e11Intro,e11Round,e11Award][E.step-4]?.();}
+function e11Finish(){const E=e11State();E.complete=true;e11Pay('episode',4);e11Save();stageH(42);cam(e11Shot(3,3));cap('VEX GOES FIRST');const root=e11Frame('THE CONNECTION IS GONE');const cards=el('div','e11collection');CARDS11.forEach(w=>{const b=e11Button('',()=>zoomCard(w),'e11card');const im=el('img');im.src=CARD[w];im.alt=w;b.append(im);cards.append(b);});root.append(cards,el('p','e11cue','Vex is on the other side. What happens next?'),e11Button('Replay ↻',()=>{S.e11={...E,ch:0,step:0,bank:1-E.bank,run:E.run+1,tasks:{},intros:{},effects:{},complete:false};e11Save();e11Render();},'go alt'),e11Button('Home ▸',()=>{e11Stop();title();}));}
+function e11Render(){if(!E11ON)return;if(typeof E11FX!=='undefined')E11FX.clear();const E=e11State();stage.classList.add('e11active');stage.dataset.e11=E.ch;trayEpisode=11;renderTray();if(E.ch>=4){e11Finish();return;}if(E.step<4){e11Read();if(typeof E11FX!=='undefined'){const replay=E11FX.attach(E.ch,E.step);if(replay){const b=e11Button('↻',replay,'e11icon fx11replay');b.setAttribute('aria-label','Replay scene effect');play.querySelector('.e11head')?.append(b);}}return;}stageH(36);cap(E11_NAMES[E.ch]);cam(e11Shot(E.ch,E.ch===3?1:0),{dur:700});[e11Mission,e11Intro,e11Round,e11Award][E.step-4]?.();}
