@@ -7,7 +7,7 @@ function e11PracticeState(){
 function e11Diff(from,to){
  const span=el('span');let a=0,b=0;while(a<from.length&&a<to.length&&from[a]===to[a])a++;
  while(b<from.length-a&&b<to.length-a&&from[from.length-1-b]===to[to.length-1-b])b++;
- span.append(document.createTextNode(to.slice(0,a)),el('mark','',to.slice(a,to.length-b)||'∅'),document.createTextNode(b?to.slice(-b):''));return span;
+ span.append(document.createTextNode(to.slice(0,a)),el('mark','',to.slice(a,to.length-b)||'_'),document.createTextNode(b?to.slice(-b):''));return span;
 }
 function e11Intro(){
  const E=e11State(),lesson=E11_LESSONS[E.ch];let t=E.intros[E.ch];
