@@ -6,17 +6,26 @@ Keep E11_RECTS, e11Shot, cam(), story text, paragraph order, Previous/Next/Liste
 
 ## Story effects, specified before implementation
 
-| Reading beat | Overlay and final state | Sound |
+| Reading beat (part.pan) | Overlay and final state | Sound |
 | --- | --- | --- |
-| 1.0 fleet | moving green window glow, settles transparent | distant rising hum |
-| 1.2 lasers | angled green beams, three located amber impact blooms, smoke; settles transparent | beam sweep, staggered filtered impacts |
-| 2.1 pass | silver pulse, diminishing red bars; settles transparent | contact ping and descending release |
-| 2.2 portal | traced blue arch, dark aperture opens to the existing forest art; settles transparent | rising resonance, airy release |
-| 3.1 footsteps | two low localized pulses and dust; settles transparent | two low thuds |
-| 4.2 bite | branching current follows the cable beside Toby's mouth; dissipates | crunch, crackles, current sweep |
-| 4.3 shutdown | forest image copied into the existing inactive arch, destabilises, collapses to a TV line and dot; final arch shows original flat wall | falling whine and click, silence |
+| 1.1 fleet | green window illumination and upward ship light trails | distant rising hum |
+| 1.2 standoff | guard baton charge and red visor glints | two restrained electrical charges |
+| 1.3 lasers | green beams, located amber impact blooms, rising smoke | beam sweep and staggered impacts |
+| 1.4 Nara free | green armor contour lights, fading floor sparks | bright energy release and settling debris |
+| 2.1 Vex recoils | dim red gate warning arc, low floor haze | descending tension tone |
+| 2.2 cage release | silver pass pulse and red bars draining downward | contact ping and descending release |
+| 2.3 portal opens | traced blue arch reveals existing forest art | rising resonance and airy release |
+| 2.4 Vex crosses | converging cyan trails toward the doorway | directional airy sweep |
+| 3.1 wrong world | forest light shafts, drifting motes and leaves | soft forest air and distant birds |
+| 3.2 ground shakes | concentric puddle ripples and two low dust pulses | two heavy footsteps |
+| 3.3 dinosaur reveal | localized amber threat pulses inside the doorway | low creature rumble |
+| 3.4 memory | golden halo and orbiting motes around the existing book bubble | gentle rising memory chimes |
+| 4.1 chase | running dust, airborne leaves, roar contours beside the T. rex | roar and paired running thuds |
+| 4.2 near escape | converging speed streaks and a cyan rim pulse at the doorway | urgent rushing air |
+| 4.3 cable bite | branching current follows the illustrated cable by Toby's mouth | crunch, crackles and current sweep |
+| 4.4 connection lost | forest view collapses inside the inactive arch to a TV line and dot, followed by cable smoke | falling whine and click, then silence |
 
-Effects begin after the unchanged pan, only once per beat per run. Revisit/refresh restores the settled state. Replay runs only that overlay. Reduced motion uses short fades; no full-screen flashes. Mute applies to effects. Speech interrupts effects audio and music. Leaving cancels timers, observers and sound nodes. Effects attach also to the final incident replay without changing its camera calls.
+Every reading pan starts its effect after the unchanged 1100 ms camera pan, including backward navigation and reload. The last two effects follow the images of the bite and inactive gate, preserving the existing text and panel sequence. All overlays settle transparent. Replay restarts only that overlay and never writes progress or pays rewards. Fast navigation cancels pending starts, settling callbacks and all scheduled audio sources before attaching the new pan. Reduced motion uses short fades; no full-screen flashes. Mute applies to effects; narration suppresses their audio. Leaving cancels timers and sound nodes. Final incident replays use the same effects inside their local scene without changing camera calls.
 
 ## Learning contract
 

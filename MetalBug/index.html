@@ -235,8 +235,8 @@ html,body{margin:0;height:100%;background:#05070d;color:var(--paper);font-family
 <script src="ep11.js?v=2"></script>
 <script src="ep11-phonics-data.js?v=1"></script>
 <script src="ep11-phonics.js?v=2"></script>
-<script src="ep11-effects.js?v=1"></script>
-<link rel="stylesheet" href="ep11-effects.css?v=2">
+<script src="ep11-effects.js?v=2"></script>
+<link rel="stylesheet" href="ep11-effects.css?v=3">
 <script src="dash.js?v=25"></script>
 <script src="scenes.js?v=3"></script>
 <script src="airdrop/word-clues.js?v=1"></script>
@@ -1597,7 +1597,7 @@ function title(editName=false){
   const wrap=el('div','');wrap.style.cssText='display:flex;flex-direction:column;gap:10px;margin-top:auto';
   go.onclick=async()=>{
     if(go.disabled)return;
-    Snd.init();Snd.resume();go.disabled=true;go.textContent='Loading progress…';
+    Snd.init();Snd.resume();if(curEp===EP11&&!TEST)E11FX.unlock();go.disabled=true;go.textContent='Loading progress…';
     try{
       await syncStudent();
       go.textContent=S.checkpoint?'Continue ▸':'Start ▸';
