@@ -700,7 +700,7 @@ function lay(v){const g=AC.createGain();g.gain.value=v;g.connect(MUS);return g;}
 function startMusic(){PAD=lay(.5);BASS=lay(.5);KICK=lay(.7);DRUM=lay(0);LEAD=lay(.3);CHOIR=lay(.4);PULSE=lay(.24);BRAAM=lay(.55);ARP=PULSE;
   /* the lead sits in a wide dark echo */
   const dl=AC.createDelay(1.2);dl.delayTime.value=SIX*6;const fb=AC.createGain();fb.gain.value=.3;const af=AC.createBiquadFilter();af.type='lowpass';af.frequency.value=1800;LEAD.connect(dl);dl.connect(af);af.connect(fb);fb.connect(dl);af.connect(MUS);
-  mNext=AC.currentTime+.15;setInterval(()=>{if(!AC||AC.state!=='running')return;if(mNext<AC.currentTime-.5)mNext=AC.currentTime+.05;while(mNext<AC.currentTime+.14){if((mStep&15)===0&&mWant!==mLevel){mLevel=mWant;mStep=0;SIX=60/(mLevel?150:76)/4;}(mLevel?bPlay:mPlay)(mStep,mNext);mNext+=SIX;mStep++;}},30);}
+  mNext=AC.currentTime+.15;setInterval(()=>{if(!AC||AC.state!=='running'||AUDIO_GONE)return;if(mNext<AC.currentTime-.5)mNext=AC.currentTime+.05;while(mNext<AC.currentTime+.3){if((mStep&15)===0&&mWant!==mLevel){mLevel=mWant;mStep=0;SIX=60/(mLevel?150:76)/4;}(mLevel?bPlay:mPlay)(mStep,mNext);mNext+=SIX;mStep++;}},50);}
 function tone(type,f,t,dur,dest,vol,cut=0,q=1){const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;let n=o;if(cut){const fl=AC.createBiquadFilter();fl.type='lowpass';fl.frequency.setValueAtTime(cut*2.2,t);fl.frequency.exponentialRampToValueAtTime(cut,t+dur*.6);fl.Q.value=q;o.connect(fl);n=fl;}
   n.connect(g);g.connect(dest);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.start(t);o.stop(t+dur+.02);}
 function noiseHit(t,dur,dest,vol,type,f,q=1){const s=AC.createBufferSource(),fl=AC.createBiquadFilter(),g=AC.createGain();s.buffer=NB;fl.type=type;fl.frequency.value=f;fl.Q.value=q;s.connect(fl);fl.connect(g);g.connect(dest);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);s.start(t,Math.random()*1.4);s.stop(t+dur+.02);}
@@ -770,11 +770,16 @@ function startHum(){const g=AC.createGain();g.gain.value=0;const f=AC.createBiqu
   const g3=AC.createGain();g3.gain.value=.5;o1.connect(f);o2.connect(f);o3.connect(g3);g3.connect(f);f.connect(g);g.connect(SFX);[o1,o2,o3].forEach(o=>o.start());HUM={g,f,o1,o2,o3};}
 function updHum(rdt){if(!HUM)return;C.tip.getWorldPosition(tipNow);const dd=tipNow.distanceTo(tipLast),sp=rdt>0&&dd<2?dd/rdt:0;tipLast.copy(tipNow);tipSp=lerp(tipSp,Math.min(sp,30),.3);
   const on=C.g.visible&&C.blade.scale.y>.2&&REZ.uRezY.value<-50,slow=lerp(.62,1,TS),t=AC.currentTime,base=90*slow+tipSp*1.6;
-  HUM.o1.frequency.setTargetAtTime(base,t,.03);HUM.o2.frequency.setTargetAtTime(base*1.029,t,.03);HUM.o3.frequency.setTargetAtTime(base*2,t,.03);
-  HUM.f.frequency.setTargetAtTime(380+tipSp*90,t,.03);HUM.g.gain.setTargetAtTime(on?.045+Math.min(.2,tipSp*.014):0,t,.04);
-  MF.frequency.setTargetAtTime(TS<.9?500+TS*2500:16000,t,.08);}
+  /* smoothed here and written straight to the params: scheduling a ramp every frame piles up events and makes iPad audio crackle, lag and go silent */
+  const k=1-Math.exp(-rdt/.035),H=HUM.v||(HUM.v={b:90,f:380,g:0,m:16000}),mk=1-Math.exp(-rdt/.08);
+  H.b+=(base-H.b)*k;H.f+=(380+tipSp*90-H.f)*k;H.g+=((on?.045+Math.min(.2,tipSp*.014):0)-H.g)*k;H.m+=((TS<.9?500+TS*2500:16000)-H.m)*mk;
+  const put=(par,v,eps)=>{if(Math.abs(par.value-v)>eps)par.value=v;};
+  put(HUM.o1.frequency,H.b,.3);put(HUM.o2.frequency,H.b*1.029,.3);put(HUM.o3.frequency,H.b*2,.6);put(HUM.f.frequency,H.f,2);put(HUM.g.gain,H.g<.001?0:H.g,.002);put(MF.frequency,H.m,20);}
+/* the audio engine belongs to the game, so switch everything of ours off when this page goes away */
+addEventListener('pagehide',()=>{try{if(HUM)[HUM.o1,HUM.o2,HUM.o3].forEach(o=>o.stop());}catch(e){}try{OUT&&OUT.disconnect();}catch(e){}try{MUS&&MUS.disconnect();}catch(e){}AUDIO_GONE=1;});
+var AUDIO_GONE=0;
 
-function snd(kind,rate=1){if(!AC||!soundOn)return;const t=AC.currentTime,g=AC.createGain();g.connect(SFX);
+const SND_LAST={};function snd(kind,rate=1){if(!AC||!soundOn||AUDIO_GONE)return;if(AC.currentTime-(SND_LAST[kind]||-1)<.045)return;SND_LAST[kind]=AC.currentTime;const t=AC.currentTime,g=AC.createGain();g.connect(SFX);
   if(kind==='slice'){/* saber cutting through: a bright crack, a sizzling crackle, the hum spiking then dropping, and a low body thump */
     noiseHit(t,.09,SFX,1,'highpass',1800);noiseHit(t,.25,SFX,.5,'bandpass',5200,1.5);
     const s=AC.createBufferSource(),fl=AC.createBiquadFilter(),gz=AC.createGain();s.buffer=NB;fl.type='bandpass';fl.frequency.value=3400;fl.Q.value=.9;s.connect(fl);fl.connect(gz);gz.connect(SFX);
@@ -2310,7 +2315,7 @@ document.title=`The Underworld · ${CFG.n}`;$('stTitle').textContent=`The Underw
 $('bHard').onclick=()=>{S.hard=!S.hard;$('bHard').textContent='Hard Mode: '+(S.hard?'on':'off');$('bHard').classList.toggle('on',S.hard);};
 $('bSnd').onclick=()=>{soundOn=!soundOn;$('bSnd').textContent=soundOn?'Sound on':'Sound off';if(OUT)gainTo(OUT.gain,soundOn?1:0,.05);};
 $('bMus').onclick=()=>{musicOn=!musicOn;$('bMus').textContent=musicOn?'Music on':'Music off';if(MUS)gainTo(MUS.gain,musicOn?.5:0,.1);};
-window.__p={gbt:()=>glitchBattle(),mb:()=>motherBattle(),get boss(){return boss;},finish:()=>finish(),S,patrol,ask:(k,h,f,mini)=>{__p.qk(k,h,f);return ask(camp[0],mini);},qk:(k,hard,fig)=>{S.hard=!!hard;qAgain=BANK.find(it=>{const v=hard&&it.hard?it.hard:it;return v.k===k&&(!fig||v.fig);});},knock:()=>{shield=0;return knockout();},get TS(){return TS;},camp,skip:()=>$('bSkip').onclick(),test:async()=>{/* debug: run one move on a fresh camp */
+window.__p={aud:()=>({audio,music,snd,get AC(){return AC},get HUM(){return HUM},get MF(){return MF},get lvl(){return mLevel}}),gbt:()=>glitchBattle(),mb:()=>motherBattle(),get boss(){return boss;},finish:()=>finish(),S,patrol,ask:(k,h,f,mini)=>{__p.qk(k,h,f);return ask(camp[0],mini);},qk:(k,hard,fig)=>{S.hard=!!hard;qAgain=BANK.find(it=>{const v=hard&&it.hard?it.hard:it;return v.k===k&&(!fig||v.fig);});},knock:()=>{shield=0;return knockout();},get TS(){return TS;},camp,skip:()=>$('bSkip').onclick(),test:async()=>{/* debug: run one move on a fresh camp */
   if(!B){S.pos.set(CAMP.x,0,CAMP.z+7.2);const fwd=CAMP.clone().sub(S.pos).setY(0).normalize(),right=V3().crossVectors(fwd,UP).normalize(),P=S.pos.clone(),E=P.clone().addScaledVector(fwd,5).addScaledVector(right,1.4),d=E.clone().sub(P).setY(0).normalize(),lf=V3().crossVectors(UP,d).normalize();
     B={P,E,fwd,right,d,lf};const ctr=P.clone().lerp(E,.42);ctr.y=hAt(ctr.x,ctr.z)+1;B.ctr=ctr;let cp=P.clone().addScaledVector(fwd,-3.4).addScaledVector(right,1.5);cp.y=hAt(cp.x,cp.z)+2.2;B.camVec=cp.sub(ctr);S.mode='battle';S.camMode='battle';C.armR.quaternion.copy(Qp('guard'));}
   const f=__p.force,m=spawn(f==='clash'||f==='dodge'?'spiker':rnd()<.5?'mite':'spiker');m.pos.copy(B.E);m.face=Math.atan2(-B.d.x,-B.d.z);camp.push(m);curM=m;m.active=true;m.busy=true;await wait(.3);
