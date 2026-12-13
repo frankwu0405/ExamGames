@@ -7905,9 +7905,8 @@ const COLONY = (() => {
       crystals: [[-24, 12], [22, 14], [-30, -14], [30, 4], [-4, -33], [33, -28], [-20, 26], [14, 28]],
       stones: [[-26, 2], [26, -2], [0, -13]], stoneName: 'Sentence Stone',
       keys: pool => grammarKeys(pool), q: k => grammarQ(k), flightPool: 'all',
-      look: { sky: ['.82,.97,.93', '.22,.44,.66', '.96,.92,.74'], fog: 0xc6ece2, hemi: [0xe6fff6, 0x3a4a72, .7], sun: [0xfff0c8, 1.35, [38, 44, -26]],
-        ground: [0x4f86a8, 0x7cc4b4, 0xeae2b6, 0x6a6e9c, 0xf4efd4], water: 0x2c6fc4, mist: 0xeafff8, home: 0xffd2a0,
-        deco: ['k_rock_largeA', 'k_rocks_smallA', 'n_bush_large', 'n_tree_pine', 'n_flower_red', 'k_rock_largeA', 'n_tree_fat', 'k_rocks_smallA'], letters: true },
+      look: { sky: ['1.,.97,.90', '.52,.68,.93', '.99,.95,.88'], fog: 0xf3ecdd, hemi: [0xfffaf0, 0x8a8fb6, .78], sun: [0xfff0d6, 1.3, [34, 52, 18]],
+        ground: [0xf7f0dc, 0xfbf7ea, 0xefe6cc, 0xe4dac0, 0x2a2f5c], water: 0x2a3a9a, mist: 0xffffff, home: 0xffd2a0, deco: [], paper: true },
     },
   };
   const POOLS = {
@@ -7917,6 +7916,52 @@ const COLONY = (() => {
     plants: k => /^sci:(need:|chg:|air:|g:(Evaporation|Condensation|Boiling|Melting|Freezing))/.test(k),
     mixed: k => /^sci:/.test(k),
   };
+  /* Planet Syntax, the notebook world: punctuation sculptures, giant pencils, erasers, crumpled paper, ink splats, paper planes */
+  function notebookWorld(scene, deco, floaters, hgt, free, r, lake) {
+    const M = (c, o = {}) => new T.MeshStandardMaterial(Object.assign({ color: c, roughness: .45 }, o));
+    const ink = M(0x1f2a66, { roughness: .22, metalness: .25 }), red = M(0xd8403a, { roughness: .35 }), gold = M(0xf2b632, { roughness: .4, metalness: .2 });
+    const paper = M(0xfbf8ee, { roughness: .9, flatShading: true }), pink = M(0xff9fb2, { roughness: .8 }), wood = M(0xf0c48a, { roughness: .8 }), lead = M(0x2b2b33, { roughness: .5 }), steel = M(0xc4cad6, { roughness: .3, metalness: .7 });
+    const add = (o, x, z, lift = 0) => { o.position.set(x, hgt(x, z) + lift, z); o.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } }); deco.add(o); return o; };
+    const spot = (pad, rmin, rmax) => { for (let n = 0; n < 300; n++) { const a = r() * 6.283, rr = rmin + r() * (rmax - rmin), x = Math.cos(a) * rr, z = Math.sin(a) * rr; if (free(x, z, pad)) return [x, z]; } return null; };
+    function mark(kind, s, mat) {
+      const g = new T.Group(), dot = h => { const d = new T.Mesh(new T.SphereGeometry(.42 * s, 16, 12), mat); d.position.y = h; g.add(d); };
+      if (kind === '!') { const b = new T.Mesh(new T.CylinderGeometry(.38 * s, .18 * s, 2.3 * s, 14), mat); b.position.y = 2.35 * s; g.add(b); dot(.45 * s); }
+      if (kind === '?') { const hook = new T.Mesh(new T.TorusGeometry(.8 * s, .28 * s, 12, 28, Math.PI * 1.45), mat); hook.position.y = 2.9 * s; hook.rotation.z = -Math.PI * .45; g.add(hook);
+        const st = new T.Mesh(new T.CylinderGeometry(.26 * s, .26 * s, .9 * s, 12), mat); st.position.y = 1.65 * s; g.add(st); dot(.45 * s); }
+      if (kind === ',') { const b = new T.Mesh(new T.SphereGeometry(.6 * s, 16, 12), mat); b.position.y = 1.5 * s; g.add(b); const t = new T.Mesh(new T.ConeGeometry(.34 * s, 1.3 * s, 12), mat); t.position.set(-.18 * s, .65 * s, 0); t.rotation.z = Math.PI - .35; g.add(t); }
+      if (kind === '.') { const b = new T.Mesh(new T.SphereGeometry(.9 * s, 20, 14), mat); b.position.y = .7 * s; g.add(b); }
+      if (kind === '"') { [-1, 1].forEach(k => { const c = mark(',', s * .7, mat); c.position.x = k * .55 * s; g.add(c); }); }
+      return g;
+    }
+    function pencil(len) { const g = new T.Group(), sides = 6, rad = .42;
+      const body = new T.Mesh(new T.CylinderGeometry(rad, rad, len, sides), gold); body.position.y = len / 2; g.add(body);
+      const cone = new T.Mesh(new T.ConeGeometry(rad, 1.1, sides), wood); cone.position.y = -.55; cone.rotation.x = Math.PI; g.add(cone);
+      const tip = new T.Mesh(new T.ConeGeometry(.15, .4, 8), lead); tip.position.y = -1.0; tip.rotation.x = Math.PI; g.add(tip);
+      const fer = new T.Mesh(new T.CylinderGeometry(rad * 1.04, rad * 1.04, .55, 16), steel); fer.position.y = len + .27; g.add(fer);
+      const er = new T.Mesh(new T.CylinderGeometry(rad * .98, rad * .98, .6, 16), pink); er.position.y = len + .85; g.add(er); return g; }
+    // punctuation sculptures, the planet's landmarks
+    const marks = ['?', '!', ',', '.', '"', '!', '?', ',', '.', '?'];
+    marks.forEach((k, i) => { const p = spot(8, 18, 50); if (!p) return; const s = 2.6 + r() * 1.6, m = mark(k, s, [ink, red, ink, gold][i % 4]); m.rotation.y = r() * 6; if (k === '"') m.position.y += 4; add(m, p[0], p[1], k === '"' ? 3.5 * s : -.1); });
+    // giant pencils stuck in the paper at an angle
+    for (let i = 0; i < 5; i++) { const p = spot(5, 20, 50); if (!p) continue; const pc = pencil(7 + r() * 5); pc.rotation.set((r() - .5) * .7, r() * 6, (r() - .5) * .7); add(pc, p[0], p[1], .2); }
+    // erasers and crumpled paper
+    for (let i = 0; i < 6; i++) { const p = spot(4, 14, 50); if (!p) continue; const e = new T.Mesh(RU.roundBox ? RU.roundBox(2.4, 1, 1.3, .25) : new T.BoxGeometry(2.4, 1, 1.3), pink); e.rotation.y = r() * 6; add(e, p[0], p[1], .45); }
+    for (let i = 0; i < 16; i++) { const p = spot(3, 12, 52); if (!p) continue; const s = .5 + r() * .9, b = new T.Mesh(new T.IcosahedronGeometry(s, 1), paper); b.rotation.set(r() * 6, r() * 6, r() * 6); add(b, p[0], p[1], s * .7); }
+    // ink splats around the ink pool and a few drips across the page
+    const splat = new T.MeshStandardMaterial({ color: 0x2a3a9a, roughness: .2 });
+    for (let i = 0; i < 26; i++) { const near = i < 16, a = r() * 6.283, rr = near ? lake[2] + 1.2 + r() * 4 : 10 + r() * 40, x = near ? lake[0] + Math.cos(a) * rr : Math.cos(a) * rr, z = near ? lake[1] + Math.sin(a) * rr : Math.sin(a) * rr;
+      if (!near && !free(x, z, 2)) continue; const d = new T.Mesh(new T.CircleGeometry(.25 + r() * (near ? .9 : .6), 14), splat); d.rotation.x = -Math.PI / 2; d.position.set(x, hgt(x, z) + .04, z); deco.add(d); }
+    // paper planes circling over the colony
+    const pg = new T.BufferGeometry(); pg.setAttribute('position', new T.Float32BufferAttribute([0, 0, 1.3, -1, .15, -.8, 0, -.05, -.8, 0, 0, 1.3, 0, -.05, -.8, 1, .15, -.8, 0, 0, 1.3, 0, -.05, -.8, 0, -.4, -.8], 3)); pg.computeVertexNormals();
+    const pm = new T.MeshStandardMaterial({ color: 0xffffff, roughness: .7, side: T.DoubleSide });
+    for (let i = 0; i < 7; i++) { const pl = new T.Mesh(pg, pm); pl.scale.setScalar(.8 + r() * .5); pl.castShadow = true; scene.add(pl);
+      floaters.push({ b: pl, orbit: 1, R: 10 + r() * 32, cx: (r() - .5) * 10, cz: (r() - .5) * 10, a: r() * 6.283, sp: (r() < .5 ? -1 : 1) * (.12 + r() * .1), y: 7 + r() * 6, ph: r() * 6 }); }
+    // the red margin line running down the page
+    { const pos = [], idx = []; for (let k = 0; k <= 120; k++) { const z = -110 + k * 1.85, x = -36; [-.35, .35].forEach(o => pos.push(x + o, Math.max(hgt(x + o, z - .9), hgt(x + o, z + .9), hgt(x + o, z)) + .12, z)); if (k) { const a = (k - 1) * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); } }
+      const mg = new T.BufferGeometry(); mg.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); mg.setIndex(idx); mg.computeVertexNormals(); const ml = new T.Mesh(mg, new T.MeshBasicMaterial({ color: 0xe0605a, side: T.DoubleSide, transparent: true, opacity: .8 })); scene.add(ml); }
+    // the planet's name, typed in keycaps by the landing pad
+    'SYNTAX'.split('').forEach((ch, i) => { const b = letterBlock(ch, [0xfbf8ee, 0xffd23f, 0xfbf8ee, 0xff9fb2, 0xfbf8ee, 0x9fd4ff][i], 1.9); const x = -9 + i * 2.2, z = 16; b.position.set(x, hgt(x, z) + .7, z); b.rotation.y = .1 * (i - 2.5); b.castShadow = true; deco.add(b); });
+  }
   const def = id => DEFS[id];
   const avail = D => D.builds.filter(b => !b.L || b.L <= WORDS_NOW);
   const total = id => avail(def(id)).length;
@@ -7945,20 +7990,25 @@ const COLONY = (() => {
     scene.add(new T.HemisphereLight(...Lk.hemi));
     const sun = new T.DirectionalLight(Lk.sun[0], Lk.sun[1]); sun.position.set(...Lk.sun[2]); sun.castShadow = QUAL.level >= 1; sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left: -48, right: 48, top: 48, bottom: -48, near: 5, far: 160 }); sun.shadow.bias = -.0008; sun.shadow.autoUpdate = false; sun.shadow.needsUpdate = true; scene.add(sun);
     // ground: rolling mossy plain with a lake, falling away into mist at the edges
-    const lake = D.lake, hgt = (x, z) => { const r = Math.hypot(x, z), dl = Math.hypot(x - lake[0], z - lake[1]); let y = (N.fbm(x * .04 + 2, z * .04, 3) - .45) * 2.2 + Math.max(0, r - AREA) * .5 + Math.max(0, r - AREA - 10) * 1.4; if (dl < lake[2] + 3) y = lerp(-1.2, y, RU.smooth(lake[2] - 1, lake[2] + 3, dl)); return y; };
+    const lake = D.lake, hgt = (x, z) => { const r = Math.hypot(x, z), dl = Math.hypot(x - lake[0], z - lake[1]); let y = (N.fbm(x * .04 + 2, z * .04, 3) - .45) * 2.2 + Math.max(0, r - AREA) * .5 + Math.max(0, r - AREA - 10) * 1.4; if (Lk.paper) { const u = y / .75, f = u - Math.floor(u); y = .75 * (Math.floor(u) + RU.smooth(.78, 1, f)); } if (dl < lake[2] + 3) y = lerp(-1.2, y, RU.smooth(lake[2] - 1, lake[2] + 3, dl)); return y; };
     const g = new T.PlaneGeometry(240, 240, 120, 120); g.rotateX(-Math.PI / 2); const p = g.attributes.position, col = new Float32Array(p.count * 3), c = new T.Color(), [cA, cB, cC, cR, cS] = Lk.ground.map(x => new T.Color(x));
-    for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), y = hgt(x, z); p.setY(i, y); const n = N.fbm(x * .09, z * .09 + 5, 3); c.copy(cA).lerp(cB, n).lerp(cC, Math.max(0, n - .6) * 2); if (y > 3) c.lerp(cR, clamp((y - 3) / 10, 0, .8)); if (Math.hypot(x - lake[0], z - lake[1]) < lake[2] + 1.5) c.lerp(cS, .7); col.set([c.r, c.g, c.b], i * 3); }
+    for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), y = hgt(x, z); p.setY(i, y); const n = N.fbm(x * .09, z * .09 + 5, 3); c.copy(cA).lerp(cB, n).lerp(cC, Math.max(0, n - .6) * 2); if (y > 3) c.lerp(cR, clamp((y - 3) / 10, 0, .8)); if (Lk.paper) { const lv = Math.floor((y + 3) / .75); c.copy(lv % 2 ? cA : cB).lerp(cC, N.fbm(x * .05, z * .05, 2) * .45); if (y < -.6) c.lerp(cR, .5); const dl2 = Math.hypot(x - lake[0], z - lake[1]); if (dl2 < lake[2] + 2.5) c.lerp(cS, RU.smooth(lake[2] + 2.5, lake[2] - .5, dl2) * .85); } else if (Math.hypot(x - lake[0], z - lake[1]) < lake[2] + 1.5) c.lerp(cS, .7); col.set([c.r, c.g, c.b], i * 3); }
     g.setAttribute('color', new T.BufferAttribute(col, 3)); g.computeVertexNormals();
-    const ground = new T.Mesh(g, new T.MeshStandardMaterial({ vertexColors: true, roughness: .95 })); ground.receiveShadow = true; ground.userData.ground = 1; scene.add(ground);
-    const water = new T.Mesh(new T.CircleGeometry(lake[2] + 1, 40), new T.MeshStandardMaterial({ color: Lk.water, roughness: .08, metalness: .15, transparent: true, opacity: .88 })); water.rotation.x = -Math.PI / 2; water.position.set(lake[0], -.35, lake[1]); scene.add(water);
+    let gmap = null;
+    if (Lk.paper) { const cv = document.createElement('canvas'); cv.width = cv.height = 256; const x2 = cv.getContext('2d'); x2.fillStyle = '#ffffff'; x2.fillRect(0, 0, 256, 256);
+      x2.strokeStyle = 'rgba(70,120,210,.55)'; x2.lineWidth = 3; for (let k = 0; k < 8; k++) { const yy = k * 32 + 16; x2.beginPath(); x2.moveTo(0, yy); x2.lineTo(256, yy); x2.stroke(); }
+      for (let k = 0; k < 900; k++) { x2.fillStyle = `rgba(120,100,60,${Math.random() * .05})`; x2.fillRect(Math.random() * 256, Math.random() * 256, 2, 2); }
+      gmap = new T.CanvasTexture(cv); gmap.wrapS = gmap.wrapT = T.RepeatWrapping; gmap.repeat.set(10, 10); gmap.anisotropy = 4; gmap.encoding = T.sRGBEncoding; }
+    const ground = new T.Mesh(g, new T.MeshStandardMaterial({ vertexColors: true, roughness: .95, map: gmap })); ground.receiveShadow = true; ground.userData.ground = 1; scene.add(ground);
+    const water = new T.Mesh(new T.CircleGeometry(lake[2] + 1, 40), new T.MeshStandardMaterial({ color: Lk.water, roughness: Lk.paper ? .12 : .08, metalness: Lk.paper ? 0 : .15, transparent: true, opacity: Lk.paper ? .97 : .88 })); water.rotation.x = -Math.PI / 2; water.position.set(lake[0], -.35, lake[1]); scene.add(water);
     // decoration: trees, bushes and rocks from the kit, merged into a few meshes
     const deco = new T.Group(); scene.add(deco); const r = RU.rng(7);
     const free = (x, z, pad = 6) => avail(D).every(b => Math.hypot(x - b.at[0], z - b.at[1]) > pad + 3) && Math.hypot(x - lake[0], z - lake[1]) > lake[2] + 3 && Math.hypot(x - 4, z - 13) > 6 && [...D.crystals, ...D.stones].every(q => Math.hypot(x - q[0], z - q[1]) > 3.5);
-    for (let i = 0, n = 0; i < 46 && n < 600; n++) { const a = r() * 6.283, rr = 12 + r() * (AREA + 8), x = Math.cos(a) * rr, z = Math.sin(a) * rr; if (!free(x, z)) continue;
+    for (let i = 0, n = 0; Lk.deco.length && i < 46 && n < 600; n++) { const a = r() * 6.283, rr = 12 + r() * (AREA + 8), x = Math.cos(a) * rr, z = Math.sin(a) * rr; if (!free(x, z)) continue;
       const k = Lk.deco[i % Lk.deco.length], s = k.includes('tree') ? 2.4 + r() * 2.2 : k.includes('rock_large') ? 2 + r() * 2 : .8 + r() * .8;
       const m = ASSET.get(k, { size: s }); m.position.set(x, hgt(x, z) - .05, z); m.rotation.y = r() * 6; deco.add(m); i++; }
-    // Lexi: giant letter blocks tumbled across the plain, a few floating
     const floaters = [];
+    // Lexi: giant letter blocks tumbled across the plain, a few floating
     if (Lk.letters) { const LET = 'GLORIOUS FEAST STUDIO PROOF GENUINE TRIUMPH SOURCE ANCIENT'.replace(/ /g, ''), cols = [0xffd23f, 0x7affc8, 0xff8fb8, 0x9fd4ff, 0xffb37a, 0xc9a8ff];
       for (let i = 0, n = 0; i < 26 && n < 400; n++) { const a = r() * 6.283, rr = 16 + r() * (AREA + 6), x = Math.cos(a) * rr, z = Math.sin(a) * rr; if (!free(x, z, 4)) continue;
         const sz = 1.2 + r() * 1.8, b = letterBlock(LET[i % LET.length], cols[i % cols.length], sz), fl = i % 5 === 0;
@@ -7966,6 +8016,7 @@ const COLONY = (() => {
         if (fl) { scene.add(b); floaters.push({ b, y: b.position.y, ph: r() * 6 }); } else deco.add(b); i++; }
       // the planet's name spelled in blocks by the landing pad
       'LEXI'.split('').forEach((ch, i) => { const b = letterBlock(ch, [0xffd23f, 0xff8fb8, 0x7affc8, 0x9fd4ff][i], 2.2); const x = -13 + i * 2.5, z = 15; b.position.set(x, hgt(x, z) + .8, z); b.rotation.y = .15 * (i - 1.5); b.castShadow = true; deco.add(b); }); }
+    if (Lk.paper) notebookWorld(scene, deco, floaters, hgt, free, r, lake);
     bakeStatic(deco);
     // mist puffs drifting over the plain
     const mist = []; for (let i = 0; i < 10; i++) { const a = i / 10 * 6.283 + r(), rr = 95 + r() * 30, sp = RU.sprite(Lk.mist, 50 + r() * 30, .55); sp.material.blending = T.NormalBlending; sp.position.set(Math.cos(a) * rr, 14 + r() * 14, Math.sin(a) * rr); scene.add(sp); mist.push(sp); }
@@ -8259,7 +8310,7 @@ const COLONY = (() => {
       if (s.pop > 0) { s.pop = Math.max(0, s.pop - dt * 2.5); s.M.g.scale.setScalar(1 + Math.sin(s.pop * Math.PI) * .1); }
       if (s.bp.g.visible) { const isNext = nextBuild(C.id) === s.b; s.bp.beam.visible = isNext; s.bp.beam.position.y = 8.5 + Math.sin(t * 3) * .4; s.bp.beam.rotation.y += dt * 2; s.bp.ring.material.opacity = isNext ? .6 + .3 * Math.sin(t * 4) : .25; s.bp.ghost.material.opacity = isNext ? .35 : .12; s.bp.ghost.rotation.y += dt * .2; }
       if (s.M.u.drop) s.M.u.drop.position.y = 9 + Math.sin(t * 3) * .2; if (s.M.u.blades && C.c.built[s.b.id]) s.M.u.blades.rotation.z -= dt * 2.4; if (s.M.u.spin) s.M.u.spin.rotation.y += dt * 2; if (s.M.u.book) s.M.u.book.position.y = 7.3 + Math.sin(t * 2) * .25; }
-    for (const f of W.floaters) { f.b.position.y = f.y + Math.sin(t * .8 + f.ph) * .6; f.b.rotation.y += dt * .15; }
+    for (const f of W.floaters) { if (f.orbit) { f.a += dt * f.sp; f.b.position.set(Math.cos(f.a) * f.R + f.cx, f.y + Math.sin(t * .7 + f.ph) * 1.2, Math.sin(f.a) * f.R + f.cz); f.b.rotation.set(0, -f.a - (f.sp > 0 ? 0 : Math.PI), Math.sin(t + f.ph) * .25 - .3 * Math.sign(f.sp)); continue; } f.b.position.y = f.y + Math.sin(t * .8 + f.ph) * .6; f.b.rotation.y += dt * .15; }
     for (const q of C.crystals) if (!q.taken) q.halo.material.opacity = .3 + .2 * Math.sin(t * 3 + q.x);
     for (const q of C.stones) if (!q.done) q.screen.material.emissiveIntensity = 1.2 + Math.sin(t * 4 + q.z) * .5;
     W.mist.forEach((m, i) => { m.position.x += Math.sin(t * .05 + i) * dt * .8; });
