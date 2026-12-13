@@ -990,6 +990,20 @@ body.sheet-open #bubble{display:none!important}
 .tm-card.uw .tm-sub{color:#ffc2cd}.tm-card.uw small{color:#ffb3bf}.uw-art svg{width:100%;height:100%}
 .chip.core{gap:6px}.core-ic{width:18px;height:18px;display:inline-block;background:linear-gradient(135deg,#ff6a80,#8a0016 60%,#2a0008);clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);filter:drop-shadow(0 0 4px #ff2442)}
 .uw-frame{position:fixed;inset:0;width:100%;height:100%;border:0;z-index:60;background:transparent;transition:opacity .12s}
+.gqbox{margin-top:6px}.gqbox button{font:700 19px var(--read,inherit);color:#141B3D;background:#fff;border:3px solid #141B3D;border-radius:14px;box-shadow:0 4px 0 #141B3D;padding:6px 12px;cursor:pointer}
+.gqbox button:disabled{opacity:.55;cursor:default}.gqbox button.good{background:#3DDC97;opacity:1}.gqbox button.sel{background:#bff5e9}.gqbox .go,.gqbox .undo{background:#FFD23F}
+.gqbox .gq-in{font:600 22px var(--disp,inherit);padding:6px 10px;border:3px solid #141B3D;border-radius:12px;width:min(260px,60vw)}
+.gqbox .mcol{display:flex;flex-direction:column;gap:8px}.gqbox:has(.mcol){display:flex;gap:14px}
+.tm-board{font-size:14px!important;padding:5px 10px!important;margin:2px 0 6px}
+.gm-board-wrap{position:fixed;inset:0;z-index:70;background:#0E1330aa;display:flex;align-items:center;justify-content:center;padding:16px}
+.gm-board{width:min(860px,96vw);max-height:90vh;overflow:auto;padding:16px 18px}
+.gm-board table{width:100%;border-collapse:collapse;font-size:16px}.gm-board th{text-align:left;font-weight:700;padding:7px 6px;color:#141B3D}
+.gm-board th.gm-r{text-align:center;font-size:13px;color:#4A5280}.gm-board td{text-align:center;padding:6px 4px;border-top:2px solid #e2e6f2}.gm-board td.na{color:#c4c8d8}
+.gm-board tr.gm-done th{color:#1E9A63}.gm-star{font-size:13px;color:#C9501A}.gm-note{margin:4px 0 10px;color:#4A5280;font-weight:700}
+.gm-dot{display:inline-block;width:18px;height:18px;border-radius:50%;border:3px solid #141B3D;background:#fff;vertical-align:middle}
+.gm-dot.tried{background:#f6b3b3}.gm-dot.once{background:#FFD23F}.gm-dot.proven{background:#3DDC97}
+.gm-key{display:flex;gap:16px;flex-wrap:wrap;margin-top:10px;color:#4A5280;font-weight:700;font-size:14px}
+
 </style></head>
 <body>
 <div id="space"></div><div id="labels"></div><div id="hud"></div>
@@ -2744,7 +2758,16 @@ async function askQ(hold, q, { num, total } = {}) {
     const wrap = h('div', { class: 'opts' + (long ? ' col' : '') }); hold.append(wrap);
     ok = await askChoice(hold, { options: q.o, answer: q.a, wrap, onPick: (k, o) => picked = o });
     if (!ok && q.why) hold.append(h('div', { class: 'why pop' }, q.why));
-    QGEN = q.gen || null; mark(q.key, ok, q.label, picked); QGEN = null;
+    if (q.gm) GM.record(q.gm.it, q.gm.v, ok); QGEN = q.gen || null; mark(q.key, ok, q.label, picked); QGEN = null;
+    return ok;
+  }
+  /* grammar: Place it, Fix it, Build it, put in order, match */
+  if (q.t === 'gq') {
+    const wrap = h('div', { class: 'gqbox' }); hold.append(wrap);
+    ok = await new Promise(res => GM.ui(q.v, wrap, r => res(r)));
+    ok ? SFX.ok() : SFX.no();
+    if (!ok) { const v = q.v, ans = v.k === 'match' ? '' : Array.isArray(v.a) ? v.a.join(' ') : v.k === 'gap' ? v.w : v.a; hold.append(h('div', { class: 'why pop' }, (ans ? `Answer: ${ans}` : 'Not quite.') + (q.why ? '  ·  ' + q.why : ''))); }
+    GM.record(q.gm.it, q.gm.v, ok); QGEN = q.gen || null; mark(q.key, ok, q.label, ''); QGEN = null;
     return ok;
   }
   if (q.t === 'type') {
@@ -2754,7 +2777,7 @@ async function askQ(hold, q, { num, total } = {}) {
     ok = await new Promise(res => { const sub = () => { if (!inp.value.trim()) return; inp.disabled = true; res((q.alts || [q.a]).some(x => norm(inp.value).replace(/[.!]$/, '') === x.toLowerCase())); }; go.onclick = sub; inp.onkeydown = e => { if (e.key === 'Enter') sub(); }; });
     inp.classList.add(ok ? 'ok' : 'no'); go.remove(); ok ? SFX.ok() : SFX.no();
     if (!ok) hold.append(h('div', { class: 'why pop' }, `Answer: ${q.a}${q.why ? '  ·  ' + q.why : ''}`));
-    QGEN = q.gen || null; mark(q.key, ok, q.label, inp.value.trim()); QGEN = null;
+    if (q.gm) GM.record(q.gm.it, q.gm.v, ok); QGEN = q.gen || null; mark(q.key, ok, q.label, inp.value.trim()); QGEN = null;
     return ok;
   }
   // writing-style answers in a text box
@@ -6896,6 +6919,390 @@ const WALK = (() => {
   }
   return { init, toggle: () => { SFX.tap(); set(!on); }, set, get on() { return on; }, pos, avatar: () => av };
 })();
+/* ---------- GM: the question picker and mastery record shared by the home game and the Underworld.
+   - Picks questions so his weak spots come up more often.
+   - A question he gets wrong comes back a few questions later, and again on the next day.
+   - Records each grammar topic six ways (Spot, Pair, Place, Spell, Fix, Build). A way counts as proven when he has
+     got it right on two different days and his last try was right. ---------- */
+const GM = (() => {
+  const KEY = 'rocketbase_g4_test_gm', RUNGS = ['spot', 'pair', 'place', 'spell', 'fix', 'build'];
+  const RUNG_NAME = { spot: 'Spot it', pair: 'Pair it', place: 'Place it', spell: 'Spell it', fix: 'Fix it', build: 'Build it' };
+  const TOPICS = { 'some-any': 'some / any / no', compounds: 'somebody, nothing, every…', 'poss-case': 'Tom’s, the girls’, of the house', 'poss-forms': 'my / mine, its / it’s',
+    revision: 'a / an / the, plurals, is / has got', imperative: 'Do it! / Don’t do it!', lets: 'Let’s… / Let’s not…', 'obj-pron': 'me, him, her, us, them',
+    'be-ing': 'am / is / are + -ing', 'ing-spell': 'spelling the -ing', stative: 'like, know, want (no -ing)' };
+  /* the topics he got wrong in his book come up more */
+  const WEAK = { 'be-ing': 3, 'ing-spell': 2.5, 'some-any': 2, 'poss-forms': 2, 'obj-pron': 1.6, 'poss-case': 1.6 };
+  const rungOf = k => ({ choice: 'spot', tf: 'spot', num: 'spot', match: 'pair', order: 'place', gap: 'place', type: 'spell', tiles: 'spell', fix: 'fix', build: 'build' })[k] || 'spot';
+  let D; try { D = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { D = null; }
+  D = D || {}; D.it = D.it || {}; D.m = D.m || {}; D.due = D.due || [];
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(D)); } catch (e) {} };
+  const today = () => new Date().toISOString().slice(0, 10);
+  const idOf = it => it.id || (it.id = (it.s || '') + ':' + (typeof it.q === 'string' ? it.q : '') + ':' + JSON.stringify(it.a || it.pairs || it.s2 || '').slice(0, 60));
+  let since = 0; const soon = []; // wrong answers waiting to come back in this session
+  function weight(it) {
+    const r = D.it[idOf(it)] || { r: 0, w: 0 }; let w = 1;
+    if (it.tp && WEAK[it.tp]) w *= WEAK[it.tp];
+    w *= 1 + Math.min(4, r.w * 1.5) / (1 + r.r * .5); // missed before: more often, less once he gets it right again
+    if (D.due.includes(idOf(it))) w *= 3; // missed on an earlier day
+    if (it.tp && !proven(it.tp, rungOf(it.k))) w *= 1.4; // a way of proving this topic is still open
+    if (r.r >= 3 && !r.w) w *= .4; // solid: rest it
+    return w;
+  }
+  /* pick one item from a pool; recently wrong ones come back after a few questions */
+  function pick(pool, recent = []) {
+    since++;
+    const back = soon.find(x => x.at <= since && pool.includes(x.it)); if (back) { soon.splice(soon.indexOf(back), 1); return back.it; }
+    let cand = pool.filter(it => !recent.includes(it)); if (!cand.length) cand = pool;
+    let tot = 0; const ws = cand.map(it => (tot += weight(it)));
+    const r = Math.random() * tot; return cand[ws.findIndex(x => x >= r)] || cand[0];
+  }
+  /* which version to ask: the normal one, or the harder one if that way of proving the topic is still open */
+  function variant(it, forceHard) {
+    if (forceHard && it.hard) return { s: it.s, tp: it.tp, ...it.hard };
+    if (!it.hard || !it.tp) return it;
+    const a = proven(it.tp, rungOf(it.k)), b = proven(it.tp, rungOf(it.hard.k));
+    const useHard = (a && !b) || (a === b && Math.random() < .35);
+    return useHard ? { s: it.s, tp: it.tp, ...it.hard } : it;
+  }
+  function record(it, v, ok) {
+    const id = idOf(it), r = D.it[id] || (D.it[id] = { r: 0, w: 0 });
+    if (ok) { r.r++; D.due = D.due.filter(x => x !== id); }
+    else { r.w++; if (!D.due.includes(id)) D.due.push(id); soon.push({ it, at: since + 3 + ((Math.random() * 3) | 0) }); }
+    if (it.tp) {
+      const t = D.m[it.tp] || (D.m[it.tp] = {}), g = t[rungOf((v || it).k)] || (t[rungOf((v || it).k)] = { days: [], last: 0 });
+      if (ok && !g.days.includes(today())) g.days.push(today()); g.days = g.days.slice(-6); g.last = ok ? 1 : 0;
+    }
+    D.due = D.due.slice(-80); save();
+  }
+  function proven(tp, rung) { const g = D.m[tp] && D.m[tp][rung]; return !!(g && g.days.length >= 2 && g.last); }
+  function state(tp, rung) { const g = D.m[tp] && D.m[tp][rung]; if (!g) return 0; if (g.days.length >= 2 && g.last) return 3; return g.last ? 2 : 1; } // 0 new · 1 tried · 2 right once · 3 proven
+  /* the ways each topic can actually be proven, from the questions that exist for it */
+  const AV = {};
+  function register(bank) { bank.forEach(it => { if (!it.tp) return; const a = AV[it.tp] || (AV[it.tp] = new Set()); a.add(rungOf(it.k)); if (it.hard) a.add(rungOf(it.hard.k)); }); }
+  const ways = tp => RUNGS.filter(r => !AV[tp] || AV[tp].has(r));
+  const mastered = tp => ways(tp).every(r => proven(tp, r));
+  return { register, ways, pick, variant, record, proven, state, mastered, rungOf, RUNGS, RUNG_NAME, TOPICS, idOf, data: () => D };
+})();
+/* ---------- the interactive styles, drawn the same way in both games: Place it (gap), Fix it (fix), Build it (build),
+   plus put-in-order and matching for the home game. end(ok, el) is called once. ---------- */
+GM.norm = t => String(t).trim().toLowerCase().replace(/[’‘`´]/g, "'").replace(/[.!?,]+$/, '').replace(/\s+/g, ' ');
+GM.ui = (v, box, end) => {
+  const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+  const B = (t, cls) => { const b = el('button', cls, t); b.type = 'button'; return b; };
+  const shuf = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const lock = () => box.querySelectorAll('button,input').forEach(x => x.disabled = true);
+  let done = false; const fin = (ok, e) => { if (done) return; done = true; lock(); end(ok, e); };
+  /* second step: choose or type the word that goes in */
+  function supply(spot, answer, opts, typed, why) {
+    const step = el('div', 'gq-step'); box.appendChild(step);
+    const put = t => { spot.textContent = t; spot.classList.add('gq-new'); };
+    if (typed) { const inp = el('input', 'typein gq-in'); inp.autocomplete = 'off'; inp.setAttribute('autocapitalize', 'off'); inp.spellcheck = false; inp.setAttribute('aria-label', 'Type the word');
+      const go = B('Check', 'go'); const sub = () => { if (!inp.value.trim()) return; const ok = GM.norm(inp.value) === GM.norm(answer); put(ok ? answer : inp.value.trim()); fin(ok, inp); };
+      go.onclick = sub; inp.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') sub(); }; step.append(inp, go); setTimeout(() => inp.focus(), 50); }
+    else shuf(opts).forEach(t => { const b = B(t); b.onclick = () => { put(t); fin(t === answer, b); }; step.appendChild(b); });
+  }
+  if (v.k === 'gap') {
+    const w = el('div', 'gq-word', v.w); const row = el('div', 'gq-sent'); box.append(w, row);
+    for (let i = 0; i <= v.s2.length; i++) {
+      const g = B('＋', 'gq-gap'); g.onclick = () => { if (done) return; if (i !== v.at) return fin(false, g);
+        row.querySelectorAll('.gq-gap').forEach(x => x.disabled = true); g.classList.add('gq-hit');
+        if (v.typed) { g.textContent = '?'; supply(g, v.w, null, true); } else { g.textContent = v.w; g.classList.add('gq-new'); fin(true, g); } };
+      row.appendChild(g); if (i < v.s2.length) row.appendChild(el('span', 'gq-w', v.s2[i]));
+    }
+    return;
+  }
+  if (v.k === 'fix') {
+    const row = el('div', 'gq-sent'); box.appendChild(row);
+    if (v.miss) {
+      for (let i = 0; i <= v.s2.length; i++) {
+        const g = B('＋', 'gq-gap'); g.onclick = () => { if (done) return; if (i !== v.at) return fin(false, g); row.querySelectorAll('button').forEach(x => x.disabled = true); g.textContent = '?'; g.classList.add('gq-hit'); supply(g, v.a, v.o, v.typed, v.why); };
+        row.appendChild(g); if (i < v.s2.length) row.appendChild(el('span', 'gq-w', v.s2[i]));
+      }
+    } else v.s2.forEach((t, i) => { const b = B(t, 'gq-tok'); b.onclick = () => { if (done) return; if (i !== v.bad) return fin(false, b); row.querySelectorAll('button').forEach(x => x.disabled = true); b.classList.add('gq-hit'); supply(b, v.a, v.o, v.typed, v.why); }; row.appendChild(b); });
+    return;
+  }
+  if (v.k === 'build' || v.k === 'order') {
+    const words = v.k === 'build' ? v.a : v.a, extra = v.k === 'build' ? (v.x || []) : [];
+    const line = el('div', 'gq-line'); const row = el('div', 'gq-chips'); box.append(line, row); const got = [];
+    const draw = () => { line.innerHTML = ''; got.forEach(b => line.appendChild(el('span', 'gq-w', b.textContent))); if (!got.length) line.appendChild(el('span', 'gq-ph', 'Tap the words in order…')); };
+    shuf([...words, ...extra]).forEach(t => { const b = B(t); b.onclick = () => { if (done) return; got.push(b); b.disabled = true; draw();
+      if (got.length === words.length) fin(got.map(x => x.textContent).join(' ') === words.join(' '), line); }; row.appendChild(b); });
+    const u = B('Undo', 'undo'); u.onclick = () => { const l = got.pop(); if (l) l.disabled = false; draw(); }; row.appendChild(u); draw();
+    return;
+  }
+  if (v.k === 'match') {
+    const L = el('div', 'mcol'), R = el('div', 'mcol'); box.append(L, R); let sel = null, n = 0;
+    v.pairs.forEach(([l]) => { const b = B(l); b.dataset.l = l; b.onclick = () => { L.querySelectorAll('button').forEach(x => x.classList.remove('sel')); sel = b; b.classList.add('sel'); }; L.appendChild(b); });
+    shuf(v.pairs).forEach(([l, r]) => { const b = B(r); b.onclick = () => { if (!sel || done) return; const ok = v.pairs.find(([a]) => a === sel.dataset.l)[1] === r;
+      if (ok) { sel.classList.remove('sel'); sel.classList.add('good'); b.classList.add('good'); sel.disabled = b.disabled = true; sel = null; if (++n === v.pairs.length) fin(true, null); } else fin(false, b); }; R.appendChild(b); });
+    return;
+  }
+};
+GM.css = `#qo.k-gap,#qo.k-fix,#qo.k-build{display:block!important;grid-template-columns:none!important}
+.gq-word{width:auto!important}
+.gq-sent,.gq-line{display:flex;flex-wrap:wrap;align-items:center;gap:6px 4px;margin:8px 0 4px;font-size:21px;line-height:1.5}
+.gq-w{padding:2px 2px}.gq-ph{opacity:.5;font-style:italic}
+.gq-gap{min-width:34px;height:34px;padding:0 8px!important;border-radius:17px!important;font-size:17px!important;border-style:dashed!important;opacity:.85}
+.gq-gap.gq-hit,.gq-tok.gq-hit{border-style:solid!important;background:#FFD23F!important;opacity:1}
+.gq-tok{font-size:20px!important;padding:6px 10px!important}
+.gq-new{background:#3DDC97!important;color:#141B3D!important}
+.gq-word{display:inline-block;margin-top:6px;padding:4px 14px;border-radius:12px;background:#FFD23F;color:#141B3D;border:3px solid #141B3D;font-weight:700;font-size:20px}
+.gq-step{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center}
+.gq-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.gq-line{min-height:48px;padding:6px 10px;border-radius:12px;border:3px dashed #4A5280;background:#fff}
+.mcol{display:flex;flex-direction:column;gap:8px;flex:1}`;
+/* ---------- grammar, part 1: Units 6–8 and Revision 1 (some/any/no/every, possessive case, possessive forms, a/an/the).
+   Extra items aim at the mistakes corrected in red in his book: "and" for "any", "There are not blankets", "his/your sister",
+   "her/our hair", "it's/its", "thies/their", "the girls' school", "the butcher's", "nobody/nothing" as one word. ---------- */
+const G_R=(q,a,o,hq,ha)=>({s:'Grammar',k:'choice',q,a,o,hard:{k:'type',q:hq||q.replace('___','_____')+' Type the missing word.',a:ha||a,say:ha||a}});
+const BANK_GRAMMAR=[
+ /* Unit 6: some / any / no */
+ G_R('There is ___ wine in the bottle.','some',['some','any','a']),
+ G_R('Are there ___ letters for me?','any',['some','any','no']),
+ G_R('There aren’t ___ newspapers on the table.','any',['some','any','no']),
+ G_R('There isn’t ___ milk in the glass.','any',['any','no','some']),
+ G_R('Would you like ___ cake?','some',['any','no','some'],'Would you like _____ cake? (You are offering it nicely.) Type the missing word.'),
+ G_R('Could I have ___ water, please?','some',['some','any','no']),
+ G_R('Tim is ill but I’ve got ___ medicine.','no',['nothing','no','a']),
+ G_R('There is ___ money on the table.','some',['a','any','some']),
+ G_R('Have they got ___ blankets? No, they haven’t.','any',['some','any','and'],'Have they got _____ blankets? (Careful: not “and”!) Type the missing word.'),
+ {s:'Grammar',k:'choice',q:'Which sentence is right?',a:'I have got no bread.',o:['I haven’t got no bread.','I have got no bread.','I have got any bread.'],hint:'Never two “no” words together.',
+   hard:{k:'type',q:'Fix it: “There are not blankets.” Type the right word for the gap: There are ___ blankets.',a:'no',say:'no'}},
+ {s:'Grammar',k:'tf',q:'“I haven’t got any bread.” and “I have got no bread.” mean the same thing.',a:'True',hint:'No = not any.',
+   hard:{k:'choice',q:'Which one is WRONG?',a:'I haven’t got no bread.',o:['I haven’t got any bread.','I have got no bread.','I haven’t got no bread.']}},
+ {s:'Grammar',k:'tf',q:'We use “some” in questions, like “Is there some water in the vase?”',a:'False',hint:'Questions use “any”: Is there any water?',
+   hard:{k:'choice',q:'Pick the right question.',a:'Is there any water in the vase?',o:['Is there some water in the vase?','Is there any water in the vase?','Is there no water in the vase?']}},
+ /* Unit 6: every and the compounds */
+ G_R('___ dog has got four legs.','Every',['Every','Some','Any']),
+ G_R('There’s ___ in the bathroom. I can hear the shower.','someone',['anyone','everyone','someone']),
+ G_R('This bag is empty. There’s ___ in it.','nothing',['something','nothing','no-one'],'This bag is empty. There’s _____ in it. (One word!) Type it.'),
+ G_R('Look! There’s snow ___ .','everywhere',['everywhere','somewhere','anywhere']),
+ G_R('Is there ___ in your pocket?','anything',['anything','something','anywhere']),
+ G_R('There are no people. ___ is there.','Nobody',['Nobody','Somebody','Anybody'],'There are no people. _____ is there. (One word!) Type it.','Nobody'),
+ G_R('There is no shade ___ .','anywhere',['anywhere','somewhere','nowhere']),
+ G_R('It’s night. ___ is in bed.','Everyone',['Everyone','Anyone','No-one']),
+ G_R('The thief isn’t ___ . Father can’t find him.','anywhere',['anywhere','everywhere','nowhere']),
+ {s:'Grammar',k:'choice',q:'Everybody ___ hungry.',a:'is',o:['is','are','am'],hint:'Every- words always take a singular verb.',
+   hard:{k:'type',q:'Everything _____ quiet. (is or are?) Type it.',a:'is',say:'is'}},
+ {s:'Grammar',k:'match',q:'Match the opposites.',pairs:[['everyone','no-one'],['everywhere','nowhere'],['everything','nothing']],
+   hard:{k:'match',q:'Match each word to what it is about.',pairs:[['somebody','a person'],['something','a thing'],['somewhere','a place']]}},
+ /* Unit 7: possessive case */
+ G_R('Whose bag is this? It’s ___ .','Bill’s',['Bill’s','Bills','Bill']),
+ G_R('The ___ tail is long. (one dog)','dog’s',['dog’s','dogs’','dogs']),
+ G_R('This is the ___ bedroom. (two boys)','boys’',['boy’s','boys’','boys']),
+ G_R('These are the ___ hats. (women)','women’s',['women’s','womens’','women']),
+ G_R('Whose school is this? It’s the ___ school. (many girls)','girls’',['girl’s','girls’','girls'],'Whose school is this? It’s the _____ school. (many girls) Type it with the apostrophe.','girls’'),
+ G_R('Tim and Jane have got a house. It’s Tim and ___ house.','Jane’s',['Jane’s','Janes','Tim’s']),
+ G_R('John and Jenny have got a bicycle. It’s ___ bicycle.','John and Jenny’s',['John and Jenny’s','John’s and Jenny’s','John and Jenny']),
+ G_R('We need some meat. Let’s go to the ___ .','butcher’s',['butcher’s','butchers','butcher'],'We need some meat. Let’s go to the _____ (shop). Type it.','butcher’s'),
+ G_R('We need some vegetables. Let’s go to the ___ .','greengrocer’s',['greengrocer’s','green grocers','greengrocer'],'We need some vegetables. Let’s go to the _____ . Type it as one word.','greengrocer’s'),
+ G_R('I need a haircut. Let’s go to the ___ .','hairdresser’s',['hairdresser’s','hairdressers','baker’s']),
+ {s:'Grammar',k:'choice',q:'Which is right for a thing?',a:'the roof of the house',o:['the roof of the house','the house roof’s','the roofs house'],hint:'For things we use “of”: the leaves of the tree.',
+   hard:{k:'order',q:'Put the words in order.',a:['The','door','of','the','house','is','green.']}},
+ {s:'Grammar',k:'order',q:'Put the words in order.',a:['The','leaves','of','the','tree','are','yellow.'],hard:{k:'order',q:'Put the words in order.',a:['The','apples','of','the','tree','are','red.']}},
+ /* Unit 8: possessive adjectives and pronouns */
+ G_R('Hi, my name is Helen. What’s ___ name?','your',['your','you','yours']),
+ G_R('Is that ___ sister? (You are asking Helen.)','your',['your','his','her'],'Is that _____ sister? (You are talking TO Helen.) Type it.'),
+ G_R('I’ve got a brother. ___ name is Bill.','His',['His','He','Her']),
+ G_R('We are twins. Only ___ hair and eyes are the same.','our',['our','her','we'],'We are twins. Only _____ hair and eyes are the same. Type it.'),
+ G_R('I’ve got a dog. ___ name is Spotty.','Its',['Its','It’s','It'],'I’ve got a dog. _____ name is Spotty. (Careful: it’s = it is!) Type it.','Its'),
+ G_R('These are my parents. ___ pet is a parrot.','Their',['Their','They','Theirs'],'These are my parents. _____ pet is a parrot. Type it.'),
+ G_R('This is my brother’s kite. This kite is ___ .','his',['ours','his','he']),
+ G_R('This is my grandmother’s hat. This hat is ___ .','hers',['hers','her','she’s']),
+ G_R('Is that Mr and Mrs Cheer’s shop? No, it isn’t ___ .','theirs',['theirs','their','they’re']),
+ G_R('Excuse me, is this bag ___ ?','yours',['yours','your','you’re']),
+ G_R('This is one of ___ cousins.','my',['mine','my','ours']),
+ G_R('The crocodile is dangerous. ___ teeth are big.','Its',['It','Its','It’s']),
+ G_R('The big suitcase is ___ and the small suitcase is his.','hers',['she’s','her','hers']),
+ {s:'Grammar',k:'match',q:'Match each word to its partner.',pairs:[['my','mine'],['her','hers'],['their','theirs'],['our','ours']],
+   hard:{k:'match',q:'Match each word to its partner.',pairs:[['I','my'],['they','their'],['it','its'],['we','our']]}},
+ {s:'Grammar',k:'order',q:'Put the words in order.',a:['This','is','Julie’s','radio.','It','is','hers.'],hard:{k:'order',q:'Put the words in order.',a:['These','are','Paul','and','Kathy’s','gloves.']}},
+ /* Revision 1: a / an / the / -, plurals, nouns */
+ G_R('This is ___ old-fashioned house.','an',['a','an','the']),
+ G_R('There’s ___ big swimming pool in front of the house.','a',['a','an','the']),
+ G_R('The modern house is in ___ Spain.','-',['-','the','a'],'The modern house is in _____ Spain. (Type a, an, the, or - for nothing.)','-'),
+ G_R('Mr Prado is at ___ home today.','-',['-','the','a'],'Mr Prado is at _____ home today. (Type a, an, the, or - for nothing.)','-'),
+ G_R('This is a knife. These are ___ .','knives',['knifes','knives','knife']),
+ G_R('This is a dictionary. These are ___ .','dictionaries',['dictionarys','dictionaries','dictionary']),
+ G_R('This is a watch. These are ___ .','watches',['watchs','watches','watch']),
+ {s:'Grammar',k:'choice',q:'Which one is a proper noun?',a:'America',o:['kitchen','America','rabbit'],hint:'Proper nouns are names. They start with a capital letter.',
+   hard:{k:'choice',q:'Which one is a common noun?',a:'sugar',o:['Saturday','June','sugar']}},
+ G_R('Anne and John are married. Anne is John’s ___ .','wife',['wife','aunt','daughter']),
+ G_R('John is Anne’s husband. Anne is Nick’s aunt. John is Nick’s ___ .','uncle',['uncle','son','brother']),
+ G_R('How ___ you? I am fine.','are',['are','is','am']),
+ G_R('She ___ 11 years old now.','is',['is','has got','are']),
+ G_R('Pinky the cat ___ big ears and a long tail.','has got',['has got','is','have got'])
+];
+/* ---------- grammar, part 2: Unit 9 (imperative, let's, object pronouns) and Unit 10 (present progressive).
+   Extra items aim at his slips: "writeing" (drop the e), "begining"/"traveling" (double), "Pat"/"Look" for put/cook,
+   "then" for them, and above all a missing am/is/are: "Aunt Jennifer and I sunbathing", "I getting", "Is you having". ---------- */
+BANK_GRAMMAR.push(
+ /* Unit 9: imperative */
+ G_R('It’s cold. ___ your gloves on.','Put',['Put','Puts','Putting']),
+ G_R('Be careful, crocodiles! ___ feed them.','Don’t',['Don’t','Not','No'],'Be careful, crocodiles! _____ feed them. Type it.','Don’t'),
+ G_R('Look at the sign. ___ swim in the pool!','Don’t',['Don’t','Doesn’t','Not']),
+ G_R('Look ___! A car is coming.','out',['out','in','at']),
+ G_R('___ some water and some salt in a saucepan.','Put',['Put','Pat','Pour'],'_____ some water and some salt in a saucepan. (Not “pat”!) Type it.'),
+ G_R('___ the spaghetti for fifteen minutes.','Cook',['Cook','Look','Heat'],'_____ the spaghetti for fifteen minutes. Type the verb.'),
+ G_R('___ the water until it boils.','Heat',['Heat','Strain','Pour']),
+ G_R('___ some butter over the spaghetti.','Pour',['Pour','Put','Pore']),
+ G_R('Sit down, ___ !','please',['please','pleased','pleases']),
+ {s:'Grammar',k:'choice',q:'Which one gives a warning?',a:'Look out!',o:['Have some cake.','Look out!','Add two eggs.'],hint:'A warning tells you about danger.',
+   hard:{k:'match',q:'Match each sentence to what it does.',pairs:[['Shut the door!','an order'],['Take a scarf! It’s cold.','advice'],['Have some cake.','an offer'],['Look out!','a warning']]}},
+ {s:'Grammar',k:'order',q:'Put the words in order.',a:['Don’t','open','the','window.'],hard:{k:'order',q:'Put the words in order.',a:['Don’t','take','pictures','here.']}},
+ /* Unit 9: let's */
+ G_R('It’s sunny. ___ go to the beach.','Let’s',['Let’s','Lets','Let'],'It’s sunny. _____ go to the beach. Type it.','Let’s'),
+ G_R('It’s cold. Let’s ___ go to the beach.','not',['not','don’t','no']),
+ {s:'Grammar',k:'order',q:'Put the words in order.',a:['Let’s','not','watch','TV.'],hard:{k:'order',q:'Put the words in order.',a:['Let’s','go','to','the','cinema.']}},
+ /* Unit 9: object pronouns */
+ G_R('Paint the house, please. Paint ___ blue.','it',['it','them','him']),
+ G_R('Send Mrs Cart this letter. Send ___ this letter.','her',['her','him','she']),
+ G_R('Buy John a present. Buy ___ a book.','him',['him','he','his']),
+ G_R('Give Helen and Angela some money. Give ___ £20.','them',['them','they','then'],'Give Helen and Angela some money. Give _____ £20. (Careful: not “then”!) Type it.'),
+ G_R('Bring Robert and me a cake. Bring ___ a chocolate cake.','us',['us','we','our']),
+ G_R('Look at the kittens. Look at ___ .','them',['them','they','it']),
+ G_R('Mother is looking at the children. Mother is looking at ___ .','them',['them','they','their']),
+ G_R('Look at Tom on the roof. Look at ___ .','him',['him','he','his']),
+ {s:'Grammar',k:'match',q:'Match each word to its partner.',pairs:[['I','me'],['he','him'],['we','us'],['they','them']],
+   hard:{k:'match',q:'Match each word to its partner.',pairs:[['she','her'],['it','it'],['you','you'],['they','them']]}},
+ /* Unit 10: present progressive, forming it */
+ G_R('Look! Mary ___ talking on the phone.','is',['is','are','am']),
+ G_R('Aunt Jennifer and I ___ sunbathing.','are',['are','is','am'],'Aunt Jennifer and I _____ sunbathing. (Don’t forget it!) Type it.'),
+ G_R('I ___ getting brown.','am',['am','is','are'],'I _____ getting brown. Type the missing word.'),
+ G_R('___ you having a good time?','Are',['Are','Is','Am'],'_____ you having a good time in Switzerland? Type it.'),
+ G_R('Is he singing? No, he ___ .','isn’t',['isn’t','aren’t','doesn’t']),
+ G_R('Are they playing tennis? No, they ___ .','aren’t',['aren’t','isn’t','don’t']),
+ G_R('John ___ working at the hotel at the moment.','isn’t',['isn’t','aren’t','not']),
+ {s:'Grammar',k:'choice',q:'Which sentence is right?',a:'We are having a wonderful holiday.',o:['We having a wonderful holiday.','We are having a wonderful holiday.','We are have a wonderful holiday.'],hint:'am / is / are + verb-ing',
+   hard:{k:'type',q:'Fix it: “The sun shining.” Type the missing word: The sun ___ shining.',a:'is',say:'is'}},
+ {s:'Grammar',k:'order',q:'Put the words in order.',a:['I','am','writing','this','letter','from','the','mountains.'],hard:{k:'order',q:'Put the words in order.',a:['I','am','sitting','in','a','café','at','the','moment.']}},
+ {s:'Grammar',k:'order',q:'Put the words in order.',a:['Some','children','are','skating','outside.'],hard:{k:'order',q:'Put the words in order.',a:['I’m','drinking','hot','chocolate.']}},
+ {s:'Grammar',k:'order',q:'Make the question.',a:['Is','he','making','a','cake?'],hard:{k:'order',q:'Make the question.',a:['Are','they','dancing','rock’n’roll?']}},
+ /* Unit 10: spelling the -ing */
+ G_R('write → ___','writing',['writing','writeing','writting'],'Add -ing: write → _____ (drop the e). Type it.'),
+ G_R('make → ___','making',['making','makeing','makking'],'Add -ing: make → _____ . Type it.'),
+ G_R('run → ___','running',['running','runing','runnning'],'Add -ing: run → _____ (double the n). Type it.'),
+ G_R('swim → ___','swimming',['swimming','swiming','swimeing'],'Add -ing: swim → _____ . Type it.'),
+ G_R('sit → ___','sitting',['sitting','siting','sitteing'],'Add -ing: sit → _____ . Type it.'),
+ G_R('begin → ___','beginning',['beginning','begining','beginnig'],'Add -ing: begin → _____ (double the n). Type it.'),
+ G_R('travel → ___','travelling',['travelling','traveling','travaling'],'Add -ing: travel → _____ (double the l). Type it.'),
+ G_R('lie → ___','lying',['lying','lieing','liing'],'Add -ing: lie → _____ (ie turns into y). Type it.'),
+ G_R('mix → ___','mixing',['mixing','mixxing','mixeing'],'Add -ing: mix → _____ (never double x). Type it.'),
+ G_R('visit → ___','visiting',['visiting','visitting','visitng']),
+ G_R('sail → ___','sailing',['sailing','sailling','saileing']),
+ {s:'Grammar',k:'match',q:'Match each verb to its -ing word.',pairs:[['come','coming'],['stop','stopping'],['die','dying'],['study','studying']],
+   hard:{k:'match',q:'Match each verb to its -ing word.',pairs:[['take','taking'],['jog','jogging'],['sunbathe','sunbathing'],['clean','cleaning']]}},
+ /* Unit 10: stative verbs */
+ {s:'Grammar',k:'choice',q:'Which sentence is right?',a:'I like ice cream.',o:['I like ice cream.','I am liking ice cream.','I liking ice cream.'],hint:'Like, love, want, know… are not used with -ing.',
+   hard:{k:'choice',q:'Which verb is NOT normally used with -ing?',a:'know',o:['swim','know','read']}},
+ {s:'Grammar',k:'tf',q:'We say “I am knowing the answer.”',a:'False',hint:'Know is a stative verb: I know the answer.',
+   hard:{k:'match',q:'Match each stative verb to its group.',pairs:[['see','the senses'],['love','feelings'],['remember','thoughts'],['cost','other verbs']]}}
+);
+/* topic of each item above, in order */
+['some-any','some-any','some-any','some-any','some-any','some-any','some-any','some-any','some-any','some-any','some-any','some-any','compounds','compounds','compounds','compounds','compounds','compounds','compounds','compounds','compounds','compounds','compounds','poss-case','poss-case','poss-case','poss-case','poss-case','poss-case','poss-case','poss-case','poss-case','poss-case','poss-case','poss-case','poss-forms','poss-forms','poss-forms','poss-forms','poss-forms','poss-forms','poss-forms','poss-forms','poss-forms','poss-forms','poss-forms','poss-forms','poss-forms','poss-forms','poss-forms','revision','revision','revision','revision','revision','revision','revision','revision','revision','revision','revision','revision','revision','imperative','imperative','imperative','imperative','imperative','imperative','imperative','imperative','imperative','imperative','imperative','lets','lets','lets','obj-pron','obj-pron','obj-pron','obj-pron','obj-pron','obj-pron','obj-pron','obj-pron','obj-pron','be-ing','be-ing','be-ing','be-ing','be-ing','be-ing','be-ing','be-ing','be-ing','be-ing','be-ing','ing-spell','ing-spell','ing-spell','ing-spell','ing-spell','ing-spell','ing-spell','ing-spell','ing-spell','ing-spell','ing-spell','ing-spell','stative','stative'].forEach((t,i)=>{BANK_GRAMMAR[i].tp=t;});
+/* ---------- grammar, part 3: the new styles that prove mastery.
+   gap   = Place it: tap the gap where the word belongs.
+   fix   = Fix it: tap the wrong word (or the gap where a word is missing), then repair it.
+   build = Build it: make the sentence from word chips, some of them traps. ---------- */
+const G_GAP=(tp,q,w,s2,at)=>({s:'Grammar',tp,k:'gap',q,w,s2,at,hard:{k:'gap',q:q+' Then type it in.',w,s2,at,typed:1}});
+const G_FIX=(tp,s,bad,a,o,why)=>({s:'Grammar',tp,k:'fix',q:'One word is wrong. Tap it, then fix it.',s2:s,bad,a,o,why,hard:{k:'fix',q:'One word is wrong. Tap it, then type the right word.',s2:s,bad,a,typed:1,why}});
+const G_MISS=(tp,s,at,a,o,why)=>({s:'Grammar',tp,k:'fix',miss:1,q:'One word is missing. Tap where it goes, then choose it.',s2:s,at,a,o,why,hard:{k:'fix',miss:1,q:'One word is missing. Tap where it goes, then type it.',s2:s,at,a,typed:1,why}});
+const G_BLD=(tp,q,a,x,hx)=>({s:'Grammar',tp,k:'build',q,a,x,hard:{k:'build',q,a,x:hx||x.concat(x)}});
+BANK_GRAMMAR.push(
+ /* some / any / no */
+ G_FIX('some-any',['Have','they','got','and','blankets?'],3,'any',['any','some','no'],'Questions use “any”.'),
+ G_FIX('some-any',['There','are','not','blankets.'],2,'no',['no','any','some'],'There are no blankets. (or: There aren’t any blankets.)'),
+ G_FIX('some-any',['I','haven’t','got','no','bread.'],3,'any',['any','some','a'],'Never two negatives: I haven’t got any bread.'),
+ G_BLD('some-any','Build it: say they have no medicine.',['They','haven’t','got','any','medicine.'],['some','no']),
+ G_BLD('some-any','Build the question about milk.',['Is','there','any','milk?'],['some','Are']),
+ /* compounds and every */
+ G_FIX('compounds',['Everybody','are','hungry.'],1,'is',['is','are','be'],'Every- words take a singular verb.'),
+ G_FIX('compounds',['No','body','is','there.'],0,'Nobody',['Nobody','Anybody','Somebody'],'Nobody is one word.'),
+ G_BLD('compounds','Build it: there are no people.',['Nobody','is','there.'],['are','No','body']),
+ /* possessive case */
+ G_FIX('poss-case',['It’s','the','girls','school.'],2,'girls’',['girls’','girl’s','girls’s'],'Many girls own it: girls’.'),
+ G_FIX('poss-case',['Let’s','go','to','the','butchers.'],4,'butcher’s.',['butcher’s.','butchers’.','butcher.'],'The butcher’s (shop).'),
+ G_BLD('poss-case','Build it: Tim and Jane have got a house.',['It’s','Tim','and','Jane’s','house.'],['Tim’s','Janes']),
+ G_BLD('poss-case','Build it with “of”: the door is green.',['The','door','of','the','house','is','green.'],['house’s','are']),
+ /* possessive adjectives and pronouns */
+ G_FIX('poss-forms',['I’ve','got','a','dog.','It’s','name','is','Spotty.'],4,'Its',['Its','It','Their'],'Its = belonging to it. It’s = it is.'),
+ G_FIX('poss-forms',['These','are','my','parents.','Thies','pet','is','a','parrot.'],4,'Their',['Their','They','Theirs'],'Their pet.'),
+ G_FIX('poss-forms',['This','kite','is','he.'],3,'his.',['his.','him.','he’s.'],'The kite is his.'),
+ G_BLD('poss-forms','Build it: the radio belongs to Julie.',['The','radio','is','hers.'],['her','she']),
+ G_BLD('poss-forms','Build it: Paul and Kathy own the gloves.',['These','are','their','gloves.'],['theirs','they']),
+ /* articles and revision */
+ G_FIX('revision',['This','is','a','old-fashioned','house.'],2,'an',['an','the','-'],'“an” before a vowel sound.'),
+ G_MISS('revision',['Mrs','Stuart','from','London.'],2,'is',['is','are','has'],'Mrs Stuart is from London.'),
+ G_BLD('revision','Build it: Pinky the cat.',['She','has','got','big','ears.'],['is','have']),
+ /* imperatives */
+ G_GAP('imperative','Where does “Don’t” go?','Don’t',['feed','the','crocodiles!'],0),
+ G_FIX('imperative',['Pat','the','spaghetti','in','the','water.'],0,'Put',['Put','Pour','Cook'],'Put the spaghetti in the water.'),
+ G_BLD('imperative','Build the warning sign: no swimming!',['Don’t','swim','in','the','pool.'],['Not','swims']),
+ /* let's */
+ G_GAP('lets','Where does “not” go?','not',['Let’s','watch','TV.'],1),
+ G_BLD('lets','Build it: a good idea for a sunny day.',['Let’s','go','to','the','beach.'],['Lets','going']),
+ /* object pronouns */
+ G_FIX('obj-pron',['Look','at','then.','They','are','kittens.'],2,'them.',['them.','they.','their.'],'Look at them.'),
+ G_FIX('obj-pron',['Give','Helen','and','Angela','money.','Give','they','£20.'],6,'them',['them','their','us'],'Give them £20.'),
+ G_GAP('obj-pron','Where does “him” go?','him',['Buy','a','book.'],1),
+ G_BLD('obj-pron','Build it: Robert and I want cake.',['Bring','us','a','cake.'],['we','our']),
+ /* am / is / are + -ing: his biggest slip */
+ G_MISS('be-ing',['Aunt','Jennifer','and','I','sunbathing.'],4,'are',['are','is','am'],'Aunt Jennifer and I are sunbathing.'),
+ G_MISS('be-ing',['I','getting','brown.'],1,'am',['am','is','are'],'I am getting brown.'),
+ G_MISS('be-ing',['We','having','a','wonderful','holiday.'],1,'are',['are','is','am'],'We are having a wonderful holiday.'),
+ G_FIX('be-ing',['Is','you','having','a','good','time?'],0,'Are',['Are','Am','Is'],'Are you having a good time?'),
+ G_FIX('be-ing',['Ken','and','Rita','are','sleep.'],4,'sleeping.',['sleeping.','sleeps.','slept.'],'are + verb-ing'),
+ G_GAP('be-ing','Where does “not” go?','not',['John','is','working','today.'],2),
+ G_BLD('be-ing','Build it: Look! Jane / sing',['Jane','is','singing.'],['are','sing','sings']),
+ G_BLD('be-ing','Build the question: play / tennis',['Are','they','playing','tennis?'],['Is','play','plays']),
+ G_BLD('be-ing','Build the answer: No, they… (football)',['No,','they','aren’t.','They’re','playing','football.'],['isn’t.','play']),
+ G_BLD('be-ing','Build it with the words in order: café / at the moment',['I','am','sitting','in','a','café','at','the','moment.'],['is','sit']),
+ /* -ing spelling */
+ G_FIX('ing-spell',['He','is','writeing','a','letter.'],2,'writing',['writing','writting','wrieting'],'Drop the e: write → writing.'),
+ G_FIX('ing-spell',['The','film','is','begining.'],3,'beginning.',['beginning.','beginnig.','begin.'],'Double the n: begin → beginning.'),
+ G_FIX('ing-spell',['She','is','siting','down.'],2,'sitting',['sitting','sating','siteing'],'Double the t: sit → sitting.'),
+ /* stative verbs */
+ G_FIX('stative',['I','am','knowing','the','answer.'],2,'know',['know','knows','known'],'Know is a stative verb: I know the answer.'),
+ G_BLD('stative','Build it: you like ice cream.',['I','like','ice','cream.'],['am','liking'])
+);
+
+/* ---------- home game: Planet Syntax uses the grammar bank. Each building is one unit of the book. ---------- */
+GM.register(BANK_GRAMMAR);
+const G_POOL = { u6: ['some-any', 'compounds'], u7: ['poss-case'], u8: ['poss-forms', 'revision'], u9: ['imperative', 'lets', 'obj-pron'], u10: ['be-ing', 'ing-spell', 'stative'] };
+/* a few picks at a time, weighted toward his weak spots and the ways of proving a topic he has not done yet */
+function grammarKeys(pool) {
+  const t = G_POOL[pool], items = BANK_GRAMMAR.filter(it => !t || t.includes(it.tp)), out = new Set();
+  for (let i = 0; i < 8 && out.size < 6; i++) out.add('gm:' + BANK_GRAMMAR.indexOf(GM.pick(items)));
+  return [...out];
+}
+function grammarQ(key) {
+  const i = +String(key || '').split(':')[1], it = BANK_GRAMMAR[i]; if (!it) return null;
+  const v = GM.variant(it), esc2 = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  const ans = Array.isArray(v.a) ? v.a.join(' ') : v.k === 'gap' ? v.w : v.a;
+  const base = { sec: 'Grammar', key, kind: `${GM.TOPICS[it.tp]} · ${GM.RUNG_NAME[GM.rungOf(v.k)]}`, q: esc2(v.q).replace('___', '<span class="gap">&nbsp;</span>'),
+    label: (typeof it.q === 'string' ? it.q : '') + (ans ? ' → ' + ans : ''), why: v.why || v.hint, clue: v.hint, gm: { it, v } };
+  if (v.k === 'choice') return { ...base, o: shuffle(v.o.slice()), a: v.a };
+  if (v.k === 'tf') return { ...base, o: ['True', 'False'], a: v.a };
+  if (v.k === 'type') return { ...base, t: 'type', a: v.a, alts: [v.a, v.a.replace(/’/g, "'")] };
+  return { ...base, t: 'gq', v };
+}
+/* the mastery board: every topic, and the ways he has proven it */
+function masteryBoard() {
+  SFX.tap(); const close = () => wrap.remove(), D = GM.data();
+  const dot = s => ['', 'tried', 'once', 'proven'][s], tip = s => ['not tried yet', 'tried, not right yet', 'right once', 'proven on two days'][s];
+  const rows = Object.entries(GM.TOPICS).map(([tp, name]) => {
+    const ways = GM.ways(tp), done = GM.mastered(tp);
+    return h('tr', { class: done ? 'gm-done' : '' }, h('th', {}, name, done ? h('span', { class: 'gm-star' }, ' ★ mastered') : null),
+      GM.RUNGS.map(r => ways.includes(r) ? h('td', { title: tip(GM.state(tp, r)) }, h('i', { class: 'gm-dot ' + dot(GM.state(tp, r)) })) : h('td', { class: 'na' }, '–')));
+  });
+  const n = Object.keys(GM.TOPICS).filter(GM.mastered).length;
+  const wrap = h('div', { class: 'gm-board-wrap', onclick: e => { if (e.target === wrap) close(); } },
+    h('div', { class: 'plate gm-board' }, h('div', { class: 'tm-head' }, h('h2', {}, '🧩 Grammar mastery'), h('button', { class: 'rm-x', 'aria-label': 'Close', onclick: close }, '✕')),
+      h('p', { class: 'gm-note' }, `${n} of ${Object.keys(GM.TOPICS).length} topics mastered. A way counts when he gets it right on two different days.`),
+      h('table', {}, h('tr', {}, h('th', {}, ''), GM.RUNGS.map(r => h('th', { class: 'gm-r' }, GM.RUNG_NAME[r]))), rows),
+      h('div', { class: 'gm-key' }, h('span', {}, h('i', { class: 'gm-dot' }), ' not yet'), h('span', {}, h('i', { class: 'gm-dot tried' }), ' tried'), h('span', {}, h('i', { class: 'gm-dot once' }), ' right once'), h('span', {}, h('i', { class: 'gm-dot proven' }), ' proven'))));
+  document.body.append(wrap);
+}
 /* =========================================================
    WORDS · Journeys vocabulary & spelling, semester 2 (Lessons 8–15).
    Definitions and example sentences are exactly as on the class sheets.
@@ -7485,6 +7892,23 @@ const COLONY = (() => {
         ground: [0xc8775a, 0xe3a774, 0xf4d8a8, 0x8e6a92, 0xf7e4c4], water: 0x4b3fb8, mist: 0xffe0d0, home: 0x9fd4ff,
         deco: ['k_rock_largeA', 'k_rocks_smallA', 'n_mushroom_red', 'n_bush_large', 'n_tree_fat', 'k_rock_largeA', 'n_flower_red', 'k_rocks_smallA'], letters: true },
     },
+    /* Planet Syntax: grammar. Each unit of the book builds one part of the colony; sentences hold the colony together. */
+    syntax: {
+      lake: [22, -14, 8.5],
+      builds: [
+        { id: 'u6', type: 'pad', name: 'Landing Pad', ic: '🛬', cost: 10, pool: 'u6', at: [3, 9], says: 'Unit 6: some, any, no and every built the landing pad!' },
+        { id: 'u7', type: 'habitat', name: 'Habitat Dome', ic: '⛺', cost: 15, pool: 'u7', at: [-15, -3], says: 'Unit 7: the colony’s dome. Everyone’s home!' },
+        { id: 'u8', type: 'power', name: 'Power Tower', ic: '⚡', cost: 15, pool: 'u8', at: [9, -6], says: 'Unit 8: this tower is ours!' },
+        { id: 'u9', type: 'library', name: 'Sentence Library', ic: '📚', cost: 20, pool: 'u9', at: [-9, -19], says: 'Unit 9: Open the doors! Let’s go in!' },
+        { id: 'homes', type: 'homes', name: 'Homes', ic: '🏡', cost: 20, pool: 'u10', at: [7, -23], says: 'Unit 10: the residents are moving in right now!' },
+      ],
+      crystals: [[-24, 12], [22, 14], [-30, -14], [30, 4], [-4, -33], [33, -28], [-20, 26], [14, 28]],
+      stones: [[-26, 2], [26, -2], [0, -13]], stoneName: 'Sentence Stone',
+      keys: pool => grammarKeys(pool), q: k => grammarQ(k), flightPool: 'all',
+      look: { sky: ['.82,.97,.93', '.22,.44,.66', '.96,.92,.74'], fog: 0xc6ece2, hemi: [0xe6fff6, 0x3a4a72, .7], sun: [0xfff0c8, 1.35, [38, 44, -26]],
+        ground: [0x4f86a8, 0x7cc4b4, 0xeae2b6, 0x6a6e9c, 0xf4efd4], water: 0x2c6fc4, mist: 0xeafff8, home: 0xffd2a0,
+        deco: ['k_rock_largeA', 'k_rocks_smallA', 'n_bush_large', 'n_tree_pine', 'n_flower_red', 'k_rock_largeA', 'n_tree_fat', 'k_rocks_smallA'], letters: true },
+    },
   };
   const POOLS = {
     matter: k => /^sci:(f:m|prop:|pr:)/.test(k) || /^sci:g:(Compressed|Definite|Air pressure|Liquid pressure|Inflated)/.test(k),
@@ -7870,6 +8294,7 @@ const COLONY = (() => {
    ========================================================= */
 const PLANETS = [
   { id: 'lexi', name: 'Lexi', ic: '📖', subIc: '📚', subject: 'Vocabulary', get topic() { return `Lessons 8–${WORDS_NOW}`; }, col: ['#ffe2c4', '#f0a070', '#8a4fb8'], spots: 'rgba(90,50,140,.4)', own: true, bands: ['#fff3e0', '#ffd0a8', '#a070d0'] },
+  { id: 'syntax', name: 'Syntax', ic: '🧩', subIc: '✏️', subject: 'Grammar', topic: 'Units 6–10', col: ['#d8fff1', '#5fc9b4', '#2f5f9e'], spots: 'rgba(30,70,120,.35)', own: true, bands: ['#eafff7', '#9fe6d2', '#4a7fc0'] },
   { id: 'nimbus', name: 'Nimbus', ic: '☁️', subIc: '🔬', subject: 'Science', topic: 'Air & water', col: ['#cfeeff', '#7fc4f0', '#3f86c9'], ring: false, old: true },
 ];
 /* old-review planets stay on the map only once he has been there */
@@ -7936,6 +8361,7 @@ const HOME = (() => {
       const c = colonyOf(p.id), n = typeof COLONY !== 'undefined' ? COLONY.builtCount(p.id) : 0, tot = COLONY.total(p.id);
       cards.append(h('div', { class: 'tm-card' }, planetArt(p), h('b', {}, p.ic + ' ' + p.name), h('span', { class: 'tm-sub' }, `${p.subIc} ${p.subject} · ${p.topic}`),
         h('span', { class: 'tm-prog' }, h('i', { style: { width: (n / tot * 100) + '%' } })), h('small', {}, `🏗️ ${n} of ${tot} buildings` + (c.residents ? ` · 👩‍🚀 ${c.residents}` : '')),
+        p.id === 'syntax' ? h('button', { class: 'btn tm-board', onclick: () => masteryBoard() }, '📋 Mastery board') : null,
         h('button', { class: 'btn orange tm-go', onclick: () => { close(); TRAVEL.start(p.id); } }, 'Fly! 🏍')));
     }
     { const uw = UW.progress(); cards.append(h('div', { class: 'tm-card uw' }, h('div', { class: 'pl-art uw-art', html: UW.art() }), h('b', {}, '🌑 The Underworld'), h('span', { class: 'tm-sub' }, '⚔️ The Glitch’s side of our planet'),
