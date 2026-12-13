@@ -672,12 +672,32 @@ const mtof=n=>440*2**((n-69)/12);
 function impulse(sec){const n=AC.sampleRate*sec,b=AC.createBuffer(2,n,AC.sampleRate);for(let c=0;c<2;c++){const d=b.getChannelData(c);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,2.6);}return b;}
 function gainTo(par,v,t=.25){if(AC)par.setTargetAtTime(v,AC.currentTime,t);}
 function audio(){if(AC){if(AC.state==='suspended')AC.resume();return;}try{AC=(HOST&&HOST.__AC&&HOST.__AC())||new (window.AudioContext||window.webkitAudioContext)();NB=noiseBuf();
-  const cmp=AC.createDynamicsCompressor();cmp.threshold.value=-16;cmp.ratio.value=4;cmp.connect(AC.destination);
+  const cmp=AC.createDynamicsCompressor();cmp.threshold.value=-16;cmp.ratio.value=4;cmp.connect(AC.destination);AN=AC.createAnalyser();AN.fftSize=256;cmp.connect(AN);watchdog();
   OUT=AC.createGain();OUT.gain.value=soundOn?1:0;OUT.connect(cmp);
-  REV=AC.createConvolver();REV.buffer=impulse(2.4);const rv=AC.createGain();rv.gain.value=.5;REV.connect(rv);rv.connect(OUT);
+  REV=AC.createConvolver();REV.buffer=impulse(1.6);const rv=AC.createGain();rv.gain.value=.5;REV.connect(rv);rv.connect(OUT);
   SFX=AC.createGain();SFX.connect(OUT);const sr=AC.createGain();sr.gain.value=.22;SFX.connect(sr);sr.connect(REV);
   MUS=AC.createGain();MUS.gain.value=musicOn?.5:0;MF=AC.createBiquadFilter();MF.type='lowpass';MF.frequency.value=16000;MUS.connect(MF);MF.connect(OUT);const mr=AC.createGain();mr.gain.value=.35;MF.connect(mr);mr.connect(REV);
   startMusic();startHum();}catch(e){}}
+
+/* Audio watchdog. On iPad the shared audio engine can stall or slip into a paused/"interrupted" state during heavy fights,
+   leaving the game silent until the tab is switched away and back (which pauses and resumes it). This does that
+   pause-and-resume by itself: when the engine is not running, or when it is running but has gone silent while music
+   should be playing. A tap also wakes it, because iPad only allows a resume from a touch sometimes. */
+let AN=null,WD=0;const AUD_LOG=window.__audLog=[];
+function kickAudio(why){if(!AC||AUDIO_GONE)return;AUD_LOG.push([Math.round(AC.currentTime),why,AC.state]);
+  if(AC.state==='running')AC.suspend().then(()=>AC.resume()).catch(()=>{});else AC.resume().catch(()=>{});
+  mNext=AC.currentTime+.1;}
+function watchdog(){if(WD)return;WD=1;let quiet=0,lastT=-1,stuck=0;const buf=new Float32Array(256);
+  const wake=()=>{if(AC&&!AUDIO_GONE&&AC.state!=='running')AC.resume().catch(()=>{});};
+  ['pointerdown','touchend','keydown'].forEach(e=>addEventListener(e,wake,{capture:true,passive:true}));
+  AC.addEventListener&&AC.addEventListener('statechange',()=>{if(!document.hidden&&!AUDIO_GONE&&AC.state!=='running'&&AC.state!=='closed')setTimeout(()=>{if(!document.hidden&&AC.state!=='running')kickAudio('state:'+AC.state);},400);});
+  setInterval(()=>{if(!AC||AUDIO_GONE||document.hidden)return;
+    if(AC.state!=='running'){kickAudio('state:'+AC.state);return;}
+    /* the clock should move; if it stands still the engine has stalled */
+    if(AC.currentTime===lastT){if(++stuck>=2){stuck=0;kickAudio('clock');}}else stuck=0;lastT=AC.currentTime;
+    if(!AN)return;AN.getFloatTimeDomainData(buf);let pk=0,bad=0;for(let i=0;i<buf.length;i++){const v=buf[i];if(!isFinite(v)){bad=1;break;}const a=v<0?-v:v;if(a>pk)pk=a;}
+    if(bad){kickAudio('nan');return;}
+    if(musicOn&&soundOn&&pk<1e-5){if(++quiet>=3){quiet=0;kickAudio('silent');}}else quiet=0;},1000);}
 
 /* music, all made in the browser. Two tracks in D minor that share one melody:
    "Final Descent" (main theme: trip, map, walking the stages), 76 BPM, i–VI–iv–V: a techy 16th-note synth pulse,
