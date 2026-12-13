@@ -36,7 +36,7 @@ export class FX {
   flyPart(obj, v) { this.debris.push({ m: obj, v, w: V(Math.random() * 6 - 3, Math.random() * 8 - 4, Math.random() * 6 - 3), rest: false }); }
   pool(p, r) { const m = new THREE.Mesh(new THREE.CircleGeometry(1, 28), new THREE.MeshStandardMaterial({ color: 0x5a070d, roughness: .12, metalness: .2, transparent: true, opacity: .92, polygonOffset: true, polygonOffsetFactor: -2 }));
     m.rotation.x = -Math.PI / 2; m.position.set(p.x, this.gy(p.x, p.z) + .03, p.z); m.scale.setScalar(.01); this.scene.add(m); this.pools.push({ m, r, t: 0 }); }
-  ring(p, color) { const m = new THREE.Mesh(new THREE.TorusGeometry(1, .12, 6, 40), new THREE.MeshBasicMaterial({ color, transparent: true })); m.rotation.x = -Math.PI / 2; m.position.copy(p); this.scene.add(m); this.rings.push({ m, t: 0 }); }
+  ring(p, color, grow = 14) { const m = new THREE.Mesh(new THREE.TorusGeometry(1, .12, 6, 40), new THREE.MeshBasicMaterial({ color, transparent: true })); m.rotation.x = -Math.PI / 2; m.position.copy(p); this.scene.add(m); this.rings.push({ m, t: 0, grow }); }
 
   // cut a dino in two with a plane through p (normal n). Returns the two halves (pivots at the cut)
   slice(d, p, n) {
@@ -82,7 +82,7 @@ export class FX {
       h.piv.quaternion.setFromAxisAngle(h.axis, -h.sg * 1.25 * e); h.piv.updateMatrixWorld(true); h.plane.copy(h.local).applyMatrix4(h.piv.matrixWorld);
       if (h.spurt > 0) { h.spurt -= dt; if (Math.random() < .7) { const p = h.plane.coplanarPoint(V()); this.blood(p, h.sg * -h.local.normal.x, 3, .6); } } });
     this.pools.forEach(pl => { pl.t = Math.min(1, pl.t + dt / 2.2); pl.m.scale.setScalar(pl.r * (1 - Math.pow(1 - pl.t, 2))); });
-    this.rings = this.rings.filter(r => { r.t += dt; r.m.scale.setScalar(1 + r.t * 14); r.m.material.opacity = Math.max(0, 1 - r.t * 1.6); if (r.t > .7) { this.scene.remove(r.m); return false; } return true; });
+    this.rings = this.rings.filter(r => { r.t += dt; r.m.scale.setScalar(1 + r.t * r.grow); r.m.material.opacity = Math.max(0, 1 - r.t * 1.6); if (r.t > .7) { this.scene.remove(r.m); return false; } return true; });
     this.fliers = this.fliers.filter(f => { f.t += dt; const k = Math.min(1, f.t / f.dur); const to = f.mouth(); f.m.position.lerpVectors(f.p0, to, k * k); if (f.arc) f.m.position.y += Math.sin(k * Math.PI) * 1.2; f.m.scale.setScalar(f.s0 * (1 - k * .9)); if (k >= 1) { f.done(); return false; } return true; });
   }
 }

@@ -38,3 +38,9 @@ canvas { display: block; }
 .go:active { transform: translateY(4px); box-shadow: 0 2px 0 var(--ink); }
 .flash { position: fixed; inset: 0; pointer-events: none; z-index: 3; opacity: 0; background: radial-gradient(circle, rgba(255,255,255,.0) 30%, rgba(180,0,10,.55)); }
 @media (max-width: 600px) { .tag { min-width: 0; } .tag b { font-size: 19px; } .pips i { width: 22px; height: 22px; } .grow { width: 150px; } .opts button { font-size: 18px; padding: 12px 4px; } .qp .q { font-size: 18px; } }
+.hidden { display: none !important; }
+.stick { position: absolute; left: 34px; bottom: calc(34px + env(safe-area-inset-bottom, 0px)); width: 132px; height: 132px; border-radius: 50%; background: rgba(43,29,18,.28); border: 4px solid rgba(255,247,230,.75); pointer-events: none; }
+.stick.on { bottom: auto; }
+.stick i { position: absolute; left: 50%; top: 50%; width: 58px; height: 58px; margin: -29px 0 0 -29px; border-radius: 50%; background: var(--paper); border: 4px solid var(--ink); box-shadow: 0 4px 0 var(--ink); }
+.hint { position: absolute; left: 40px; bottom: calc(178px + env(safe-area-inset-bottom, 0px)); font: 400 20px var(--display); color: #fff; text-shadow: 0 2px 0 var(--ink); animation: bob 1s ease-in-out infinite alternate; pointer-events: none; }
+@keyframes bob { to { transform: translateY(-8px); } }

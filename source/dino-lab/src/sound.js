@@ -41,6 +41,7 @@ export function sound(name, pitch = 1) {
     case 'gulp': tone(t, .14, 240, 90, { g: .55 }); tone(t + .16, .14, 200, 80, { g: .45 }); break;
     case 'slurp': noise(t, 1.2, { f: 500, q: 4, g: .35, f2: 1500 }); break;
     case 'grow': [0, 4, 7, 12, 16].forEach((s, i) => tone(t + i * .09, .3, 330 * Math.pow(2, s / 12), 340 * Math.pow(2, s / 12), { type: 'square', g: .12 })); break;
+    case 'spot': tone(t, .12, 1200, 1500, { type: 'square', g: .16 }); tone(t + .1, .35, 1500, 1500, { type: 'square', g: .14 }); break;
     case 'pop': tone(t, .09, 500, 900, { g: .2 }); break;
     case 'spike': noise(t, .12, { f: 3500, q: 3, g: .4 }); break;
     case 'right': tone(t, .12, 660, 660, { type: 'square', g: .12 }); tone(t + .1, .2, 990, 990, { type: 'square', g: .12 }); break;

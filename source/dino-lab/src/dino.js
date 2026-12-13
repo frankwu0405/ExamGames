@@ -9,7 +9,7 @@ import GLB from './glbs.js';
 const T = {};
 export async function loadModels() {
   const L = new GLTFLoader(); L.setMeshoptDecoder(MeshoptDecoder);
-  for (const k of Object.keys(GLB)) {
+  for (const k of ['raptor', 'trex']) {
     const bin = Uint8Array.from(atob(GLB[k]), c => c.charCodeAt(0));
     const gl = await L.parseAsync(bin.buffer, '');
     const clips = {}; gl.animations.forEach(a => { const n = a.name.split('_').pop().toLowerCase(); clips[n] = a; });
@@ -57,6 +57,7 @@ export function makeDino(kind, opt = {}) {
   ['idle', 'walk', 'run'].forEach(n => { if (acts[n]) { acts[n].play(); acts[n].setEffectiveWeight(n === 'idle' ? 1 : 0); } });
   const rest = []; inner.traverse(o => { if (o.isBone) rest.push([o, o.quaternion.clone()]); });
   const d = { kind, root, inner, mixer, acts, B, blob, VX, rest, len: opt.len || 5, meshes, gear: [], eyes: [], mood: 'calm', moodT: 0, look: null, base: 'idle', baseW: { idle: 1, walk: 0, run: 0 }, add: {}, one: null, speed: 1, hp: 3, alive: true, blinkT: 1 + Math.random() * 3, blink: 0 };
+  if (B.head && blob.Head) d.mouthLocal = B.head.worldToLocal(root.localToWorld(headPoint(d, 0, .3, 1.02)));
   mixer.update(Math.random() * 2);
   d.attach = (obj, boneName, worldPos) => { if (worldPos) obj.position.copy(worldPos); root.add(obj); root.updateMatrixWorld(true); obj.updateMatrixWorld(true); (B[boneName] || bone(boneName) || root).attach(obj); d.gear.push(obj); return obj; };
   if (opt.eyes) addEyes(d, opt.eyes);
@@ -106,6 +107,8 @@ export function updateDino(d, dt) {
   for (const n in d.baseW) { const w = d.baseW[n] + ((n === d.base ? 1 : 0) - d.baseW[n]) * Math.min(1, dt * 7); d.baseW[n] = w; if (d.acts[n]) d.acts[n].setEffectiveWeight(d.one ? w * .15 : w); }
   d.rest.forEach(([b, q]) => b.quaternion.copy(q)); // start every frame from the rest pose, so extra poses never pile up
   d.mixer.update(dt * d.speed);
+  if (d.armScale) d.armScale.forEach(b => b.scale.setScalar(d.armK));
+  if (d.cut) d.cut.forEach(b => b.scale.setScalar(.001));
   // extra pose: a = { neckYaw, neckPitch, headPitch, headYaw, headRoll, bodyRoll, bodyPitch, tailYaw, tailPitch, jaw }
   const a = d.add; d.root.updateMatrixWorld(true); const rq = d.root.getWorldQuaternion(new THREE.Quaternion());
   rotW(d.B.body, SIDE, a.bodyPitch || 0, rq); rotW(d.B.body, FWD, a.bodyRoll || 0, rq);
@@ -144,15 +147,15 @@ export function addBandana(d, color = 0xd8443a) {
   const h0 = d.B.head.getWorldPosition(V()), n0 = (d.B.neck || d.B.shoulders).getWorldPosition(V()); d.root.worldToLocal(h0); d.root.worldToLocal(n0);
   const nb = d.blob.Neck || d.blob.Shoulders; const rg = { c: nb.c.clone().lerp(V(0, h0.y, h0.z), -.1), s: nb.s }; const axis = V(0, (h0.y - n0.y), (h0.z - n0.z)).normalize();
   const g = new THREE.Group(); const m = std(color, { side: THREE.DoubleSide }); const ry = Math.min(rg.s.y, rg.s.x * 1.6) * .5, rx = rg.s.x * .6;
-  const band = new THREE.Mesh(new THREE.TorusGeometry(1, .12, 6, 20), m); band.scale.set(rx, ry, rx); g.add(band);
-  const flap = new THREE.Mesh(new THREE.ConeGeometry(ry * .55, ry * 1, 3), m); flap.rotation.z = Math.PI; flap.position.set(0, -ry * 1.3, 0); flap.scale.z = .25; g.add(flap);
+  const band = new THREE.Mesh(new THREE.TorusGeometry(1, .22, 6, 20), m); band.scale.set(rx, ry, rx); g.add(band);
+  const flap = new THREE.Mesh(new THREE.ConeGeometry(ry * .75, ry * 1.3, 3), m); flap.rotation.z = Math.PI; flap.position.set(0, -ry * 1.45, ry * .15); flap.scale.z = .3; g.add(flap);
   const badge = new THREE.Mesh(new THREE.CylinderGeometry(ry * .25, ry * .25, ry * .1, 12), std(0xf6c445, { metalness: .5, roughness: .3 })); badge.rotation.x = Math.PI / 2; badge.position.set(0, -ry * 1.05, ry * .12); g.add(badge);
   g.position.copy(rg.c); d.root.add(g); g.lookAt(g.position.clone().add(axis)); d.attach(g, 'neck');
 }
 // spikes (or plates) along the spine, from shoulders to tail
-export function addSpikes(d, color = 0xe8dcc0, n = 7, scale = 1) {
+export function addSpikes(d, color = 0xe8dcc0, n = 7, scale = 1, avoid = null) {
   const z0 = d.blob.Shoulders ? d.blob.Shoulders.c.z : 0, z1 = d.blob.Tail2 ? d.blob.Tail2.c.z : -d.len * .3; const m = std(color); const list = [];
-  for (let i = 0; i < n; i++) { const k = i / (n - 1), z = lerp(z0, z1, k), y = topAt(d, z, .3 * d.len / 6, .12 * d.len / 6); if (y == null) continue; const hgt = d.len * .07 * scale * (1 - Math.abs(k - .35) * .9);
+  for (let i = 0; i < n; i++) { const k = i / (n - 1), z = lerp(z0, z1, k), y = topAt(d, z, .3 * d.len / 6, .12 * d.len / 6); if (y == null || (avoid && Math.abs(z - avoid[0]) < avoid[1])) continue; const hgt = d.len * .07 * scale * (1 - Math.abs(k - .35) * .9);
     const c = new THREE.Mesh(new THREE.ConeGeometry(hgt * .32, hgt, 5), m); c.position.set(0, y + hgt * .38, z); c.rotation.x = -.35; c.castShadow = true; d.attach(c, nearBone(d, z)); list.push(c); }
   return list;
 }
@@ -191,11 +194,62 @@ export function addSail(d, color = 0x9b2a1e) { // a tall, ragged sail along the 
     const sail = new THREE.Mesh(new THREE.ShapeGeometry(sh), m); sail.rotation.y = -Math.PI / 2; sail.position.set(0, a.y - d.len * .01, a.z); sail.castShadow = true; d.attach(sail, nearBone(d, a.z)); }
   pts.forEach(p => { const s = new THREE.Mesh(new THREE.CylinderGeometry(d.len * .004, d.len * .01, p.h * 1.06, 5), sp); s.position.set(0, p.y + p.h * .5, p.z); d.attach(s, nearBone(d, p.z)); });
 }
-// a bite mark / open wound stuck to the nearest bone
-export function wound(d, worldP, size) {
-  const names = ['head', 'neck', 'body', 'hips', 'torso', 'shoulders', 'back']; let best = null, bd = 1e9; const v = V();
-  names.forEach(n => { const b = d.B[n]; if (!b) return; b.getWorldPosition(v); const dd = v.distanceTo(worldP); if (dd < bd) { bd = dd; best = b; } }); if (!best) return;
-  const g = new THREE.Group(); const m1 = std(0x6a0b12, { roughness: .3 }), m2 = std(0xb3202a, { roughness: .25 });
-  for (let i = 0; i < 4; i++) { const s = new THREE.Mesh(new THREE.SphereGeometry(size * (.5 + Math.random() * .4), 7, 5), i ? m1 : m2); s.scale.y = .45; s.position.set((Math.random() - .5) * size * 1.4, (Math.random() - .5) * size, (Math.random() - .5) * size * 1.4); g.add(s); }
-  g.position.copy(worldP); d.root.parent.add(g); g.updateMatrixWorld(true); best.attach(g); d.gear.push(g); return g;
+// the nearest point on the skin as the dino stands right now, and the bone that moves it
+export function skinPoint(d, wp) {
+  d.root.updateMatrixWorld(true); const v = V(); let bd = 1e18, best = null, bone = null;
+  d.meshes.forEach(m => { if (!m.isSkinnedMesh) return; const pa = m.geometry.attributes.position, si = m.geometry.attributes.skinIndex, sw = m.geometry.attributes.skinWeight; const step = Math.max(1, (pa.count / 2500) | 0);
+    for (let i = 0; i < pa.count; i += step) { m.getVertexPosition(i, v); v.applyMatrix4(m.matrixWorld); const dd = v.distanceToSquared(wp); if (dd < bd) { bd = dd; best = v.clone(); let bi = 0, bw = 0; for (let q = 0; q < 4; q++) { const w = sw.getComponent(i, q); if (w > bw) { bw = w; bi = si.getComponent(i, q); } } bone = m.skeleton.bones[bi]; } } });
+  return best && { p: best, bone };
 }
+// an open wound on the skin: a torn patch of red, dark at the middle, stuck to the bone under it
+export function wound(d, worldP, size) {
+  const sp = skinPoint(d, worldP); if (!sp) return; const n = sp.p.clone().sub(sp.bone.getWorldPosition(V())).normalize();
+  const g = new THREE.Group(); const m1 = std(0x6a0b12, { roughness: .3 }), m2 = std(0xb3202a, { roughness: .25 }), m3 = std(0xe0a08a, { roughness: .5 });
+  for (let i = 0; i < 5; i++) { const s = new THREE.Mesh(new THREE.SphereGeometry(size * (i ? .45 + Math.random() * .3 : .8), 7, 5), i === 0 ? m2 : i < 4 ? m1 : m3); s.scale.y = .28; s.position.set((Math.random() - .5) * size * 1.3, 0, (Math.random() - .5) * size * .7); g.add(s); }
+  g.position.copy(sp.p).addScaledVector(n, -size * .05); g.quaternion.setFromUnitVectors(V(0, 1, 0), n); g.rotateY(Math.random() * 6);
+  d.root.parent.add(g); g.updateMatrixWorld(true); sp.bone.attach(g); d.gear.push(g); return g;
+}
+
+// ---- a saddle on the back: blanket, leather seat with a horn, straps around the belly. Returns the seat (put the rider in it)
+export function addSaddle(d, at = .5) {
+  const zS = d.blob.Shoulders ? d.blob.Shoulders.c.z : d.len * .15, zH = d.blob.Hips ? d.blob.Hips.c.z : -d.len * .1; const z = lerp(zH, zS, at);
+  const y = topAt(d, z, .35 * d.len / 6, .12 * d.len / 6); const rg = ring(d, z, .1 * d.len / 6); const w = rg.s.x * .5, u = d.len / 6;
+  const g = new THREE.Group(); const blanket = std(0x2f6f8f, { side: THREE.DoubleSide }), trim = std(0xf2b632), leather = std(0x7a4426), dark = std(0x3e2414, { metalness: .2 });
+  const bl = new THREE.Mesh(new THREE.CylinderGeometry(w * 1.08, w * 1.08, u * .95, 14, 1, true, -Math.PI * .5, Math.PI), blanket); bl.rotation.x = -Math.PI / 2; bl.position.y = -w * .92; g.add(bl);
+  [-1, 1].forEach(sd => { const t = new THREE.Mesh(new THREE.BoxGeometry(u * .025, w * .14, u * .95), trim); t.position.set(sd * w * 1.07, -w * .9, 0); t.rotation.z = sd * .15; g.add(t); });
+  const seat = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), leather); seat.scale.set(w * .62, u * .08, u * .3); seat.position.y = u * .01; g.add(seat);
+  const cantle = new THREE.Mesh(new THREE.BoxGeometry(w * 1.0, u * .1, u * .05), leather); cantle.position.set(0, u * .07, -u * .25); cantle.rotation.x = .3; g.add(cantle);
+  const horn = new THREE.Mesh(new THREE.CylinderGeometry(u * .025, u * .035, u * .13, 6), dark); horn.position.set(0, u * .09, u * .25); horn.rotation.x = .35; g.add(horn);
+  const strap = new THREE.Mesh(new THREE.TorusGeometry(1, .035, 4, 18), dark); strap.scale.set(w * 1.12, rg.s.y * .62, 1); strap.rotation.y = Math.PI / 2; strap.position.y = -rg.s.y * .55; g.add(strap);
+  [-1, 1].forEach(sd => { const st = new THREE.Mesh(new THREE.TorusGeometry(u * .04, u * .012, 4, 8), dark); st.position.set(sd * w * 1.12, -w * 1.5, u * .05); st.rotation.y = Math.PI / 2; g.add(st); });
+  g.traverse(o => { if (o.isMesh) { o.castShadow = true; } });
+  g.position.set(0, y + u * .01, z); d.attach(g, nearBone(d, z)); d.saddleZ = z;
+  const seatPt = new THREE.Group(); seatPt.position.set(0, u * .04, -u * .02); g.add(seatPt); d.seat = seatPt; return seatPt;
+}
+
+// ---- tear off a front leg: the skinned arm becomes a loose piece of meat and skin, the bone shrinks to nothing, a raw stump is left
+export function severArm(d, side = 'R') {
+  const names = new Set(['FrontUpLeg', 'FrontLowLeg', 'FrontFoot'].map(n => n + side)); d.root.updateMatrixWorld(true);
+  const v = V(), parts = [];
+  d.meshes.forEach(m => { if (!m.isSkinnedMesh) return; const ga = m.geometry, pa = ga.attributes.position, si = ga.attributes.skinIndex, sw = ga.attributes.skinWeight, bones = m.skeleton.bones;
+    const inArm = new Uint8Array(pa.count); for (let i = 0; i < pa.count; i++) { let w = 0; for (let q = 0; q < 4; q++) if (names.has(bones[si.getComponent(i, q)].name)) w += sw.getComponent(i, q); inArm[i] = w > .5 ? 1 : 0; }
+    const idx = ga.index ? ga.index.array : [...Array(pa.count).keys()]; const groups = ga.groups.length ? ga.groups : [{ start: 0, count: idx.length, materialIndex: 0 }];
+    const pos = [], grp = []; groups.forEach(gr => { const st = pos.length / 3; for (let t = gr.start; t < gr.start + gr.count; t += 3) { const a = idx[t], b = idx[t + 1], c = idx[t + 2]; if (!(inArm[a] && inArm[b] && inArm[c])) continue; [a, b, c].forEach(k => { m.getVertexPosition(k, v); v.applyMatrix4(m.matrixWorld); pos.push(v.x, v.y, v.z); }); } const n = pos.length / 3 - st; if (n) grp.push([st, n, gr.materialIndex || 0]); });
+    if (pos.length) parts.push({ pos, grp, mat: m.material }); });
+  if (!parts.length) return null;
+  // one loose piece, centred on its middle
+  const all = []; parts.forEach(p => all.push(...p.pos)); const c = V(); for (let i = 0; i < all.length; i += 3) c.add(V(all[i], all[i + 1], all[i + 2])); c.multiplyScalar(3 / all.length);
+  const piece = new THREE.Group(); piece.position.copy(c);
+  parts.forEach(p => { const g = new THREE.BufferGeometry(); const a = new Float32Array(p.pos); for (let i = 0; i < a.length; i += 3) { a[i] -= c.x; a[i + 1] -= c.y; a[i + 2] -= c.z; } g.setAttribute('position', new THREE.BufferAttribute(a, 3)); g.computeVertexNormals();
+    const mats = (Array.isArray(p.mat) ? p.mat : [p.mat]).map(mt => { const k = mt.clone(); k.side = THREE.DoubleSide; goreMat(k); return k; }); p.grp.forEach(([s, n, mi]) => g.addGroup(s, n, Math.min(mi, mats.length - 1)));
+    const mesh = new THREE.Mesh(g, mats.length > 1 ? mats : mats[0]); mesh.castShadow = true; piece.add(mesh); });
+  // shrink the arm on the dino, leave a raw stump at the shoulder
+  const up = d.root.getObjectByName('FrontUpLeg' + side); d.cut = d.cut || []; d.cut.push(up);
+  const jp = up.getWorldPosition(V()); const sk = skinPoint(d, jp); const sp = sk ? sk.p.clone().lerp(jp, .25) : jp; const st = new THREE.Group(); const raw = std(0x9c1c24, { roughness: .3 }), bone = std(0xf0e4c8);
+  const s = d.len * .035; const m1 = new THREE.Mesh(new THREE.SphereGeometry(s, 8, 6), raw); m1.scale.set(1, .7, 1); st.add(m1); const b1 = new THREE.Mesh(new THREE.SphereGeometry(s * .38, 6, 5), bone); b1.position.set(0, -s * .35, s * .2); st.add(b1);
+  st.position.copy(sp); d.root.parent.add(st); st.updateMatrixWorld(true); d.root.getObjectByName('FrontLeg' + side).attach(st); d.gear.push(st); d.stump = st;
+  return piece;
+}
+
+// where the mouth is right now (follows the head as it moves)
+export function mouthAt(d) { d.root.updateMatrixWorld(true); return d.B.head.localToWorld(d.mouthLocal.clone()); }
