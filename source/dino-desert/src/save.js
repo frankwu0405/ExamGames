@@ -2,7 +2,9 @@
 // so it travels with the valley's cloud save and the valley can see who has been freed.
 // Rules, same as the valley's: never overwrite newer progress. The cloud copy is only written when this device
 // already holds the newest cloud version; otherwise the valley's own "Bring it back?" check sorts it out next time.
-const KEY = 'dinoValley.v1', SPARE = 'dinoDesert.v1';
+// The hidden test copy (built with TEST=1) uses its own keys and never touches the cloud, so it can't read or write Lemon's real save.
+const TEST = typeof __TEST__ !== 'undefined' && __TEST__;
+const KEY = TEST ? 'dinoValleyTest.v1' : 'dinoValley.v1', SPARE = TEST ? 'dinoDesertTest.v1' : 'dinoDesert.v1';
 const CLOUD = 'https://firestore.googleapis.com/v1/projects/exam-games/databases/(default)/documents/saves/', API = 'AIzaSyB9v9S8A1nMQ2_TiKxtNFO4GUuc26WrZSE';
 
 export const fresh = () => ({ v: 1, at: 0, raid: false, stops: {}, freed: [], dash: { stage: 'Hatchling', growth: .55 }, hard: false, openAll: false });
@@ -21,7 +23,7 @@ let cloudT = 0;
 export function save(d) {
   d.at = Date.now(); const j = valley();
   try {
-    if (j && !empty(j)) { j.desert = d; j.savedAt = d.at; localStorage.setItem(KEY, JSON.stringify(j)); localStorage.removeItem(SPARE); clearTimeout(cloudT); cloudT = setTimeout(push, 1500); }
+    if (j && !empty(j)) { j.desert = d; j.savedAt = d.at; localStorage.setItem(KEY, JSON.stringify(j)); localStorage.removeItem(SPARE); if (!TEST) { clearTimeout(cloudT); cloudT = setTimeout(push, 1500); } }
     else localStorage.setItem(SPARE, JSON.stringify(d));
   } catch { }
 }
@@ -41,6 +43,7 @@ async function encode(j) { const t = new TextEncoder().encode(JSON.stringify(pac
 const fields = o => ({ fields: Object.fromEntries(Object.entries(o).map(([k, v]) => [k, typeof v === 'number' ? { integerValue: String(v) } : { stringValue: v }])) });
 export const cloud = { state: 'off', err: '' };
 async function push() {
+  if (TEST) return;
   const j = valley(); if (!j || !j.cloudCode || j.cloudOff === j.cloudCode || empty(j)) { cloud.state = 'off'; return; }
   try {
     const url = CLOUD + encodeURIComponent(j.cloudCode) + '?key=' + API;

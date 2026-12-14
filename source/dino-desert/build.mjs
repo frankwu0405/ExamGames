@@ -4,7 +4,7 @@ import { build } from 'esbuild';
 import { readFileSync, writeFileSync, mkdirSync } from 'fs';
 const glbs = { raptor: 'models/raptor.glb', trex: 'models/trex.glb', tri: 'models/tri.glb', ranger: 'models/ranger.glb', colormap: 'models/colormap.png' };
 writeFileSync('src/engine/glbs.js', 'export default ' + JSON.stringify(Object.fromEntries(Object.entries(glbs).map(([k, f]) => [k, readFileSync(f).toString('base64')]))) + ';\n');
-const r = await build({ entryPoints: ['src/main.js'], bundle: true, minify: !process.env.DEV, format: 'iife', write: false, target: 'es2019', legalComments: 'none', nodePaths: process.env.NODE_PATH ? [process.env.NODE_PATH] : [] });
+const r = await build({ entryPoints: ['src/main.js'], bundle: true, minify: !process.env.DEV, format: 'iife', write: false, target: 'es2019', legalComments: 'none', define: { __TEST__: process.env.TEST ? 'true' : 'false' }, nodePaths: process.env.NODE_PATH ? [process.env.NODE_PATH] : [] });
 const js = r.outputFiles[0].text.replace(/<\/script/gi, '<\\/script');
 const css = readFileSync('src/style.css', 'utf8');
 const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><title>Dino Valley: The Desert King</title>
