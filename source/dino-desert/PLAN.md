@@ -13,7 +13,7 @@ A top-down sketch of the layout is in `source/dino-desert/docs/kingdom-sketch.sv
 
 ---
 
-## 0. The opening, rebuilt (Frank, 14 Dec, 23:38 Taipei next morning)
+## 0. The opening, rebuilt (Frank, 15 Dec)
 Frank asked for the bridge from the island to the desert before anything else. It replaces scenes 0a, 0b and 1 above. Storyboard: docs/opening-storyboard.svg.
 1. **The morning** (valley): Lemon finds the valley empty. Smashed fences, giant three-toed tracks, crown banners. No dinos anywhere.
 2. **The rumble**: the ground shakes, the sea drains away and sand pours in under the islands, live.
