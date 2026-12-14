@@ -56,9 +56,10 @@ export function showMap(sv, { onPlay, onRaid, onChange }) {
   REGIONS.forEach((r, i) => { const y = BAND[i]; art.append(S_('path', { d: wob([[40, y - 62], [960, y - 66], [962, y + 62], [38, y + 66]], 14) + 'Z', fill: r.color, opacity: .2, filter: 'url(#rough)' })); });
   // scenery doodles, one style per region
   const ink = '#6b4426';
-  [[90, 590], [250, 650], [600, 560], [930, 640], [420, 655], [760, 655]].forEach(([x, y], k) => art.append(S_('path', { d: `M${x - 26},${y} L${x - 18},${y - 34} L${x + 16},${y - 36} L${x + 26},${y} Z`, fill: '#c8643a', stroke: ink, 'stroke-width': 2.5, opacity: .75 })));
-  [[100, 440], [260, 500], [590, 420], [930, 480], [420, 500]].forEach(([x, y]) => art.append(S_('path', { d: `M${x - 30},${y} Q${x - 10},${y - 40} ${x},${y - 10} Q${x + 12},${y - 44} ${x + 30},${y}`, fill: 'none', stroke: ink, 'stroke-width': 3, opacity: .55 })));
-  [[90, 280], [260, 350], [600, 268], [930, 330], [760, 350]].forEach(([x, y]) => { art.append(S_('path', { d: `M${x - 40},${y} q20,-12 40,0 t40,0`, fill: 'none', stroke: ink, 'stroke-width': 2.5, opacity: .5 })); art.append(S_('path', { d: `M${x + 50},${y + 4} l4,-46 l8,0 l4,46 z`, fill: '#bfa98a', stroke: ink, 'stroke-width': 2, opacity: .7 })); });
+  [[232, 718], [590, 694], [770, 566], [950, 640]].forEach(([x, y]) => art.append(S_('path', { d: `M${x - 26},${y} L${x - 18},${y - 34} L${x + 16},${y - 36} L${x + 26},${y} Z`, fill: '#c8643a', stroke: ink, 'stroke-width': 2.5, opacity: .75 })));
+  [[240, 505], [415, 420], [585, 505], [700, 410], [950, 500]].forEach(([x, y]) => art.append(S_('path', { d: `M${x - 30},${y} Q${x - 10},${y - 40} ${x},${y - 10} Q${x + 12},${y - 44} ${x + 30},${y}`, fill: 'none', stroke: ink, 'stroke-width': 3, opacity: .55 })));
+  [[232, 372], [412, 300], [588, 372], [768, 300]].forEach(([x, y]) => art.append(S_('path', { d: `M${x - 40},${y} q20,-12 40,0 t40,0`, fill: 'none', stroke: ink, 'stroke-width': 2.5, opacity: .5 })));
+  [[232, 330], [412, 352], [588, 300], [768, 352], [950, 360]].forEach(([x, y]) => art.append(S_('path', { d: `M${x - 8},${y} l4,-46 l8,0 l4,46 z`, fill: '#bfa98a', stroke: ink, 'stroke-width': 2, opacity: .7 })));
   [[90, 130], [250, 200], [590, 120], [930, 190], [420, 205], [760, 200], [700, 120]].forEach(([x, y]) => art.append(S_('g', { opacity: .8 }, S_('rect', { x: x - 3, y: y - 6, width: 6, height: 12, fill: ink }), S_('circle', { cx: x, cy: y - 18, r: 15, fill: '#5f8f3a', stroke: ink, 'stroke-width': 2.5 }))));
   // the trail: gate → every stop → palace, dashed
   const pts = [P.gate]; P.regions.forEach(r => { pts.push(r.oasis, ...r.stops); }); pts.push(P.palace);
@@ -66,7 +67,7 @@ export function showMap(sv, { onPlay, onRaid, onChange }) {
   // labels
   const label = (x, y, t, size = 22, cls = 'mlabel') => S_('text', { x, y, class: cls, 'font-size': size, 'text-anchor': 'middle' }, t);
   REGIONS.forEach((r, i) => { const y = BAND[i], locked = stopState(sv, i, 0) === 'locked';
-    svg.append(label(i % 2 ? 860 : 140, y - 44, (i + 1) + '. ' + r.name, 21, 'mregion' + (locked ? ' dim' : '')));
+    const L = label(i % 2 ? 950 : 50, y - 44, (i + 1) + '. ' + r.name, 21, 'mregion' + (locked ? ' dim' : '')); L.setAttribute('text-anchor', i % 2 ? 'end' : 'start'); svg.append(L);
     if (r.pass) svg.append(label(i % 2 ? 900 : 100, y + 82, r.pass, 15, 'mpass')); });
   // the Trail Gate (broken), the oases, the stops, the palace
   const gate = S_('g', { class: 'mnode gate', transform: `translate(${P.gate})` }, S_('rect', { x: -40, y: -30, width: 12, height: 34, fill: '#7a4a26', stroke: ink, 'stroke-width': 2 }), S_('rect', { x: 28, y: -30, width: 12, height: 34, fill: '#7a4a26', stroke: ink, 'stroke-width': 2 }),
