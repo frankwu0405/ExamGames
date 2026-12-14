@@ -1,14 +1,16 @@
-// Dino Valley: The Desert King. One page: the Raid opening, the world map, and the stops.
-// Test links: ?raid replays the opening, ?map goes straight to the map, ?stop=b1 starts that stop, ?auto plays by itself
-// (?auto=wrong loses, ?auto=mix alternates). ?fresh ignores the save (nothing is written either).
+// Dino Valley: The Desert King. One page: the landing fight, the half-circle map, and the ride area of each layer.
+// The Raid itself now happens inside the valley game (see src/valley/addon.js).
+// Test links: ?map goes straight to the map, ?landing replays the landing fight, ?layer=1 rides into a layer, ?auto plays by itself
+// (?auto=wrong loses, ?auto=mix alternates). ?fresh ignores the save (nothing is written either). ?demo (with ?fresh) fakes some progress.
 import { loadModels } from './engine/dino.js';
 import { loadRider } from './engine/rider.js';
 import { sound } from './engine/sound.js';
 import { h, Q, card, fade, NOGL } from './engine/core.js';
 import { load, save, ranger, fresh } from './save.js';
-import { showMap, hideMap, REGIONS } from './map.js';
+import { showMap, hideMap } from './map.js';
+import { LAYERS, reveal, ensureLayer } from './world.js';
 import { runFight, rideOff, leaveFight } from './fight.js';
-import { runRaid } from './raid.js';
+import { runLayer } from './layer.js';
 import { ask } from './qbox.js';
 import { BANK } from './bank.js';
 
@@ -20,27 +22,29 @@ async function qtest() {
 
 const FRESH = Q.has('fresh');
 const sv = FRESH ? fresh() : load();
+if (FRESH && Q.has('demo')) { sv.raid = sv.landing = true; const s = ensureLayer(sv, 1); s.beaten = 2; for (const a of [175, 150, 125, 100]) reveal(sv, 1, a); s.cages = []; sv.pos = { n: 1, a: 104, f: .55 }; }
 const keep = () => { if (!FRESH) save(sv); };
 window.__desert = sv;
 
-function toMap() { leaveFight(); showMap(sv, { onPlay: ({ stop }) => playStop(stop), onRaid: () => { hideMap(); raid(); }, onChange: () => { keep(); toMap(); } }); }
+function toMap() { leaveFight(); showMap(sv, { onLanding: () => landing(), onRide: L => ride(L), onChange: () => { keep(); toMap(); } }); }
 
-function raid() { runRaid({ name: ranger(), onDone: () => { sv.raid = true; keep(); fade(async () => toMap()); } }); }
-
-function findStop(id) { for (const r of REGIONS) for (const s of r.stops) if (s.id === id) return s; return null; }
-async function playStop(stop, again) {
-  hideMap(); const rec = sv.stops[stop.id] || (sv.stops[stop.id] = { won: false, tries: 0 });
-  await runFight({ near: !!again, stage: sv.dash.stage, growth: sv.dash.growth, reveal: !rec.won, ask: () => ({ unit: stop.unit, hard: sv.hard }),
-    onWin: async ({ stage, growth }) => { const first = !rec.won; rec.won = true; rec.at = Date.now(); sv.dash = { stage, growth }; keep();
-      await card({ kick: stop.name, title: first ? 'Stop won!' : 'Won again!', text: first ? 'Scar is beaten, and Dash grew. The next stops on the map open in the next update.' : 'Dash beat Scar again.', go: 'To the map' });
+// The landing: Scar guards the sand in front of the outer wall (the lab fight), then the King shows himself on the wall.
+async function landing(again) {
+  hideMap(); const rec = sv.landingTries = sv.landingTries || 0;
+  await runFight({ near: !!again, stage: sv.dash.stage, growth: sv.dash.growth, reveal: !sv.landing, ask: () => ({ unit: 'sample1', hard: sv.hard }),
+    onWin: async ({ stage, growth }) => { const first = !sv.landing; sv.landing = true; sv.dash = { stage, growth }; reveal(sv, 1, LAYERS[0].enter); keep();
+      await card({ kick: 'The landing', title: first ? 'The way is open!' : 'Won again!', text: first ? 'Scar is beaten and Dash grew. The Red Badlands are behind that wall. Beat 5 of the King’s guards to open Rattlejaw’s fort.' : 'Dash beat Scar again.', go: 'To the map' });
       fade(async () => toMap()); },
-    onLose: async () => { rec.tries++; keep();
+    onLose: async () => { sv.landingTries = rec + 1; keep();
       const back = h('button', { class: 'go ghost', onclick: () => { document.querySelector('.start').remove(); fade(async () => toMap()); } }, 'Map');
       await card({ kick: 'Scar won this time', title: 'Dash was taken!', text: 'Scar dragged Dash off to the King’s cages. Read each question slowly, and try again.', go: 'Try again', extra: back });
-      fade(async () => playStop(stop, true)); } });
-  await card({ kick: 'The Red Badlands · ' + stop.name, title: again ? 'Round two' : 'Into the desert', text: again ? 'Scar’s camp is just ahead. This time, win!' : 'Something huge left tracks in the sand. Ride Dash and follow them.', go: 'Ride!' });
+      fade(async () => landing(true)); } });
+  await card({ kick: 'The sand flats', title: again ? 'Round two' : 'The landing', text: again ? 'Scar is waiting by the wall. This time, win!' : 'Something huge left tracks in the sand. Ride Dash and follow them to the King’s wall.', go: 'Ride!' });
   sound('start'); rideOff();
 }
+
+// Riding in a layer: the open ride area (strays, cages, the fort). Comes back to the map when you leave.
+async function ride(L) { hideMap(); leaveFight(); await runLayer(L, sv, { save: keep, onLeave: () => fade(async () => toMap()) }); }
 
 (async () => {
   const loading = h('div', { class: 'loading' }, h('b', {}, 'The Desert King'), h('span', {}, 'Loading…')); document.body.append(loading);
@@ -48,7 +52,8 @@ async function playStop(stop, again) {
   if (NOGL && !Q.has('map') && !Q.has('qtest')) await card({ kick: 'Heads up', title: 'No 3D here', text: 'This browser can’t draw the 3D desert. Try another browser, or turn on hardware acceleration. The map still works.', go: 'Open the map' });
   if (Q.has('qtest')) return qtest();
   if (NOGL) return toMap();
-  if (Q.get('stop')) { const s = findStop(Q.get('stop')); if (s) return playStop(s); }
-  if (Q.has('raid') || (!sv.raid && !Q.has('map'))) return raid();
+  if (Q.has('landing')) return landing();
+  if (Q.get('layer')) { const L = LAYERS[+Q.get('layer') - 1]; if (L) return ride(L); }
+  if (!sv.landing && !Q.has('map')) return landing();
   toMap();
 })();

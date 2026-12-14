@@ -102,6 +102,21 @@ body.onmap .gl, body.onmap .ui { visibility: hidden; }
 .mtoast.on { animation: toast 2.6s ease forwards; } @keyframes toast { 0% { opacity: 0; } 8%, 80% { opacity: 1; } 100% { opacity: 0; } }
 .hold { position: relative; overflow: hidden; } .hold i { position: absolute; inset: 0 auto 0 0; width: 0; background: #7cc35b; } .hold span { position: relative; }
 .gsw { display: flex; gap: 10px; align-items: center; justify-content: flex-start; font: 700 18px var(--body); margin: 12px 4px; text-align: left; } .gsw input { width: 24px; height: 24px; }
+
+/* the half-circle map */
+.mwall .wall, .wall { fill: none; stroke: #6b4426; stroke-width: 7; stroke-linecap: round; }
+.wall.outer { stroke: #7a2a14; stroke-width: 9; }
+.tower { fill: #a0643a; stroke: #4e2c14; stroke-width: 2.5; }
+.mlayer { cursor: pointer; } .mlayer.locked { cursor: not-allowed; }
+.mnode.ready .tok { fill: #ffd27a; stroke: #d8443a; animation: mready 1.2s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes mready { 50% { transform: scale(1.12); } }
+.me { animation: mme 1.4s ease-in-out infinite; } @keyframes mme { 50% { opacity: .75; } }
+.mpanel { display: flex; align-items: center; gap: 14px; margin: 0 12px calc(10px + env(safe-area-inset-bottom, 0px)); padding: 10px 14px; background: var(--paper); border: 3px solid var(--ink); border-radius: 16px; box-shadow: 0 4px 0 var(--ink); }
+.mp-txt { flex: 1; display: flex; flex-direction: column; gap: 3px; font: 700 16px var(--body); color: var(--ink); min-width: 0; }
+.mp-txt b { font: 400 22px var(--display); color: #7a2a14; }
+.mp-txt span { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; } .mp-txt .small { font-weight: 400; font-size: 14px; opacity: .8; }
+.mpanel .go { margin: 0; white-space: nowrap; }
+.pips.big i { width: 20px; height: 20px; }
 /* ?qtest: the question box on a plain desert background */
 body.qtest { background: linear-gradient(#f6d79a, #e2a660 60%, #c97c3f); }
 body.qtest .gl { display: none; }

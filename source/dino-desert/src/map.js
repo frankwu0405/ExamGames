@@ -1,102 +1,147 @@
-// The world map: one parchment page, south (Trail Gate) at the bottom, the King's palace at the top.
-// Four regions, each with an oasis camp, 3 stops and a champion fort. Regions open one at a time; cleared stops stay open to replay.
-// Stops can also open by date toward the finals (opens: 'YYYY-MM-DD'), and a grown-ups switch opens everything.
+// The world map: the King's half-circle kingdom from above, on parchment.
+// The islands sit off the flat edge in the sand; four walled layers curve around the Palace. Open layers show what
+// you've ridden through, the rest is under fog. Forts always show (you can see their towers from far off).
 import { h } from './engine/core.js';
 import { sound } from './engine/sound.js';
-
-export const REGIONS = [
-  { id: 'badlands', name: 'The Red Badlands', pass: null, color: '#c8643a', oasis: 'Bone Oasis', stops: [
-    { id: 'b1', name: 'Scar’s camp', unit: 'sample1', ready: true }, { id: 'b2', name: 'Raptor Ridge', unit: 'sample2' }, { id: 'b3', name: 'The Watchtower', unit: 'sample3' },
-    { id: 'bf', name: 'Rattlejaw’s fort', fort: true }] },
-  { id: 'quarry', name: 'The Iron Quarry', pass: 'Iron Pass', color: '#7d7a78', oasis: 'Rust Spring', stops: [
-    { id: 'q1', name: 'The chain gang' }, { id: 'q2', name: 'Crane yard' }, { id: 'q3', name: 'The deep mine' }, { id: 'qf', name: 'Ironhide’s fort', fort: true }] },
-  { id: 'dunes', name: 'The Dune Sea & Sky Spires', pass: 'Salt Pass', color: '#e9d7a8', oasis: 'Mirage Pool', stops: [
-    { id: 'd1', name: 'Sandstorm flats' }, { id: 'd2', name: 'Nest spires' }, { id: 'd3', name: 'The salt lake' }, { id: 'df', name: 'Queen Shriek’s spire', fort: true }] },
-  { id: 'forest', name: 'The Forest Kingdom', pass: 'Root Gate', color: '#5f8f3a', oasis: 'Fern Hollow', stops: [
-    { id: 'f1', name: 'Cage village' }, { id: 'f2', name: 'The work camp' }, { id: 'f3', name: 'Root bridge' }, { id: 'ff', name: 'Grumble’s hall', fort: true }] },
-];
-export const FREED_TOTAL = 20;
+import { R, LAYERS, FREED_TOTAL, FOG_STEP, LANDING, layerState, mid } from './world.js';
+export { FREED_TOTAL };
 
 const NS = 'http://www.w3.org/2000/svg';
 const S_ = (tag, a = {}, ...kids) => { const e = document.createElementNS(NS, tag); for (const k in a) e.setAttribute(k, a[k]); kids.flat().forEach(c => c != null && e.append(c.nodeType ? c : document.createTextNode(c))); return e; };
-const rnd = (s => () => (s = (s * 16807) % 2147483647) / 2147483647)(11);
-const wob = (pts, j = 2.2) => 'M' + pts.map(([x, y]) => `${(x + (rnd() - .5) * j).toFixed(1)},${(y + (rnd() - .5) * j).toFixed(1)}`).join(' L') ;
-
-// where is each thing on the 1000 × 760 page
-const BAND = [610, 460, 310, 160]; // the middle line of each region, bottom to top
-function layout() {
-  const P = { gate: [500, 728], palace: [500, 50], regions: [] };
-  REGIONS.forEach((r, i) => { const y = BAND[i], ltr = i % 2 === 0; const xs = ltr ? [150, 330, 500, 670, 850] : [850, 670, 500, 330, 150];
-    P.regions.push({ oasis: [xs[0], y + 18], stops: r.stops.map((s, k) => [xs[k + 1], y + (k % 2 ? -26 : 22)]) }); });
-  return P;
+const W = 1000, H = 660, CX = 540, CY = 470, SC = 410 / R[5];
+const P = (a, r) => [CX + Math.cos(a * Math.PI / 180) * r * SC, CY - Math.sin(a * Math.PI / 180) * r * SC];
+const f1 = n => n.toFixed(1);
+// a slice of a ring between angles a0..a1 (degrees) and radii r0..r1
+function slice(a0, a1, r0, r1) {
+  const [x0, y0] = P(a0, r1), [x1, y1] = P(a1, r1), [x2, y2] = P(a1, r0), [x3, y3] = P(a0, r0), big = a1 - a0 > 180 ? 1 : 0;
+  return `M${f1(x0)},${f1(y0)} A${f1(r1 * SC)},${f1(r1 * SC)} 0 ${big} 0 ${f1(x1)},${f1(y1)} L${f1(x2)},${f1(y2)} ` + (r0 > 0 ? `A${f1(r0 * SC)},${f1(r0 * SC)} 0 ${big} 1 ${f1(x3)},${f1(y3)}` : '') + 'Z';
 }
-
-// state of a stop: done, open, soon (open but not built yet), locked
-export function stopState(sv, ri, si) {
-  const r = REGIONS[ri], s = r.stops[si], won = !!(sv.stops[s.id] && sv.stops[s.id].won);
-  if (won) return 'done';
-  const prevRegionDone = ri === 0 || !!(sv.stops[REGIONS[ri - 1].stops[3].id] || {}).won;
-  const prevStopDone = si === 0 ? prevRegionDone : !!(sv.stops[r.stops[si - 1].id] || {}).won;
-  const dateOk = !s.opens || new Date(s.opens) <= new Date();
-  const open = sv.openAll || (prevStopDone && dateOk);
-  if (!open) return 'locked';
-  return s.ready ? 'open' : 'soon';
-}
+// an arc along radius r; sweep 0 runs counter-clockwise on screen (a0 < a1), sweep 1 the other way
+const arc = (a0, a1, r) => { const [x0, y0] = P(a0, r), [x1, y1] = P(a1, r); return `M${f1(x0)},${f1(y0)} A${f1(r * SC)},${f1(r * SC)} 0 ${Math.abs(a1 - a0) > 180 ? 1 : 0} ${a1 > a0 ? 0 : 1} ${f1(x1)},${f1(y1)}`; };
+const rnd = (s => () => (s = (s * 16807) % 2147483647) / 2147483647)(7);
+const ink = '#5b3517';
 
 let el = null;
 export function hideMap() { if (el) el.remove(); el = null; document.body.classList.remove('onmap'); }
-export function showMap(sv, { onPlay, onRaid, onChange }) {
-  hideMap(); document.body.classList.add('onmap'); const P = layout();
-  const svg = S_('svg', { viewBox: '0 0 1000 760', class: 'mapsvg', preserveAspectRatio: 'xMidYMid meet' });
-  // paper, a rough border, and the region washes
-  svg.append(S_('defs', {}, S_('filter', { id: 'rough' }, S_('feTurbulence', { type: 'fractalNoise', baseFrequency: '.035', numOctaves: '3', seed: '4' }), S_('feDisplacementMap', { in: 'SourceGraphic', scale: '9' })),
-    S_('radialGradient', { id: 'paper', cx: '50%', cy: '45%', r: '75%' }, S_('stop', { offset: '0', 'stop-color': '#fbecc8' }), S_('stop', { offset: '.75', 'stop-color': '#eed3a0' }), S_('stop', { offset: '1', 'stop-color': '#c99b5f' }))));
-  svg.append(S_('rect', { x: 14, y: 10, width: 972, height: 740, rx: 18, fill: 'url(#paper)', stroke: '#6b4426', 'stroke-width': 5, filter: 'url(#rough)' }));
-  const art = S_('g', { class: 'art' }); svg.append(art);
-  REGIONS.forEach((r, i) => { const y = BAND[i]; art.append(S_('path', { d: wob([[40, y - 62], [960, y - 66], [962, y + 62], [38, y + 66]], 14) + 'Z', fill: r.color, opacity: .2, filter: 'url(#rough)' })); });
-  // scenery doodles, one style per region
-  const ink = '#6b4426';
-  [[232, 718], [590, 694], [770, 566], [950, 640]].forEach(([x, y]) => art.append(S_('path', { d: `M${x - 26},${y} L${x - 18},${y - 34} L${x + 16},${y - 36} L${x + 26},${y} Z`, fill: '#c8643a', stroke: ink, 'stroke-width': 2.5, opacity: .75 })));
-  [[240, 505], [415, 420], [585, 505], [700, 410], [950, 500]].forEach(([x, y]) => art.append(S_('path', { d: `M${x - 30},${y} Q${x - 10},${y - 40} ${x},${y - 10} Q${x + 12},${y - 44} ${x + 30},${y}`, fill: 'none', stroke: ink, 'stroke-width': 3, opacity: .55 })));
-  [[232, 372], [412, 300], [588, 372], [768, 300]].forEach(([x, y]) => art.append(S_('path', { d: `M${x - 40},${y} q20,-12 40,0 t40,0`, fill: 'none', stroke: ink, 'stroke-width': 2.5, opacity: .5 })));
-  [[232, 330], [412, 352], [588, 300], [768, 352], [950, 360]].forEach(([x, y]) => art.append(S_('path', { d: `M${x - 8},${y} l4,-46 l8,0 l4,46 z`, fill: '#bfa98a', stroke: ink, 'stroke-width': 2, opacity: .7 })));
-  [[90, 130], [250, 200], [590, 120], [930, 190], [420, 205], [760, 200], [700, 120]].forEach(([x, y]) => art.append(S_('g', { opacity: .8 }, S_('rect', { x: x - 3, y: y - 6, width: 6, height: 12, fill: ink }), S_('circle', { cx: x, cy: y - 18, r: 15, fill: '#5f8f3a', stroke: ink, 'stroke-width': 2.5 }))));
-  // the trail: gate → every stop → palace, dashed
-  const pts = [P.gate]; P.regions.forEach(r => { pts.push(r.oasis, ...r.stops); }); pts.push(P.palace);
-  art.append(S_('path', { d: 'M' + pts.map(p => p.join(',')).join(' L'), fill: 'none', stroke: '#7a3b1c', 'stroke-width': 5, 'stroke-dasharray': '2 13', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
-  // labels
-  const label = (x, y, t, size = 22, cls = 'mlabel') => S_('text', { x, y, class: cls, 'font-size': size, 'text-anchor': 'middle' }, t);
-  REGIONS.forEach((r, i) => { const y = BAND[i], locked = stopState(sv, i, 0) === 'locked';
-    const L = label(i % 2 ? 950 : 50, y - 44, (i + 1) + '. ' + r.name, 21, 'mregion' + (locked ? ' dim' : '')); L.setAttribute('text-anchor', i % 2 ? 'end' : 'start'); svg.append(L);
-    if (r.pass) svg.append(label(i % 2 ? 900 : 100, y + 82, r.pass, 15, 'mpass')); });
-  // the Trail Gate (broken), the oases, the stops, the palace
-  const gate = S_('g', { class: 'mnode gate', transform: `translate(${P.gate})` }, S_('rect', { x: -40, y: -30, width: 12, height: 34, fill: '#7a4a26', stroke: ink, 'stroke-width': 2 }), S_('rect', { x: 28, y: -30, width: 12, height: 34, fill: '#7a4a26', stroke: ink, 'stroke-width': 2 }),
-    S_('path', { d: 'M-28,-24 L-4,-30 L-8,-18 Z M28,-24 L8,-12 L14,-26 Z', fill: '#9b6a3a', stroke: ink, 'stroke-width': 2 }), label(0, 22, 'Trail Gate', 15, 'mpass'));
-  gate.addEventListener('click', () => { sound('pop'); onRaid && onRaid(); }); svg.append(gate);
-  P.regions.forEach((rp, i) => { const r = REGIONS[i], open = stopState(sv, i, 0) !== 'locked';
-    svg.append(S_('g', { class: 'mnode oasis' + (open ? '' : ' dim'), transform: `translate(${rp.oasis})` }, S_('ellipse', { rx: 26, ry: 12, fill: '#6fb7d6', stroke: ink, 'stroke-width': 2.5 }), S_('text', { y: -6, 'text-anchor': 'middle', 'font-size': 26 }, '🌴'), label(0, 30, r.oasis, 13, 'mpass')));
-    r.stops.forEach((s, k) => { const st = stopState(sv, i, k), [x, y] = rp.stops[k];
-      const g = S_('g', { class: `mnode stop ${st}${s.fort ? ' fort' : ''}`, transform: `translate(${x},${y})`, tabindex: 0 });
-      g.append(S_('circle', { r: s.fort ? 30 : 24, class: 'tok' }), S_('text', { y: s.fort ? 10 : 9, 'text-anchor': 'middle', 'font-size': s.fort ? 28 : 24 }, st === 'locked' ? '🔒' : s.fort ? '🏰' : '⛺'));
-      if (st === 'done') g.append(S_('circle', { cx: 18, cy: -18, r: 11, fill: '#7cc35b', stroke: ink, 'stroke-width': 2.5 }), S_('path', { d: 'M12,-18 l4,5 l8,-10', fill: 'none', stroke: '#fff', 'stroke-width': 3.5, 'stroke-linecap': 'round' }));
-      if (st === 'open') g.append(S_('circle', { r: s.fort ? 38 : 32, class: 'pulse' }));
-      g.append(label(0, (s.fort ? 30 : 24) + 20, s.name, 15, 'mstop'));
-      g.addEventListener('click', () => { if (st === 'locked') { sound('wrong'); toast(s.fort ? 'Win every stop in this region first.' : 'Win the stop before this one first.'); return; }
-        if (st === 'soon') { sound('pop'); toast(`${s.name} opens in the next update.`); return; } sound('start'); onPlay({ region: r, stop: s }); });
-      svg.append(g); }); });
-  const pal = S_('g', { class: 'mnode palace dim', transform: `translate(${P.palace})` }, S_('text', { y: 12, 'text-anchor': 'middle', 'font-size': 40 }, '👑'), label(0, 40, 'The Palace', 17, 'mregion dim'));
-  pal.addEventListener('click', () => { sound('wrong'); toast('The Desert King waits at the end of the trail.'); }); svg.append(pal);
 
-  const freed = (sv.freed || []).length, toastEl = h('div', { class: 'mtoast' });
+export function showMap(sv, { onRide, onLanding, onChange }) {
+  hideMap(); document.body.classList.add('onmap');
+  const st = LAYERS.map(L => layerState(sv, L));
+  const svg = S_('svg', { viewBox: `0 0 ${W} ${H}`, class: 'mapsvg', preserveAspectRatio: 'xMidYMid meet' });
+  svg.append(S_('defs', {},
+    S_('filter', { id: 'rough' }, S_('feTurbulence', { type: 'fractalNoise', baseFrequency: '.03', numOctaves: '3', seed: '4' }), S_('feDisplacementMap', { in: 'SourceGraphic', scale: '8' })),
+    S_('filter', { id: 'cloud', x: '-10%', y: '-10%', width: '120%', height: '120%' }, S_('feTurbulence', { type: 'fractalNoise', baseFrequency: '.022', numOctaves: '4', seed: '9' }), S_('feDisplacementMap', { in: 'SourceGraphic', scale: '22' }), S_('feGaussianBlur', { stdDeviation: '2.5' })),
+    S_('radialGradient', { id: 'paper', cx: '50%', cy: '55%', r: '75%' }, S_('stop', { offset: '0', 'stop-color': '#fbecc8' }), S_('stop', { offset: '.7', 'stop-color': '#efd5a2' }), S_('stop', { offset: '1', 'stop-color': '#c99b5f' })),
+    S_('pattern', { id: 'fogp', width: 46, height: 46, patternUnits: 'userSpaceOnUse' }, S_('rect', { width: 46, height: 46, fill: '#f4e6c6' }), S_('path', { d: 'M4,30 q8,-10 16,0 q8,-12 18,0', fill: 'none', stroke: '#d8c193', 'stroke-width': 2.2, 'stroke-linecap': 'round' }))));
+  svg.append(S_('rect', { x: 10, y: 8, width: W - 20, height: H - 16, rx: 18, fill: 'url(#paper)', stroke: '#6b4426', 'stroke-width': 5, filter: 'url(#rough)' }));
+  const art = S_('g', {}); svg.append(art);
+
+  // the sand flats below the kingdom, the old shoreline, the islands in the sand
+  art.append(S_('path', { d: `M30,${CY} L${W - 30},${CY}`, stroke: '#a98252', 'stroke-width': 2.5, 'stroke-dasharray': '3 9', 'stroke-linecap': 'round', fill: 'none' }));
+  art.append(S_('text', { x: 820, y: CY + 30, class: 'mpass', 'font-size': 14, 'text-anchor': 'middle' }, 'the sand flats (once the sea)'));
+  for (let i = 0; i < 26; i++) { const x = 40 + rnd() * 920, y = CY + 40 + rnd() * 140; if (x < 330 && y > CY + 60) continue; art.append(S_('path', { d: `M${f1(x - 16)},${f1(y)} q16,-9 32,0`, stroke: '#c8a26c', 'stroke-width': 2.2, fill: 'none', 'stroke-linecap': 'round' })); }
+  const isle = (x, y, rx, ry) => art.append(S_('ellipse', { cx: x, cy: y + 4, rx: rx + 12, ry: ry + 8, fill: '#e4c48a', stroke: '#b98f55', 'stroke-width': 2 }), S_('ellipse', { cx: x, cy: y, rx, ry, fill: '#7fb55a', stroke: ink, 'stroke-width': 3 }));
+  isle(150, 590, 58, 30); isle(62, 560, 22, 13); isle(250, 612, 26, 14); isle(118, 632, 20, 10);
+  art.append(S_('path', { d: 'M150,568 l9,-18 l9,18 z', fill: '#8a6a52', stroke: ink, 'stroke-width': 2 }));
+  art.append(S_('text', { x: 150, y: 604, class: 'mregion', 'font-size': 18, 'text-anchor': 'middle' }, 'Dino Valley'));
+  // the way across: from the island's edge to the landing
+  const ldx = P(180, R[5])[0] + 26, ldy = CY + LANDING.z * SC;
+  art.append(S_('path', { d: `M176,562 Q168,${f1(ldy + 24)} ${f1(ldx)},${f1(ldy + 16)}`, fill: 'none', stroke: '#7a3b1c', 'stroke-width': 4, 'stroke-dasharray': '2 11', 'stroke-linecap': 'round' }));
+
+  // the layers
+  LAYERS.forEach((L, i) => {
+    const s = st[i], g = S_('g', { class: 'mlayer' + (s.open ? ' open' : ' locked') });
+    g.append(S_('path', { d: slice(0, 180, L.r0, L.r1), fill: L.color, opacity: s.open ? .5 : .28, filter: 'url(#rough)' }));
+    doodles(g, L);
+    art.append(g);
+    if (!s.open) art.append(S_('path', { d: slice(0, 180, L.r0, L.r1), fill: '#3b2a1a', opacity: .42, 'pointer-events': 'none' }));
+    else for (let k = 0; k < 180 / FOG_STEP; k++) if (!s.fog.includes(k)) art.append(S_('path', { d: slice(k * FOG_STEP - .6, (k + 1) * FOG_STEP + .6, L.r0 + 1, L.r1 - 1), fill: 'url(#fogp)', opacity: .93, filter: 'url(#cloud)', 'pointer-events': 'none' }));
+    g.addEventListener('click', () => pick(i));
+  });
+  // the palace on its cliff
+  art.append(S_('path', { d: slice(0, 180, 0, R[1]), fill: '#9a3b22', stroke: ink, 'stroke-width': 3, opacity: .85 }));
+  const [px, py] = P(90, R[1] * .5); art.append(S_('text', { x: px, y: py + 12, 'font-size': 34, 'text-anchor': 'middle' }, '👑'));
+  art.append(S_('text', { x: CX, y: CY - 6, class: 'mregion', 'font-size': 14, 'text-anchor': 'middle' }, 'The Palace'));
+
+  // walls: the outer wall and the one between each pair of layers, each inner wall with one gate behind the fort
+  LAYERS.forEach((L, i) => {
+    const s = st[i], gate = L.fort, broken = s.boss, r = L.r0, gap = 7, w = S_('g', { class: 'mwall' });
+    w.append(S_('path', { d: arc(0, gate - gap, r), class: 'wall' }), S_('path', { d: arc(gate + gap, 180, r), class: 'wall' }));
+    for (let a = 12; a < 180; a += 24) if (Math.abs(a - gate) > 12) { const [x, y] = P(a, r); w.append(S_('rect', { x: f1(x - 5), y: f1(y - 5), width: 10, height: 10, class: 'tower' })); }
+    const [gx, gy] = P(gate, r);
+    w.append(S_('g', { transform: `translate(${f1(gx)},${f1(gy)}) rotate(${90 - gate})`, class: 'gate' + (broken ? ' broken' : '') },
+      broken ? [S_('path', { d: 'M-13,-4 l7,-3 l2,8 z M13,-4 l-6,-4 l-3,9 z', fill: '#8a5a33', stroke: ink, 'stroke-width': 2 })]
+        : [S_('rect', { x: -12, y: -6, width: 24, height: 12, rx: 2, fill: '#6b4426', stroke: ink, 'stroke-width': 2.5 }), S_('path', { d: 'M-6,-6 v12 M0,-6 v12 M6,-6 v12', stroke: '#2d1a0b', 'stroke-width': 2 })]));
+    art.append(w);
+  });
+  art.append(S_('path', { d: arc(0, 180, R[5]), class: 'wall outer' }));
+  for (let a = 6; a < 175; a += 17) { const [x, y] = P(a, R[5]); art.append(S_('rect', { x: f1(x - 6), y: f1(y - 6), width: 12, height: 12, class: 'tower' })); }
+
+  // things in each layer: the fort (always seen), the oasis and the cages (once ridden past), the layer's name
+  const labels = S_('g', {}); svg.append(labels);
+  LAYERS.forEach((L, i) => {
+    const s = st[i], seen = a => s.open && s.fog.includes(Math.floor(Math.min(179.9, a) / FOG_STEP));
+    const tp = 'lp' + L.n, ar = mid(L) - (L.r1 - L.r0) * .08; labels.append(S_('path', { id: tp, d: arc(179, 1, ar), fill: 'none' }));
+    labels.append(S_('text', { class: 'mregion' + (s.open ? '' : ' dim'), 'font-size': i === 3 ? 13 : 16, 'pointer-events': 'none' }, S_('textPath', { href: '#' + tp, startOffset: L.fort > 90 ? '68%' : '32%', 'text-anchor': 'middle' }, (s.open ? '' : '🔒 ') + L.n + '. ' + L.short)));
+    const [fx, fy] = P(L.fort, mid(L) + (L.r1 - L.r0) * .05);
+    const fort = S_('g', { class: 'mnode fort' + (s.boss ? ' done' : s.fortOpen ? ' ready' : ''), transform: `translate(${f1(fx)},${f1(fy)})` },
+      S_('circle', { r: 19, class: 'tok' }), S_('text', { y: 8, 'text-anchor': 'middle', 'font-size': 22 }, s.boss ? '🏳️' : '🏰'));
+    if (s.open) fort.append(S_('text', { y: 34, class: 'mstop', 'font-size': 12.5, 'text-anchor': 'middle' }, L.boss));
+    fort.addEventListener('click', () => pick(i)); labels.append(fort);
+    if (seen(L.oasis)) { const [ox, oy] = P(L.oasis, mid(L)); labels.append(S_('g', { transform: `translate(${f1(ox)},${f1(oy)})` }, S_('ellipse', { rx: 15, ry: 7, fill: '#6fb7d6', stroke: ink, 'stroke-width': 2 }), S_('text', { y: -2, 'text-anchor': 'middle', 'font-size': 18 }, '🌴'))); }
+    L.cages.forEach(c => { if (!seen(c.a)) return; const [cx, cy] = P(c.a, L.r0 + (L.r1 - L.r0) * c.r), done = s.cages.includes(c.id);
+      labels.append(S_('g', { transform: `translate(${f1(cx)},${f1(cy)})`, class: 'mcage' + (done ? ' done' : '') }, S_('rect', { x: -10, y: -10, width: 20, height: 18, rx: 3, fill: done ? '#d9c9a5' : '#7a4a26', stroke: ink, 'stroke-width': 2 }),
+        S_('path', { d: 'M-5,-10 v18 M0,-10 v18 M5,-10 v18', stroke: done ? '#b9a57f' : '#2d1a0b', 'stroke-width': 1.8 }), done ? S_('text', { y: 5, 'text-anchor': 'middle', 'font-size': 14 }, '✓') : null)); });
+  });
+  // the landing, and where you are
+  const landing = S_('g', { class: 'mnode landing' + (sv.landing ? ' done' : ' ready'), transform: `translate(${f1(ldx)},${f1(ldy)})` }, S_('circle', { r: 17, class: 'tok' }), S_('text', { y: 7, 'text-anchor': 'middle', 'font-size': 18 }, sv.landing ? '✓' : '⚔️'),
+    S_('text', { y: 33, class: 'mstop', 'font-size': 12.5, 'text-anchor': 'middle' }, 'The landing'));
+  landing.addEventListener('click', () => { if (!sv.landing) { sound('start'); onLanding && onLanding(); } else pick(0); });
+  labels.append(landing);
+  const pl = sv.pos && LAYERS[sv.pos.n - 1] && st[sv.pos.n - 1].open ? LAYERS[sv.pos.n - 1] : null;
+  const pos = pl ? P(sv.pos.a, pl.r0 + (pl.r1 - pl.r0) * (sv.pos.f ?? .5)) : sv.landing ? P(LAYERS[0].enter - 3, mid(LAYERS[0])) : [ldx + 34, ldy + 6];
+  labels.append(S_('g', { class: 'me', transform: `translate(${f1(pos[0])},${f1(pos[1])})` }, S_('circle', { r: 15, fill: '#fff8e7', stroke: '#2d6a2f', 'stroke-width': 3.5 }), S_('text', { y: 6, 'text-anchor': 'middle', 'font-size': 17 }, '🦖')));
+
+  // the panel at the bottom: about the chosen layer, and the button to ride in
+  const freed = (sv.freed || []).length, toastEl = h('div', { class: 'mtoast' }), panel = h('div', { class: 'mpanel' });
   function toast(t) { toastEl.textContent = t; toastEl.classList.remove('on'); void toastEl.offsetWidth; toastEl.classList.add('on'); }
-  const top = h('div', { class: 'mtop' }, h('a', { class: 'mbtn', href: '../' }, '← Dino Valley'),
+  let cur = Math.max(0, st.map(s => s.open && !s.boss).lastIndexOf(true));
+  function pick(i) {
+    const s = st[i]; if (!s.open) { sound('wrong'); toast(i === 0 ? 'Win the fight at the landing first.' : `Beat ${LAYERS[i - 1].boss} to break the gate.`); return; }
+    cur = i; sound('pop'); draw();
+  }
+  function draw() {
+    panel.innerHTML = '';
+    if (!sv.landing) { panel.append(h('div', { class: 'mp-txt' }, h('b', {}, 'The landing'), h('span', {}, 'A raider guards the sand in front of the King’s outer wall.')), h('button', { class: 'go', onclick: () => { sound('start'); onLanding && onLanding(); } }, 'Ride to the landing')); return; }
+    const L = LAYERS[cur], s = st[cur], pips = h('span', { class: 'pips big' }); for (let k = 0; k < L.strays.need; k++) pips.append(h('i', { class: k < s.beaten ? '' : 'off' }));
+    panel.append(h('div', { class: 'mp-txt' }, h('b', {}, `${L.n}. ${L.name}`),
+      s.boss ? h('span', {}, `${L.boss} is beaten. The gate behind his fort is open.`) : s.fortOpen ? h('span', {}, `${L.boss}’s drawbridge is down. Ride to the fort!`)
+        : h('span', {}, `Guards beaten ${s.beaten} / ${L.strays.need} `, pips),
+      s.boss || s.fortOpen ? null : h('span', { class: 'small' }, `Beat ${L.strays.need} of the King’s guards to open ${L.boss}’s fort.`)),
+    h('button', { class: 'go', onclick: () => { sound('start'); onRide && onRide(L); } }, 'Ride in!'));
+  }
+  draw();
+
+  const top = h('div', { class: 'mtop' }, h('a', { class: 'mbtn', href: '../' }, '← Ride home'),
     h('div', { class: 'mtitle' }, 'The Desert King', h('small', {}, `Dash: ${sv.dash.stage} · ${freed} / ${FREED_TOTAL} dinos freed`)),
     grownups(sv, onChange));
-  el = h('div', { class: 'map' }, top, h('div', { class: 'mwrap' }, svg), toastEl); document.body.append(el);
+  el = h('div', { class: 'map' }, top, h('div', { class: 'mwrap' }, svg), panel, toastEl); document.body.append(el);
   return el;
 }
 
-// press and hold for grown-ups: open every stop, harder questions
+// a few little drawings per landscape, so each layer reads at a glance
+function doodles(g, L) {
+  const r = (a, f) => P(a, L.r0 + (L.r1 - L.r0) * f), d = x => g.append(x), o = { opacity: .7 };
+  for (let a = 8; a < 176; a += L.n === 4 ? 9 : 13) {
+    const f = .22 + ((a * 7) % 6) / 10, [x, y] = r(a + ((a * 3) % 5), f);
+    if (L.id === 'badlands') d(S_('path', { d: `M${f1(x - 13)},${f1(y + 7)} l5,-15 h16 l5,15 z`, fill: '#a8462a', stroke: ink, 'stroke-width': 1.6, ...o }));
+    else if (L.id === 'quarry') d(S_('path', { d: `M${f1(x - 12)},${f1(y + 6)} l12,-14 l12,14 z M${f1(x - 4)},${f1(y + 6)} l4,-5 l4,5`, fill: '#9b938c', stroke: ink, 'stroke-width': 1.6, ...o }));
+    else if (L.id === 'dunes') { d(S_('path', { d: `M${f1(x - 14)},${f1(y + 4)} q14,-10 28,0`, fill: 'none', stroke: '#a88b52', 'stroke-width': 2, ...o })); if (a % 3 === 0) d(S_('path', { d: `M${f1(x + 8)},${f1(y + 2)} l3,-22 l4,0 l3,22 z`, fill: '#cdbb98', stroke: ink, 'stroke-width': 1.4, ...o })); }
+    else d(S_('g', o, S_('rect', { x: f1(x - 1.5), y: f1(y - 2), width: 3, height: 7, fill: ink }), S_('circle', { cx: f1(x), cy: f1(y - 7), r: 7, fill: '#4e7d2e', stroke: ink, 'stroke-width': 1.4 })));
+  }
+}
+
+// press and hold for grown-ups: open every layer, harder questions
 function grownups(sv, onChange) {
   const b = h('button', { class: 'mbtn' }, '⚙︎'); b.onclick = () => {
     const fill = h('i'), hold = h('button', { class: 'go hold' }, fill, h('span', {}, 'Hold for grown-ups')); let t0 = 0, iv = 0;
@@ -106,7 +151,7 @@ function grownups(sv, onChange) {
     hold.onpointerdown = () => { t0 = performance.now(); iv = setInterval(() => { const k = (performance.now() - t0) / 1500; fill.style.width = Math.min(100, k * 100) + '%'; if (k >= 1) { stop(); show(); } }, 30); };
     hold.onpointerup = hold.onpointerleave = stop; hold.oncontextmenu = e => e.preventDefault();
     function show() { panel.innerHTML = ''; const row = (txt, key) => h('label', { class: 'gsw' }, h('input', { type: 'checkbox', ...(sv[key] ? { checked: '' } : {}), onchange: e => { sv[key] = e.target.checked; onChange && onChange(); } }), txt);
-      panel.append(h('div', { class: 'kick' }, 'Grown-ups'), h('h1', {}, 'Settings'), row('Open every stop (skip the dates)', 'openAll'), row('Hard questions everywhere', 'hard'),
-        h('p', { class: 'small' }, 'Stops open one after another. When the finals dates are set, they will also open by date.'), h('button', { class: 'go', onclick: () => ov.remove() }, 'Done')); }
+      panel.append(h('div', { class: 'kick' }, 'Grown-ups'), h('h1', {}, 'Settings'), row('Open every layer (skip the dates)', 'openAll'), row('Hard questions everywhere', 'hard'),
+        h('p', { class: 'small' }, 'Layers open one after another. When the finals dates are set, they will also open by date.'), h('button', { class: 'go', onclick: () => ov.remove() }, 'Done')); }
   }; return b;
 }
