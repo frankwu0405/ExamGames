@@ -29,7 +29,7 @@ const ground = p => (p.y = groundY(p.x, p.z), p);
 // ---------------- the layer's things
 let L, sv, opts, world, fx, me, rider, tops, rj, guards = [], strays = [], cages = [], puffs = [], runners = [];
 let fortC, fortU, gateP, oasisP, bridge, arrow, alertTpl, mode = 'idle', controls = false, spd = 0, camYaw = 0, T0 = 0;
-let saveT = 0, dirty = false, nagT = 0, spawnT = 0, spawned = 0, busy = false, oasisOn = false, leaving = false, myHp = 3, foe = null;
+let saveT = 0, dirty = false, nagT = 0, spawnT = 0, calmT = 0, spawned = 0, busy = false, oasisOn = false, leaving = false, myHp = 3, foe = null;
 
 // ---------------- HUD: progress, a map button, the stick, the fight tags, the oasis panel
 const knob = h('i'), stick = h('div', { class: 'stick hidden' }, knob), hint = h('div', { class: 'hint hidden' }, 'Drag here to ride');
@@ -270,8 +270,9 @@ function strayTick(s, dt) {
     if (s.t > .9) { s.alert.visible = false; s.st = 'charge'; sound('growl', .9); }
   } else if (s.st === 'charge') {
     const dir = flat(mp).sub(flat(d.root.position)).normalize(); d.root.rotation.y = angLerp(d.root.rotation.y, yawOf(dir), Math.min(1, dt * 4)); d.base = 'run'; d.speed = 1.1;
-    d.root.position.addScaledVector(facing(d), (dist > 60 ? 22 : 15) * dt); keepIn(d.root.position, 6); ground(d.root.position); if (Math.random() < dt * 12) puff(d.root.position, 2.4);
-    if (dist < 13 && !busy) strayFight(s);
+    if (calmT > 0 && dist < 34) { d.base = 'idle'; } // a breather right after a fight: it waits, then comes
+    else { d.root.position.addScaledVector(facing(d), (dist > 60 ? 22 : 15) * dt); keepIn(d.root.position, 6); ground(d.root.position); if (Math.random() < dt * 12) puff(d.root.position, 2.4);
+      if (dist < 13 && !busy) strayFight(s); }
   } else if (s.st === 'back') { // it beat Dash: it trots off and wanders again
     s.t -= dt; const dir = flat(d.root.position).sub(flat(mp)).normalize(); d.root.rotation.y = angLerp(d.root.rotation.y, yawOf(dir), Math.min(1, dt * 3)); d.base = 'run'; d.root.position.addScaledVector(facing(d), 12 * dt); keepIn(d.root.position, 6); ground(d.root.position);
     if (s.t <= 0) { s.st = 'wander'; s.home = d.root.position.clone(); s.tgt = null; setMood(d, 'calm'); }
@@ -314,14 +315,14 @@ async function strayFight(s) {
   await wait(1.4, true);
   if (b === need) await bridgeDown();
   else if (b < need) say('Tops', b === need - 1 ? 'One more guard, and Rattlejaw has to open up!' : ['Good bite, Dash!', 'That\'s another one!', 'They\'re running scared!'][b % 3], 2600);
-  mode = 'ride'; foe = null; setControls(true); hud.classList.remove('hidden'); busy = false; spawnT = 3;
+  mode = 'ride'; foe = null; setControls(true); hud.classList.remove('hidden'); busy = false; spawnT = 3; calmT = 5;
 }
 async function tired(s) {
   ban('DASH IS TIRED', 'Back to the oasis to rest.', 1800); setMood(me, 'hurt', 3); s.st = 'back'; s.t = 3; setMood(s.d, 'proud'); play(s.d, 'attack', { speed: .5 }); sound('roar', .9);
   await wait(1.8, true);
   await fade(async () => { me.root.position.copy(ground(oasisP.clone().add(V(0, 0, 14)))); me.root.rotation.y = yawOf(flat(P(L.oasis - 10, (L.r0 + L.r1) / 2)).sub(flat(me.root.position))); camYaw = me.root.rotation.y + Math.PI; spd = 0; myHp = 3; foe = null; mode = 'ride'; });
   say('Tops', 'Dash drank and feels better. That guard is still out there. Let\'s try again!', 3600);
-  setControls(true); hud.classList.remove('hidden'); busy = false;
+  setControls(true); hud.classList.remove('hidden'); busy = false; calmT = 5;
 }
 
 // ---------------- 5 beaten: Rattlejaw's drawbridge comes down (seen from near the fort)
@@ -383,7 +384,7 @@ function update(dt, rdt) {
   if (mode === 'ride' && controls && !busy) { ride(dt); places(dt); } if (!me) return;
   // keep a few guards out on the sand; when few are left, more ride out toward you
   const st = layerState(sv, L), want = st.beaten < L.strays.need ? 3 : 1, riding = mode === 'ride' && !busy;
-  if (riding) { spawnT -= dt; const n = alive().length; if (n < want && spawnT <= 0) { const charge = n === 0 || st.beaten >= 2; spawnStray(true, charge); spawnT = 6; if (charge) say('Tops', 'Here comes another guard!', 2200); } }
+  if (riding) { spawnT -= dt; calmT = Math.max(0, calmT - dt); const n = alive().length; if (n < want && spawnT <= 0) { const charge = n === 0 || st.beaten >= 2; spawnStray(true, charge); spawnT = 6; if (charge && n <= 1) say('Tops', 'Here comes another guard!', 2200); } }
   for (const s of strays) { if (s.st === 'gone') continue; if (riding && s.st !== 'dead') strayTick(s, dt); if (busy && !riding) { /* frozen while a fight or a scene plays */ }
     if (s.d.root.position.distanceTo(me.root.position) < 160) { updateDino(s.d, dt); tickWaits(s.d); } }
   // Rattlejaw paces his yard; the door guards watch you
@@ -406,7 +407,7 @@ function update(dt, rdt) {
 
 // ---------------- start a layer
 export async function runLayer(layer, save, o = {}) {
-  L = layer; sv = save; opts = o; leaving = false; busy = false; myHp = 3; spawned = 0; spawnT = 2; strays = []; cages = []; guards = []; puffs = []; runners = []; foe = null; mode = 'idle'; T0 = 0; oasisOn = false;
+  L = layer; sv = save; opts = o; leaving = false; busy = false; myHp = 3; spawned = 0; spawnT = 8; calmT = 0; strays = []; cages = []; guards = []; puffs = []; runners = []; foe = null; mode = 'idle'; T0 = 0; oasisOn = false;
   world = newWorld(); world.userData.flags = []; world.userData.solid = []; S.groundY = groundY;
   setLook({ top: 0x4f7fc2, mid: 0xd9b48e, hor: 0xf0b27a, fog: [140, 620], hemiC: [0xfff0d8, 0x9a5a3c, 1.3], sunC: [0xffd8a0, 2.7] });
   fx = new FX(world, groundY); fx.skin = 0x4a2418; alertTpl = makeAlertTex();
