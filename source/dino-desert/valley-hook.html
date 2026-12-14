@@ -1,0 +1,39 @@
+<script>
+/* The Desert King hook (added Dec 2026). The valley's own code is in the big script above; this only adds
+   a Trail Gate button next to the Map button, and once, a card that sends Lemon to the Raid. Source: source/dino-desert/valley-hook.html */
+(function () {
+  var URL = './desert/';
+  function desert() { try { var s = JSON.parse(localStorage.getItem('dinoValley.v1') || 'null'); return (s && s.desert) || null; } catch (e) { return null; } }
+  function addBtn() {
+    var row = document.querySelector('.hud-top .hud-row');
+    if (!row || row.querySelector('.desert-btn')) return;
+    var a = document.createElement('a'); a.href = URL; a.className = 'btn paper small desert-btn'; a.setAttribute('aria-label', 'Trail Gate: the Desert');
+    a.innerHTML = '<span style="font-size:22px">🏜️</span><span>Trail Gate</span>';
+    a.style.textDecoration = 'none'; a.style.color = 'inherit';
+    row.insertBefore(a, row.firstChild);
+  }
+  function raidCard() {
+    var d = desert(); if (d && d.raid) return;
+    if (localStorage.getItem('dinoDesert.hookSeen')) return;
+    var S = window.__dvApp && window.__dvApp.S, row = document.querySelector('.hud-top .hud-row');
+    if (!S || !(S.dinos && Object.keys(S.dinos).length)) return; // only once Lemon already plays the valley
+    if (document.body.classList.contains('cinema-on') || !row || row.closest('.hidden')) return;
+    localStorage.setItem('dinoDesert.hookSeen', '1');
+    var w = document.createElement('div');
+    w.style.cssText = 'position:fixed;inset:0;z-index:9000;display:flex;align-items:center;justify-content:center;background:rgba(30,18,8,.55)';
+    w.innerHTML = '<div style="width:min(440px,90vw);background:#fff6df;border:4px solid #2b1d12;border-radius:22px;box-shadow:0 8px 0 rgba(43,29,18,.85);padding:20px 22px;text-align:center;font-family:Andika,system-ui,sans-serif;color:#2b1d12">'
+      + '<div style="font-size:15px;letter-spacing:.06em;text-transform:uppercase;color:#a4471f;font-weight:700">Something happened in the night</div>'
+      + '<div style="font-family:\'Lilita One\',system-ui;font-size:30px;margin:6px 0 8px">The valley is too quiet…</div>'
+      + '<div style="font-size:18px;line-height:1.35">Giant footprints lead to the Trail Gate. Ride out with Dash and find out who did this.</div>'
+      + '<div style="display:flex;gap:10px;justify-content:center;margin-top:16px"><a href="' + URL + '" style="background:#e8642f;color:#fff;border:3px solid #2b1d12;border-radius:16px;padding:10px 20px;font-size:20px;font-weight:700;text-decoration:none;box-shadow:0 4px 0 #2b1d12">Go see</a>'
+      + '<button type="button" style="background:#fff6df;border:3px solid #2b1d12;border-radius:16px;padding:10px 18px;font-size:18px;font-weight:700;box-shadow:0 4px 0 #2b1d12;cursor:pointer">Later</button></div></div>';
+    w.querySelector('button').onclick = function () { w.remove(); };
+    document.body.appendChild(w);
+  }
+  var tries = 0;
+  var t = setInterval(function () {
+    addBtn(); tries++;
+    if (tries > 6 && tries % 5 === 2 && !localStorage.getItem('dinoDesert.hookSeen')) raidCard();
+  }, 1000);
+})();
+</script>
