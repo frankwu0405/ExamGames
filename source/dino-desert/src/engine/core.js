@@ -11,7 +11,13 @@ export const h = (tag, attrs = {}, ...kids) => { const e = document.createElemen
 export const Q = new URLSearchParams(location.search);
 
 // ---------------- renderer, camera, light
-export const R = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: Q.has('shot') });
+// If this device can't make a 3D canvas, a stand-in keeps the flat parts (map, questions, cards) working.
+function makeR() {
+  try { return new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: Q.has('shot') }); }
+  catch (e) { const n = () => {}; return { noGL: true, setPixelRatio: n, setSize: n, render: n, shadowMap: {}, domElement: document.createElement('div') }; }
+}
+export const R = makeR();
+export const NOGL = !!R.noGL;
 R.setPixelRatio(Math.min(1.5, devicePixelRatio || 1)); R.setSize(innerWidth, innerHeight); R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFShadowMap;
 R.outputColorSpace = THREE.SRGBColorSpace; R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.05; R.localClippingEnabled = true;
 R.domElement.className = 'gl'; document.body.append(R.domElement);

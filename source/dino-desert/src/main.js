@@ -4,11 +4,19 @@
 import { loadModels } from './engine/dino.js';
 import { loadRider } from './engine/rider.js';
 import { sound } from './engine/sound.js';
-import { h, Q, card, fade } from './engine/core.js';
+import { h, Q, card, fade, NOGL } from './engine/core.js';
 import { load, save, ranger, fresh } from './save.js';
 import { showMap, hideMap, REGIONS } from './map.js';
 import { runFight, rideOff, leaveFight } from './fight.js';
 import { runRaid } from './raid.js';
+import { ask } from './qbox.js';
+import { BANK } from './bank.js';
+
+// ?qtest shows the question box alone, one of each kind in turn (?qtest=match for one kind, &hard for the hard versions).
+async function qtest() {
+  document.body.classList.add('qtest'); const k = Q.get('qtest'); const items = BANK.filter(it => !k || it.k === k);
+  for (let i = 0; ; i = (i + 1) % items.length) { const ok = await ask({ item: items[i], hard: Q.has('hard') }); if (!ok) i--; }
+}
 
 const FRESH = Q.has('fresh');
 const sv = FRESH ? fresh() : load();
@@ -37,6 +45,9 @@ async function playStop(stop, again) {
 (async () => {
   const loading = h('div', { class: 'loading' }, h('b', {}, 'The Desert King'), h('span', {}, 'Loading…')); document.body.append(loading);
   await loadModels(); await loadRider(); loading.remove();
+  if (NOGL && !Q.has('map') && !Q.has('qtest')) await card({ kick: 'Heads up', title: 'No 3D here', text: 'This browser can’t draw the 3D desert. Try another browser, or turn on hardware acceleration. The map still works.', go: 'Open the map' });
+  if (Q.has('qtest')) return qtest();
+  if (NOGL) return toMap();
   if (Q.get('stop')) { const s = findStop(Q.get('stop')); if (s) return playStop(s); }
   if (Q.has('raid') || (!sv.raid && !Q.has('map'))) return raid();
   toMap();
