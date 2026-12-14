@@ -13,6 +13,26 @@ A top-down sketch of the layout is in `source/dino-desert/docs/kingdom-sketch.sv
 
 ---
 
+## 0. The opening, rebuilt (Frank, 14 Dec, 23:38 Taipei next morning)
+Frank asked for the bridge from the island to the desert before anything else. It replaces scenes 0a, 0b and 1 above. Storyboard: docs/opening-storyboard.svg.
+1. **The morning** (valley): Lemon finds the valley empty. Smashed fences, giant three-toed tracks, crown banners. No dinos anywhere.
+2. **The rumble**: the ground shakes, the sea drains away and sand pours in under the islands, live.
+3. **A roar from far off**: dust on the southern horizon, a roar. The King speaks from afar (speech box with no portrait) and teases the ranger. He is never shown. His towers are not shown in the valley any more either.
+4. **Dash**: a small raptor peeks out from behind a rock near the edge. The only dino left. He joins Lemon.
+5. **Off the edge**: Lemon walks to the edge with Dash and steps down onto the sand. The desert page starts.
+6. **The first battle**: on the sand flats a raider (Scar) attacks. The King does not appear on the wall after it any more.
+7. **The map**: the beaten raider drops the King's map; it unrolls. The map screen is only available after this.
+8. **The sky view**: the camera rises over the whole kingdom (all 4 walled layers and the palace), then dives to the Red Badlands' wall, then the half-circle map opens.
+Assumption: Tops was taken with the others (Dash is the only one left), so he can't guide in the opening; he is freed in the Red Badlands. Until Frank says otherwise.
+
+### Build phases for the opening
+| Phase | Covers | What Frank sees after it |
+|---|---|---|
+| O1 | Scenes 1-3 in the valley test copy: empty valley, rumble, sand rising, roar, the King's voice | Pictures of the story and speech boxes; the 3D on his tablet |
+| O2 | Scenes 4-5: Dash behind the rock, walking off the edge onto the sand | Dash's entrance and the walk, on his tablet; the ride-off button picture |
+| O3 | Scene 6: the first battle on the sand flats, no King reveal, the raider drops the map | The fight with questions (pictures), the map drop |
+| O4 | Scenes 7-8: the map unrolling, the sky view of the kingdom, into the half-circle map | The map unrolling (pictures); the sky view on his tablet |
+
 ## 1. The story in one breath
 Lemon comes home from an early-morning ride on Dash and finds Dino Valley empty: smashed fences, giant three-toed tracks, a red banner with a gold crown. **The Desert King** wants every dino working for him: hauling stone, digging iron, building his palace. He can't stand dinos who just play. In the night his sandstorm rolled in from the south and buried the water around the islands: the bottom of every island now sits in sand, and his raiders walked straight over it and took the whole valley. Dash is the only dino left, because he was out with Lemon. Lemon rides Dash off the island's edge onto the sand and fights his way in, wall by wall, to the King's palace.
 Along the way he beats the King's army, eats them to grow, breaks open cages, and wins back three more fighters. Each one is needed for a new kind of enemy. At the palace, all four take on the King.
