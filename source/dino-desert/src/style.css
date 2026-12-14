@@ -120,3 +120,13 @@ body.onmap .gl, body.onmap .ui { visibility: hidden; }
 /* ?qtest: the question box on a plain desert background */
 body.qtest { background: linear-gradient(#f6d79a, #e2a660 60%, #c97c3f); }
 body.qtest .gl { display: none; }
+/* the layer ride areas: progress, map button, the oasis panel */
+.ui > .lhud { position: absolute; left: 12px; right: 12px; top: calc(10px + env(safe-area-inset-top, 0px)); display: flex; justify-content: space-between; align-items: flex-start; pointer-events: none; }
+.lhud .lprog { display: flex; flex-direction: column; gap: 4px; background: rgba(43,29,18,.62); border-radius: 14px; padding: 8px 12px 10px; }
+.lhud .lprog b { font: 400 21px var(--display); color: #fff; letter-spacing: .02em; }
+.lhud .lprog small { font: 700 12px var(--body); color: #fff7e6; letter-spacing: .1em; text-transform: uppercase; }
+.lhud .pips i { width: 22px; height: 22px; }
+.lmap { pointer-events: auto; font: 400 19px var(--display); background: var(--paper); color: var(--ink); border: 3px solid var(--ink); border-radius: 14px; padding: 8px 14px; box-shadow: 0 4px 0 var(--ink); cursor: pointer; }
+.loasis { position: absolute; left: 50%; bottom: calc(22px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); width: min(440px, 92vw); background: var(--paper); border: 4px solid var(--ink); border-radius: 18px; padding: 12px 16px 16px; text-align: center; box-shadow: 0 6px 0 var(--ink); }
+.loasis b { font: 400 24px var(--display); color: var(--ink); } .loasis p { margin: 4px 0 12px; font: 16px/1.35 var(--body); color: var(--ink); }
+.loasis .go { font-size: 20px; padding: 10px 18px; }

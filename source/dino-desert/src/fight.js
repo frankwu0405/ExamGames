@@ -107,12 +107,17 @@ function addBag(d) { const u = d.len / 6, b = d.blob.Torso || d.blob.Body, z = (
   const box = new THREE.Mesh(new THREE.BoxGeometry(u * .34, u * .42, u * .55), leather); box.position.y = -u * .16; box.castShadow = true; bag.add(box);
   const strap = new THREE.Mesh(new THREE.BoxGeometry(u * .36, u * .05, u * .08), dark); strap.position.set(0, -u * .1, 0); bag.add(strap);
   bag.position.set(-w * 1.05, y + u * .02, z); d.attach(bag, 'body'); return bag; }
-function build() {
-  me = makeDino('raptor', { len: 6.6, colors: { Brown: 0x3f8f4a, LightBrown: 0xe9d27a, Black: 0x24170f }, eyes: { f: .42, u: .7, r: .2, iris: 0xf2b632, slit: false, lid: 0x2f6b39, brow: 0x24502c, fwd: .4, sink: .3 } });
+// Dash with his saddle, the ranger, and Tops in the saddlebag (also used by the layer ride areas)
+export function makeDash(stage = 'Hatchling') {
+  const me = makeDino('raptor', { len: 6.6, colors: { Brown: 0x3f8f4a, LightBrown: 0xe9d27a, Black: 0x24170f }, eyes: { f: .42, u: .7, r: .2, iris: 0xf2b632, slit: false, lid: 0x2f6b39, brow: 0x24502c, fwd: .4, sink: .3 } });
   addBandana(me, 0xd8443a); me.name = 'Dash'; const seat = addSaddle(me, .62);
-  rider = makeRider(1.5); seat.add(rider.root); rider.root.updateMatrixWorld(true);
-  if (dashStage !== 'Hatchling') { me.root.scale.setScalar(1.28); addSpikes(me, 0xf1e6cc, 9, 1.1, [me.saddleZ, me.len * .13]); }
-  tops = makeTops(.95); const bag = addBag(me); bag.add(tops.root); tops.root.position.set(0, -me.len * .045, -me.len * .02);
+  const rider = makeRider(1.5); seat.add(rider.root); rider.root.updateMatrixWorld(true);
+  if (stage !== 'Hatchling') { me.root.scale.setScalar(1.28); addSpikes(me, 0xf1e6cc, 9, 1.1, [me.saddleZ, me.len * .13]); }
+  const tops = makeTops(.95); const bag = addBag(me); bag.add(tops.root); tops.root.position.set(0, -me.len * .045, -me.len * .02);
+  return { me, rider, tops };
+}
+function build() {
+  ({ me, rider, tops } = makeDash(dashStage));
   me.root.position.copy(NEAR ? V(CAMP.x - 4, 0, CAMP.z + 62) : START); ground(me.root.position); me.root.rotation.y = Math.PI; camYaw = 0; scene.add(me.root);
   foe = makeDino('trex', { len: 8.6, tint: 0xd27a52, eyes: { f: .5, u: .78, r: .15, iris: 0xff3a1e, glow: true, slit: true, lid: 0x3a1c12, brow: 0x2a120a, fwd: .25, white: 0xf0d8a8, sink: .55, flat: .55 } });
   foe.slit = true; foe.plates = addArmour(foe, [.66, .55, .44]); addPaint(foe, 0xe8dcc8); addScar(foe, 1); setMood(foe, 'calm');
