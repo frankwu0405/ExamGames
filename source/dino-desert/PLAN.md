@@ -2,7 +2,7 @@
 
 Status: plan, 13 Dec 2026, revised 14 Dec 2026 with Frank's two changes and his answers on the crossing, strays and layout:
 1. **The opening happens on the real Dino Valley island**, and the story gives a reason to cross from the island to the desert (section 6, scene 0).
-2. **The stop-by-stop map is replaced by a faked open world**: the King's kingdom is a half-circle of walled layers. In each layer you ride freely, stray enemies wander, and a heavily guarded boss sits in the middle. Beating the boss breaks open the gate to the next layer (sections 2 and 5).
+2. **The stop-by-stop map is replaced by a faked open world**: the King's kingdom is a half-circle of walled layers. In each layer you ride freely, stray enemies wander, and a heavily guarded boss holds a fort on the far side. Beating the boss breaks open the gate to the next layer (sections 2 and 5).
 
 All Desert King work lives on the **desert-test** branch, not in the live game, until Frank says it's ready.
 
@@ -55,7 +55,7 @@ The King's land is a **half-circle** whose **flat edge faces the Dino Valley isl
 - **The map** is a top-down view of the half-circle that fills in as you ride (fog of war), showing you, the strays left, cages and the boss fort.
 
 ### What's in every layer
-- **Where you come in:** layer 1 from the sand flats at its western tip; every later layer through the broken gate behind the last boss, at the middle of the band. An **oasis camp** sits just inside: heal leaves, swap dinos, save, ride home.
+- **Where you come in:** layer 1 from the sand flats at its western tip; every later layer through the broken gate behind the last boss. **The gates zig-zag** (Frank, 14 Dec): forts and gates sit at different angles, alternating sides, so each gate lets you into the next layer far from its boss and you ride that layer end to end. Layer 1's fort is on the east side, layer 2's on the west, layer 3's on the east, layer 4's on the west, and its gate opens onto the Palace. An **oasis camp** sits just inside: heal leaves, swap dinos, save, ride home.
 - **Stray enemies, required:** loose patrols and small packs wandering the open ground. **Beat 5 in a layer** and the boss fort's horns fall silent and its drawbridge drops. A counter shows it ("Guards beaten 3 / 5").
 - **Finding strays is never a hunt:**
   - strays **come to you**: once one sees you, it rides at you, so standing in the open is enough;
@@ -63,11 +63,11 @@ The King's land is a **half-circle** whose **flat edge faces the Dino Valley isl
   - each stray kicks up a **dust trail** you can see from far off;
   - more ride out of the fort when only a few are left, so the count can always be finished.
 - **Each stray fight is short** (2–3 questions) and starts where you meet it. The camera swings into the over-the-shoulder fight view and back out when it's done.
-- **The boss fort in the middle of the band:** high walls, towers, banners, a ring of patrols, the boss's roar now and then. It's in view from the moment you come in, and it's meant to look too dangerous to approach.
+- **The boss fort, across the layer from where you come in:** high walls, towers, banners, a ring of patrols, the boss's roar now and then. Its towers and banners show over the ridges from the moment you come in, and it's meant to look too dangerous to approach.
 - **Beat the boss → the gate behind the fort breaks open** (the gate cracks and falls, dust, the next landscape beyond).
 - **Cages to find:** valley dinos in small optional camps and hidden off the roads, with a "12 / 20 freed" counter. Freeing one sends it home across the sand. Cage camps are optional, but they give extra growth.
 
-| Layer | Look | Strays | Hazard / set piece | Boss in the middle | You free |
+| Layer | Look | Strays | Hazard / set piece | Boss (fort) | You free |
 |---|---|---|---|---|---|
 | 1. Red Badlands | Red mesas, bones, raider camps | Raiders, **packs** of Sand Raptors | Quicksand; watchtowers that spot you | **Rattlejaw** | **Brick** (Triceratops) |
 | 2. Iron Quarry | Grey-red canyons, mine carts, cranes, chains | **Armour** brutes, chained work gangs | Mine-cart chase; a crane drops crates | **Ironhide** | **Spike** (Stegosaurus) |
@@ -180,7 +180,7 @@ Each has an entrance scene, 3 phases (like the Underworld generals), a scar or s
 |---|---|---|
 | 0a | **The Raid** (on the real Dino Valley island) | Played inside the valley game itself. Dawn, Lemon rides home on Dash: the valley is empty and grey, fences smashed, giant three-toed tracks, red crown banners. Tops trembling in the barn: "Giant dinos with crowns… they took everyone!" |
 | 0b | **The sand** | The tracks lead to the island's southern edge. Where the water was yesterday, there's sand as far as you can see, piled against the cliffs, with red cliffs and the King's towers on the horizon. Tops climbs into the saddlebag. Ride off the edge onto the sand |
-| 1 | The landing | The sand flats lead to the western tip of the Red Badlands. Scar guards the landing (the lab fight), then the King's reveal from the outer wall (built). Then the layer opens up, with Rattlejaw's fort on the horizon |
+| 1 | The landing | The sand flats lead to the western tip of the Red Badlands. Scar guards the landing (the lab fight), then the King's reveal from the outer wall (built). Then the layer opens up, with Rattlejaw's fort far off on the east side |
 | 2 | Rattlejaw's fort | Pack ambush at the drawbridge; Brick chained to a wagon. Brick breaks free and fights alongside you, the first team-up. The Iron Gate cracks open |
 | 3 | The Iron Quarry | Valley dinos digging in chains while Ironhide whips them. You free them camp by camp. Spike in the mine, too scared to leave |
 | 4 | The Dune Sea | Sandstorm, shadows of wings. The giant skeleton. Queen Shriek's nest of stolen eggs; the eggs come home and hatch |
@@ -280,4 +280,4 @@ If the finals are close, keep the full story but cut to **3 strays and 1 cage ca
 ### Settled on 14 Dec
 - Crossing: no bridge and no new island. The King's sand fills in under the islands, and you ride off the island's edge into the desert (section 2).
 - Strays: required, 5 per layer, made easy to find.
-- Layout: the flat edge faces the islands and is where you arrive, four walled layers run from outside in, and the Palace is at the centre.
+- Layout: the flat edge faces the islands and is where you arrive, the forts and gates zig-zag from side to side, four walled layers run from outside in, and the Palace is at the centre.
