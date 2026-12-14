@@ -32,7 +32,7 @@ export function ask(o = {}) {
   const it = o.item || pick(o.unit), v = variant(it, o.hard), box = h('div', { class: 'qo k-' + v.k }), msg = h('div', { class: 'qm' });
   qp.innerHTML = ''; qp.classList.toggle('hard', !!(o.hard && it.hard));
   qp.append(h('p', { class: 'q' }, h('em', {}, v.s + (o.hard && it.hard ? ' · Hard' : '')), v.q), box, msg); window.__qv = v;
-  const clue = () => v.hint || (typeof v.a === 'string' && v.k !== 'tf' ? `It starts with “${v.a[0]}”.` : 'Read it again, slowly.');
+  const clue = () => v.hint || ((v.k === 'type' || v.k === 'tiles') ? `It starts with “${v.a[0]}”.` : 'Read it again, slowly.');
   const B = (t, cls) => h('button', { type: 'button', class: cls }, t);
   return new Promise(res => { let done = false;
     const end = (ok, el) => { if (done) return; done = true; keyFn = null; box.querySelectorAll('button,input').forEach(x => x.disabled = true); sound(ok ? 'right' : 'wrong');

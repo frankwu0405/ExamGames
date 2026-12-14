@@ -8,12 +8,12 @@ export const UNITS = {
 };
 export const BANK = [
   // ---- choose
-  { u: 'sample1', s: 'Math', k: 'choice', q: 'Round 467 to the nearest ten.', a: '470', o: ['460', '470', '500'],
-    hard: { k: 'choice', q: 'Round 4,651 to the nearest hundred.', a: '4,700', o: ['4,600', '4,700', '4,650', '5,000'] } },
-  { u: 'sample2', s: 'Science', k: 'choice', q: 'Which sense organ helps you smell?', a: 'nose', o: ['ear', 'nose', 'skin'],
-    hard: { k: 'choice', q: 'Which part of a plant takes in water from the soil?', a: 'roots', o: ['leaves', 'roots', 'flower', 'seeds'] } },
-  { u: 'sample3', s: 'Grammar', k: 'choice', q: '___ she like pizza?', a: 'Does', o: ['Do', 'Does', 'Is'],
-    hard: { k: 'choice', q: 'Which sentence is right?', a: 'He doesn’t have a pet.', o: ['He don’t have a pet.', 'He doesn’t have a pet.', 'He doesn’t has a pet.', 'He not have a pet.'] } },
+  { u: 'sample1', s: 'Math', k: 'choice', q: 'Round 467 to the nearest ten.', a: '470', o: ['460', '470', '500'], hint: 'Look at the ones: 7 is 5 or more, so round up.',
+    hard: { k: 'choice', q: 'Round 4,651 to the nearest hundred.', a: '4,700', o: ['4,600', '4,700', '4,650', '5,000'], hint: 'Look at the tens: 5 or more rounds the hundreds up.' } },
+  { u: 'sample2', s: 'Science', k: 'choice', q: 'Which sense organ helps you smell?', a: 'nose', o: ['ear', 'nose', 'skin'], hint: 'Sniff, sniff!',
+    hard: { k: 'choice', q: 'Which part of a plant takes in water from the soil?', a: 'roots', o: ['leaves', 'roots', 'flower', 'seeds'], hint: 'It grows under the ground.' } },
+  { u: 'sample3', s: 'Grammar', k: 'choice', q: '___ she like pizza?', a: 'Does', o: ['Do', 'Does', 'Is'], hint: 'She, he and it take “does”.',
+    hard: { k: 'choice', q: 'Which sentence is right?', a: 'He doesn’t have a pet.', o: ['He don’t have a pet.', 'He doesn’t have a pet.', 'He doesn’t has a pet.', 'He not have a pet.'], hint: 'After “doesn’t”, use the plain verb: have.' } },
   // ---- true / false
   { u: 'sample1', s: 'Math', k: 'tf', q: '9 × 3 = 27', a: 'True',
     hard: { k: 'tf', q: '6 × 7 is the same as 7 × 6, and both are 43.', a: 'False', hint: '6 × 7 = 42.' } },
