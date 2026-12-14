@@ -1,6 +1,6 @@
 # Dino Valley finals arc: The Desert King: full plan
 
-Status: plan, 13 Dec 2026, revised 14 Dec 2026 with Frank's two changes:
+Status: plan, 13 Dec 2026, revised 14 Dec 2026 with Frank's two changes and his answers on the crossing, strays and layout:
 1. **The opening happens on the real Dino Valley island**, and the story gives a reason to cross from the island to the desert (section 6, scene 0).
 2. **The stop-by-stop map is replaced by a faked open world**: the King's kingdom is a half-circle of walled layers. In each layer you ride freely, stray enemies wander, and a heavily guarded boss sits in the middle. Beating the boss breaks open the gate to the next layer (sections 2 and 5).
 
@@ -12,7 +12,7 @@ A top-down sketch of the layout is in `source/dino-desert/docs/kingdom-sketch.sv
 ---
 
 ## 1. The story in one breath
-Lemon comes home from an early-morning ride on Dash and finds Dino Valley empty: smashed fences, giant three-toed tracks, a red banner with a gold crown. **The Desert King** wants every dino working for him: hauling stone, digging iron, building his palace. He can't stand dinos who just play. His raiders came over the sea on war-rafts and took the whole valley back to his kingdom on the desert coast. Dash is the only dino left, because he was out with Lemon. Lemon and Dash find one raft the raiders left stuck on the rocks, sail it across, and fight their way in, wall by wall, to the King's palace.
+Lemon comes home from an early-morning ride on Dash and finds Dino Valley empty: smashed fences, giant three-toed tracks, a red banner with a gold crown. **The Desert King** wants every dino working for him: hauling stone, digging iron, building his palace. He can't stand dinos who just play. His kingdom is right across the water from the islands: you can see its red cliffs from Sunny Beach. In the night his raiders came over the Old Causeway, smashed the Trail Gate and took the whole valley. Dash is the only dino left, because he was out with Lemon. Lemon rides Dash over the causeway and fights his way in, wall by wall, to the King's palace.
 Along the way he beats the King's army, eats them to grow, breaks open cages, and wins back three more fighters. Each one is needed for a new kind of enemy. At the palace, all four take on the King.
 
 ### Characters
@@ -23,39 +23,47 @@ Along the way he beats the King's army, eats them to grow, breaks open cages, an
 | **Tops** (baby Triceratops) | Hid in the barn during the raid. Rides along in a saddlebag as the guide, too small to fight. All the "Tops:" lines |
 | **Grandpa Bronto** | Taken. Seen hauling the King's statue in the forest (emotional scene). Freed at the very end |
 | **The Desert King** | Giant sail-backed rex with a crown, scars and gold armour. Talks big, believes "dinos are for WORK" |
-| **Four champions** | One per region, each the King's general (section 5) |
+| **Four champions** | One per layer, each the King's general (section 4) |
 
 ---
 
 ## 2. The kingdom: a half-circle of walled layers
-The King's land is a **half-circle on the desert coast**. Its flat side is a wall of mountains, with the **Palace** at the middle of it. Four layers curve around the palace like rings of an onion cut in half, each with its own landscape. Each layer is closed off by a **wall with one great gate**. You arrive from the sea at the outermost layer and work inwards.
+The King's land is a **half-circle** whose **flat edge is the coast**, facing the Dino Valley islands across a narrow strait. The **Palace** stands at the centre of the half-circle, on a sea cliff in the middle of that coast. Four layers curve around it like an onion cut in half, each with its own landscape and closed off by a **wall with one great gate**. You come in at the outermost layer and work inwards. The sketch is in `docs/kingdom-sketch.svg`.
 
 ```
-                 ~~~~~~ mountains ~~~~~~
-                 (  [ THE PALACE ]  )
-              (   4. FOREST KINGDOM   )        each ring = one layer
-           (    3. DUNE SEA & SPIRES     )     each ")" = a wall with one gate,
-        (       2. IRON QUARRY             )   opened by that layer's boss
-     (          1. RED BADLANDS               )
-   ~~~~~~~~~~~~~~~ landing beach ~~~~~~~~~~~~~~~~
-   ~~~~~~~~~~~~~~~~~~~~ the sea ~~~~~~~~~~~~~~~~~~
-                    ( Dino Valley island )
+          (  (  (  (  1. RED BADLANDS (outer)  )  )  )  )
+             (  (  (  2. IRON QUARRY        )  )  )
+                (  (  3. DUNE SEA & SPIRES  )  )
+                   (  4. FOREST KINGDOM     )
+  ======= coast ======[ THE PALACE ]====== coast =======
+  ~~~~~~~~~~~~~~~~~~~~~~~ the strait ~~~~~~~~~~~~~~~~~~~
+   ↑ Old Causeway
+  ( Dino Valley islands )
 ```
+
+### Getting there and back: the Old Causeway
+- The desert is **just across the water** from the islands. From Sunny Beach you can see the red cliffs and, far off, the palace towers.
+- A long, low **stone causeway** runs from the valley's outermost island to the desert shore at the western tip of the outer layer. It's built like the valley's own island bridges and uses the same **tap-to-travel**. The **Trail Gate** at its island end always kept it shut; the raiders smashed it.
+- Going home is just as easy: ride back over the causeway, or use **Ride home** at any oasis. The valley and the desert feel like next-door neighbours.
 
 ### It's an open world, faked
-- **Each layer is one ridable 3D area:** a curved band you can ride around freely on Dash, about 1–2 minutes from one end to the other. Its two ends close against the sea cliffs and the mountains, so it never needs a hard edge in view.
-- **Walls are real scenery:** stone or timber walls with towers and torches. The outer wall is behind you; the inner wall ahead is closed until its boss falls.
-- **Only one layer is loaded at a time.** Going through a gate is a short ride-through scene that loads the next layer. Layers you've cleared stay open to ride back to.
-- **The map** becomes a top-down view of the half-circle that fills in as you ride (fog of war), with your position, cages found, camps and the boss fort.
+- **Each layer is one ridable 3D area:** a curved band you ride freely on Dash, about 1–2 minutes from end to end. Both ends run down to the sea cliffs on the coast, so there's never a hard edge in view.
+- **Walls are real scenery:** stone or timber walls with towers and torches. The inner wall stays shut until the layer's boss falls.
+- **Only one layer is loaded at a time.** Riding through a gate is a short scene that loads the next layer. Cleared layers stay open.
+- **The map** is a top-down view of the half-circle that fills in as you ride (fog of war), showing you, the strays left, cages and the boss fort.
 
 ### What's in every layer
-- **The gate you came in by** at the middle of the outer wall, with an **oasis camp** just inside it: heal leaves, swap dinos, save.
-- **Stray enemies** that wander in loose groups across the open ground: lone raiders, small raptor packs, patrols on the roads. Ride into one, or let one spot you, and a short fight starts right there (2–3 questions). They come back over time, so there's always something to fight.
-- **Three guard camps**, spread over the left and right arms of the layer: a captain, guards and a cage of valley dinos. These are the old "stops": each one is one school unit and its word list. You can take them in **any order**.
-- **The boss fort in the middle**, right in front of the inner gate, so you see it from the moment you arrive: high walls, towers, banners, a ring of patrols, and the boss's roar now and then. It's meant to look too dangerous at first. **When all three camps fall, the horn-calls stop and the fort's drawbridge drops** (suggestion: this keeps a clear structure and stops a 3rd grader walking into the boss too early).
-- **Beat the boss → the gate in the inner wall breaks open** (a big scene: the gate cracks, falls, dust, the next landscape beyond).
-- **Cages to find:** valley dinos in the camps and hidden off the roads, with a "12 / 20 freed" counter. Freeing one sends it home to the valley.
-- **Guidance without a minimap:** tracks, smoke from the camps, Tops pointing. A small compass arrow appears only if he wanders a long way.
+- **Where you come in:** layer 1 from the causeway at its western tip; every later layer through the broken gate behind the last boss, at the middle of the band. An **oasis camp** sits just inside: heal leaves, swap dinos, save, ride home.
+- **Stray enemies, required:** loose patrols and small packs wandering the open ground. **Beat 5 in a layer** and the boss fort's horns fall silent and its drawbridge drops. A counter shows it ("Guards beaten 3 / 5").
+- **Finding strays is never a hunt:**
+  - strays **come to you**: once one sees you, it rides at you, so standing in the open is enough;
+  - **Tops points** at the nearest one ("Behind that mesa!") with a small arrow over his head;
+  - each stray kicks up a **dust trail** you can see from far off;
+  - more ride out of the fort when only a few are left, so the count can always be finished.
+- **Each stray fight is short** (2–3 questions) and starts where you meet it. The camera swings into the over-the-shoulder fight view and back out when it's done.
+- **The boss fort in the middle of the band:** high walls, towers, banners, a ring of patrols, the boss's roar now and then. It's in view from the moment you come in, and it's meant to look too dangerous to approach.
+- **Beat the boss → the gate behind the fort breaks open** (the gate cracks and falls, dust, the next landscape beyond).
+- **Cages to find:** valley dinos in small optional camps and hidden off the roads, with a "12 / 20 freed" counter. Freeing one sends it home over the causeway. Cage camps are optional, but they give extra growth.
 
 | Layer | Look | Strays | Hazard / set piece | Boss in the middle | You free |
 |---|---|---|---|---|---|
@@ -63,7 +71,7 @@ The King's land is a **half-circle on the desert coast**. Its flat side is a wal
 | 2. Iron Quarry | Grey-red canyons, mine carts, cranes, chains | **Armour** brutes, chained work gangs | Mine-cart chase; a crane drops crates | **Ironhide** | **Spike** (Stegosaurus) |
 | 3. Dune Sea & Sky Spires | White dunes, tall rock spires, nests | **Sky** (pterosaurs diving) | Sandstorms roll across (fog, dives from the haze) | **Queen Shriek** | **Bo** (Brontosaurus) |
 | 4. Forest Kingdom | Giant trees, vines, cage villages, the King's statue | **Giants** (war long-necks) and the King's Guard | Hide in ferns from the Guard | **Grumble the Tower** | Grandpa Bronto and the last cages |
-| Palace | Temple courtyard against the mountains, throne of bones | Everything | Final arena | **The Desert King** | Everyone home |
+| Palace | Temple on the sea cliff, throne of bones | Everything | Final arena | **The Desert King** | Everyone home |
 
 ---
 
@@ -107,7 +115,7 @@ Growth comes from eating. Bigger enemies fill more of the meter. Champions fill 
 
 ### Swapping and losing
 - **Swap** between questions with the dino buttons along the bottom. The rider leaps from one saddle to the other (a 1-second scene). Off-duty fighters wait at the edge of the arena, so no more than 2–3 dinos are animated at once.
-- **Leaves:** each fighter has its own 3 leaves. They refill at an oasis or after a won camp.
+- **Leaves:** each fighter has its own 3 leaves. They refill at an oasis or after a won fight at a camp or fort.
 - **Losing a fighter:** the lab's "taken" scene. The enemy drags it off, and it's locked in a cage at the **next** fort. You keep going with the others and free it when you take that fort.
 - **Losing your last free fighter** (or Dash in layer 1): the ranger is alone in the sand. A short **sneak-in scene** follows: one quiz gate to pick the cage lock at night. Then you're back at that camp with that dino. No game over, but it costs time and stings.
 
@@ -159,14 +167,8 @@ Each has an entrance scene, 3 phases (like the Underworld generals), a scar or s
 ---
 
 ## 5. Fights in a layer
-- **Strays:** 2–3 questions from the layer's units, mixed. The fight happens where you meet them; the camera swings into the over-the-shoulder fight view and back out when it's over.
-- **Guard camps** (one school unit plus its word list each, like the Underworld), about 8–12 questions:
-  1. **Ride in.** Sneak past the lookouts behind rocks for a free first hit (ambush), or charge.
-  2. **Encounter scene.** The captain spots you, the "!", the roar.
-  3. **The fight.** The captain and one or two guards, or a pack.
-  4. **Horn-call wave.** Reinforcements, horde rounds.
-  5. **Break the cage.** One question per lock; each lock is shown as a padlock snapping.
-  6. **Eat and grow,** then free the valley dinos in the cage. They run off home.
+- **Strays** (5 required per layer): 2–3 questions each, drawn from the layer's units.
+- **Cage camps** (optional, about 2 per layer): 6–8 questions. Sneak up for a free first hit, fight the captain and a guard or a pack, then one question per lock; each lock is shown as a padlock snapping. Eat and grow, and the freed dinos run home.
 - **The boss fort** reviews all of the layer's units: the patrols at the drawbridge first, then the boss's three phases.
 
 ---
@@ -174,16 +176,16 @@ Each has an entrance scene, 3 phases (like the Underworld generals), a scar or s
 ## 6. Narrative scenes
 | # | Scene | What happens |
 |---|---|---|
-| 0a | **The Raid** (on the real Dino Valley island) | Played inside the valley game itself. Dawn, Lemon rides home on Dash; the valley is empty and grey, fences smashed, giant three-toed tracks, red crown banners. Tops trembling in the barn: "Giant dinos with crowns… they came from the sea! They took everyone!" |
-| 0b | **The crossing** | The tracks end at Sunny Beach in drag marks into the sea. One war-raft is stuck on the rocks, crown flag on its sail. Lemon and Tops free it (one question per rope), Dash jumps aboard, and they sail east. A night at sea, a storm, then red cliffs at dawn: the King's coast |
-| 1 | The landing | They land on the beach below the outer wall of the Red Badlands. The gate is guarded: Scar (the lab fight) is the gatekeeper, then the King's reveal on the wall (built). Through the gate, the first layer opens up |
+| 0a | **The Raid** (on the real Dino Valley island) | Played inside the valley game itself. Dawn, Lemon rides home on Dash: the valley is empty and grey, fences smashed, giant three-toed tracks, red crown banners. Tops trembling in the barn: "Giant dinos with crowns… they took everyone!" |
+| 0b | **The Trail Gate** | The tracks lead to the outermost island, where the Trail Gate on the Old Causeway lies smashed. Across the water: red cliffs and the King's towers, close enough to see. Tops climbs into the saddlebag. Tap the causeway to ride over |
+| 1 | The landing | The causeway ends on the desert beach at the western tip of the Red Badlands. Scar guards the landing (the lab fight), then the King's reveal from the outer wall (built). Then the layer opens up, with Rattlejaw's fort on the horizon |
 | 2 | Rattlejaw's fort | Pack ambush at the drawbridge; Brick chained to a wagon. Brick breaks free and fights alongside you, the first team-up. The Iron Gate cracks open |
 | 3 | The Iron Quarry | Valley dinos digging in chains while Ironhide whips them. You free them camp by camp. Spike in the mine, too scared to leave |
 | 4 | The Dune Sea | Sandstorm, shadows of wings. The giant skeleton. Queen Shriek's nest of stolen eggs; the eggs come home and hatch |
 | 5 | The Forest Kingdom | Huge trees, chanting work songs. **Grandpa Bronto hauling the King's statue.** Tops cries. You can't reach him yet (sets up the end) |
 | 6 | Grumble | The collar twist: Grumble walks home free |
 | 7 | **The Palace** | The King on his throne: "Dinos should WORK for a king, not play!" |
-| 8 | Ending | Cages open, every dino sails home on the King's rafts, a festival in the valley. The King's crown is a trophy in the ranger's house. The kingdom stays open for free rides |
+| 8 | Ending | Cages open, every dino walks home over the Old Causeway, a festival in the valley. The King's crown is a trophy in the ranger's house. The kingdom stays open for free rides |
 
 ### The final fight: the Desert King
 - **Round 1, four phases, one for each fighter:**
@@ -191,7 +193,7 @@ Each has an entrance scene, 3 phases (like the Underworld generals), a scar or s
   2. **Sky phase:** he calls Skyclaws, so you need Spike.
   3. **Pack phase:** his Guard pours in, so you need Dash.
   4. **Giant phase:** he stands up to full height, so you need Bo.
-- **The twist** (like the Underworld's): he falls… then **eats his own Guard and grows** into the **Titan King**. Your own power, turned against you. He smashes you out of the palace; you land outside the Forest Kingdom's gate. Two freed dinos get re-caged (the consequence), and the valley turns grey again.
+- **The twist** (like the Underworld's): he falls… then **eats his own Guard and grows** into the **Titan King**. Your own power, turned against you. He smashes you out of the palace; you land in the Forest Kingdom, outside the palace wall. Two freed dinos get re-caged (the consequence), and the valley turns grey again.
 - **Round 2 (Hard Mode):** every question uses its harder version. You need your dinos at Adult or Titan. Final move: a **four-dino team-up finisher**, then Dash (the first and last) takes the crown and the King is eaten.
 - **Grandpa Bronto** is freed from the throne chains, and everyone goes home.
 
@@ -208,8 +210,8 @@ Each has an entrance scene, 3 phases (like the Underworld generals), a scar or s
 
 ### Questions
 - The 7 kinds from the Underworld (choose, true/false, number, type, letter tiles, put in order, match), each with a normal and a hard version.
-- Content comes from Lemon's finals units. Each guard camp is one unit; strays and the boss fort mix the layer's units; the King mixes everything.
-- **Pacing:** layers (or camps) open by date toward the finals, with a grown-ups switch to open everything (like the Underworld).
+- Content comes from Lemon's finals units. Strays, cage camps and the boss fort draw from the layer's units (about 2–3 units per layer); the King mixes everything.
+- **Pacing:** layers open by date toward the finals, with a grown-ups switch to open everything (like the Underworld).
 
 ---
 
@@ -226,7 +228,8 @@ Each has an entrance scene, 3 phases (like the Underworld generals), a scar or s
 - **From the Underworld:** the question box (7 kinds plus hard versions), map unlocks, date pacing, and hordes.
 - **Valley hook** (small patch to the built valley, since its source is lost). The valley exposes its scene, camera, sky, dinos and cinema mode, which is enough to stage the Raid inside it:
   - the Raid opening (empty valley, grey sky, smashed fences, tracks, banners, Tops in the barn)
-  - the raft on Sunny Beach, which takes you to the desert page (the crossing plays there)
+  - the Old Causeway and the desert cliffs added to the valley's scenery, with tap-to-travel that opens the desert page
+  - freed dinos coming home over the causeway
   - freed dinos reappearing
   - the crown trophy in the house
 - **Save:** a `desert` section inside Lemon's existing DINO cloud save, so the valley can see who's been freed.
@@ -245,7 +248,7 @@ Each has an entrance scene, 3 phases (like the Underworld generals), a scar or s
 - The lab already runs a whole fight in one ~1 MB page. Each region adds its scenery and enemy gear, not new big files.
 
 ### Testing
-The lab's auto-play test (rides, answers right or wrong on purpose, takes screenshots) is kept and extended to every camp and boss, plus a hidden frame-rate readout for the iPad.
+The lab's auto-play test (rides, answers right or wrong on purpose, takes screenshots) is kept and extended to strays, camps and bosses, plus a hidden frame-rate readout for the iPad.
 
 ---
 
@@ -254,24 +257,25 @@ Each phase ships something Lemon can play.
 
 | Phase | Contents |
 |---|---|
-| **A. Foundation** | Lab → engine modules; question box with 7 kinds; save (all built). **To redo:** the Raid inside the valley, the crossing, the half-circle map, and the first layer's open ride area |
-| **B. Layer 1: Red Badlands** | The landing and Scar at the gate, strays, 3 guard camps, Sand Raptors, Raiders, Horn-callers, Rattlejaw's fort, cages, Dash's Young/Adult growth, **free Brick**, swapping, the Iron Gate breaking |
+| **A. Foundation** | Lab → engine modules; question box with 7 kinds; save (all built). **To redo:** the Raid inside the valley, the Old Causeway, the half-circle map, and the first layer's open ride area |
+| **B. Layer 1: Red Badlands** | The landing and Scar, 5 strays and the help to find them, cage camps, Sand Raptors, Raiders, Horn-callers, Rattlejaw's fort, cages, Dash's Young/Adult growth, **free Brick**, swapping, the Iron Gate breaking |
 | **C. Chapter 2: Iron Quarry** | Ironhides, Chain-tails, mine-cart set piece, Brick's moves and growth, Ironhide, **free Spike** |
 | **D. Chapter 3: Dune Sea** | Pterosaur model, sandstorm, Spike's moves, Queen Shriek, **free Bo** |
 | **E. Chapter 4 + Palace** | Forest Kingdom, War Long-necks, Guard, Grumble twist, Bo's moves, the King, the twist, Round 2, ending, Titan forms |
 
-If the finals are close, keep the full story but cut to **2 guard camps per layer**. If they're very close, merge the Quarry into the Badlands (Brick and Spike are freed in the same layer).
+If the finals are close, keep the full story but cut to **3 strays and 1 cage camp per layer**. If they're very close, merge the Quarry into the Badlands (Brick and Spike are freed in the same layer).
 
 ---
 
 ## 10. Still needed from Frank
-1. **Finals dates and content:** units, word lists, maths and science chapters. These set the number of camps and the opening dates.
+1. **Finals dates and content:** units, word lists, maths and science chapters. These set how many units each layer reviews and the opening dates.
 2. **The fighters' identities:** are Dash, Brick, Spike and Bo new characters, or should they be dinos Lemon already has in the valley (with their names)?
 3. **Tops** as the saddlebag guide: OK?
 4. **Pterosaur and King models:** build in code (free), or use Meshy (paid credits)?
 5. **Story calls:** eating the King at the end; Bo swallowing enemies whole; Grumble's collar twist.
 6. **Losing rule:** a taken fighter is caged at the next fort until you free it: OK?
-7. **Boss forts:** open once the layer's three camps fall (suggested), or open from the start?
-8. **The crossing:** sailing the raiders' raft from Sunny Beach (as written), or another way across?
-9. **Strays:** optional, or must he beat a number of them (say 5) before the boss fort opens?
-10. **Layout:** mountains on the flat side with the palace there and the sea on the curved side (as written), or the coast on the flat side where you land?
+
+### Settled on 14 Dec
+- Crossing: the desert is close and easy to get back from. A causeway joins it to the islands (the Old Causeway, section 2).
+- Strays: required, 5 per layer, made easy to find.
+- Layout: the coast is the flat edge where you arrive, four walled layers run from outside in, and the Palace is at the centre.
