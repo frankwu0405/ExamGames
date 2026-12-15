@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#0d1220">
-<meta name="gate-build" content="20261209-ep11-2">
+<meta name="gate-build" content="20261215-ep8-touch-1">
 <title>The Gate 8: The Empty Room</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Lexend:wght@500;700;800&display=swap" rel="stylesheet">
@@ -226,6 +226,8 @@ html,body{margin:0;height:100%;background:#05070d;color:var(--paper);font-family
 </div>
 <div id="teacher"><div class="sheet"><button class="x" id="tx">Close ✕</button><div id="tbody"></div></div></div>
 
+<script src="ep8-touch.js?v=1"></script>
+<link rel="stylesheet" href="ep8-touch.css?v=1">
 <script src="ep9.js?v=6"></script>
 <link rel="stylesheet" href="ep10.css?v=5">
 <script src="ep10-phonics.js?v=3"></script>
@@ -245,7 +247,7 @@ html,body{margin:0;height:100%;background:#05070d;color:var(--paper);font-family
 'use strict';
 /* =========================================================
    The Gate 8: The Empty Room
-   Static page. Browser speech recognition + WebAudio only.
+   Static page. Touch-first Episode 8; shared legacy speech support for Episode 9.
    ========================================================= */
 const IW=2576, IH=1438;
 const TEST=/[?&]test/.test(location.search);
@@ -254,6 +256,7 @@ const $=s=>document.querySelector(s);
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e;};
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
 let RUN=0;
+var E8ON=false;
 const sleep=ms=>{const t=RUN;return new Promise((res,rej)=>setTimeout(()=>t===RUN?res():rej('cancel'),checkpointCursor<replayUntil?0:ms));};
 window.addEventListener('unhandledrejection',e=>e.preventDefault());
 const storage={
@@ -263,13 +266,15 @@ const storage={
 const fresh=()=>({ch:0,earned:[],stats:{},strict:false,muted:false,parts:0,checkpoint:null});
 const copy=value=>JSON.parse(JSON.stringify(value));
 const EP11_PREVIEW=new URLSearchParams(location.search).get('preview')==='11';
-const roster=EP11_PREVIEW?{active:'',students:[]}:storage.get('gate8-students',{active:'',students:[]});
+const EP8_PREVIEW=new URLSearchParams(location.search).get('preview')==='8';
+const GAME_PREVIEW=EP11_PREVIEW||EP8_PREVIEW;
+const roster=GAME_PREVIEW?{active:'',students:[]}:storage.get('gate8-students',{active:'',students:[]});
 let student=roster.students.find(entry=>entry.id===roster.active);
-const S=Object.assign(fresh(),EP11_PREVIEW?{}:student?.progress??(roster.students.length?{}:storage.get('gate8v2',{})));
+const S=Object.assign(fresh(),GAME_PREVIEW?{}:student?.progress??(roster.students.length?{}:storage.get('gate8v2',{})));
 let cloudConfig,cloudQueue=Promise.resolve(),cloudTimer,cloudReadyFor='';
 const cloudLoads=new Map();
 function save(){
-  if(EP11_PREVIEW)return;
+  if(GAME_PREVIEW)return;
   if(!student){storage.set('gate8v2',S);return;}
   S.savedAt=Date.now();
   student.progress=copy(S);
@@ -921,6 +926,7 @@ function readingEvidence(tokens,candidates,confirmed,strict,previousApproximate=
 }
 let practiceAgain=[];
 function readOne(it,left){
+  if(typeof E8!=='undefined'&&E8.active())return E8.readOne(it,left);
   const run=RUN,key='line:'+it.t,previous=takeStep(key);
   if(previous)return Promise.resolve(previous.value);
   return new Promise(res=>{
@@ -992,6 +998,7 @@ const DRIFT=[['deadBug','repairL','tap','buzz'],['holo','man','shoulder','map'],
 const MUST=[['dirty','circle'],[],['purple','curly'],[]];
 
 async function sprint(bank,shots,n=10){
+  if(typeof E8!=='undefined'&&E8.active())n=Math.min(n,S.ch===4?8:6);
   Snd.music(false);
   let pool=shuffle(bank);const must=(E9ON?E9_MUST[S.e9.ch]:MUST[S.ch])||[];
   const picked=[];must.forEach(w=>{const f=pool.find(s=>s.toLowerCase().includes(w)&&!picked.includes(s));if(f)picked.push(f);});
@@ -1001,7 +1008,7 @@ async function sprint(bank,shots,n=10){
   let done=0,si=0;
   while(q.length){
     const it=q.shift();const r=await readOne(it,q.length);done++;
-    if(!r.clean&&it.again<2){it.again++;it.tries=0;it.assisted=false;q.splice(Math.min(q.length,savedOrder('retry position',()=>3+Math.floor(Math.random()*2))),0,it);}
+    if(!r.clean&&it.again<(typeof E8!=='undefined'&&E8.active()?1:2)){it.again++;it.tries=0;it.assisted=false;q.splice(Math.min(q.length,savedOrder('retry position',()=>3+Math.floor(Math.random()*2))),0,it);}
     if(shots&&done%3===0&&si<shots.length-1){si++;cam(shots[si]);sfx('whoosh');}
   }
   if(shots)cam(shots[shots.length-1]);
@@ -1009,6 +1016,7 @@ async function sprint(bank,shots,n=10){
 
 /* ---------- choose by reading aloud ---------- */
 function choose(cfg){
+  if(typeof E8!=='undefined'&&E8.active())return E8.choose(cfg);
   const run=RUN;
   return new Promise(res=>{
     const need=cfg.need||1;let got=0,wrong=0,locked=false,hinted=false,selected=null,resolved=false;
@@ -1159,9 +1167,14 @@ function openTeacher(){
   if(T.picks){b.append(el('p','','He read this line (tap it to select it for him):'));T.picks().forEach(p=>b.append(mk(p.label,()=>{closeT();p.go();})));}
   if(T.note)b.append(T.note());
   if(!T.force&&!T.picks&&!T.note)b.append(el('p','','Nothing waiting. Long-press the slider icon any time.'));
-  b.append(el('h4','','Mic'));
-  b.append(el('p','',Mic.ok?'Speech recognition is available. The page shows what the device heard; it can mishear names and short words. No audio is saved.':'This browser has no speech recognition. Use Chrome (Android) or Safari 14.5+. Until then, a teacher ✓ button appears under each line.'));
-  b.append(mk(S.strict?'Speech match: exact transcript':'Speech match: accent tolerant',()=>{S.strict=!S.strict;save();openTeacher();}));
+  if(typeof E8!=='undefined'&&E8.active()){
+    b.append(el('h4','','Touch investigation'));
+    b.append(el('p','','Read, listen and connect clues. No microphone is used. Printed hints mark a practice trial as assisted.'));
+  }else if(E9ON){
+    b.append(el('h4','','Mic'));
+    b.append(el('p','',Mic.ok?'Episode 9 uses speech recognition; teacher controls are available.':'Read to your teacher.'));
+    b.append(mk(S.strict?'Speech match: exact transcript':'Speech match: accent tolerant',()=>{S.strict=!S.strict;save();openTeacher();}));
+  }
   b.append(el('h4','','Paragraph notes'));
   const n=NOTES[Math.min(S.ch,3)];b.append(el('p','','Turn: '+n[0]));b.append(el('p','','Ask: '+n[1]));
   b.append(el('h4','','Jump to'));
@@ -1508,6 +1521,7 @@ async function finale(){
   await waitGo('Back to start',  'alt');S.checkpoint=null;save();title();
 }
 function retell(c){
+  if(typeof E8!=='undefined'&&E8.active())return E8.retell(c);
   const key='retell:'+c;
   if(takeStep(key))return Promise.resolve();
   return new Promise(res=>{
@@ -1554,6 +1568,7 @@ async function orderCards(cards){
 
 /* ---------- title & chapter router ---------- */
 function title(editName=false){
+  E8ON=false;if(typeof E8!=='undefined')E8.stopAudio();
   e11Stop();ep11Install();e10Stop();ep10Install();
   E9ON=false;trayEpisode=8;renderTray();
   T.skipChoice=null;T.force=null;
@@ -1665,10 +1680,11 @@ function title(editName=false){
   }
   play.append(el('div','sm','Read · listen · decide'),wrap);
   Snd.music(false);
-  if(!Mic.ok){const w=el('div','sm','No speech recognition here — teacher mode');w.style.color='#ffb061';play.insertBefore(w,wrap);}
+  if(!Mic.ok&&trayEpisode===9){const w=el('div','sm','Read to your teacher');w.style.color='#ffb061';play.insertBefore(w,wrap);}
   micBtn.classList.add('hide');
 }
 function startChapter(i,resume=false){
+  E8ON=true;
   e11Stop();e10Stop();
   E9ON=false;trayEpisode=8;renderTray();
   T.skipChoice=null;T.force=null;practiceAgain=[];
@@ -1716,6 +1732,12 @@ if(EP11_PREVIEW){
  if(q.has('part')){const p=Number(q.get('part'));if(Number.isInteger(p)&&p>=0&&p<4){S.e11.ch=p;S.e11.step=Math.min(7,Math.max(0,Number(q.get('step'))||0));e11Render();}}
  const note=el('div','e11preview','PREVIEW · Progress is not saved');document.body.append(note);
 }
+if(EP8_PREVIEW){
+ const q=new URLSearchParams(location.search),part=Number(q.get('part')||0);
+ startChapter(Number.isInteger(part)&&part>=0&&part<=4?part:0);
+ document.body.append(el('div','e8preview','PREVIEW · Progress is not saved'));
+}
+
 </script>
 </body>
 </html>
