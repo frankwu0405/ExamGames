@@ -305,3 +305,5 @@ If the finals are close, keep the full story but cut to **3 strays and 1 cage ca
 - Crossing: no bridge and no new island. The King's sand fills in under the islands, and you ride off the island's edge into the desert (section 2).
 - Strays: required, 5 per layer, made easy to find.
 - Layout: the flat edge faces the islands and is where you arrive, the forts and gates zig-zag from side to side, four walled layers run from outside in, and the Palace is at the centre.
+
+- Dec 15: island stations shut during the story (Dash explains); opening saddle, bag and bandana now match the desert gear.
