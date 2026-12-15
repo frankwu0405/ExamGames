@@ -267,7 +267,8 @@ const fresh=()=>({ch:0,earned:[],stats:{},strict:false,muted:false,parts:0,check
 const copy=value=>JSON.parse(JSON.stringify(value));
 const EP11_PREVIEW=new URLSearchParams(location.search).get('preview')==='11';
 const EP8_PREVIEW=new URLSearchParams(location.search).get('preview')==='8';
-const GAME_PREVIEW=EP11_PREVIEW||EP8_PREVIEW;
+const EP12_PREVIEW=new URLSearchParams(location.search).get('preview')==='12';
+const GAME_PREVIEW=EP11_PREVIEW||EP8_PREVIEW||EP12_PREVIEW;
 const roster=GAME_PREVIEW?{active:'',students:[]}:storage.get('gate8-students',{active:'',students:[]});
 let student=roster.students.find(entry=>entry.id===roster.active);
 const S=Object.assign(fresh(),GAME_PREVIEW?{}:student?.progress??(roster.students.length?{}:storage.get('gate8v2',{})));
@@ -1738,6 +1739,12 @@ if(EP8_PREVIEW){
  document.body.append(el('div','e8preview','PREVIEW · Progress is not saved'));
 }
 
+if(EP12_PREVIEW){
+ const style=el('link');style.rel='stylesheet';style.href='ep12-loop.css?v=1';document.head.append(style);
+ const script=el('script');script.src='ep12-loop.js?v=1';script.onload=()=>startEp12Loop();
+ script.onerror=()=>play.replaceChildren(el('p','sm','The prototype could not load. Refresh to try again.'));
+ document.head.append(script);
+}
 </script>
 </body>
 </html>
