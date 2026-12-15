@@ -234,7 +234,7 @@ html,body{margin:0;height:100%;background:#05070d;color:var(--paper);font-family
 <script src="ep10.js?v=8"></script>
 <link rel="stylesheet" href="ep11.css?v=2">
 <script src="ep11-data.js?v=1"></script>
-<script src="ep11.js?v=2"></script>
+<script src="ep11.js?v=3"></script>
 <script src="ep11-phonics-data.js?v=1"></script>
 <script src="ep11-phonics.js?v=2"></script>
 <script src="ep11-effects.js?v=2"></script>
@@ -1740,8 +1740,8 @@ if(EP8_PREVIEW){
 }
 
 if(EP12_PREVIEW){
- const style=el('link');style.rel='stylesheet';style.href='ep12-loop.css?v=1';document.head.append(style);
- const script=el('script');script.src='ep12-loop.js?v=1';script.onload=()=>startEp12Loop();
+ const style=el('link');style.rel='stylesheet';style.href='ep12-loop.css?v=2';document.head.append(style);
+ const script=el('script');script.src='ep12-loop.js?v=2';script.onload=()=>startEp12Loop();
  script.onerror=()=>play.replaceChildren(el('p','sm','The prototype could not load. Refresh to try again.'));
  document.head.append(script);
 }

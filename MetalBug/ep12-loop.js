@@ -1,12 +1,12 @@
 /* Episode 12 prototype. Loaded only in the isolated preview. */
 function startEp12Loop() {
   const beats = [
-    ['The gate can open once more. Older Finn asks Kip to call the bug.', [.025,.033,.525,.44], [.80,.51], 'portal'],
-    ['Kip whistles. The bug flies through the cracked window and lands in Finn’s hand.', [.57,.032,.405,.395], [.52,.49], 'arrival'],
-    ['Older Finn tells Finn to send it back. Finn starts to argue. The bug already brought them here!', [.025,.51,.36,.45], [.65,.77], 'hesitation'],
-    ['The bug must wait in the woods for Finn to find it. “It goes in a circle!” says Kip.', [.405,.483,.57,.48], [.36,.28], 'loop']
+    ['A small door of light blinks on. “It can open one more time,” says the older Finn. “Kip, call the bug.”', [.025,.033,.525,.44], [.80,.51], 'portal'],
+    ['Kip whistles, and the little bug zooms in through the cracked window and lands in Finn’s hand.', [.57,.032,.405,.395], [.52,.49], 'arrival'],
+    ['“Now send it back to the woods.” “But it already brought us here!” Finn says. He starts to argue, but the older Finn holds up a hand.', [.025,.51,.36,.45], [.65,.77], 'hesitation'],
+    ['“It must go back and wait for you to find it. If not, you will never come here.” Finn frowns. “So it brought me here, and now I send it back?” “Yes!” says Kip. “It goes in a circle!”', [.405,.483,.57,.48], [.36,.28], 'loop']
   ];
-  let beat = 0, timer, overlay, cueAudio, voice = 0, audioContext;
+  let beat = 0, timer, overlay, cueAudio, voice = 0, voiceTimer, audioContext;
   const page = el('img','pg');
   page.src = 'assets/ep12-loop.webp';
   page.alt = 'Kip calls the metal bug while Finn and older Finn stand beside the gate';
@@ -16,12 +16,13 @@ function startEp12Loop() {
   beats.forEach(([,rect], index) => {
     SHOT['ep12loop'+index] = [pageNumber, ...rect.map((n,i)=>n*(i%2 ? IH : IW))];
   });
+  document.title = 'The Gate 12: Before It Closes';
   $('#title')?.remove();
   $('#curtain').classList.add('up');
   Snd.theme(false);
   Snd.music(false);
   stageH(43,false);
-  cap('BEFORE IT CLOSES');
+  cap('THE GATE’S LAST OPENING');
 
   function stopCue() {
     clearTimeout(timer);
@@ -71,6 +72,7 @@ function startEp12Loop() {
 
   function stopVoice() {
     voice++;
+    clearTimeout(voiceTimer);
     window.speechSynthesis?.cancel();
   }
 
@@ -85,170 +87,290 @@ function startEp12Loop() {
     const utterance = new SpeechSynthesisUtterance(line);
     utterance.lang = 'en-US';
     utterance.rate = .86;
-    utterance.onend = () => { if (token === voice) done(); };
-    utterance.onerror = () => { if (token === voice) failed(); };
-    try { speechSynthesis.speak(utterance); } catch { failed(); }
+    const complete = callback => {
+      if (token !== voice) return;
+      voice++;
+      clearTimeout(voiceTimer);
+      callback();
+    };
+    utterance.onend = () => complete(done);
+    utterance.onerror = () => complete(failed);
+    voiceTimer = setTimeout(() => complete(failed), Math.max(8000, line.split(' ').length * 850));
+    try { speechSynthesis.speak(utterance); } catch { complete(failed); }
   }
 
-  function button(label, action, style = 'hear') {
+  function button(label, action, style = 'go') {
     const control = el('button',style,label);
     control.type = 'button';
     control.onclick = () => { unlock(); action(control); };
     return control;
   }
 
-  function screen(title) {
+  function readAgain() {
     stopCue();
     stopVoice();
-    play.scrollTop = 0;
-    const panel = el('section','g12panel');
-    panel.append(el('h2','g12title',title));
-    play.replaceChildren(panel);
-    return panel;
+    const dialog = el('dialog','save-dialog g12storyDialog');
+    const close = button('Back ▸',()=>dialog.close());
+    dialog.append(el('h2','','The story'),el('p','e11story',beats.map(([line])=>line).join(' ')),close);
+    dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+    document.body.append(dialog);
+    dialog.showModal();
+    close.focus();
   }
 
-  function status(panel) {
-    const message = el('p','g12status');
-    message.setAttribute('role','status');
-    panel.append(message);
-    return message;
+  function screen(title, cue, reading = false) {
+    stopCue();
+    stopVoice();
+    stageH(reading ? 43 : 36);
+    const look = reading ? null : button('↶',readAgain,'e11icon');
+    look?.setAttribute('aria-label','Read the story again');
+    const panel = gateReadingFrame(12,2,title,cue,look);
+    play.scrollTop = 0;
+    return panel;
   }
 
   function story(index) {
     beat = index;
-    const panel = screen('The gate’s last opening');
-    cam('ep12loop'+beat);
-    const line = beats[beat][0];
-    panel.append(el('p','g12line',line));
-    const tools = el('div','g12row');
-    tools.append(button('◖ Listen',()=>speak(line)),button('↻ Replay effect',()=>{stopVoice();playCue(beat);}));
-    panel.append(tools);
-    const nav = el('div','g12row');
-    if (beat > 0) nav.append(button('‹ Previous',()=>story(beat-1)));
-    nav.append(button(beat < 3 ? 'Next ▸' : 'Build the loop ▸',()=>beat < 3 ? story(beat+1) : loop(),'go'));
-    panel.append(nav);
+    const panel = screen('READ THE STORY',null,true);
+    cam('ep12loop'+beat,{dur:1100});
+    const replay = button('↻',()=>{stopVoice();playCue(beat);},'e11icon fx11replay');
+    replay.setAttribute('aria-label','Replay scene effect');
+    panel.firstChild.append(replay);
+    gateReadingPassage(panel,{
+      text:beats[beat][0],index:beat,total:beats.length,button,speak,
+      previous:()=>story(beat-1),next:()=>beat<3 ? story(beat+1) : startMission()
+    });
     playCue(beat);
   }
 
   const events = ['The bug waits in the woods.', 'Finn finds the bug and comes here.', 'Finn sends the bug back to the woods.'];
+  let connected = 0;
+  let eventPool = [];
+  function startMission() {
+    connected = 0;
+    eventPool = shuffle([0,1,2]);
+    cam('ep12loop3',{dur:700});
+    loop();
+  }
+
+  function timeline(count, last = events[2]) {
+    const track = el('div','e11timeline');
+    events.forEach((event,index)=>{
+      const linked = index<count;
+      const line = index===2 ? last : event;
+      const slot = el('div','e11event'+(linked?' linked':''));
+      slot.append(el('b','',String(index+1)),el('span','',linked?line:'···'));
+      if(linked) slot.append(listenIcon(line));
+      track.append(slot);
+    });
+    return track;
+  }
+
+  function listenIcon(line) {
+    const icon = button('◖',()=>speak(line),'e11icon');
+    icon.setAttribute('aria-label','Hear: '+line);
+    return icon;
+  }
+
+  function option(panel,line,action) {
+    const row = el('div','e11optionrow');
+    row.append(button(line,action,'e11tile'),listenIcon(line));
+    panel.append(row);
+  }
+
   function loop() {
-    const panel = screen('Close the loop');
-    panel.append(el('p','g12line','Start with the bug in the woods. Tap what happens next.'));
-    const track = el('ol','g12track');
-    const slots = events.map(() => el('li','','…'));
-    track.append(...slots);
-    const returnArrow = el('p','g12status','');
-    panel.append(track,returnArrow);
-    const pool = el('div','g12pool');
-    panel.append(pool);
-    const message = status(panel);
-    let position = 0;
-    for (const index of shuffle([0,1,2])) {
-      pool.append(button(events[index], control => {
-        if (index !== position) {
-          message.textContent = ['Where does the bug wait before Finn finds it?', 'Finn has to find the bug before he can send it back.', 'What sends the bug back to the start?'][position];
+    const panel = screen('CLOSE THE LOOP','Start in the woods. What happens next?');
+    panel.append(timeline(connected));
+    if(connected===events.length){
+      panel.append(el('p','e11cue','↻ The bug is back where the loop began.'),button('Test the loop ▸',why));
+      return;
+    }
+    eventPool.filter(index=>index>=connected).forEach(index=>{
+      option(panel,events[index],tile=>{
+        if(index!==connected){
+          mistake(panel,tile,'Look for the cause. What happens next?');
           return;
         }
-        slots[position++].textContent = events[index];
-        slots[index].classList.add('filled');
-        control.disabled = true;
-        message.textContent = '';
-        if (position === events.length) {
-          returnArrow.textContent = '↻ Back to the woods. The loop is closed.';
-          pool.replaceChildren(button('Test the loop ▸', why,'go'));
-          pool.firstChild.focus();
-        }
-      },'g12tile'));
-    }
-    panel.append(button('‹ Read the scene again',()=>story(3)));
+        connected++;
+        sfx('tick');
+        loop();
+      });
+    });
   }
 
   function why() {
-    const panel = screen('What if Finn keeps it?');
-    const track = el('ol','g12track');
-    track.append(el('li','filled',events[0]),el('li','filled',events[1]),el('li','broken','Finn keeps the bug here.'));
-    panel.append(track,el('p','g12line','What breaks when the bug can’t return to the woods?'));
-    pick(panel,[
-      ['Finn won’t find the bug in the woods.',true,'Right. The bug needs to be there for Finn to find.'],
-      ['Kip can’t whistle for the bug.',false,'Kip already whistled. Think about what happens back in the woods.'],
-      ['Toby can’t reach the gate.',false,'Toby is already here. Who needs to find the bug in the woods?']
-    ],()=>practice(0));
+    const panel = screen('TEST THE LOOP','If Finn keeps the bug here, what breaks?');
+    panel.append(timeline(3,'Finn keeps the bug here.'));
+    const answers = shuffle([
+      ['Finn won’t find the bug in the woods.',true],
+      ['Kip won’t know how to call the bug.',false],
+      ['Finn will find the bug in the woods anyway.',false]
+    ]);
+    answers.forEach(([line,correct])=>option(panel,line,tile=>{
+      if(!correct){mistake(panel,tile,'The bug needs to be in the woods before Finn can find it.');return;}
+      success(panel,'Loop connected.',intro);
+    }));
   }
 
-  function pick(panel, choices, next, {locked=false, onError=()=>{}}={}) {
-    const pool = el('div','g12pool');
-    const message = status(panel);
-    panel.insertBefore(pool,message);
-    let finished = false;
-    for (const [label,correct,feedback] of shuffle(choices)) {
-      const choice = button(label, () => {
-        if (finished) return;
-        message.textContent = feedback;
-        if (!correct) { onError(); return; }
-        finished = true;
-        pool.querySelectorAll('button').forEach(control=>control.disabled=true);
-        const advance = button('Continue ▸',next,'go');
-        panel.append(advance);
-        advance.focus();
-      },'g12tile');
-      choice.disabled = locked;
-      pool.append(choice);
-    }
-    return () => { if (!finished) pool.querySelectorAll('button').forEach(control=>control.disabled=false); };
+  function mistake(panel,tile,message) {
+    sfx('bad');
+    tile.classList.remove('wrong');void tile.offsetWidth;tile.classList.add('wrong');
+    e11Notice(panel,message);
+  }
+
+  let advanceTimer;
+  function success(panel,message,next) {
+    panel.querySelectorAll('button').forEach(control=>control.disabled=true);
+    panel.classList.add('success');
+    panel.append(el('div','e11wordPayoff',message));
+    sfx('tick');
+    burst(8,'#b1ff98');
+    advanceTimer = setTimeout(()=>{if(panel.isConnected)next();},850);
+  }
+
+  let wordIndex = 0;
+  const models = ['argue','rescue','clue'];
+  function intro() {
+    const panel = screen('TUNE THE SIGNAL','Tap a word. Hear its ending.');
+    panel.append(el('div','e11pattern','ue'));
+    const grid = el('div','e11models');
+    models.forEach((word,index)=>{
+      const tile = button('',control=>{
+        wordIndex=index;
+        grid.querySelectorAll('button').forEach((b,i)=>b.classList.toggle('charged',i===wordIndex));
+        speak(word);
+      },'e11model'+(index===wordIndex?' charged':''));
+      tile.append(e11Mark(word,'ue'));
+      grid.append(tile);
+    });
+    panel.append(grid,el('p','e11cue','The ending sounds like “yoo” in argue and rescue. In clue, it sounds like “oo.”'),button('Try it ▸',()=>practice(0)));
   }
 
   const rounds = [
-    {title:'Finish the word', prompt:'Finn starts to arg__ with older Finn.', line:'Finn starts to argue with older Finn.', choices:[
-      ['ue',true,'arg + ue makes argue. The ending sounds like “yoo” here.'],
-      ['ew',false,'“ew” can sound similar. Argue uses “ue,” like rescue.'],
-      ['oo',false,'“oo” can make the sound in “too.” The word here is argue, spelled with “ue.”']]},
-    {title:'Which line did you hear?', prompt:'Listen for the word after “uses.”', line:'Finn uses a clue to find the bug.', listen:true, choices:[
-      ['Finn uses a clue to find the bug.',true,'Clue ends with “ue.” In this word, the ending sounds like “oo.”'],
-      ['Finn uses glue to find the bug.',false,'Compare the start of the word. “Clue” starts with /kl/.'],
-      ['Finn uses a cue to find the bug.',false,'Cue has no “l.” Listen for the /l/ in “clue.”']]},
-    {title:'Try it in a new sentence', prompt:'The ranger ran into the woods to _____ the lost puppy.', line:'The ranger ran into the woods to rescue the lost puppy.', choices:[
-      ['rescue',true,'Rescue means to save. The ranger goes to help the puppy.'],
-      ['argue',false,'Argue is what Finn starts to do when he disagrees. Which word means “save”?'],
-      ['search',false,'You search for something. Here the ranger goes to save the puppy.']]}
+    {mode:'change', cue:'Change one part. Keep the rest.', before:'arg', word:'argue', answer:'ue', options:['ue','ew','oo']},
+    {mode:'sentence',cue:'Read it. Find the matching sound.',line:'Finn uses a clue to find the bug.', options:[
+      'Finn uses a clue to find the bug.','Finn uses glue to find the bug.','Finn uses a cue to find the bug.'
+    ]},
+    {mode:'transfer',cue:'New signal. Build what you hear.',line:'The ranger ran into the woods to rescue the lost puppy.',
+      chunks:['The ranger ran','into the woods','to rescue','the lost puppy.'],extra:'to argue with'}
   ];
-  const review = {title:'Check the spelling again',prompt:'Which word has the same ending letters as argue?',line:'Argue. Rescue.',choices:[
-    ['rescue',true,'Argue and rescue both end in “ue.”'],
-    ['few',false,'Few ends in “ew.” Look for the word with “ue.”'],
-    ['too',false,'Too ends in “oo.” Look for the ending letters in argue.']]};
-  let needsReview = false;
+  const delayedReview = {
+    change:{mode:'spell',cue:'Rebuild the word you missed.',word:'argue',chunks:['ar','g','ue'],extra:'ew'},
+    sentence:{mode:'spell',cue:'Rebuild the word you missed.',word:'clue',chunks:['cl','ue'],extra:'gl'},
+    transfer:{mode:'sentence',cue:'Read it. Find the matching sound.',line:'The ranger went to rescue the lost puppy.',options:[
+      'The ranger went to rescue the lost puppy.','The ranger went to search for the lost puppy.'
+    ]}
+  };
+  let reviewTask;
   function practice(index) {
-    const task = rounds[index] || review;
-    const panel = screen(task.title);
-    panel.append(el('p','g12line',task.prompt));
-    const tools = el('div','g12row');
-    panel.append(tools);
-    const next = () => index < rounds.length-1 || (index === rounds.length-1 && needsReview) ? practice(index+1) : finish();
-    const allow = pick(panel, task.choices, next,{locked:task.listen,onError:()=>{needsReview=true;}});
-    if (task.listen) {
-      tools.append(button('◖ Hear the line',()=>speak(task.line,allow,()=>panel.querySelector('.g12status').textContent='Use “Show the line” to continue.')));
-      tools.append(button('Show the line', control=>{
-        control.disabled = true;
-        needsReview = true;
-        tools.after(el('p','g12line',task.line));
-        allow();
-      }));
-    } else if (index === 2) {
-      tools.remove();
-    } else {
-      tools.append(button('◖ Hear the target word',()=>speak('argue')));
+    const task = rounds[index] || reviewTask;
+    const panel = screen('TUNE THE SIGNAL',task.cue);
+    const meter = el('div','e11meter');
+    const count = rounds.length+Number(Boolean(reviewTask));
+    for(let i=0;i<count;i++)meter.append(el('i',i<index?'done':i===index?'now':''));
+    panel.append(meter);
+    if(index>=rounds.length)panel.append(el('div','e11learningStep','↶ RETURN SIGNAL'));
+    function review() {
+      if(!reviewTask && index<rounds.length)reviewTask=delayedReview[task.mode];
     }
+    function advance() {
+      success(panel,'Signal connected.',()=>index+1<rounds.length+Number(Boolean(reviewTask))?practice(index+1):finish());
+    }
+
+    function fallback(container,text,enable) {
+      review();
+      if(container.querySelector('.e11audioFallback'))return;
+      container.append(button('Read instead',control=>{
+        control.replaceWith(el('p','e11cue',text));
+        enable();
+      },'e11icon e11audioFallback'));
+    }
+
+    const pool = el('div','e11pool');
+    if(task.mode==='sentence'){
+      panel.append(el('p','e11transmission',task.line),pool);
+      shuffle(task.options).forEach((line,i)=>{
+        const signal = el('div','e11signal');
+        const use = button('Use ▸',()=>{
+          if(line===task.line)advance();
+          else{review();showDifference(panel,line,task.line);}
+        },'e11signalUse');
+        use.disabled=true;
+        const heard=()=>{use.disabled=false;listen.classList.add('heard');};
+        const listen=button('◖ '+(i+1),()=>speak(line,heard,()=>fallback(signal,line,heard)),'e11signalListen');
+        signal.append(listen,use);
+        pool.append(signal);
+      });
+      return;
+    }
+
+    if(task.mode==='change'){
+      const pattern=el('div','e11transform');
+      pattern.append(el('strong','',task.before+'▢'));
+      panel.append(pattern);
+    }
+    const target = task.word || task.line;
+    const audio = el('div','g12audio');
+    panel.append(audio);
+    const built = task.chunks && el('div','e11assembly');
+    if(built)panel.append(built);
+    panel.append(pool);
+    let position=0;
+    const choices = shuffle(task.options || [...task.chunks,task.extra]);
+    choices.forEach(choice=>{
+      const tile = button(choice,control=>{
+        const expected=task.chunks?.[position] || task.answer;
+        if(choice!==expected){
+          review();
+          mistake(panel,control,'Read the part that changes.');
+          showDifference(panel,task.mode==='change'?task.before+choice:choice,task.mode==='change'?task.word:expected);
+          return;
+        }
+        if(!built){advance();return;}
+        built.append(button(choice,()=>speak(choice),'e11placed'));
+        control.remove();
+        if(++position===task.chunks.length)advance();
+      },'e11tile');
+      tile.disabled=true;
+      pool.append(tile);
+    });
+    const enable=()=>pool.querySelectorAll('button').forEach(tile=>tile.disabled=false);
+    audio.append(button(task.line?'◖ Hear transmission':'◖ Hear target',()=>speak(target,enable,()=>fallback(audio,target,enable)),'e11listen'));
+  }
+
+  function showDifference(panel,wrong,right) {
+    panel.querySelector('.e11contrastHelp')?.remove();
+    const help=el('div','e11contrastHelp');
+    const pair=el('div','e11compare');
+    pair.append(e11Diff(right,wrong),el('span','','→'),e11Diff(wrong,right));
+    help.append(pair,button('◖ Compare',()=>speak(wrong+'. '+right),'e11icon'));
+    panel.append(help);
   }
 
   function finish() {
-    const panel = screen('Loop restored');
-    panel.append(el('p','g12line','You worked out why Finn sends the bug back. You also read argue, clue, and rescue in different sentences.'));
-    panel.append(button('Replay the prototype ▸',()=>{needsReview=false;story(0);},'go'));
+    const panel = screen('INCIDENT RECOVERED','Finn sends the bug back so he can find it in the woods.');
+    panel.append(button('Replay ↻',()=>{
+      reviewTask=undefined;
+      wordIndex=0;
+      story(0);
+    },'go alt'));
+    panel.append(button('Home ▸',goHome));
+  }
+
+  function goHome() {
+    stopCue();
+    stopVoice();
+    clearTimeout(advanceTimer);
+    location.assign('./');
   }
 
   $('#mute').addEventListener('click', () => {
-    if (S.muted) { stopCue(); stopVoice(); }
+    if(S.muted){stopCue();stopVoice();}
   });
-  $('#home').onclick = () => location.assign('./');
-  page.addEventListener('load',()=>{ if (play.querySelector('.g12panel')) cam('ep12loop'+beat,{dur:0}); },{once:true});
+  $('#home').onclick = goHome;
+  page.addEventListener('load',()=>{
+    if(play.querySelector('.e11ui'))cam('ep12loop'+beat,{dur:0});
+  },{once:true});
+  document.body.append(el('div','e11preview','PREVIEW · Progress is not saved'));
   story(0);
 }
