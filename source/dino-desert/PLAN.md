@@ -34,6 +34,7 @@ Assumption: Tops was taken with the others (Dash is the only one left), so he ca
 | O4 | Scenes 7-8: the map unrolling, the sky view of the kingdom, into the half-circle map | The map unrolling (pictures); the sky view on his tablet |
 
 Progress (15 Dec): O1 built and tried by Frank. His fixes, done with O2: Tops (the valley's home triceratops) is now hidden from the start of the opening until he is freed in the desert; the King speaks in his own dark box with a crowned silhouette, and his text shows at once. O2 built: Dash (a valley raptor painted green, a bit smaller) peeks out from behind a rock near the edge, talks, then follows the ranger; walking onto the edge spot (or the "Step onto the sand" button) goes to the desert page. Still to do in O3: the desert's Dash must not carry Tops in his saddlebag until Tops is freed.
+Added on 15 Dec at Frank's ask, between Dash and the first battle: (a) the saddle: Dash says the desert is too big to cross on foot and remembers the old saddle in the ranger's shed; you walk to the knocked-about shed (crooked red roof), dig it out of the hay and buckle it on Dash (red blanket, seat, an empty saddlebag "to fill with friends"). (b) The step onto the sand: at the edge, wind and a far rumble, Dash trembles and admits he is scared, the ranger is too, they count to three and step down together; then the desert page opens.
 
 
 ## 1. The story in one breath

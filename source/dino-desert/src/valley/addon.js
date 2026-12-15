@@ -243,6 +243,40 @@ function roar(sec = 2.6, vol = .55) {
   o.connect(lp); o2.connect(lp); n.connect(bp).connect(lp); lp.connect(g).connect(c.destination);
   [o, o2, n, trem].forEach(x => { x.start(t); x.stop(t + sec); });
 }
+function wind(sec = 8, vol = .3) {
+  const c = actx(); if (!c) return; const t = c.currentTime, n = noiseSrc(c, sec), bp = c.createBiquadFilter(), g = c.createGain(), lfo = c.createOscillator(), lg = c.createGain();
+  bp.type = 'bandpass'; bp.frequency.value = 700; bp.Q.value = .6; lfo.frequency.value = .35; lg.gain.value = 380; lfo.connect(lg).connect(bp.frequency);
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + 1.5); g.gain.setValueAtTime(vol, t + sec - 2); g.gain.linearRampToValueAtTime(0, t + sec);
+  n.connect(bp).connect(g).connect(c.destination); n.start(t); n.stop(t + sec); lfo.start(t); lfo.stop(t + sec);
+}
+// the old saddle: a red blanket, a brown seat with a horn, and an empty saddlebag (for the friends you free)
+function buildSaddle() {
+  const g = new Group(); g.name = 'dashSaddle';
+  const red = new MeshLambertMaterial({ color: 0xd8443a }), brown = new MeshLambertMaterial({ color: 0x7a4a26 }), dark = new MeshLambertMaterial({ color: 0x4a2c16 }), gold = new MeshLambertMaterial({ color: 0xe8b84a });
+  const blanket = new Mesh(new BoxGeometry(1.05, .06, 1.05), red); g.add(blanket);
+  const seat = new Mesh(new CylinderGeometry(.36, .4, .16, 14), brown); seat.scale.set(1.25, 1, 1); seat.position.y = .1; g.add(seat);
+  const horn = new Mesh(new CylinderGeometry(.06, .08, .22, 8), dark); horn.position.set(.38, .26, 0); g.add(horn);
+  const back = new Mesh(new BoxGeometry(.12, .2, .6), brown); back.position.set(-.42, .2, 0); g.add(back);
+  const bag = new Mesh(new BoxGeometry(.42, .36, .2), dark); bag.position.set(-.15, -.2, .58); g.add(bag);
+  const flap = new Mesh(new BoxGeometry(.44, .14, .22), brown); flap.position.set(-.15, -.05, .59); g.add(flap);
+  const buckle = new Mesh(new BoxGeometry(.08, .08, .04), gold); buckle.position.set(-.15, -.1, .7); g.add(buckle);
+  g.traverse(o => { if (o.isMesh) o.castShadow = true; });
+  return g;
+}
+function buildShed(groundY, at) { // the ranger's tack shed, knocked about in the Raid, with a hay pile inside
+  const g = new Group(); g.name = 'rangerShed'; const y = groundY(at.x, at.z);
+  const wood = new MeshLambertMaterial({ color: 0x9a6a3e }), dark = new MeshLambertMaterial({ color: 0x6b4426 }), roofM = new MeshLambertMaterial({ color: 0xb5452e }), hay = new MeshLambertMaterial({ color: 0xe6c25a, flatShading: true });
+  const floor = new Mesh(new BoxGeometry(5, .2, 4), dark); floor.position.y = .1; g.add(floor);
+  const wall = (w, h, x, z, ry, tilt = 0) => { const m = new Mesh(new BoxGeometry(w, h, .2), wood); m.position.set(x, h / 2 + .2, z); m.rotation.set(tilt, ry, 0); m.castShadow = m.receiveShadow = true; g.add(m); return m; };
+  wall(5, 3, 0, -2); wall(4, 3, -2.5, 0, Math.PI / 2); wall(4, 2.2, 2.5, .3, Math.PI / 2, .35);
+  const roof = new Mesh(new BoxGeometry(5.6, .18, 4.6), roofM); roof.position.set(-.3, 3.1, -.2); roof.rotation.set(.12, 0, .22); roof.castShadow = true; g.add(roof);
+  const door = new Mesh(new BoxGeometry(1.6, .12, 2.6), wood); door.position.set(1.2, .3, 3.2); door.rotation.y = .5; g.add(door);
+  for (let i = 0; i < 7; i++) { const h = new Mesh(new DodecahedronGeometry(.55 + (i % 3) * .15, 0), hay); h.scale.y = .55; h.position.set(-1.1 + (i % 4) * .55, .45 + Math.floor(i / 4) * .35, -.8 + (i % 2) * .5); g.add(h); }
+  const ring = new Mesh(new RingGeometry(2.4, 3.1, 40), new MeshBasicMaterial({ color: 0xffd27a, transparent: true, opacity: .8, depthWrite: false }));
+  ring.rotation.x = -Math.PI / 2; ring.position.set(0, .14, 3.4); g.add(ring);
+  g.position.set(at.x, y, at.z); g.rotation.y = Math.atan2(-OUT.x, -OUT.z);
+  g.userData = { ring, at: new Vector3(at.x, y + 2, at.z) }; return g;
+}
 const tweenMs = (ms, f) => new Promise(res => { const t0 = performance.now(); (function step() { const k = Math.min(1, (performance.now() - t0) / ms); f(k); if (k < 1) requestAnimationFrame(step); else res(); })(); });
 const ease = k => k * k * (3 - 2 * k);
 
@@ -292,6 +326,8 @@ function buildDust() { // big soft clouds of sand far off toward the King's land
   { const rk = new Group(), mat = new MeshLambertMaterial({ color: 0x9a8c78, flatShading: true }), y = groundY(ROCK.x, ROCK.z);
     [[0, 0, 0, 2.6, 1.5], [1.9, 0, .8, 1.5, 1], [-1.6, 0, -.6, 1.3, .9]].forEach(([dx, dy, dz, r, h]) => { const m = new Mesh(new DodecahedronGeometry(r, 0), mat); m.scale.set(1, h, 1); m.position.set(dx, dy + r * h * .6, dz); m.rotation.set(dx, dz * 2, .3); m.castShadow = m.receiveShadow = true; rk.add(m); });
     rk.position.set(ROCK.x, y - .3, ROCK.z); rk.rotation.y = Math.atan2(OUT.x, OUT.z); props.add(rk); }
+  const SHED = { x: -16, z: -8 }, shed = buildShed(groundY, SHED); props.add(shed);
+  const shedSpot = () => shed.localToWorld(new Vector3(0, 0, 3.4));
   [sand, props, exit, dust].forEach(o => { o.visible = false; V.scene.add(o); });
   const showWorld = on => { sand.visible = props.visible = exit.visible = on; sand.position.y = 0; sinkSea(on ? 1 : 0); };
 
@@ -314,14 +350,18 @@ function buildDust() { // big soft clouds of sand far off toward the King's land
     r.sp.traverse(o => { if (!o.isMesh || !o.material || Array.isArray(o.material) || !o.material.color) return; const role = o.userData.role; const c = o.material.color;
       const lum = .3 * c.r + .59 * c.g + .11 * c.b; if (role === 'dark' || role === 'acc' || (!role && lum < .12)) return;
       o.material = o.material.clone(); o.material.color.setHex(role === 'belly' || (!role && lum > .55) ? 0xe9d27a : 0x3f8f4a); if (role === 'tex' && o.material.map) o.material.map = null; o.material.needsUpdate = true; }); };
-  const findDash = () => { const r = roamers().find(x => x.id === 'raptor' && !x.home); if (r && r !== dashR) { dashR = r; paintDash(r); } if (!r) dashR = null; return dashR; };
+  const hasSaddle = () => !!desert().saddle;
+  const putSaddle = r => { if (!r || r.__saddle || !r.d3) return null; const sd = buildSaddle(), at = r.d3.saddle;
+    sd.scale.setScalar(1.45 / (r.k || 1)); if (at) sd.position.set(at.x, at.y - .02 * 1.45 / (r.k || 1), 0); else sd.position.set(0, (r.top || 1) / (r.k || 1) * .7, 0);
+    r.sp.add(sd); r.__saddle = sd; return sd; };
+  const findDash = () => { const r = roamers().find(x => x.id === 'raptor' && !x.home); if (r && r !== dashR) { dashR = r; paintDash(r); } if (r && hasSaddle() && !r.__saddle) putSaddle(r); if (!r) dashR = null; return dashR; };
   const steer = (r, x, z, spd) => { r.tx = x; r.tz = z; r.pause = 0; r.route = r.route || []; r.speed = spd; r.gather = false; };
   const wpos = () => { const p = walker.pos; return typeof p === 'function' ? p() : p; };
   const refreshDinos = () => { try { app.refreshValley(); } catch { realSet(homeList(lastList)); } };
 
-  let leaving = false, raiding = false;
+  let leaving = false, raiding = false, busy = false, tremble = false;
   // the "step onto the sand" button over the exit spot
-  const go = el('button', { class: 'desert-go', onclick: () => rideOff() }, '🏜️ Step onto the sand');
+  const go = el('button', { class: 'desert-go', onclick: () => (metDash() && !hasSaddle() ? findSaddle : rideOff)() }, '🏜️ Step onto the sand');
   document.body.append(go);
   const hudShown = () => { const h = document.getElementById('hud'); return h && !h.classList.contains('hidden'); };
   let t0 = performance.now();
@@ -338,30 +378,80 @@ function buildDust() { // big soft clouds of sand far off toward the King's land
       const d = Math.hypot(tx - dr.sp.position.x, tz - dr.sp.position.z);
       if (d > 40) { dr.sp.position.set(tx, groundY(tx, tz), tz); }
       if (d > 1.6) steer(dr, tx, tz, d > 9 ? 4.5 : 2.4); else { dr.tx = dr.sp.position.x; dr.tz = dr.sp.position.z; dr.pause = .5; } }
-    if (!leaving && exit.visible && metDash() && hudShown() && walker.mode && walker.mode() === 'walk') { const me = wpos(); if (me && Math.hypot(me.x - EXIT.x, me.z - EXIT.z) < 3.2) rideOff(); }
-    if (camera && exit.visible && raidDone() && hudShown()) {
-      const p = exit.userData.at.clone().project(camera);
+    if (dr) dr.sp.rotation.z = tremble ? Math.sin(t * 38) * .05 : 0;
+    shed.userData.ring.visible = metDash() && !hasSaddle(); exit.userData.ring.visible = !metDash() || hasSaddle();
+    if (shed.userData.ring.visible) { const k = .5 + .5 * Math.sin(t * 3); shed.userData.ring.scale.setScalar(1 + k * .15); shed.userData.ring.material.opacity = .5 + k * .4; }
+    const quest = !exit.visible || !metDash() ? null : hasSaddle() ? 'edge' : 'shed';
+    if (!leaving && !busy && quest && hudShown() && walker.mode && walker.mode() === 'walk') { const me = wpos(), spot = quest === 'edge' ? exit.userData : shedSpot();
+      if (me && Math.hypot(me.x - spot.x, me.z - spot.z) < 3) (quest === 'edge' ? rideOff : findSaddle)(); }
+    go.textContent = quest === 'shed' ? '🐾 Look in the shed' : '🏜️ Step onto the sand';
+    if (camera && quest && !busy && hudShown()) {
+      const p = (quest === 'shed' ? shed.userData.at : exit.userData.at).clone().project(camera);
       if (p.z < 1 && Math.abs(p.x) < 1.1 && Math.abs(p.y) < 1.1) { go.classList.add('on'); go.style.left = ((p.x + 1) / 2 * innerWidth) + 'px'; go.style.top = ((1 - p.y) / 2 * innerHeight) + 'px'; }
       else go.classList.remove('on');
     } else go.classList.remove('on');
     requestAnimationFrame(tick);
   })();
 
+  const cine = on => { V.setCinema(on); V.lockControls(on); document.body.classList.toggle('cinema-on', on); document.body.classList.toggle('no-labels-story', on);
+    const hud = document.getElementById('hud'), isle = document.querySelector('.isle-wrap'); if (hud) hud.classList.toggle('hidden', on); if (isle) isle.classList.toggle('off', on); };
+  const walkTo = async (x, z) => { try { if (!(walker.mode && walker.mode() === 'walk')) return; let done = false; walker.goAct(x, z, 1.2, () => { done = true; }); const t = performance.now(); while (!done && performance.now() - t < 9000) await wait(100); } catch { } };
+
+  // ----- the saddle: Dash is fast, but the desert is huge. The old saddle is in the ranger's shed. -----
+  async function findSaddle() {
+    if (busy || hasSaddle()) return; busy = true; go.classList.remove('on'); skipAll = false;
+    const sp = shedSpot(), a = shed.userData.at;
+    try {
+      await walkTo(sp.x, sp.z);
+      cine(true); dashMode = 'script'; const dr = findDash();
+      if (dr) steer(dr, sp.x + SIDE.x * 2, sp.z + SIDE.z * 2, 3);
+      await V.flyTo([sp.x - OUT.x * 6 + SIDE.x * 5, a.y + 3.5, sp.z - OUT.z * 6 + SIDE.z * 5], [a.x, a.y - .8, a.z], 1.6);
+      await say('story', 'The shed door is smashed and the roof is crooked. Hay is everywhere.');
+      await say('dash', 'It\'s in here somewhere. Dig, dig, dig!');
+      await say('story', 'Under the hay, something red pokes out. It\'s the old ranger saddle, with a bag on the side!');
+      await fadeTo(true, 400); const sd = putSaddle(dr); if (sd) sd.scale.multiplyScalar(.01);
+      const ds = S().desert = Object.assign(S().desert || {}, { saddle: true }); app.save();
+      if (dr) { dr.sp.position.set(sp.x + OUT.x * 1.5, groundY(sp.x, sp.z), sp.z + OUT.z * 1.5); steer(dr, dr.sp.position.x, dr.sp.position.z, .1); }
+      await V.flyTo([sp.x - OUT.x * 5 + SIDE.x * 4, a.y + 2.8, sp.z - OUT.z * 5 + SIDE.z * 4], [sp.x + OUT.x * 1.5, a.y - .6, sp.z + OUT.z * 1.5], .1);
+      await fadeTo(false, 400);
+      if (sd) { const s1 = sd.scale.x * 100; await tweenMs(500, k => sd.scale.setScalar(s1 * Math.max(.01, k < .7 ? k / .7 * 1.15 : 1.15 - (k - .7) / .3 * .15))); }
+      await say('story', 'Buckle here… tighten there… The saddle fits Dash just right.');
+      await say('dash', 'I look like a REAL desert runner! And the bag is empty… we can fill it with friends on the way home.');
+      await say('dash', 'You ride, I run. Now let\'s follow the tracks to the edge!');
+      sayEnd();
+    } catch { } finally { cine(false); dashMode = 'follow'; busy = false; }
+  }
+
+  // ----- stepping onto the sand: scared, but together -----
   async function rideOff() {
-    if (leaving) return; leaving = true; go.classList.remove('on');
-    const { x, z } = exit.userData;
+    if (leaving) return; leaving = true; go.classList.remove('on'); skipAll = false;
+    const { x, z } = exit.userData, nm = S().name || 'Ranger';
     const travel = () => fadeTo(true, 700).then(() => { location.href = DESERT_URL; });
     try {
-      if (walker.mode && walker.mode() === 'walk') {
-        let done = false; walker.goAct(x, z, 1.2, () => { done = true; }); const t = performance.now();
-        while (!done && performance.now() - t < 9000) await wait(100);
-        // a short look down the sand before the page changes
-        V.lockControls(true); V.setCinema(true); document.body.classList.add('cinema-on');
-        const dr = findDash(); if (dr) { dashMode = 'script'; steer(dr, x + OUT.x * 9, z + OUT.z * 9, 4); }
-        const fl = V.flyTo([x - OUT.x * 10, 9, z - OUT.z * 10], [x + OUT.x * 60, -6, z + OUT.z * 60], 1.4);
-        await say('story', 'Dash hops down first. The sand is warm and soft. Off you go, into the desert!'); await fl; sayEnd();
-      }
-    } catch { }
+      await walkTo(x, z);
+      cine(true); dashMode = 'script'; const dr = findDash(); const ey = groundY(EXIT.x, EXIT.z);
+      if (dr) steer(dr, EXIT.x - OUT.x * 1.5 + SIDE.x * 2, EXIT.z - OUT.z * 1.5 + SIDE.z * 2, 1.6);
+      // low, behind the two of them, looking out over the endless sand
+      await V.flyTo([x - OUT.x * 7 - SIDE.x * 2, ey + 2.6, z - OUT.z * 7 - SIDE.z * 2], [EXIT.x + OUT.x * 80, ey - 4, EXIT.z + OUT.z * 80], 2.2);
+      wind(30, .28);
+      await say('story', 'At the edge of the grass, the sand begins. It goes on and on, all the way to the sky.');
+      tremble = true;
+      await say('dash', 'It\'s so big… and so quiet.');
+      rumble(2.5, .3);
+      await say('story', 'A hot wind blows. Far, far away, something rumbles.');
+      await say('dash', 'R-Ranger? My knees are wobbly. I\'m a little bit scared.');
+      await say('story', `Ranger ${nm} is a little bit scared too. So the two of you stand very close together.`);
+      await say('dash', 'Together, then. On three? One… two…');
+      await say('dash', 'THREE!');
+      tremble = false;
+      // one careful step down onto the sand, both at once
+      const on = { x: EXIT.x + OUT.x * 6 + SIDE.x * 2, z: EXIT.z + OUT.z * 6 + SIDE.z * 2 };
+      if (dr) steer(dr, on.x, on.z, 1.1);
+      await V.flyTo([EXIT.x - OUT.x * 2 - SIDE.x * 3, ey + 2.2, EXIT.z - OUT.z * 2 - SIDE.z * 3], [on.x + OUT.x * 30, ey - 6, on.z + OUT.z * 30], 3);
+      await say('story', 'Crunch. Crunch. The sand is warm and soft. Nothing bites. Nothing roars.');
+      await say('dash', 'We did it! We\'re in the desert! Hop in the saddle. Let\'s go and find our friends!');
+      sayEnd();
+    } catch { } finally { tremble = false; }
     travel();
   }
 
@@ -415,15 +505,15 @@ function buildDust() { // big soft clouds of sand far off toward the King's land
       await say('dash', 'Ranger! You came back! I hid behind this rock when the big dinos stomped in.');
       await say('dash', 'They took everyone. Even Tops! I\'m the only one left.');
       await say('dash', 'I\'m small… but I\'m FAST. Let\'s go and get them back. Together!');
-      await say('story', 'Dash will stay right by your side now. The giant tracks go over the edge of the island, down onto the sand.');
+      await say('dash', 'But the desert is SO big. You\'ll never keep up on foot… Wait! The old saddle in the ranger\'s shed! Then you can ride me!');
       sayEnd();
       await fadeTo(true, 600);
       const ds = S().desert = Object.assign(S().desert || {}, { raid: 2, met: true, at: Date.now() }); ds.v = ds.v || 1; app.save();
       dashMode = 'follow'; V.setSky('day'); cinema(false); showWorld(true); refreshDinos();
       try { if (walker.mode && walker.mode() === 'walk') walker.settle(1); else await V.flyTo([0, 190, 232], [0, 2, 0], .1); } catch { }
       await fadeTo(false, 700);
-      await titleCard('Dash joins you!', 'Off the edge!', 'Walk with Dash to the crown banners at the island\'s edge. Step off the edge onto the sand, and the desert begins.', 'Let\'s go!');
-      try { await V.flyTo([EXIT.x + 35, 70, EXIT.z + 95], [EXIT.x, 0, EXIT.z], 1.8); } catch { }
+      await titleCard('Dash joins you!', 'Find the saddle', 'Dash will follow you now. Walk to the ranger\'s shed (the one with the crooked red roof) and look for the old saddle.', 'Let\'s go!');
+      try { await V.flyTo([SHED.x + 30, 55, SHED.z + 70], [SHED.x, 0, SHED.z], 1.8); } catch { }
     } finally { raiding = false; shake = 0; sayEnd(); if (dashMode === 'script') dashMode = 'follow'; }
   }
 
@@ -446,13 +536,13 @@ function buildDust() { // big soft clouds of sand far off toward the King's land
         dinos: Array.from(new Set([...(j.dinos || []), 'rex', 'stego', 'bronto', 'anky', 'raptor', 'para', 'pachy', 'diplo', 'dilo', 'maia', 'iguano', 'ptera'])) });
       delete j.desert; localStorage.setItem(KEY, JSON.stringify(j)); location.reload(); };
     const wipe = () => { if (!confirm('Wipe the test save? (Lemon\'s real save is not touched.)')) return; ['dinoValleyTest.v1', 'dinoValleyTest.beforeRestore', 'dinoValleyTest.quality', 'dinoDesertTest.v1'].forEach(k => localStorage.removeItem(k)); location.reload(); };
-    const again = () => { box.classList.remove('open'); const d = S().desert; if (d) { d.raid = false; d.met = false; app.save(); } refreshDinos(); showWorld(false); raid(); };
+    const again = () => { box.classList.remove('open'); const d = S().desert; if (d) { d.raid = false; d.met = false; d.saddle = false; app.save(); } location.reload(); return; refreshDinos(); showWorld(false); raid(); };
     const box = el('div', { class: 'desert-test' },
       el('button', { onclick: () => box.classList.toggle('open') }, '🧪 Test copy'),
       el('div', { class: 'm' },
         el('small', {}, 'This is a hidden test copy with its own save. Lemon’s real game and save are not touched.'),
         el('button', { onclick: again }, '▶ Play the opening again'),
-        el('button', { onclick: () => { box.classList.remove('open'); if (!raidDone()) { const d = S().desert = Object.assign(S().desert || {}, { raid: 2, met: true }); app.save(); } location.href = DESERT_URL; } }, '🏜️ Go to the desert'),
+        el('button', { onclick: () => { box.classList.remove('open'); if (!raidDone()) { const d = S().desert = Object.assign(S().desert || {}, { raid: 2, met: true, saddle: true }); app.save(); } location.href = DESERT_URL; } }, '🏜️ Go to the desert'),
         el('button', { onclick: sample }, '🦖 Start with a sample save (12 dinos)'),
         el('button', { onclick: wipe }, '🧹 Wipe the test save')));
     document.body.append(box);
