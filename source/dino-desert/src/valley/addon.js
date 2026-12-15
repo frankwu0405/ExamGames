@@ -4,7 +4,7 @@
 //  - the opening: an empty valley, the ground shakes, sand pours in under the island, and the King speaks from far off (never shown),
 //  - a spot at the island's edge where you ride off onto the sand into the desert page,
 //  - in the test copy only: a small test menu (replay the Raid, sample save, go to the desert).
-import { Group, Mesh, InstancedMesh, PlaneGeometry, BoxGeometry, DodecahedronGeometry, CylinderGeometry, ConeGeometry, RingGeometry, CircleGeometry,
+import { Group, Mesh, InstancedMesh, PlaneGeometry, BoxGeometry, DodecahedronGeometry, CylinderGeometry, ConeGeometry, RingGeometry, CircleGeometry, SphereGeometry, TorusGeometry,
   MeshLambertMaterial, MeshBasicMaterial, Sprite, SpriteMaterial, CanvasTexture, Color, Vector3, Object3D, DoubleSide, SRGBColorSpace, RepeatWrapping, Float32BufferAttribute } from 'three';
 
 const TEST = typeof __TEST__ !== 'undefined' && __TEST__;
@@ -208,7 +208,8 @@ function titleCard(kick, title, text, go) {
   return new Promise(res => { const c = el('div', { class: 'desert-card' }, el('div', { class: 'k' }, kick), el('h2', {}, title), el('p', {}, text), el('button', { class: 'btn red', onclick: () => { c.remove(); res(); } }, go)); document.body.append(c); });
 }
 
-const CSS = `#desert-fade{position:fixed;inset:0;background:#1a120b;opacity:0;pointer-events:none;z-index:9000}
+const CSS = `body.dk-shut .plabel{filter:grayscale(1);opacity:.62}body.dk-shut .plabel>span:first-child::before{content:'🔒 '}body.dk-shut .plabel .pips,body.dk-shut .plabel .stars,body.dk-shut .plabel .tarcount{display:none}
+#desert-fade{position:fixed;inset:0;background:#1a120b;opacity:0;pointer-events:none;z-index:9000}
 .desert-card{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:9100;width:min(86vw,440px);background:#fff8e7;border:4px solid #2d2416;border-radius:22px;padding:22px 22px 20px;text-align:center;box-shadow:0 10px 0 #2d2416;font-family:Andika,system-ui,sans-serif;color:#2d2416}
 .desert-card .k{font:700 13px Andika,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#a0451f}
 .desert-card h2{font-family:'Lilita One',system-ui,sans-serif;font-weight:400;font-size:30px;margin:6px 0 8px;color:#9b1d17}
@@ -250,18 +251,39 @@ function wind(sec = 8, vol = .3) {
   n.connect(bp).connect(g).connect(c.destination); n.start(t); n.stop(t + sec); lfo.start(t); lfo.stop(t + sec);
 }
 // the old saddle: a red blanket, a brown seat with a horn, and an empty saddlebag (for the friends you free)
-function buildSaddle() {
+function buildSaddle() { // the same saddle Dash wears in the desert (engine/dino.js addSaddle + fight.js addBag): blue blanket with gold trim, leather seat with a horn, belly strap, stirrups, a saddlebag
   const g = new Group(); g.name = 'dashSaddle';
-  const red = new MeshLambertMaterial({ color: 0xd8443a }), brown = new MeshLambertMaterial({ color: 0x7a4a26 }), dark = new MeshLambertMaterial({ color: 0x4a2c16 }), gold = new MeshLambertMaterial({ color: 0xe8b84a });
-  const blanket = new Mesh(new BoxGeometry(1.05, .06, 1.05), red); g.add(blanket);
-  const seat = new Mesh(new CylinderGeometry(.36, .4, .16, 14), brown); seat.scale.set(1.25, 1, 1); seat.position.y = .1; g.add(seat);
-  const horn = new Mesh(new CylinderGeometry(.06, .08, .22, 8), dark); horn.position.set(.38, .26, 0); g.add(horn);
-  const back = new Mesh(new BoxGeometry(.12, .2, .6), brown); back.position.set(-.42, .2, 0); g.add(back);
-  const bag = new Mesh(new BoxGeometry(.42, .36, .2), dark); bag.position.set(-.15, -.2, .58); g.add(bag);
-  const flap = new Mesh(new BoxGeometry(.44, .14, .22), brown); flap.position.set(-.15, -.05, .59); g.add(flap);
-  const buckle = new Mesh(new BoxGeometry(.08, .08, .04), gold); buckle.position.set(-.15, -.1, .7); g.add(buckle);
+  const k = new Group(); k.rotation.y = Math.PI / 2; g.add(k); // built facing +z as in the desert, turned to face the valley dino's +x
+  const u = 1, w = .5, rh = w * 1.7;
+  const blanket = new MeshLambertMaterial({ color: 0x2f6f8f, side: DoubleSide }), trim = new MeshLambertMaterial({ color: 0xf2b632 }), leather = new MeshLambertMaterial({ color: 0x7a4426 }), dark = new MeshLambertMaterial({ color: 0x3e2414 });
+  const bagLeather = new MeshLambertMaterial({ color: 0x7a4a26, flatShading: true }), bagDark = new MeshLambertMaterial({ color: 0x4e2c14, flatShading: true });
+  const bl = new Mesh(new CylinderGeometry(w * 1.08, w * 1.08, u * .95, 14, 1, true, -Math.PI * .5, Math.PI), blanket); bl.rotation.x = -Math.PI / 2; bl.position.y = -w * .92; k.add(bl);
+  [-1, 1].forEach(sd => { const t = new Mesh(new BoxGeometry(u * .025, w * .14, u * .95), trim); t.position.set(sd * w * 1.07, -w * .9, 0); t.rotation.z = sd * .15; k.add(t); });
+  const seat = new Mesh(new SphereGeometry(1, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), leather); seat.scale.set(w * .62, u * .08, u * .3); seat.position.y = u * .01 + w * .16; k.add(seat);
+  const cantle = new Mesh(new BoxGeometry(w * 1.0, u * .1, u * .05), leather); cantle.position.set(0, u * .07 + w * .16, -u * .25); cantle.rotation.x = .3; k.add(cantle);
+  const horn = new Mesh(new CylinderGeometry(u * .025, u * .035, u * .13, 6), dark); horn.position.set(0, u * .09 + w * .16, u * .25); horn.rotation.x = .35; k.add(horn);
+  const strap = new Mesh(new TorusGeometry(1, .035, 4, 18), dark); strap.scale.set(w * 1.12, rh * .62, 1); strap.rotation.y = Math.PI / 2; strap.position.y = -rh * .55; k.add(strap);
+  [-1, 1].forEach(sd => { const st = new Mesh(new TorusGeometry(u * .04, u * .012, 4, 8), dark); st.position.set(sd * w * 1.12, -w * 1.5, u * .05); st.rotation.y = Math.PI / 2; k.add(st); });
+  const bag = new Group(); const box = new Mesh(new BoxGeometry(u * .34, u * .42, u * .55), bagLeather); box.position.y = -u * .16; bag.add(box);
+  const bs = new Mesh(new BoxGeometry(u * .36, u * .05, u * .08), bagDark); bs.position.y = -u * .1; bag.add(bs);
+  bag.position.set(-w * 1.05, -w * .7, -u * .3); k.add(bag); // empty for now: Tops rides in it only once he's freed
   g.traverse(o => { if (o.isMesh) o.castShadow = true; });
   return g;
+}
+// Dash's red bandana with the gold badge (engine/dino.js addBandana), tied round the valley raptor's neck and moving with it
+function addBandana(r) {
+  try {
+    const bones = {}; r.sp.traverse(o => { if (o.isBone) bones[o.name.toLowerCase()] = o; });
+    const head = bones.head, neck = bones.neck || bones.neck1 || bones.neck_1 || bones.body || bones.hips; if (!head || !neck) return null;
+    r.sp.updateMatrixWorld(true); const h = head.getWorldPosition(new Vector3()), n = neck.getWorldPosition(new Vector3());
+    const at = n.clone().lerp(h, bones.neck ? .35 : .7), axis = h.clone().sub(n).normalize();
+    const ry = Math.max(.12, (r.len || 4) * .8 * .05), rx = ry * 1.1; // r.len is the full-size length; Dash is shrunk to .8
+    const g = new Group(); const m = new MeshLambertMaterial({ color: 0xd8443a, side: DoubleSide });
+    const band = new Mesh(new TorusGeometry(1, .22, 6, 20), m); band.scale.set(rx, ry, rx); g.add(band);
+    const flap = new Mesh(new ConeGeometry(ry * .75, ry * 1.3, 3), m); flap.rotation.z = Math.PI; flap.position.set(0, -ry * 1.45, ry * .15); flap.scale.z = .3; g.add(flap);
+    const badge = new Mesh(new CylinderGeometry(ry * .25, ry * .25, ry * .1, 12), new MeshLambertMaterial({ color: 0xf6c445 })); badge.rotation.x = Math.PI / 2; badge.position.set(0, -ry * 1.05, ry * .12); g.add(badge);
+    g.position.copy(at); r.sp.parent.add(g); g.lookAt(at.clone().add(axis)); g.updateMatrixWorld(true); neck.attach(g); return g;
+  } catch { return null; }
 }
 function buildShed(groundY, at) { // the ranger's tack shed, knocked about in the Raid, with a hay pile inside
   const g = new Group(); g.name = 'rangerShed'; const y = groundY(at.x, at.z);
@@ -349,7 +371,7 @@ function buildDust() { // big soft clouds of sand far off toward the King's land
   const paintDash = r => { r.ride = false; r.sp.scale.multiplyScalar(.8); r.k = (r.k || 1) * .8;
     r.sp.traverse(o => { if (!o.isMesh || !o.material || Array.isArray(o.material) || !o.material.color) return; const role = o.userData.role; const c = o.material.color;
       const lum = .3 * c.r + .59 * c.g + .11 * c.b; if (role === 'dark' || role === 'acc' || (!role && lum < .12)) return;
-      o.material = o.material.clone(); o.material.color.setHex(role === 'belly' || (!role && lum > .55) ? 0xe9d27a : 0x3f8f4a); if (role === 'tex' && o.material.map) o.material.map = null; o.material.needsUpdate = true; }); };
+      o.material = o.material.clone(); o.material.color.setHex(role === 'belly' || (!role && lum > .55) ? 0xe9d27a : 0x3f8f4a); if (role === 'tex' && o.material.map) o.material.map = null; o.material.needsUpdate = true; }); if (!r.__band) r.__band = addBandana(r); };
   const hasSaddle = () => !!desert().saddle;
   const putSaddle = r => { if (!r || r.__saddle || !r.d3) return null; const sd = buildSaddle(), at = r.d3.saddle;
     sd.scale.setScalar(1.45 / (r.k || 1)); if (at) sd.position.set(at.x, at.y - .02 * 1.45 / (r.k || 1), 0); else sd.position.set(0, (r.top || 1) / (r.k || 1) * .7, 0);
@@ -360,6 +382,7 @@ function buildDust() { // big soft clouds of sand far off toward the King's land
   const refreshDinos = () => { try { app.refreshValley(); } catch { realSet(homeList(lastList)); } };
 
   let leaving = false, raiding = false, busy = false, tremble = false;
+  const stationsShut = () => raiding || raidDone();
   // the "step onto the sand" button over the exit spot
   const go = el('button', { class: 'desert-go', onclick: () => (metDash() && !hasSaddle() ? findSaddle : rideOff)() }, '🏜️ Step onto the sand');
   document.body.append(go);
@@ -378,6 +401,7 @@ function buildDust() { // big soft clouds of sand far off toward the King's land
       const d = Math.hypot(tx - dr.sp.position.x, tz - dr.sp.position.z);
       if (d > 40) { dr.sp.position.set(tx, groundY(tx, tz), tz); }
       if (d > 1.6) steer(dr, tx, tz, d > 9 ? 4.5 : 2.4); else { dr.tx = dr.sp.position.x; dr.tz = dr.sp.position.z; dr.pause = .5; } }
+    document.body.classList.toggle('dk-shut', stationsShut());
     if (dr) dr.sp.rotation.z = tremble ? Math.sin(t * 38) * .05 : 0;
     shed.userData.ring.visible = metDash() && !hasSaddle(); exit.userData.ring.visible = !metDash() || hasSaddle();
     if (shed.userData.ring.visible) { const k = .5 + .5 * Math.sin(t * 3); shed.userData.ring.scale.setScalar(1 + k * .15); shed.userData.ring.material.opacity = .5 + k * .4; }
@@ -392,6 +416,21 @@ function buildDust() { // big soft clouds of sand far off toward the King's land
     } else go.classList.remove('on');
     requestAnimationFrame(tick);
   })();
+
+  // the island's stations are closed while the dinos are gone: tapping one gets a word from Dash instead of the game
+  // (the test copy's build sends every station opening, and every expedition stop, through window.__dvLock first)
+  let shutTalk = false;
+  window.__dvLock = id => {
+    if (!stationsShut()) return false;
+    if (shutTalk || busy || leaving || raiding) return true;
+    shutTalk = true; skipAll = false;
+    const st = (app.STATIONS || []).find(x => x.id === id), name = st ? st.name : 'station';
+    (async () => { try {
+      await say('dash', `The ${name} is closed. There are no dinos left to help out!`);
+      await say('dash', hasSaddle() ? 'Let\'s go to the desert and bring everyone home!' : 'First, the old saddle in the ranger\'s shed. Then we can go!');
+    } finally { sayEnd(); shutTalk = false; } })();
+    return true;
+  };
 
   const cine = on => { V.setCinema(on); V.lockControls(on); document.body.classList.toggle('cinema-on', on); document.body.classList.toggle('no-labels-story', on);
     const hud = document.getElementById('hud'), isle = document.querySelector('.isle-wrap'); if (hud) hud.classList.toggle('hidden', on); if (isle) isle.classList.toggle('off', on); };

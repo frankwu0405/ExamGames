@@ -17,6 +17,9 @@ swap('"dinoValley.beforeRestore"', '"dinoValleyTest.beforeRestore"');
 swap('"dinoValley.quality"', '"dinoValleyTest.quality"');
 swap('`https://firestore.googleapis.com/v1/projects/${Ep}/databases/(default)/documents`', '`https://no-cloud.invalid/test-copy`');
 if (/firestore\.googleapis/.test(html)) throw new Error('a cloud address is still in the page');
+// the island's stations are shut during the Desert King story: every station opening and expedition stop asks the add-on first
+swap('function Cd(t){let A=$M(t)', 'function Cd(t){if(window.__dvLock&&window.__dvLock(t))return;let A=$M(t)');
+swap('function rd(t){let A=jo();', 'function rd(t){if(window.__dvLock&&window.__dvLock(t&&t.id))return;let A=jo();');
 html = html.replace(/<title>[^<]*<\/title>/, '<title>Dino Valley (test copy)</title><meta name="robots" content="noindex,nofollow">');
 
 const r = await build({ entryPoints: ['src/valley/addon.js'], bundle: true, minify: true, format: 'iife', write: false, target: 'es2019', legalComments: 'none', define: { __TEST__: 'true' }, nodePaths, logLevel: 'warning' });
