@@ -4,7 +4,7 @@
 //  - the opening: an empty valley, the ground shakes, sand pours in under the island, and the King speaks from far off (never shown),
 //  - a spot at the island's edge where you ride off onto the sand into the desert page,
 //  - in the test copy only: a small test menu (replay the Raid, sample save, go to the desert).
-import { Group, Mesh, InstancedMesh, PlaneGeometry, BoxGeometry, CylinderGeometry, ConeGeometry, RingGeometry, CircleGeometry,
+import { Group, Mesh, InstancedMesh, PlaneGeometry, BoxGeometry, DodecahedronGeometry, CylinderGeometry, ConeGeometry, RingGeometry, CircleGeometry,
   MeshLambertMaterial, MeshBasicMaterial, Sprite, SpriteMaterial, CanvasTexture, Color, Vector3, Object3D, DoubleSide, SRGBColorSpace, RepeatWrapping, Float32BufferAttribute } from 'three';
 
 const TEST = typeof __TEST__ !== 'undefined' && __TEST__;
@@ -149,7 +149,37 @@ function buildExitMarker(groundY) { // a soft pulsing ring and a sign where you 
 let topsFace = '';
 function grabFace() { const t = document.querySelector('#title .title-dinos'); if (t && t.children[1]) topsFace = t.children[1].outerHTML; }
 let dlg = null, skipAll = false;
+const KING_FACE = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100%" height="100%"><defs><radialGradient id="kg" cx="50%" cy="45%" r="60%"><stop offset="0" stop-color="#ffcf5a"/><stop offset=".45" stop-color="#f07a1e"/><stop offset="1" stop-color="#7a1a08"/></radialGradient></defs><circle cx="50" cy="50" r="50" fill="url(#kg)"/><path fill="#140a05" d="M14 100 C18 84 22 70 27 60 C29 50 31 42 38 37 C46 31 60 30 72 33 C80 35 88 38 93 43 C96 46 96 50 93 52 L84 53 L86 56 L80 55 L81 58 L74 57 L75 60 C70 63 62 65 55 65 C50 67 47 71 47 76 C48 84 52 92 55 100 Z"/><path fill="#140a05" stroke="#ffd66b" stroke-width="1.6" stroke-linejoin="round" d="M37 37 L34 20 L42 28 L47 15 L52 27 L59 18 L58 35 C51 33 43 34 37 37 Z"/><circle cx="47" cy="20" r="2" fill="#ffd66b"/><circle cx="34.5" cy="22" r="1.5" fill="#ffd66b"/><circle cx="58.5" cy="20" r="1.5" fill="#ffd66b"/><path d="M60 41 L69 39 L66 44 Z" fill="#ff3b1a"/></svg>`;
+const DASH_FACE = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100%" height="100%"><circle cx="50" cy="50" r="50" fill="#dff3c8"/><path fill="#6fae3e" stroke="#2d2416" stroke-width="2.5" stroke-linejoin="round" d="M22 100 C24 86 26 74 30 66 C31 56 34 46 42 41 C52 35 66 36 76 40 C84 43 90 47 90 53 C90 58 85 60 79 60 L62 62 C56 64 53 68 53 74 C54 84 58 92 60 100 Z"/><path fill="#b8dc8a" d="M62 62 L79 60 C84 60 88 58 89 55 C80 57 70 57 60 58 Z"/><path d="M44 40 C47 33 52 31 56 33 M54 38 C57 32 62 31 65 34" stroke="#2d2416" stroke-width="2.5" fill="#4f8f2a" stroke-linecap="round"/><circle cx="60" cy="47" r="6.5" fill="#fff" stroke="#2d2416" stroke-width="2"/><circle cx="62" cy="47" r="3.2" fill="#2d2416"/><circle cx="63" cy="45.6" r="1.1" fill="#fff"/><path d="M70 58 Q75 61 81 58" stroke="#2d2416" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="36" cy="70" r="2.5" fill="#4f8f2a"/><circle cx="40" cy="80" r="2" fill="#4f8f2a"/><circle cx="31" cy="82" r="2.2" fill="#4f8f2a"/></svg>`;
+// the King's voice has its own box (dark, with his silhouette). Its text shows at once: no typing effect.
+let kbox = null;
+function kingSay(text) {
+  if (dlg) dlg.box.classList.add('hidden');
+  if (!kbox) {
+    const css = (e, st) => { Object.assign(e.style, st); return e; };
+    const face = css(el('div', {}), { width: '92px', height: '92px', flex: '0 0 auto', borderRadius: '50%', border: '3px solid #f2b23c', overflow: 'hidden', boxShadow: '0 0 18px rgba(240,120,30,.7)', background: '#7a1a08' });
+    face.innerHTML = KING_FACE;
+    const who = css(el('div', {}, 'A voice from the desert'), { font: '700 14px Andika,system-ui,sans-serif', letterSpacing: '.08em', textTransform: 'uppercase', color: '#f2b23c', marginBottom: '4px' });
+    const txt = css(el('div', {}), { font: '700 21px/1.35 Andika,system-ui,sans-serif', color: '#fbe9d2', minHeight: '2.7em' });
+    const btn = (label, bg) => css(el('button', {}, label), { font: '700 15px Andika,system-ui,sans-serif', padding: '8px 14px', borderRadius: '14px', border: '3px solid #120a05', background: bg, color: '#2d2416', cursor: 'pointer', boxShadow: '0 3px 0 #120a05' });
+    const next = btn('Next ▸', '#f2b23c'), skip = btn('Skip story', '#e9dcc4');
+    const root = css(el('div', { class: 'desert-king-box' }, face, css(el('div', {}, who, txt), { flex: '1', minWidth: '0' }), css(el('div', {}, next, skip), { display: 'flex', flexDirection: 'column', gap: '8px' })),
+      { position: 'fixed', left: '50%', bottom: '18px', transform: 'translateX(-50%)', width: 'min(94vw,720px)', boxSizing: 'border-box', display: 'none', alignItems: 'center', gap: '14px',
+        background: '#2a1a10', border: '4px solid #120a05', borderRadius: '22px', padding: '14px 16px', boxShadow: '0 7px 0 #120a05,0 0 40px rgba(180,60,20,.45)', zIndex: '8800' });
+    document.body.append(root); kbox = { root, txt, next, skip };
+  }
+  kbox.txt.textContent = text; kbox.root.style.display = 'flex';
+  if (skipAll) return Promise.resolve();
+  if (!/^R+O+A+R+!*$/.test(text)) try { const S = window.__dvApp.S; if ((S.settings ? S.settings.read !== false : true) && window.speechSynthesis) { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.pitch = .35; u.rate = .8; speechSynthesis.speak(u); } } catch { }
+  return new Promise(res => {
+    const done = () => { kbox.next.onclick = kbox.skip.onclick = null; res(); };
+    kbox.next.onclick = e => { e.stopPropagation(); done(); };
+    kbox.skip.onclick = e => { e.stopPropagation(); skipAll = true; try { speechSynthesis.cancel(); } catch { } done(); };
+  });
+}
 function say(who, text) {
+  if (who === 'king') return kingSay(text);
+  if (kbox) kbox.root.style.display = 'none';
   if (!dlg) {
     const face = el('div', { class: 'dlg-face' }), name = el('div', { class: 'dlg-who' }), txt = el('div', { class: 'dlg-text' });
     const next = el('button', { class: 'btn small green dlg-next' }, 'Next ▸'), skip = el('button', { class: 'btn small paper dlg-skip' }, 'Skip story');
@@ -158,10 +188,11 @@ function say(who, text) {
   }
   const S = window.__dvApp.S, speak = S.settings ? S.settings.read !== false : true;
   dlg.box.classList.remove('hidden', 'narrate', 'villain', 'soft', 'king'); if (who === 'story') dlg.box.classList.add('narrate'); if (who === 'king') dlg.box.classList.add('villain', 'king');
-  dlg.face.innerHTML = who === 'tops' ? topsFace : ''; dlg.face.style.display = who === 'tops' && topsFace ? '' : 'none';
-  dlg.name.textContent = who === 'tops' ? 'Tops' : who === 'king' ? 'A voice from the desert' : ''; dlg.name.style.display = who === 'tops' || who === 'king' ? '' : 'none';
+  const face = who === 'tops' ? topsFace : who === 'dash' ? DASH_FACE : '';
+  dlg.face.innerHTML = face; dlg.face.style.display = face ? '' : 'none'; const fs = dlg.face.querySelector('svg'); if (fs) { fs.style.width = '100%'; fs.style.height = '100%'; }
+  dlg.name.textContent = who === 'tops' ? 'Tops' : who === 'dash' ? 'Dash' : ''; dlg.name.style.display = who === 'tops' || who === 'dash' ? '' : 'none';
   if (skipAll) return Promise.resolve();
-  try { if (speak && window.speechSynthesis) { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.rate = (S.settings && S.settings.rate) || .9; u.pitch = who === 'tops' ? 1.15 : who === 'king' ? .35 : 1; if (who === 'king') u.rate = .8;
+  try { if (speak && window.speechSynthesis) { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.rate = (S.settings && S.settings.rate) || .9; u.pitch = who === 'tops' ? 1.15 : who === 'dash' ? 1.35 : 1; if (who === 'dash') u.rate = 1;
     const v = speechSynthesis.getVoices().find(v => v.name === (S.settings && S.settings.voice)); if (v) u.voice = v; speechSynthesis.speak(u); } } catch { }
   return new Promise(res => {
     let n = 0; dlg.txt.textContent = ''; const iv = setInterval(() => { n += 2; dlg.txt.textContent = text.slice(0, n); if (n >= text.length) clearInterval(iv); }, 22);
@@ -170,7 +201,7 @@ function say(who, text) {
     dlg.skip.onclick = e => { e.stopPropagation(); skipAll = true; try { speechSynthesis.cancel(); } catch { } done(); };
   });
 }
-const sayEnd = () => { if (dlg) dlg.box.classList.add('hidden'); try { speechSynthesis.cancel(); } catch { } };
+const sayEnd = () => { if (dlg) dlg.box.classList.add('hidden'); if (kbox) kbox.root.style.display = 'none'; try { speechSynthesis.cancel(); } catch { } };
 
 function fadeTo(on, ms = 600) { let f = document.getElementById('desert-fade'); if (!f) { f = el('div', { id: 'desert-fade' }); document.body.append(f); } f.style.transition = `opacity ${ms}ms`; void f.offsetWidth; f.style.opacity = on ? 1 : 0; return wait(ms); }
 function titleCard(kick, title, text, go) {
@@ -257,17 +288,40 @@ function buildDust() { // big soft clouds of sand far off toward the King's land
   // scenery, built once and shown after the Raid has happened
   // (the King's towers are no longer shown from the valley: the first look at his kingdom is the sky view after the first fight)
   const sand = buildSand(), props = buildRaidProps(groundY), exit = buildExitMarker(groundY), dust = buildDust();
+  const SIDE = new Vector3(-OUT.z, 0, OUT.x), ROCK = { x: EXIT.x - OUT.x * 9 + SIDE.x * 4, z: EXIT.z - OUT.z * 9 + SIDE.z * 4 };
+  { const rk = new Group(), mat = new MeshLambertMaterial({ color: 0x9a8c78, flatShading: true }), y = groundY(ROCK.x, ROCK.z);
+    [[0, 0, 0, 2.6, 1.5], [1.9, 0, .8, 1.5, 1], [-1.6, 0, -.6, 1.3, .9]].forEach(([dx, dy, dz, r, h]) => { const m = new Mesh(new DodecahedronGeometry(r, 0), mat); m.scale.set(1, h, 1); m.position.set(dx, dy + r * h * .6, dz); m.rotation.set(dx, dz * 2, .3); m.castShadow = m.receiveShadow = true; rk.add(m); });
+    rk.position.set(ROCK.x, y - .3, ROCK.z); rk.rotation.y = Math.atan2(OUT.x, OUT.z); props.add(rk); }
   [sand, props, exit, dust].forEach(o => { o.visible = false; V.scene.add(o); });
   const showWorld = on => { sand.visible = props.visible = exit.visible = on; sand.position.y = 0; sinkSea(on ? 1 : 0); };
 
   // dinos: after the Raid the valley only shows the dinos you've brought home
-  const realSet = V.setDinos.bind(V); let lastList = [];
-  const homeList = list => { if (!raidDone()) return list; const freed = (desert().freed || []).length; return list.slice(0, Math.round(list.length * Math.min(1, freed / 20))); };
-  V.setDinos = list => { lastList = list || []; return realSet(homeList(lastList)); };
+  const roamers = () => { try { return (V.roamerList ? V.roamerList() : V._roamers) || []; } catch { return []; } };
+  const setExact = list => { const r = roamers(); for (let i = 1; i < r.length && i - 1 < list.length; i++) if (r[i].id !== list[i - 1]) { realSet([]); break; } return realSet(list); }; // the valley keeps old dinos in place, so clear when the kinds differ
+  const realSet0 = V.setDinos.bind(V), realSet = l => realSet0(l); let lastList = [];
+  const metDash = () => raidDone() && !!desert().met;
+  const homeList = list => { if (!raidDone()) return list; const freed = (desert().freed || []).length; const back = list.slice(0, Math.round(list.length * Math.min(1, freed / 20))); return metDash() ? ['raptor', ...back] : back; };
+  V.setDinos = list => { lastList = list || []; return setExact(homeList(lastList)); };
+
+  // Tops (the valley's home triceratops, always kept by the valley) was taken in the Raid: hidden until he is freed in the desert
+  const topsGone = () => raiding || (raidDone() && !(desert().freed || []).includes('tops'));
+  const hideObj = (o, off) => o.traverse(x => { if (off) { if (x.userData.__lm === undefined) x.userData.__lm = x.layers.mask; x.layers.disableAll(); } else if (x.userData.__lm !== undefined) { x.layers.mask = x.userData.__lm; delete x.userData.__lm; } });
+  const offRide = () => { try { const r = walker.riding && walker.riding(); if (r) walker.dismount(true); } catch { } };
+
+  // Dash: the small green raptor who hid behind the rock. In the valley he's a valley raptor, painted green, a bit smaller, and he follows you.
+  let dashR = null, dashMode = 'follow';
+  const paintDash = r => { r.ride = false; r.sp.scale.multiplyScalar(.8); r.k = (r.k || 1) * .8;
+    r.sp.traverse(o => { if (!o.isMesh || !o.material || Array.isArray(o.material) || !o.material.color) return; const role = o.userData.role; const c = o.material.color;
+      const lum = .3 * c.r + .59 * c.g + .11 * c.b; if (role === 'dark' || role === 'acc' || (!role && lum < .12)) return;
+      o.material = o.material.clone(); o.material.color.setHex(role === 'belly' || (!role && lum > .55) ? 0xe9d27a : 0x3f8f4a); if (role === 'tex' && o.material.map) o.material.map = null; o.material.needsUpdate = true; }); };
+  const findDash = () => { const r = roamers().find(x => x.id === 'raptor' && !x.home); if (r && r !== dashR) { dashR = r; paintDash(r); } if (!r) dashR = null; return dashR; };
+  const steer = (r, x, z, spd) => { r.tx = x; r.tz = z; r.pause = 0; r.route = r.route || []; r.speed = spd; r.gather = false; };
+  const wpos = () => { const p = walker.pos; return typeof p === 'function' ? p() : p; };
   const refreshDinos = () => { try { app.refreshValley(); } catch { realSet(homeList(lastList)); } };
 
-  // the "ride into the desert" button over the exit spot
-  const go = el('button', { class: 'desert-go', onclick: () => rideOff() }, '🏜️ Ride into the desert');
+  let leaving = false, raiding = false;
+  // the "step onto the sand" button over the exit spot
+  const go = el('button', { class: 'desert-go', onclick: () => rideOff() }, '🏜️ Step onto the sand');
   document.body.append(go);
   const hudShown = () => { const h = document.getElementById('hud'); return h && !h.classList.contains('hidden'); };
   let t0 = performance.now();
@@ -276,6 +330,15 @@ function buildDust() { // big soft clouds of sand far off toward the King's land
     if (exit.visible) { const k = .5 + .5 * Math.sin(t * 3); exit.userData.ring.scale.setScalar(1 + k * .15); exit.userData.ring.material.opacity = .5 + k * .4; }
     for (const b of props.userData.banners || []) b.userData.cloth.rotation.y = Math.sin(t * 2.3 + b.position.x) * .25;
     if (dust.visible) dust.children.forEach(sp => { sp.position.y = sp.userData.y0 + Math.sin(t * .6 + sp.userData.ph) * 5; sp.material.rotation = Math.sin(t * .2 + sp.userData.ph) * .4; });
+    const rl = roamers();
+    for (const r of rl) if (r.home && r.id === 'tri') { const off = topsGone(); if (r.__off !== off) { if (off && r.ridden) offRide(); hideObj(r.sp, off); r.__off = off; } }
+    const dr = (metDash() || dashMode === 'script') ? findDash() : null;
+    if (dr && dashMode === 'follow') { const me = wpos(); let tx = EXIT.x - OUT.x * 6, tz = EXIT.z - OUT.z * 6;
+      if (me && walker.mode && walker.mode() === 'walk') { const h = walker.heading ? walker.heading() : 0; tx = me.x - Math.sin(h) * 2.6 + Math.cos(h) * 1.4; tz = me.z - Math.cos(h) * 2.6 - Math.sin(h) * 1.4; }
+      const d = Math.hypot(tx - dr.sp.position.x, tz - dr.sp.position.z);
+      if (d > 40) { dr.sp.position.set(tx, groundY(tx, tz), tz); }
+      if (d > 1.6) steer(dr, tx, tz, d > 9 ? 4.5 : 2.4); else { dr.tx = dr.sp.position.x; dr.tz = dr.sp.position.z; dr.pause = .5; } }
+    if (!leaving && exit.visible && metDash() && hudShown() && walker.mode && walker.mode() === 'walk') { const me = wpos(); if (me && Math.hypot(me.x - EXIT.x, me.z - EXIT.z) < 3.2) rideOff(); }
     if (camera && exit.visible && raidDone() && hudShown()) {
       const p = exit.userData.at.clone().project(camera);
       if (p.z < 1 && Math.abs(p.x) < 1.1 && Math.abs(p.y) < 1.1) { go.classList.add('on'); go.style.left = ((p.x + 1) / 2 * innerWidth) + 'px'; go.style.top = ((1 - p.y) / 2 * innerHeight) + 'px'; }
@@ -284,7 +347,6 @@ function buildDust() { // big soft clouds of sand far off toward the King's land
     requestAnimationFrame(tick);
   })();
 
-  let leaving = false;
   async function rideOff() {
     if (leaving) return; leaving = true; go.classList.remove('on');
     const { x, z } = exit.userData;
@@ -295,21 +357,22 @@ function buildDust() { // big soft clouds of sand far off toward the King's land
         while (!done && performance.now() - t < 9000) await wait(100);
         // a short look down the sand before the page changes
         V.lockControls(true); V.setCinema(true); document.body.classList.add('cinema-on');
-        await V.flyTo([x - OUT.x * 10, 9, z - OUT.z * 10], [x + OUT.x * 60, -6, z + OUT.z * 60], 1.4);
+        const dr = findDash(); if (dr) { dashMode = 'script'; steer(dr, x + OUT.x * 9, z + OUT.z * 9, 4); }
+        const fl = V.flyTo([x - OUT.x * 10, 9, z - OUT.z * 10], [x + OUT.x * 60, -6, z + OUT.z * 60], 1.4);
+        await say('story', 'Dash hops down first. The sand is warm and soft. Off you go, into the desert!'); await fl; sayEnd();
       }
     } catch { }
     travel();
   }
 
   // ----- the opening, part 1: the empty morning, the rumble, the King's voice from far off -----
-  let raiding = false;
   async function raid() {
     if (raiding) return; raiding = true; skipAll = false;
     const hud = document.getElementById('hud'), isle = document.querySelector('.isle-wrap'), nm = S().name || 'Ranger';
     const cinema = on => { V.setCinema(on); V.lockControls(on); document.body.classList.toggle('cinema-on', on); document.body.classList.toggle('no-labels-story', on); if (hud) hud.classList.toggle('hidden', on); if (isle) isle.classList.toggle('off', on); };
     const dustTo = (o, ms) => tweenMs(ms, k => dust.children.forEach(sp => { sp.material.opacity = mix(sp.material.opacity, o, k); }));
     try {
-      await fadeTo(true, 500); cinema(true); V.setSky('day'); showWorld(false); props.visible = true; realSet([]);
+      await fadeTo(true, 500); offRide(); cinema(true); V.setSky('day'); showWorld(false); props.visible = true; realSet([]); dashMode = 'script';
       await V.flyTo([70, 60, 120], [0, 0, -10], .1);
       await fadeTo(false, 900);
       // 1. the morning
@@ -340,15 +403,28 @@ function buildDust() { // big soft clouds of sand far off toward the King's land
       await say('king', 'My sand reaches all the way to your island now. Come and take them back… if you dare. HA HA HA!');
       V.setSky('dusk'); dustTo(0, 3000).then(() => { dust.visible = false; });
       await say('story', 'Then the voice is gone. Only the wind is left, blowing sand over the edge of the island.');
+      // 4. Dash, the only dino left, peeks out from behind the rock
+      const gy = groundY(ROCK.x, ROCK.z), hide = { x: ROCK.x + OUT.x * 3, z: ROCK.z + OUT.z * 3 }, peek = { x: ROCK.x + SIDE.x * 3.6 + OUT.x * .8, z: ROCK.z + SIDE.z * 3.6 + OUT.z * .8 }, meet = { x: ROCK.x - OUT.x * 5 + SIDE.x * 1.5, z: ROCK.z - OUT.z * 5 + SIDE.z * 1.5 };
+      realSet(['raptor']); await wait(60); const dr = findDash();
+      if (dr) { dr.sp.position.set(hide.x, groundY(hide.x, hide.z), hide.z); steer(dr, hide.x, hide.z, .1); dr.sp.rotation.y = Math.atan2(-OUT.x, -OUT.z); }
+      await V.flyTo([ROCK.x - OUT.x * 13 + SIDE.x * 2, gy + 4.5, ROCK.z - OUT.z * 13 + SIDE.z * 2], [ROCK.x, gy + 1.4, ROCK.z], 2.4);
+      await say('story', 'Then… a tiny sound. Scritch, scritch. Something is hiding behind that rock.');
+      if (dr) steer(dr, peek.x, peek.z, 1.2); await wait(1300);
+      await say('story', 'A small green raptor peeks out, shaking. It\'s Dash, the littlest dino in the valley!');
+      if (dr) steer(dr, meet.x, meet.z, 2.2);
+      await say('dash', 'Ranger! You came back! I hid behind this rock when the big dinos stomped in.');
+      await say('dash', 'They took everyone. Even Tops! I\'m the only one left.');
+      await say('dash', 'I\'m small… but I\'m FAST. Let\'s go and get them back. Together!');
+      await say('story', 'Dash will stay right by your side now. The giant tracks go over the edge of the island, down onto the sand.');
       sayEnd();
       await fadeTo(true, 600);
-      const ds = S().desert = Object.assign(S().desert || {}, { raid: 2, at: Date.now() }); ds.v = ds.v || 1; app.save();
-      V.setSky('day'); cinema(false); showWorld(true); refreshDinos();
+      const ds = S().desert = Object.assign(S().desert || {}, { raid: 2, met: true, at: Date.now() }); ds.v = ds.v || 1; app.save();
+      dashMode = 'follow'; V.setSky('day'); cinema(false); showWorld(true); refreshDinos();
       try { if (walker.mode && walker.mode() === 'walk') walker.settle(1); else await V.flyTo([0, 190, 232], [0, 2, 0], .1); } catch { }
       await fadeTo(false, 700);
-      await titleCard('The Desert King', 'Off the edge!', 'The giant tracks go over the island\'s edge, where the crown banners are. Walk there and step down onto the sand.', 'Let\'s go!');
+      await titleCard('Dash joins you!', 'Off the edge!', 'Walk with Dash to the crown banners at the island\'s edge. Step off the edge onto the sand, and the desert begins.', 'Let\'s go!');
       try { await V.flyTo([EXIT.x + 35, 70, EXIT.z + 95], [EXIT.x, 0, EXIT.z], 1.8); } catch { }
-    } finally { raiding = false; shake = 0; sayEnd(); }
+    } finally { raiding = false; shake = 0; sayEnd(); if (dashMode === 'script') dashMode = 'follow'; }
   }
 
   if (raidDone()) { showWorld(true); refreshDinos(); }
@@ -370,13 +446,13 @@ function buildDust() { // big soft clouds of sand far off toward the King's land
         dinos: Array.from(new Set([...(j.dinos || []), 'rex', 'stego', 'bronto', 'anky', 'raptor', 'para', 'pachy', 'diplo', 'dilo', 'maia', 'iguano', 'ptera'])) });
       delete j.desert; localStorage.setItem(KEY, JSON.stringify(j)); location.reload(); };
     const wipe = () => { if (!confirm('Wipe the test save? (Lemon\'s real save is not touched.)')) return; ['dinoValleyTest.v1', 'dinoValleyTest.beforeRestore', 'dinoValleyTest.quality', 'dinoDesertTest.v1'].forEach(k => localStorage.removeItem(k)); location.reload(); };
-    const again = () => { box.classList.remove('open'); const d = S().desert; if (d) { d.raid = false; app.save(); } refreshDinos(); showWorld(false); raid(); };
+    const again = () => { box.classList.remove('open'); const d = S().desert; if (d) { d.raid = false; d.met = false; app.save(); } refreshDinos(); showWorld(false); raid(); };
     const box = el('div', { class: 'desert-test' },
       el('button', { onclick: () => box.classList.toggle('open') }, '🧪 Test copy'),
       el('div', { class: 'm' },
         el('small', {}, 'This is a hidden test copy with its own save. Lemon’s real game and save are not touched.'),
         el('button', { onclick: again }, '▶ Play the opening again'),
-        el('button', { onclick: () => { box.classList.remove('open'); if (!raidDone()) { const d = S().desert = Object.assign(S().desert || {}, { raid: 2 }); app.save(); } location.href = DESERT_URL; } }, '🏜️ Go to the desert'),
+        el('button', { onclick: () => { box.classList.remove('open'); if (!raidDone()) { const d = S().desert = Object.assign(S().desert || {}, { raid: 2, met: true }); app.save(); } location.href = DESERT_URL; } }, '🏜️ Go to the desert'),
         el('button', { onclick: sample }, '🦖 Start with a sample save (12 dinos)'),
         el('button', { onclick: wipe }, '🧹 Wipe the test save')));
     document.body.append(box);

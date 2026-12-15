@@ -33,6 +33,9 @@ Assumption: Tops was taken with the others (Dash is the only one left), so he ca
 | O3 | Scene 6: the first battle on the sand flats, no King reveal, the raider drops the map | The fight with questions (pictures), the map drop |
 | O4 | Scenes 7-8: the map unrolling, the sky view of the kingdom, into the half-circle map | The map unrolling (pictures); the sky view on his tablet |
 
+Progress (15 Dec): O1 built and tried by Frank. His fixes, done with O2: Tops (the valley's home triceratops) is now hidden from the start of the opening until he is freed in the desert; the King speaks in his own dark box with a crowned silhouette, and his text shows at once. O2 built: Dash (a valley raptor painted green, a bit smaller) peeks out from behind a rock near the edge, talks, then follows the ranger; walking onto the edge spot (or the "Step onto the sand" button) goes to the desert page. Still to do in O3: the desert's Dash must not carry Tops in his saddlebag until Tops is freed.
+
+
 ## 1. The story in one breath
 Lemon comes home from an early-morning ride on Dash and finds Dino Valley empty: smashed fences, giant three-toed tracks, a red banner with a gold crown. **The Desert King** wants every dino working for him: hauling stone, digging iron, building his palace. He can't stand dinos who just play. In the night his sandstorm rolled in from the south and buried the water around the islands: the bottom of every island now sits in sand, and his raiders walked straight over it and took the whole valley. Dash is the only dino left, because he was out with Lemon. Lemon rides Dash off the island's edge onto the sand and fights his way in, wall by wall, to the King's palace.
 Along the way he beats the King's army, eats them to grow, breaks open cages, and wins back three more fighters. Each one is needed for a new kind of enemy. At the palace, all four take on the King.
