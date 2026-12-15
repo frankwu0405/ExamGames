@@ -7,6 +7,5 @@
 @media(prefers-reduced-motion:reduce){.g12effect{animation:g12fade .6s both}@keyframes g12fade{from{opacity:.4}to{opacity:0}}}
 
 .g12audio{display:flex;flex-direction:column;gap:10px}
-.g12storyDialog{color:var(--paper)}
 .g12storyDialog::backdrop{background:#030a12bf}
-.g12storyDialog .e11story{margin-bottom:15px}
+.g12storyDialog .e11story{margin-bottom:15px;color:var(--ink)}
