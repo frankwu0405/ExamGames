@@ -17,6 +17,8 @@ const missing=[];for(const text of ev('BANK.flat().concat(FINALE)')){
  ev('S.e8Touch={version:1,next:1,pending:null,results:{}}');ev(`E8.readOne({t:${JSON.stringify(text)}},0)`);const t=ev('S.e8Touch.pending');assert.equal(t.mode,'decode');if(new Set(t.options).size!==3)missing.push(text);assert(t.options.includes(text));
 }
 assert.deepEqual(missing,[]);
+// Phrase boundaries preserve noun groups instead of splitting at fixed word counts.
+ev('S.e8Touch={version:1,next:2,pending:null,results:{}};E8.readOne({t:"Kip turns the dirty bug over."},0)');assert(ev('S.e8Touch.pending.parts.includes("the dirty bug")'));
 // Partial construction, assisted hint and an error all survive progress restoration.
 ev('S.e8Touch={version:1,next:2,pending:null,results:{}}');ev('E8.readOne({t:"A bright light shines out of the bug."},0)');let t=ev('S.e8Touch.pending');click(t.parts[0]);click('Show message');const old=ev('JSON.stringify(S.e8Touch.pending)');ev('applyProgress(JSON.parse(JSON.stringify(S)))');ev('E8.readOne({t:"A bright light shines out of the bug."},0)');assert.equal(ev('JSON.stringify(S.e8Touch.pending)'),old);
 t=ev('S.e8Touch.pending');for(let i=t.selected.length;i<t.parts.length;i++)click(t.parts[i]);const before=ev('S.parts');click('Continue ▸');assert(ev('S.e8Touch.results.bright.assisted')===1);assert.equal(ev('S.parts'),before+1);
