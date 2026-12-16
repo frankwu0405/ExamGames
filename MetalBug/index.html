@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#0d1220">
-<meta name="gate-build" content="20261215-ep8-touch-2">
+<meta name="gate-build" content="20261216-ep12-1">
 <title>The Gate 8: The Empty Room</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Lexend:wght@500;700;800&display=swap" rel="stylesheet">
@@ -238,6 +238,9 @@ html,body{margin:0;height:100%;background:#05070d;color:var(--paper);font-family
 <script src="ep11-phonics-data.js?v=1"></script>
 <script src="ep11-phonics.js?v=2"></script>
 <script src="ep11-effects.js?v=2"></script>
+<script src="ep12-data.js?v=1"></script>
+<script src="ep12-loop.js?v=4"></script>
+<link rel="stylesheet" href="ep12-loop.css?v=5">
 <link rel="stylesheet" href="ep11-effects.css?v=3">
 <script src="dash.js?v=25"></script>
 <script src="scenes.js?v=3"></script>
@@ -538,8 +541,9 @@ function cam(key,o={}){
   const dur=o.dur==null?1100:o.dur;
   const sh=typeof key==='string'?SHOT[key]:key; if(typeof key==='string')lastShot=key;
   const [pg,x,y,w,h]=sh;
-  const pad=12, s=Math.min((ST.W-pad*2)/w,(ST.H-TI-pad)/h);
-  const fy=TI+(ST.H-TI-h*s)/2;
+  const inset=stage.classList.contains('g12stage')?76:TI;
+  const pad=12, s=Math.min((ST.W-pad*2)/w,(ST.H-inset-pad)/h);
+  const fy=inset+(ST.H-inset-h*s)/2;
   const tx=(ST.W-w*s)/2-x*s, ty=fy-y*s;
   $('#tmask')?.remove();
   const swap=pg!==curPg&&!o.keepPage;
@@ -1223,7 +1227,7 @@ paintMute();
 let trayEpisode=8;
 function renderTray(){
   const t=$('#tray');t.replaceChildren();
-  const list=trayEpisode===11?CARDS11:trayEpisode===10?CARDS10:trayEpisode===9?CARDS9:CARDS,mine=trayEpisode===11?(S.e11?.earned||[]):trayEpisode===10?(S.e10?.earned||[]):trayEpisode===9?((S.e9&&S.e9.earned)||[]):S.earned;let n=0;
+  const list=trayEpisode===12?CARDS12:trayEpisode===11?CARDS11:trayEpisode===10?CARDS10:trayEpisode===9?CARDS9:CARDS,mine=trayEpisode===12?(S.e12?.earned||[]):trayEpisode===11?(S.e11?.earned||[]):trayEpisode===10?(S.e10?.earned||[]):trayEpisode===9?((S.e9&&S.e9.earned)||[]):S.earned;let n=0;
   list.forEach((c,i)=>{
     const have=mine.includes(c);if(have)n++;
     if(have){const im=el('img');im.src=CARD[c];im.alt=c;im.style.left=i*30+'px';im.style.transform=`rotate(${[-7,4,-3,8][i]}deg)`;im.onclick=()=>zoomCard(c);t.append(im);}
@@ -1570,6 +1574,8 @@ async function orderCards(cards){
 /* ---------- title & chapter router ---------- */
 function title(editName=false){
   E8ON=false;if(typeof E8!=='undefined')E8.stopAudio();
+  const hasEp12=typeof startEp12==='function'&&typeof CARDS12!=='undefined';
+  if(hasEp12){stopEp12();installEp12Cards();}
   e11Stop();ep11Install();e10Stop();ep10Install();
   E9ON=false;trayEpisode=8;renderTray();
   T.skipChoice=null;T.force=null;
@@ -1592,16 +1598,24 @@ function title(editName=false){
   const s9=el('div','slide');{const f=el('div','');f.style.cssText=`position:absolute;left:${bez.style.left};top:${bez.style.top};width:${bez.style.width};height:${bez.style.height};background:#05070d url(assets/ep9-cover.webp?v=3) center/cover no-repeat;box-shadow:0 0 0 3px #000,0 0 0 5px var(--paper)`;s9.append(f,GR());const t9=el('div','ttl','The Gate 9:');t9.append(el('em','','Into the Tower'));s9.append(t9);}
   const s10=el('div','slide');{const f=el('div','');f.style.cssText=`position:absolute;left:${bez.style.left};top:${bez.style.top};width:${bez.style.width};height:${bez.style.height};background:#05070d url(assets/ep10-cover.webp?v=2) center/cover no-repeat;box-shadow:0 0 0 3px #000,0 0 0 5px var(--paper)`;const t10=el('div','ttl','The Gate 10:');t10.append(el('em','',E10_TITLE));s10.append(f,GR(),t10);}
   const s11=el('div','slide');{const f=el('div','');f.style.cssText=`position:absolute;left:${bez.style.left};top:${bez.style.top};width:${bez.style.width};height:${bez.style.height};background:#05070d url(assets/ep11-cover.webp) center/cover no-repeat;box-shadow:0 0 0 3px #000,0 0 0 5px var(--paper)`;const t11=el('div','ttl','The Gate 11:');t11.append(el('em','','Vex Goes First'));s11.append(f,GR(),t11);}
-  const EP8=TEST?0:past.length,EP9=EP8+1,EP10=EP8+2,EP11=EP8+3;
+  const s12=el('div','slide');{
+    const cover=el('div');
+    cover.style.cssText=`position:absolute;left:${bez.style.left};top:${bez.style.top};width:${bez.style.width};height:${bez.style.height};background:#05070d url(assets/ep12-cover.webp) center/cover no-repeat;box-shadow:0 0 0 3px #000,0 0 0 5px var(--paper)`;
+    const label=el('div','ttl','The Gate 12:');label.append(el('em','','Before It Closes'));
+    s12.append(cover,GR(),label);
+  }
+  const EP8=TEST?0:past.length,EP9=EP8+1,EP10=EP8+2,EP11=EP8+3,EP12=EP8+4;
   const hl=el('div','swh l','‹'),hr=el('div','swh r','›');
   if(TEST){
     car.append(s8);
   }else{
     car.append(...past,s8,s9,s10,s11);
+    if(hasEp12)car.append(s12);
     s8.append(hl,hr);
   }
-  let curEp=!TEST&&new URLSearchParams(location.search).get('episode')==='11'?EP11:!TEST&&new URLSearchParams(location.search).get('episode')==='10'?EP10:EP8;const paint=()=>{
-    if(typeof go!=='undefined'){go.classList.toggle('locked',curEp!==EP8&&curEp!==EP9&&curEp!==EP10&&curEp!==EP11);if(!TEST&&curEp===EP11){go.textContent=S.e11?.complete?'Replay ▸':S.e11?'Continue ▸':'Start ▸';}else if(!TEST&&curEp===EP10){go.textContent=S.e10?.complete?'Replay ▸':S.e10?'Continue ▸':'Start ▸';}else if(!TEST&&curEp===EP9){const e=S.e9;go.textContent=!ep9Unlocked()?'Unlock episode ▸':e&&e.ch>0&&e.ch<4?`Continue · paragraph ${e.ch+1} ▸`:'Start ▸';}else if(curEp===EP8&&student)go.textContent=S.checkpoint?.chapter===S.ch?(S.ch===4?'Continue · finale ▸':`Continue · paragraph ${S.ch+1} ▸`):S.ch>0&&S.ch<4?`Continue · paragraph ${S.ch+1} ▸`:'Start ▸';}
+  const requestedEpisode=new URLSearchParams(location.search).get('episode');
+  let curEp=TEST?EP8:requestedEpisode==='12'&&hasEp12?EP12:requestedEpisode==='11'?EP11:requestedEpisode==='10'?EP10:EP8;const paint=()=>{
+    if(typeof go!=='undefined'){go.classList.toggle('locked',curEp!==EP8&&curEp!==EP9&&curEp!==EP10&&curEp!==EP11&&curEp!==EP12);if(!TEST&&curEp===EP12){go.textContent=S.e12?.phase==='complete'?'Replay ▸':S.e12?'Continue ▸':'Start ▸';}else if(!TEST&&curEp===EP11){go.textContent=S.e11?.complete?'Replay ▸':S.e11?'Continue ▸':'Start ▸';}else if(!TEST&&curEp===EP10){go.textContent=S.e10?.complete?'Replay ▸':S.e10?'Continue ▸':'Start ▸';}else if(!TEST&&curEp===EP9){const e=S.e9;go.textContent=!ep9Unlocked()?'Unlock episode ▸':e&&e.ch>0&&e.ch<4?`Continue · paragraph ${e.ch+1} ▸`:'Start ▸';}else if(curEp===EP8&&student)go.textContent=S.checkpoint?.chapter===S.ch?(S.ch===4?'Continue · finale ▸':`Continue · paragraph ${S.ch+1} ▸`):S.ch>0&&S.ch<4?`Continue · paragraph ${S.ch+1} ▸`:'Start ▸';}
     play.querySelector('.episode-restart')?.style.setProperty('display',curEp===EP8?'':'none');
     trayEpisode=curEp+1;
     renderTray();
@@ -1618,7 +1632,7 @@ function title(editName=false){
       await syncStudent();
       go.textContent=S.checkpoint?'Continue ▸':'Start ▸';
       if(curEp===EP9&&!TEST&&!await requestEp9Unlock()){paint();return;}
-      tl.remove();if(curEp===EP11&&!TEST){startEp11();}else if(curEp===EP10&&!TEST){startEp10();}else if(curEp===EP9&&!TEST){const e=e9S();startEp9(e.ch>=4?0:e.ch,true);}else startChapter(S.ch>=4&&!S.checkpoint?0:S.ch,true);
+      tl.remove();if(curEp===EP12&&!TEST){startEp12();}else if(curEp===EP11&&!TEST){startEp11();}else if(curEp===EP10&&!TEST){startEp10();}else if(curEp===EP9&&!TEST){const e=e9S();startEp9(e.ch>=4?0:e.ch,true);}else startChapter(S.ch>=4&&!S.checkpoint?0:S.ch,true);
     }catch(error){
       go.textContent='Retry cloud load';
       cloudFailure(error);
@@ -1628,7 +1642,7 @@ function title(editName=false){
   const cloudStatus=el('div','sm','');cloudStatus.id='cloud-status';cloudStatus.setAttribute('role','status');cloudStatus.hidden=true;
   wrap.append(nameArea,cloudStatus,go);if(typeof dashButton==='function')wrap.append(dashButton());
   const startGame=go.onclick;
-  go.addEventListener('click',e=>{if(curEp!==EP8&&curEp!==EP9&&curEp!==EP10&&curEp!==EP11){e.stopImmediatePropagation();e.preventDefault();}},true);paint();
+  go.addEventListener('click',e=>{if(curEp!==EP8&&curEp!==EP9&&curEp!==EP10&&curEp!==EP11&&curEp!==EP12){e.stopImmediatePropagation();e.preventDefault();}},true);paint();
   function showGreeting(){
     const greeting=el('div','student-greeting','Welcome, ');
     const player=el('button','student-name-link',student.name);
@@ -1685,6 +1699,7 @@ function title(editName=false){
   micBtn.classList.add('hide');
 }
 function startChapter(i,resume=false){
+  if(typeof stopEp12==='function')stopEp12();
   E8ON=true;
   e11Stop();e10Stop();
   E9ON=false;trayEpisode=8;renderTray();
@@ -1740,10 +1755,10 @@ if(EP8_PREVIEW){
 }
 
 if(EP12_PREVIEW){
- const style=el('link');style.rel='stylesheet';style.href='ep12-loop.css?v=3';document.head.append(style);
- const script=el('script');script.src='ep12-loop.js?v=2';script.onload=()=>startEp12Loop();
- script.onerror=()=>play.replaceChildren(el('p','sm','The prototype could not load. Refresh to try again.'));
- document.head.append(script);
+ const part=Number(new URLSearchParams(location.search).get('part')||0);
+ if(typeof startEp12==='function'&&typeof E12_CHAPTERS!=='undefined'){
+   startEp12(Number.isInteger(part)&&part>=0&&part<4?part:0);
+ }
 }
 </script>
 </body>
