@@ -11,6 +11,7 @@ import * as HOME from './home.js';
 import * as WBR from './wordbridge.js';
 import * as WI from './wordisle.js';
 import * as RAIL from './rail.js';
+import * as GS from './gramisle.js';
 import { LESSONS, letterHTML, letterText } from './lessons.js';
 import * as G from './guide.js';
 
@@ -69,7 +70,7 @@ export async function boot() {
   const fromCave = new URLSearchParams(location.search).get('from') === 'cave'; const curtain = fromCave ? cloudsCovered() : null;
   try { await Promise.race([Promise.all([document.fonts.load('40px Chewy'), document.fonts.load('bold 20px Andika')]), wait(1500)]); } catch (e) { }
   townEl = h('div', { id: 'town' }); document.body.append(townEl);
-  initTown(townEl, { onPick: id => WALK.isOn() ? WALK.toPlace(id) : openArea(id), onWordTap: tapWord, onPerson: id => { if (!busy && !current) ST.tapPerson(id); }, onCave: goCave }); WBR.syncBridge(); setWorldOpen(WBR.bridgeDone('word')); ['grammar', 'nature', 'number'].forEach(k => isleShown(k, WBR.bridgeDone('word'))); /* the outer islands appear once Word Island is reached */ WI.syncWordIsle(WBR.bridgeDone('word')); RAIL.sync();
+  initTown(townEl, { onPick: id => WALK.isOn() ? WALK.toPlace(id) : openArea(id), onWordTap: tapWord, onPerson: id => { if (!busy && !current) ST.tapPerson(id); }, onCave: goCave }); WBR.syncBridge(); setWorldOpen(WBR.bridgeDone('word')); ['grammar', 'nature', 'number'].forEach(k => isleShown(k, WBR.bridgeDone('word'))); /* the outer islands appear once Word Island is reached */ WI.syncWordIsle(WBR.bridgeDone('word')); RAIL.sync(); GS.sync();
   try { const l = document.createElement('link'); l.rel = 'prefetch'; l.href = 'cave.html'; document.head.append(l); } catch (e) { }
   T.onPersonProxy = id => { if (!busy && !current) ST.tapPerson(id); };
   F.initFolk({}); ST.setPipFace(PIP_SVG.replace('class="pip-svg"', ''));
@@ -127,7 +128,7 @@ function showTitle() {
     sfx('great'); titleEl.remove(); $('.hud-name').textContent = S.name; refreshReadBtn();
     setIdleSpin(false);
     if (!S.intro) { S.intro = true; save(); busy = true; try { await ST.opening(); if (!S.toured) await G.townTour({ placeLabel }); } finally { busy = false; } ST.topUpQuests(); }
-    else { hudEl.classList.remove('hidden'); pipVisible(true); labelsVisible(true); F.folkLabels(true); ST.refreshMission(); ST.topUpQuests(); await overview(900); if (S.toured && !S.story.wordIsle3) { busy = true; try { await ST.wordIsleIntro(); } finally { busy = false; } } if (S.toured && WBR.bridgeDone('word') && !S.story.gramIntro) { busy = true; try { await WI.grammarIntro(HOOKS); } finally { busy = false; } } if (RAIL.canMeet()) { busy = true; try { await RAIL.meeting(HOOKS); } finally { busy = false; ST.refreshMission(); refreshLabels(); } } { busy = true; try { if (await RAIL.showPending(HOOKS)) { ST.refreshMission(); refreshLabels(); } } finally { busy = false; } } if (!S.toured) { busy = true; try { await G.townTour({ placeLabel }); } finally { busy = false; } } else pip(`Welcome back, ${S.name}! ${nextGoal()}`, { hold: 6000 }); }
+    else { hudEl.classList.remove('hidden'); pipVisible(true); labelsVisible(true); F.folkLabels(true); ST.refreshMission(); ST.topUpQuests(); await overview(900); if (S.toured && !S.story.wordIsle3) { busy = true; try { await ST.wordIsleIntro(); } finally { busy = false; } } if (S.toured && WBR.bridgeDone('word') && !S.story.gramIntro) { busy = true; try { await WI.grammarIntro(HOOKS); } finally { busy = false; } } if (RAIL.canMeet()) { busy = true; try { await RAIL.meeting(HOOKS); } finally { busy = false; ST.refreshMission(); refreshLabels(); } } { busy = true; try { if (await RAIL.showPending(HOOKS)) { ST.refreshMission(); refreshLabels(); } if (await GS.showPending(HOOKS)) { ST.refreshMission(); refreshLabels(); } } finally { busy = false; } } if (!S.toured) { busy = true; try { await G.townTour({ placeLabel }); } finally { busy = false; } } else pip(`Welcome back, ${S.name}! ${nextGoal()}`, { hold: 6000 }); }
     F.folkLabels(true); WALK.spawn();
   };
   input.addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
@@ -264,6 +265,7 @@ async function celebrateInner() {
     await ST.talk('mayor', `Every place has a ★! Go to the Lighthouse!`); ST.talkEnd();
   }
   if (await RAIL.showPending(HOOKS)) { ST.refreshMission(); refreshLabels(); }   // (test tools: T.railShow)
+  if (await GS.showPending(HOOKS)) { ST.refreshMission(); refreshLabels(); }
   if (RAIL.canMeet()) { await RAIL.meeting(HOOKS); ST.refreshMission(); refreshLabels(); }
   if (!changed.length && !arrived.length) await overview(900);
   else { await wait(300); overview(1200); }
@@ -300,7 +302,7 @@ async function runFinale(preview = false) {
 export function previewFinale() { if (current || busy) return; runFinale(true); }
 function runStormPractice() { openScreen(AREAS.storm, true); }
 function openScreen(A, dark = false) {
-  current = A; snapshot(); pauseTown(true); hudEl.classList.add('hidden'); screenEl.dataset.id = A.id || '';
+  current = A; curCard = null; snapshot(); pauseTown(true); hudEl.classList.add('hidden'); screenEl.dataset.id = A.id || '';
   screenEl.innerHTML = ''; screenEl.classList.remove('hidden'); screenEl.classList.toggle('dark', dark); streakReset(); G.clearHelp();
   const bg = h('div', { class: 'screen-bg', style: { background: A.bg } }); const stage = h('div', { class: 'stage' });
   const top = h('div', { class: 'bar-top' }, h('button', { class: 'btn small paper', onclick: () => leaveArea() }, backLabel()), h('div', { class: 'title' }, A.title), miniRead(),
@@ -326,7 +328,7 @@ export async function playRound(ui, { n, ask, again }) {
     clearTimeout(spk); streakHit(!!ok); await wait(450);
   }
   giveCoins(3); const card = curCard; if (card) { const st = starsFor(right, n); S.done = S.done || {}; S.done[card] = Math.max(S.done[card] || 0, st); save(); }
-  if (current) RAIL.roundDone(current.id, starsFor(right, n), shelfOn());
+  if (current) { RAIL.roundDone(current.id, starsFor(right, n), shelfOn()); GS.roundDone(current.id, starsFor(right, n)); }
   await results(ui, right, n, again);
 }
 const starsFor = (right, n) => { const r = right / n; return r >= 0.9 ? 3 : r >= 0.6 ? 2 : 1; };
@@ -471,6 +473,7 @@ function placeLabel(area) { return () => [...document.querySelectorAll('.place-l
 
 // the same top bar the places use (← Town, read aloud, coins), so the islands feel like the same game
 T.railShow = () => RAIL.showPending(HOOKS).then(() => refreshLabels());
+T.gsShow = () => { busy = true; return GS.showPending(HOOKS).then(() => { refreshLabels(); ST.refreshMission(); }).finally(() => { busy = false; }); };
 const HOOKS = { hud: v => hudEl.classList.toggle('hidden', !v),
   bar: (title, back) => { const el = h('div', { class: 'bar-top isle-bar' }, h('button', { class: 'btn small paper', onclick: () => { sfx('pop'); back(); } }, '← Town'), h('div', { class: 'title' }, title), miniRead(),
     h('div', { class: 'chip' }, h('i', { class: 'coin' }), h('span', { class: 'coin-count' }, String(S.coins)))); document.body.append(el); return () => el.remove(); } };
@@ -478,7 +481,7 @@ const HOOKS = { hud: v => hudEl.classList.toggle('hidden', !v),
 function missionChip() {
   const b = WI.buildStats();
   if (viewing === 'word') return `<span class="m-people">📖 <b>Word Island</b></span><span class="m-goal">🔨 ${b.built}/${b.total} built</span>`;
-  if (viewing === 'grammar') return `<span class="m-people">✏️ <b>Grammar Isle</b></span><span class="m-goal">${WBR.bridgeDone('grammar') ? 'Lessons coming soon' : '🌉 ' + WBR.bridgeMarks('grammar') + '/' + WB_N}</span>`;
+  if (viewing === 'grammar') return `<span class="m-people">✏️ <b>Grammar Isle</b></span><span class="m-goal">${WBR.bridgeDone('grammar') ? '🏠 Grammar Street ' + GS.streetLine() : '🌉 ' + WBR.bridgeMarks('grammar') + '/' + WB_N}</span>`;
   if (!S.story.finale) return null;
   { const r = RAIL.chip(); if (r) return `<span class="m-people"><b>${F.folkCount()}</b>/${F.TOTAL_FOLK} home</span><span class="m-goal go">${r}</span>`; }
   const k = WBR.nextBridge();
@@ -502,8 +505,8 @@ function openSeaChart() {
     h('div', { class: 'sea-grid' },
       card('📖', 'Word Island', wDone ? `🌉 open · 🔨 ${b.built}/${b.total} built` : `🌉 ${WBR.bridgeMarks('word')}/${WB_N} planks`,
         ...(wDone ? [btn('green', '🔨 Builder Bob', () => window.dispatchEvent(new Event('workshop'))), btn('paper', 'Visit', () => goTo('word'))] : [btn('green', '🌉 Build the bridge', () => window.dispatchEvent(new CustomEvent('bridge', { detail: 'word' }))), btn('paper', 'Look', () => goTo('word'))])),
-      card('✏️', 'Grammar Isle', !wDone ? '🔒 finish the first bridge' : gDone ? '🌉 open · lessons coming soon' : `🌉 ${WBR.bridgeMarks('grammar')}/${WB_N} planks`,
-        ...(!wDone ? [] : gDone ? [btn('paper', 'Visit', () => goTo('grammar'))] : [btn('green', '🌉 Build the bridge', () => window.dispatchEvent(new CustomEvent('bridge', { detail: 'grammar' }))), btn('paper', 'Look', () => goTo('grammar'))])),
+      card('✏️', 'Grammar Isle', !wDone ? '🔒 finish the first bridge' : gDone ? `🏠 Grammar Street · ${GS.streetLine()}` : `🌉 ${WBR.bridgeMarks('grammar')}/${WB_N} planks`,
+        ...(!wDone ? [] : gDone ? [btn('green', '🏠 Help build', () => window.dispatchEvent(new CustomEvent('gstreet', { detail: null }))), btn('paper', 'Visit', () => goTo('grammar'))] : [btn('green', '🌉 Build the bridge', () => window.dispatchEvent(new CustomEvent('bridge', { detail: 'grammar' }))), btn('paper', 'Look', () => goTo('grammar'))])),
       card('🌫', 'More islands', 'Waiting in the fog…'))));
   document.body.append(ov);
 }
@@ -519,13 +522,14 @@ async function goTo(k) {
   if (k !== 'home' && viewing === k) return;
   await visit(k, 1400, k !== 'home' && !WBR.bridgeDone(k));
   if (k === 'word') pip(WBR.bridgeDone('word') ? 'Welcome to Word Island! Drag to look around. Tap 🔨 Builder Bob to build.' : 'That is Word Island. Build the bridge 🌉 to get there!', { hold: 4000 });
-  else if (k === 'grammar') pip(WBR.bridgeDone('grammar') ? 'Grammar Isle! New grammar lessons are coming soon.' : 'That is Grammar Isle. Build the bridge 🌉 to get there!', { hold: 4000 });
+  else if (k === 'grammar') pip(WBR.bridgeDone('grammar') ? 'Grammar Isle! Tap a home on Grammar Street to help build it with grammar.' : 'That is Grammar Isle. Build the bridge 🌉 to get there!', { hold: 4000 });
 }
 const ISLE_TALK = { word: { houses: 'W-O-R-D! The first four houses spell WORD.', tower: 'A tower of books! Every word you learn is another book.', fountain: 'The ink pot! Every word starts with a little ink.', book: 'A giant open book. A new page every week!' },
-  grammar: { houses: () => WBR.bridgeDone('grammar') ? 'Big, bigger, biggest! Grammar lessons are coming soon.' : 'Big, bigger, biggest! Build the bridge to see inside.', stage: 'A stage for ADJECTIVES: describing words!' } };
+  grammar: {} };
 window.addEventListener('isletap', e => { if (busy || current) return; const { key, what } = e.detail; sfx('pop');
   if (what === 'workshop') return window.dispatchEvent(new Event('workshop'));
   let t = (ISLE_TALK[key] || {})[what]; if (typeof t === 'function') t = t(); if (t) pip(t, { hold: 3500 }); });
+window.addEventListener('gstreet', e => { if (busy || current) return; GS.openHome(e.detail); audioInit(); sfx('whoosh'); hush(); openScreen(GS.AREA); });
 window.addEventListener('train-tap', async () => { if (busy || current) return; sfx('pop'); if (!WALK.isOn()) await WALK.setOn(true); WALK.rideTrain(); });   // ride the train (Walk mode)
 window.addEventListener('wordisle', () => window.dispatchEvent(new CustomEvent('isle', { detail: 'word' })));
 window.addEventListener('workshop', e => { if (busy || current) return; sfx('pop');

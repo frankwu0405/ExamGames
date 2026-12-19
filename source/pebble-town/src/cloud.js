@@ -10,7 +10,7 @@ const fields = o => ({ fields: Object.fromEntries(Object.entries(o).map(([k, v])
 let lastSent = '', timer = 0;
 // How much she has done. Only grows while she plays, so it tells which copy is ahead (timestamps can't: an old device saves "newer").
 export const progressOf = o => { if (!o) return 0; let n = 0; for (const r of Object.values(o.items || {})) n += (r.c || 0) + (r.w || 0);
-  return n + ((o.wb && o.wb.marks) || '').length * 3 + ((o.gb && o.gb.marks) || '').length * 3 + Object.keys((o.wi && o.wi.parts) || {}).length * 2 + (o.decor || []).length + (o.home ? o.home.rev || 0 : 0) + ((o.storm && o.storm.runs) || 0); };
+  return n + ((o.wb && o.wb.marks) || '').length * 3 + ((o.gb && o.gb.marks) || '').length * 3 + Object.keys((o.wi && o.wi.parts) || {}).length * 2 + (o.decor || []).length + (o.home ? o.home.rev || 0 : 0) + ((o.storm && o.storm.runs) || 0) + Object.values((o.gs && o.gs.h) || {}).reduce((a, v) => a + v * 3, 0); };
 export const summary = o => `${o.coins || 0} coins, ${((o.wb && o.wb.marks) || '').length}/28 Word Island bridge planks, ${((o.gb && o.gb.marks) || '').length}/28 Grammar Isle planks, ${Object.keys(o.items || {}).length} words practised`;
 // The copy that is ahead wins; questions she practised only on the other device are kept too.
 export function mergeSaves(win, other) { const o = JSON.parse(JSON.stringify(win)); o.items = o.items || {};
@@ -22,6 +22,8 @@ export function mergeSaves(win, other) { const o = JSON.parse(JSON.stringify(win
   if (other.home && (!o.home || (other.home.rev || 0) > (o.home.rev || 0))) o.home = JSON.parse(JSON.stringify(other.home));
   if (other.wi) { const w = o.wi = o.wi || {}; for (const f of ['ok', 'parts', 'decor', 'land']) { w[f] = w[f] || {}; for (const [k, v] of Object.entries(other.wi[f] || {})) if (typeof v !== 'number' ? !w[f][k] : !(w[f][k] >= v)) w[f][k] = v; } }
   if (other.me) { if (!o.me) o.me = JSON.parse(JSON.stringify(other.me)); else o.me.own = [...new Set([...(o.me.own || []), ...(other.me.own || [])])]; }
+  if (other.gs) { const g = o.gs = o.gs || { h: {}, pend: [] }; g.h = g.h || {}; for (const [k, v] of Object.entries(other.gs.h || {})) if (!(g.h[k] >= v)) g.h[k] = v; g.pend = [...new Set([...(g.pend || []), ...(other.gs.pend || [])])]; }
+  if (other.rail) { const r = o.rail = o.rail || {}; for (const f of ['met', 'open', 'l2']) if (other.rail[f]) r[f] = other.rail[f]; r.jobs = r.jobs || {}; for (const [k, v] of Object.entries(other.rail.jobs || {})) if (!(r.jobs[k] >= v)) r.jobs[k] = v; }
   if (other.story) { o.story = o.story || {}; for (const [k, v] of Object.entries(other.story)) if (!o.story[k]) o.story[k] = v; }
   return o; }
 async function cloudAhead() { try { const g = await fetchSave(S.cloudCode); return progressOf(g.save) > progressOf(S) ? g : null; } catch (e) { return null; } }

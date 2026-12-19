@@ -107,23 +107,39 @@ export const isOn = () => on;
 
 // ---------------------------------------------------------------- riding the train (railway open): walk to the nearest stop, wait, ride, get off
 let ride = null;
+// the stops: A = town station, B = Word Island, C = Grammar Isle (once that line is open)
+const stopsNow = R => [['A', R.station], ['B', R.platform], ...(R.grammar ? [['C', R.grammar]] : [])];
+const STOP_NAME = { A: 'Pebble Town', B: 'Word Island', C: 'Grammar Isle' };
 export function rideTrain() {
   const R = T.railStops && T.railStops(); if (!R || ride || !av) return;
-  const fromA = Math.hypot(pos.x - R.station[0], pos.z - R.station[1]) < Math.hypot(pos.x - R.platform[0], pos.z - R.platform[1]);
-  const at = fromA ? R.station : R.platform, dest = fromA ? R.platform : R.station;
-  pip(fromA ? 'To the train! Next stop: Word Island!' : 'To the train! Next stop: Pebble Town!', { hold: 2600 });
-  goTo(at[0], at[1], () => { ride = { on: false, from: fromA ? 'A' : 'B', to: fromA ? 'B' : 'A', dest }; pip('Wait here for the train… 🚂', { hold: 2600 }); });
+  const all = stopsNow(R), near = all.reduce((m, q) => Math.hypot(pos.x - q[1][0], pos.z - q[1][1]) < Math.hypot(pos.x - m[1][0], pos.z - m[1][1]) ? q : m);
+  // town → Word Island → Grammar Isle (if open) → back to town
+  const from = near[0];
+  const go = to => { const dest = all.find(q => q[0] === to)[1];
+    pip(`To the train! Next stop: ${STOP_NAME[to]}!` + (from === 'A' && R.grammar ? ' (Ride again from there for Grammar Isle.)' : ''), { hold: 3000 });
+    goTo(near[1][0], near[1][1], () => { ride = { on: false, from, to, dest }; pip('Wait here for the train… 🚂', { hold: 2600 }); }); };
+  // at Word Island with both lines open, she picks where to go
+  if (from === 'B' && R.grammar) { pickStop(['A', 'C'], go); return; }
+  go(from === 'A' ? 'B' : 'A');
+}
+function pickStop(ids, cb) {
+  const ov = h('div', { class: 'overlay' }, h('div', { class: 'panel', style: { textAlign: 'center' } }, h('h2', {}, 'Where to? 🚂'),
+    h('div', { style: { display: 'flex', gap: '14px', justifyContent: 'center', flexWrap: 'wrap', marginTop: '10px' } },
+      ...ids.map(id => h('button', { class: 'btn ' + (id === 'A' ? 'green' : 'blue'), onclick: () => { ov.remove(); cb(id); } }, (id === 'A' ? '🏘️ ' : '✏️ ') + STOP_NAME[id])),
+      h('button', { class: 'btn paper', onclick: () => ov.remove() }, 'Not now'))));
+  document.body.append(ov);
 }
 function getOff() { const r = ride; ride = null; trainAlight(av.g); av.g.rotation.set(0, pos.yaw, 0); pos.x = r.dest[0]; pos.z = r.dest[1]; pos.y = walkAt(pos.x, pos.z, 0) ?? T.Y0; shadow.visible = true; save(); }
 function rideStep() {   // true while she is sitting on the train
   if (!ride) return false;
-  if (!ride.on) { const R = T.railStops(), at = R && (ride.from === 'A' ? R.station : R.platform);
+  if (!ride.on) { const R = T.railStops(), q = R && stopsNow(R).find(s => s[0] === ride.from), at = q && q[1];
     if (!at || Math.hypot(pos.x - at[0], pos.z - at[1]) > 1.6) { ride = null; return false; }   // only from the stop
     callTrain(ride.from); if (trainStop() === ride.from && trainBoard(av.g)) { ride.on = true; sfx('pop'); shadow.visible = false; ring.visible = false; } else return false; }
+  callTrain(ride.to);   // on board: the train heads for her stop (turns round if it was going the other way)
   const w = av.g.getWorldPosition(new THREE.Vector3()); pos.x = w.x; pos.z = w.z; pos.y = w.y - 0.95;
   av.L.rotation.x *= 0.8; av.R.rotation.x *= 0.8; av.AL.rotation.x *= 0.8; av.AR.rotation.x *= 0.8;
   if (label) T.placeLabel(label, new THREE.Vector3(pos.x, w.y + 1.9, pos.z));
-  if (trainStop() === ride.to) { const to = ride.to; getOff(); sfx('great'); pip(to === 'B' ? 'Word Island! Thank you, Jay! 🚂' : 'Pebble Town! All change! 🚂', { hold: 2600 }); return false; }
+  if (trainStop() === ride.to) { const to = ride.to; getOff(); sfx('great'); pip(to === 'A' ? 'Pebble Town! All change! 🚂' : `${STOP_NAME[to]}! Thank you, Jay! 🚂`, { hold: 2600 }); return false; }
   return true;
 }
 function update(dt) {

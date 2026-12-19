@@ -5,6 +5,7 @@ import { SPELLING, SENTENCES, GRAMMAR, VOCAB } from './data.js';
 import { WB_N } from './town3d.js';
 import { devUnlockWords, devDeliverNext } from './wordisle.js';
 import { devRail } from './rail.js';
+import { devHome } from './gramisle.js';
 
 const CP = 'pebbleTown_devCheckpoint';
 export const devAllowed = () => !/^\s*qin\s*$/i.test(S.name || '');
@@ -29,6 +30,7 @@ const ACTIONS = [
   ['📕 Empty the Oops Book', () => { S.oops = []; }],
   ['💌 Deliver the next resident letter', () => devDeliverNext()],
   ['🚂 Railway: finish the next shop job', () => devRail('job')],
+  ['🏠 Grammar Street: one good round at the next home', () => devHome()],
 ];
 
 export function devBox(close) {

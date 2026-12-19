@@ -745,25 +745,49 @@ export function initTown(el, opts) {
 let trainOn = false, railRoute = null;
 export function trainRunning(on) { trainOn = !!on || !!railRoute; if (train) train.car.visible = trainOn; }
 // the railway (rail.js): once open, the train runs the whole line, station ↔ Word Island, waiting a little at each end
-export function setTrainRoute(r) { railRoute = r; if (train) Object.assign(train, { L: r.getLength(), d: 0, v: 0, dir: 1, wait: 3, at: 'A', want: null }); }
-// The train drives between the ends ('A' = town station, d = 0; 'B' = Word Island, d = L): fast (much faster than walking),
-// speeding up and slowing down smoothly, waiting a few seconds at each end. Someone waiting at a stop calls it there.
+export function setTrainRoute(r, o = {}) {
+  railRoute = r; if (!train) return; const L = r.getLength();
+  // keep: the new route starts with the old one (Line 2 opening) — the train carries on from where it is
+  const go = o.keep && train.L ? {} : { d: 0, v: 0, dir: 1, wait: 3, at: 'A', want: null };
+  Object.assign(train, { L, stops: o.stops || [{ id: 'A', d: 0 }, { id: 'B', d: L }], flip: o.flip ?? Infinity, ...go });
+}
+// The train drives between its stops ('A' = town station at d = 0, 'B' = Word Island, 'C' = Grammar Isle once that line is open):
+// fast (much faster than walking), speeding up and slowing down smoothly, waiting a few seconds at every stop.
+// Someone waiting at a stop calls it there. Past 'flip' (the switchback at Word Island) the engine pushes from behind.
 const TRAIN_V = 16, TRAIN_ACC = 9, TRAIN_WAIT = 4;
 export function callTrain(end) { if (train && railRoute) train.want = end; }
+const stopD = id => { const s = train.stops.find(q => q.id === id); return s ? s.d : null; };
 function trainDrive(t, dt) {
-  const T_ = train, goal = T_.dir > 0 ? T_.L : 0;
-  if (T_.wait > 0) { T_.wait -= dt; if (T_.want && T_.want !== T_.at) T_.wait = Math.min(T_.wait, 0.5);   // someone is waiting at the other end: go now
-    if (T_.want === T_.at) { T_.wait = Math.max(T_.wait, 1.5); T_.want = null; }                         // they are here: wait for them to get on
-    if (T_.wait <= 0) { T_.dir = T_.at === 'A' ? 1 : -1; T_.at = null; } }
-  else {
-    if (T_.want && (T_.want === 'A') === (T_.dir > 0)) { T_.dir = -T_.dir; T_.v = 0; }                    // called from behind: turn round
-    const left = Math.abs((T_.dir > 0 ? T_.L : 0) - T_.d), stop = T_.v * T_.v / (2 * TRAIN_ACC);
+  const T_ = train, S_ = T_.stops, first = S_[0].d, last = S_[S_.length - 1].d;
+  if (T_.wait > 0) {
+    T_.wait -= dt;
+    // someone is waiting at another stop: go now
+    if (T_.want && T_.want !== T_.at) T_.wait = Math.min(T_.wait, 0.5);
+    // they are here: wait for them to get on
+    if (T_.want === T_.at) { T_.wait = Math.max(T_.wait, 1.5); T_.want = null; }
+    if (T_.wait <= 0) {
+      const here = T_.d, wd = T_.want ? stopD(T_.want) : null;
+      T_.dir = wd != null ? (Math.sign(wd - here) || 1) : here <= first + 0.01 ? 1 : here >= last - 0.01 ? -1 : T_.dir; T_.at = null;
+    }
+  } else {
+    // called from behind: turn round
+    const wd = T_.want ? stopD(T_.want) : null;
+    if (wd != null && Math.abs(wd - T_.d) > 0.05 && Math.sign(wd - T_.d) === -T_.dir) { T_.dir = -T_.dir; T_.v = 0; }
+    // the next stop ahead
+    let goal = T_.dir > 0 ? last : first;
+    for (const s of S_) if (T_.dir > 0 ? s.d > T_.d + 0.01 && s.d < goal : s.d < T_.d - 0.01 && s.d > goal) goal = s.d;
+    const left = Math.abs(goal - T_.d), stop = T_.v * T_.v / (2 * TRAIN_ACC);
     T_.v = left <= stop + 0.05 ? Math.max(1.2, T_.v - TRAIN_ACC * dt) : Math.min(TRAIN_V, T_.v + TRAIN_ACC * dt);
     T_.d += T_.dir * Math.min(left, T_.v * dt);
-    if (Math.abs((T_.dir > 0 ? T_.L : 0) - T_.d) < 0.01) { T_.d = T_.dir > 0 ? T_.L : 0; T_.v = 0; T_.at = T_.dir > 0 ? 'B' : 'A'; T_.wait = TRAIN_WAIT; if (T_.want === T_.at) T_.want = null; }
+    if (Math.abs(goal - T_.d) < 0.01) {
+      T_.d = goal; T_.v = 0; const s = S_.find(q => Math.abs(q.d - goal) < 0.02); T_.at = s ? s.id : null; T_.wait = TRAIN_WAIT;
+      if (T_.want === T_.at) T_.want = null;
+    }
   }
   const u = Math.max(0, Math.min(1, T_.d / T_.L)), p = railRoute.getPointAt(u), tg = railRoute.getTangentAt(u);
-  T_.car.position.set(p.x, p.y - 0.66 + (T_.v > 0.5 ? Math.abs(Math.sin(t * 14)) * 0.03 : 0), p.z); T_.car.rotation.y = Math.atan2(-tg.z, tg.x);   // push-pull: the engine always faces Word Island
+  T_.car.position.set(p.x, p.y - 0.66 + (T_.v > 0.5 ? Math.abs(Math.sin(t * 14)) * 0.03 : 0), p.z);
+  // push-pull: the engine faces Word Island; on the Grammar line it pushes from the Word Island end
+  T_.car.rotation.y = Math.atan2(-tg.z, tg.x) + (T_.d > T_.flip + 0.01 ? Math.PI : 0);
 }
 // passengers: the train waits a few seconds at each end — 'A' the town station, 'B' the Word Island platform
 export const trainStop = () => (train && railRoute && trainOn ? train.at : null);
@@ -819,6 +843,7 @@ export const T = {
   THREE, get scene() { return scene; }, get camera() { return camera; }, get controls() { return controls; }, get renderer() { return renderer; },
   get batchStats() { return BSTATS; }, setBatching, setProgress, landField, get ISLES() { return ISLES; }, places, PLOTS, decorObs, Y0, RX, RZ, SP, riverXAt, insideIsland, builder, outline, toon, raycastTargets, ticks, sparkles, dust, makeLabel, placeLabel, fly, waterMat, signTexture, tree,
 };
+T.trainDbg = (want) => { if (want) callTrain(want); return train && train.L && { at: train.at, d: +train.d.toFixed(1), L: +(train.L || 0).toFixed(1), x: +train.car.position.x.toFixed(1), z: +train.car.position.z.toFixed(1) }; };
 
 // ---------------------------------------------------------------- the sky island with The Cave on it (a door to the story page)
 export const CAVE = { pos: new THREE.Vector3(-9 * SP, Y0 + 3.2, -21.5 * SP), mouth: null }; const FACE = 0.16;
@@ -981,16 +1006,10 @@ function buildIsles() {
     const A = new THREE.Vector3(RX - 0.4, Y0 + 0.05, I.pos.z), B = new THREE.Vector3(I.pos.x - blobR(I.r, I.seed, Math.PI) + 0.5, I.pos.y + 0.05, I.pos.z);
     makeBridge('word', A, B); BR.word.gate = isleGate(I, B.clone().setY(I.pos.y), new THREE.Vector3(-1, 0, 0), I.name);
   }
-  // ---- Grammar Isle: big, bigger, biggest — houses, trees and flowers in size order, word signs, a little stage
+  // ---- Grammar Isle: Grammar Street (gramisle.js builds the homes round a little square, one family per grammar lesson)
   { const I = ISLES.grammar; I.key = 'grammar'; const g = isleBase(I), b = I.b;
-    [[-4.6, 1.4, 0xFFC94A], [-1.4, 2.0, 0x4FB3D9], [2.6, 2.8, 0xEF5B4C]].forEach(([x, s, c], i) => { b.box(1.4 * s, 1.4 * s, 1.4 * s, 0xFFF4D6, x, 0.7 * s, -3.6); b.cone(1.2 * s, 1 * s, c, x, 1.4 * s + 0.5 * s, -3.6, { seg: 4, ry: Math.PI / 4 });
-      const sg = isleSign(['big', 'bigger', 'biggest'][i], 1.6, 0.4); sg.position.set(x, 0.35, -3.6 + 0.7 * s + 0.02); g.add(sg); });
-    [[5.6, 0.6], [6.8, 0.9], [8.2, 1.3]].forEach(([x, s]) => { const t = new THREE.Group(); t.position.set(x, 0, 2.6); t.scale.setScalar(s); g.add(t); tree(builder(t), 0, 0, 0.2); });
-    b.box(4.2, 0.4, 2.6, 0xC98B4F, -4, 0.2, 4.4); b.box(4.4, 0.12, 2.8, 0x8A5A3B, -4, 0.46, 4.4);   // a little stage
-    isleTap(g, [10, 3.8, 3.4], [-1, 1.9, -3.6], tapEvt('grammar', 'houses')); isleTap(g, [4.6, 1.6, 3], [-4, 0.8, 4.4], tapEvt('grammar', 'stage'));
-    [[-4.6, -3.6, 1.8], [-1.4, -3.6, 2.2], [2.6, -3.6, 2.7], [-4, 4.4, 2.4], [5.6, 2.6, 0.8], [6.8, 2.6, 1.0], [8.2, 2.6, 1.3], [-8, -2, 0.8], [8, -4, 0.8], [0, -8.5, 0.8], [-6.5, -7, 0.8], [6, -8, 0.8], [3, 7.5, 0.8]].forEach(([x, z, r]) => T.walkObs.push({ key: 'grammar', x, z, r }));
-    const st = isleSign('ADJECTIVES', 3.2, 0.6); st.position.set(-4, 2.4, 3.2); g.add(st); b.box(0.12, 2.2, 0.12, 0x8A5A3B, -5.6, 1.1, 3.2); b.box(0.12, 2.2, 0.12, 0x8A5A3B, -2.4, 1.1, 3.2);
-    [[-8, -2], [8, -4], [0, -8.5], [-6.5, -7], [6, -8], [3, 7.5]].forEach(([x, z], i) => tree(b, x, z, i % 2 ? 0.7 : 0.2));
+    [[-8.6, -1.6, 0.8], [8.6, -4.6, 0.8], [0, -8.8, 0.8], [-6.8, -7.2, 0.8], [6.2, -8.2, 0.8]].forEach(([x, z, r]) => T.walkObs.push({ key: 'grammar', x, z, r }));
+    [[-8.6, -1.6], [8.6, -4.6], [0, -8.8], [-6.8, -7.2], [6.2, -8.2]].forEach(([x, z], i) => tree(b, x, z, i % 2 ? 0.7 : 0.2));
     // its bridge from Pebble Town's north shore (west of the Train Station) to the island's south coast (same 28 planks as before: S.gb still fits)
     const A = shorePoint(-2.6 * SP, -1), B = islePoint(I, A);   // west of the station's rails (they end near x -0.9)
     makeBridge('grammar', A, B); Object.assign(BR.grammar, { fwd: 8, lift: 8 }); BR.grammar.gate = isleGate(I, B.clone().setY(I.pos.y), new THREE.Vector3(A.x - B.x, 0, A.z - B.z).normalize(), I.name);   // cameras sit further out to sea, past the Train Station roof (the Cave is on the other side)

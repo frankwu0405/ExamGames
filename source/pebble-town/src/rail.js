@@ -31,6 +31,7 @@ export const closedLine = name => isOpen() ? `${name} is closed for now. It will
 T.shopLocked = shopLocked;
 export const met = () => !!st().met;
 export const isOpen = () => !!st().open;
+export const l2Open = () => !!st().l2;
 const jobsDone = () => JOBS.filter(J => (st().jobs[J.area] || 0) >= NEED).length;
 export const canMeet = () => !met() && !!(S.story && S.story.finale) && WBR.bridgeDone('word') && WI.letterRead(12) && WI.homeOf(12);   // Kay lives on Word Island
 
@@ -103,15 +104,22 @@ let landGrown = false; function growLand(animate) { if (landGrown) return; landG
 function nearWalk(x, z) { if (!T.walkY || T.walkY(x, z) != null) return [x, z]; for (let r = 0.4; r < 4; r += 0.4) for (let a = 0; a < 6.28; a += 0.5) { const px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r; if (T.walkY(px, pz) != null) return [px, pz]; } return [x, z]; }
 // someone is always on the train
 // two everyday commuters: wait on a platform, ride across, get off, wait for the train back (residents travel too)
-const COMMUTERS = [[0x7A5BA6, 'hat'], [0xE88A3C, 'cap']]; let riders = null;
-function spotAt(stop, i) { const q = stop === 'A' ? V(3.2 + i * 2.4, T.Y0 + 0.3, -13.2 * T.SP + 1.55) : P.pgLocal(-2.6 + i * 1.5, -1.5); return q; }
-function passenger() { if (riders) return; riders = COMMUTERS.map(([c, hat], i) => { const g = F.person(c, hat, 0, 0.9).g; T.scene.add(g); const r = { g, i, at: i ? 'B' : 'A', on: false, wait: 3 + i * 9 }; stand(r); return r; });
+const COMMUTERS = [[0x7A5BA6, 'hat', 'A', 'B'], [0xE88A3C, 'cap', 'B', 'A']], GCOMMUTER = [0x4FB3D9, 'bow', 'C', 'A']; let riders = null;
+function spotAt(stop, i) {
+  if (stop === 'A') return V(3.2 + i * 2.4, T.Y0 + 0.3, -13.2 * T.SP + 1.55);
+  if (stop === 'C') return Q.pgLocal(-1.4 - (i % 2) * 1.6, -1.5);
+  return P.pgLocal(-2.6 + (i % 2) * 1.5, -1.5);
+}
+function addRider([c, hat, at, other], i) { const g = F.person(c, hat, 0, 0.9).g; T.scene.add(g); const r = { g, i, at, home: at, other, on: false, wait: 3 + i * 9 }; stand(r); riders.push(r); }
+function passenger() {
+  if (riders) { if (l2Open() && riders.length < 3) addRider(GCOMMUTER, 2); return; }
+  riders = []; COMMUTERS.forEach(addRider); if (l2Open()) addRider(GCOMMUTER, 2);
   T.ticks.push((t, dt) => { for (const r of riders) {
     if (r.on) { if (trainStop() === r.to) { trainAlight(r.g); r.on = false; r.at = r.to; r.wait = 6 + Math.random() * 30; stand(r); } continue; }
     r.wait -= dt; r.g.position.y = r.base + Math.abs(Math.sin(t * 2 + r.i)) * 0.02;
-    if (r.wait <= 0 && trainStop() === r.at && trainBoard(r.g)) { r.on = true; r.to = r.at === 'A' ? 'B' : 'A'; }
+    if (r.wait <= 0 && trainStop() === r.at && trainBoard(r.g)) { r.on = true; r.to = r.at === r.home ? r.other : r.home; }
   } }); }
-function stand(r) { const q = spotAt(r.at, r.i); r.g.position.copy(q); r.base = q.y; r.g.rotation.set(0, r.at === 'A' ? Math.PI : P.yawE + Math.PI / 2 + Math.PI, 0); }
+function stand(r) { const q = spotAt(r.at, r.i); r.g.position.copy(q); r.base = q.y; r.g.rotation.set(0, r.at === 'A' ? Math.PI : (r.at === 'C' ? Q.yawE : P.yawE) + Math.PI / 2 + Math.PI, 0); }
 const PART = { track: () => P.track, signs: () => P.signs, board: () => P.board };
 
 // on load: show what is built; the train runs the whole line once it is open
@@ -119,9 +127,16 @@ export function sync() {
   if (!met()) return; build();
   for (const J of JOBS) PART[J.part]().visible = (st().jobs[J.area] || 0) >= NEED;
   P.board.userData.town.visible = P.board.visible; if (P.track.visible) growLand(false);
-  if (isOpen()) { setTrainRoute(P.route); trainRunning(true); passenger(); if (!HOME.hasKey('study')) HOME.awardKey('study'); }
+  if (isOpen()) { runLine(); trainRunning(true); passenger(); if (!HOME.hasKey('study')) HOME.awardKey('study'); }
 }
-export const railStops = () => isOpen() && P ? { platform: P.platformAt, station: P.stationAt } : null;
+// the train's route: Line 1, or Line 1 + the Grammar line (a switchback at Word Island) once that is open
+function runLine() {
+  if (!l2Open()) { setTrainRoute(P.route); return; }
+  build2(); showL2(L2_N);
+  const dB = P.route.getLength(), L = Q.route.getLength();
+  setTrainRoute(Q.route, { stops: [{ id: 'A', d: 0 }, { id: 'B', d: dB }, { id: 'C', d: L - Q.tail }], flip: dB, keep: true });
+}
+export const railStops = () => isOpen() && P ? { platform: P.platformAt, station: P.stationAt, grammar: l2Open() && Q ? Q.platformAt : null } : null;
 T.railStops = railStops;   // Word Island residents ride the train once the line is open
 
 // ---------------------------------------------------------------- the meeting
@@ -169,7 +184,7 @@ async function layTrack() {   // the crew lays the track out over the sea, a str
   growLand(true); const e = P.end; T.dust(e.x, e.y + 0.2, e.z, 20);
 }
 async function opening(hooks) {
-  HOME.awardKey('study'); giveCoins(20); st().open = 1; save(); setTrainRoute(P.route); trainRunning(true); passenger();
+  HOME.awardKey('study'); giveCoins(20); st().open = 1; save(); setTrainRoute(P.route); trainRunning(true); passenger(); window.dispatchEvent(new Event('rail-open'));
   const e = P.end; await T.fly(e.clone().add(V(-12, 10, 16)), e.clone(), 1600);
   sfx('fanfare'); confetti(innerWidth / 2, innerHeight / 3, 90);
   await talk('mayor', 'The railway is OPEN! Jay will drive the train between Pebble Town and Word Island.');
@@ -191,5 +206,76 @@ export function checklist(go) {
     h('p', { style: { margin: '6px 0 0', fontSize: '15px', opacity: .8 } }, 'A good round = 2★ or more with this term’s lessons.'));
 }
 
+// ---------------------------------------------------------------- Line 2: Word Island → Grammar Isle
+// Every finished home on Grammar Street (gramisle.js) lays one of 8 stretches of track. The train backs out of the
+// Word Island platform (a switchback), and the engine pushes it across the sea to a platform on Grammar Isle's east coast.
+export const L2_N = 8;
+let Q = null;
+function build2() {
+  if (Q) return Q; build(); const { THREE } = T, I = T.ISLES.grammar, SP = T.SP;
+  I.group.updateMatrixWorld(true);
+  const gEnd = I.group.localToWorld(V(8.2, 0.06, 0.4)), tail = 5.4;   // the buffer stop; the train's wagons reach it, the engine stops 5.4 back
+  const w = P.end.clone(), tw = P.route.getTangentAt(1);
+  const ext = new THREE.CubicBezierCurve3(w, w.clone().addScaledVector(tw, -14), gEnd.clone().add(V(16, 0.5, 0)), gEnd);
+  const route = new THREE.CurvePath(); route.curves.push(...P.route.curves); route.add(ext);
+  // the track: 8 stretches, laid one per finished home (skips the first bit, where it runs on Line 1's rails)
+  const spurPts = Array.from({ length: 40 }, (_, k) => P.route.curves[1].getPointAt(0.6 + 0.4 * k / 39));
+  const parts = Array.from({ length: L2_N }, () => { const g = new THREE.Group(); g.visible = false; T.scene.add(g); return g; });
+  const L = ext.getLength(), n = Math.ceil(L / 0.7); let prev = null;
+  for (let i = 0; i <= n; i++) {
+    const u = i / n, p = ext.getPointAt(u), tg = ext.getTangentAt(u), yaw = Math.atan2(-tg.z, tg.x), nx = -tg.z, nz = tg.x;
+    const onSpur = spurPts.some(q => q.distanceTo(p) < 0.9), tb = T.builder(parts[Math.min(L2_N - 1, Math.floor(u * L2_N))]);
+    if (!onSpur) {
+      if (i) tb.box(0.18, 0.08, 1.4, 0x8A5A3B, p.x, p.y, p.z, { ry: yaw, line: 0 });
+      if (prev) for (const s of [-0.5, 0.5]) { const a = prev.clone().add(V(nx * s, 0.08, nz * s)), b = p.clone().add(V(nx * s, 0.08, nz * s)), m = a.clone().add(b).multiplyScalar(0.5);
+        tb.box(a.distanceTo(b) + 0.02, 0.1, 0.1, 0x8D8D99, m.x, m.y, m.z, { ry: yaw, line: 0 }); }
+      if (i % 6 === 3 && u < 0.86) for (const s of [-0.62, 0.62]) tb.box(0.2, 2.6, 0.2, 0x6B4A33, p.x + nx * s, p.y - 1.35, p.z + nz * s, { line: 0.02 });
+    }
+    prev = p;
+  }
+  // the Grammar Isle platform, beside the wagons, with a buffer stop at the end of the line (it is part of the last stretch)
+  const pg = new THREE.Group(), tE = ext.getTangentAt(1), yawE = Math.atan2(-tE.z, tE.x); pg.position.copy(gEnd); pg.rotation.y = yawE; parts[L2_N - 1].add(pg); const pb = T.builder(pg);
+  pb.box(4.6, 0.28, 1.5, 0xD9CFBF, -2.6, -0.02, -1.35); pb.box(4.6, 0.06, 0.18, 0xFFC94A, -2.6, 0.14, -0.68, { line: 0 });
+  pb.box(0.6, 0.1, 1.6, 0x8A5A3B, 0.2, -0.02, 0, { line: 0.02 }); pb.box(0.2, 0.6, 1.4, 0x4FB3D9, 0.45, 0.3, 0);
+  canopy(pb, -2.6, -1.35, 4.6, 1.5);
+  pb.box(1.2, 0.12, 0.42, 0x8A5A3B, -3.8, 0.55, -1.85); pb.box(0.1, 0.4, 0.38, 0x8A5A3B, -4.3, 0.33, -1.85); pb.box(0.1, 0.4, 0.38, 0x8A5A3B, -3.3, 0.33, -1.85);
+  const nm = T.isleSign('GRAMMAR ISLE', 2.8, 0.55); nm.position.set(-2.6, 2.95, -2.06); pg.add(nm);
+  Q = { route, ext, parts, pg, yawE, tail, end: gEnd, pgLocal: (x, z) => { pg.updateMatrixWorld(true); return pg.localToWorld(V(x, 0.26, z)); }, platformAt: null };
+  { const q = Q.pgLocal(-2.6, -1.1); Q.platformAt = [q.x, q.z]; }
+  return Q;
+}
+let l2Land = false;
+function l2Ground(animate) {   // the land under the platform, and Walk mode on it
+  if (l2Land) return; l2Land = true; isleGrow('grammar', 11.2, 1.4, 3.6, 4.4, animate);
+  const I = T.ISLES.grammar, c = Q.pgLocal(-2.6, -1.35); (T.walkPads = T.walkPads || []).push({ x: c.x, z: c.z, yaw: Q.yawE, hw: 2.6, hd: 1.0, y: Q.end.y + 0.24 });
+  for (const [x, z, r] of [[0.2, 0, 0.7], [-3.8, -1.95, 0.3]]) { const w = Q.pgLocal(x, z); T.walkObs.push({ key: 'grammar', x: w.x - I.pos.x, z: w.z - I.pos.z, r }); }
+}
+// how many stretches are down (gramisle.js calls this on load with the finished homes)
+export function showL2(n) {
+  build2(); n = l2Open() ? L2_N : Math.min(L2_N, n);
+  Q.parts.forEach((g, i) => { g.visible = i < n; }); if (n >= L2_N) l2Ground(false);
+}
+// a home was just finished: the crew lays the next stretch
+export async function layL2(i) {
+  build2(); const g = Q.parts[i]; if (!g || g.visible) return; const mid = Q.ext.getPointAt((i + 0.5) / L2_N);
+  await T.fly(mid.clone().add(V(-10, 13, 18)), mid.clone(), 1500);
+  const kids = g.children.slice(); kids.forEach(m => m.visible = false); g.visible = true; sfx('hammer');
+  const per = Math.max(1, Math.ceil(kids.length / 24));
+  for (let k = 0; k < kids.length; k += per) { for (let j = k; j < k + per && j < kids.length; j++) kids[j].visible = true; if (k % (per * 6) === 0) sfx('build'); await wait(55); }
+  if (i === L2_N - 1) { l2Ground(true); T.dust(Q.end.x, Q.end.y + 0.2, Q.end.z, 20); }
+  await wait(500);
+}
+export const canOpenL2 = built => isOpen() && !l2Open() && built >= L2_N;
+export async function openLine2(hooks) {
+  build2(); showL2(L2_N); st().l2 = 1; save(); giveCoins(20); runLine(); trainRunning(true); passenger();
+  const e = Q.end; await T.fly(e.clone().add(V(14, 11, 14)), e.clone(), 1700);
+  sfx('fanfare'); confetti(innerWidth / 2, innerHeight / 3, 90);
+  await talk('mayor', 'The train goes to Grammar Isle now! Pebble Town, Word Island, Grammar Isle — all on one line!');
+  await talk('pip', `Grammar Street is so happy, ${S.name}! The train stops at Word Island, then backs out and goes on to Grammar Isle.`);
+  await talk('mayor', 'Thank you for all your grammar practice! Here are 20 coins.');
+  talkEnd(); await overview(1400);
+}
+T.l2Dbg = () => Q && { parts: Q.parts.map(g => g.visible), open: l2Open(), stops: railStops() };
+
 // test tools
-export function devRail(step) { const s = st(); if (step === 'meet') { s.met = 1; return; } s.met = 1; const J = JOBS.find(j => (s.jobs[j.area] || 0) < NEED); if (J) { s.jobs[J.area] = NEED; s.pending = J.area; } }
+export function devRail(step) { const s = st(); if (step === 'meet') { s.met = 1; return; } if (step === 'open') { s.met = 1; JOBS.forEach(J => { s.jobs[J.area] = NEED; }); s.open = 1; return; } s.met = 1; const J = JOBS.find(j => (s.jobs[j.area] || 0) < NEED); if (J) { s.jobs[J.area] = NEED; s.pending = J.area; } }
