@@ -302,7 +302,7 @@ async function strayFight(s) {
   while (s.hp > 0 && myHp > 0) {
     const ok = await askBox({ unit: 'sample1', hard: sv.hard });
     if (ok) { s.hp--; setPips(foeTag, s.hp); await lunge(me, d, s.hp === 0); }
-    else { myHp--; setPips(meTag, myHp); await lunge(d, me, myHp === 0); if (myHp === 1) say('Tops', 'One leaf left! Read it slowly.', 2600); }
+    else { myHp--; setPips(meTag, myHp); await lunge(d, me, myHp === 0); if (myHp === 1) say(tops ? 'Tops' : 'Dash', 'One leaf left! Read it slowly.', 2600); }
   }
   meTag.classList.add('hidden'); foeTag.classList.add('hidden'); me.look = d.look = null;
   if (myHp <= 0) return tired(s);
@@ -314,33 +314,33 @@ async function strayFight(s) {
   setTimeout(() => { const y0 = d.root.position.y; tween(2, k => { d.root.position.y = y0 - k * 4; }).then(() => { world.remove(d.root); world.remove(s.alert); s.st = 'gone'; }); }, 2500);
   await wait(1.4, true);
   if (b === need) await bridgeDown();
-  else if (b < need) say('Tops', b === need - 1 ? 'One more guard, and Rattlejaw has to open up!' : ['Good bite, Dash!', 'That\'s another one!', 'They\'re running scared!'][b % 3], 2600);
+  else if (b < need) say(tops ? 'Tops' : 'Dash', b === need - 1 ? 'One more guard, and Rattlejaw has to open up!' : ['Good bite, Dash!', 'That\'s another one!', 'They\'re running scared!'][b % 3], 2600);
   mode = 'ride'; foe = null; setControls(true); hud.classList.remove('hidden'); busy = false; spawnT = 3; calmT = 5;
 }
 async function tired(s) {
   ban('DASH IS TIRED', 'Back to the oasis to rest.', 1800); setMood(me, 'hurt', 3); s.st = 'back'; s.t = 3; setMood(s.d, 'proud'); play(s.d, 'attack', { speed: .5 }); sound('roar', .9);
   await wait(1.8, true);
   await fade(async () => { me.root.position.copy(ground(oasisP.clone().add(V(0, 0, 14)))); me.root.rotation.y = yawOf(flat(P(L.oasis - 10, (L.r0 + L.r1) / 2)).sub(flat(me.root.position))); camYaw = me.root.rotation.y + Math.PI; spd = 0; myHp = 3; foe = null; mode = 'ride'; });
-  say('Tops', 'Dash drank and feels better. That guard is still out there. Let\'s try again!', 3600);
+  say(tops ? 'Tops' : 'Dash', 'Dash drank and feels better. That guard is still out there. Let\'s try again!', 3600);
   setControls(true); hud.classList.remove('hidden'); busy = false; calmT = 5;
 }
 
 // ---------------- 5 beaten: Rattlejaw's drawbridge comes down (seen from near the fort)
 async function bridgeDown() {
-  setControls(false); mode = 'scene'; say('Tops', 'That\'s five! Look, Rattlejaw has to open his gate!', 3400);
+  setControls(false); mode = 'scene'; say(tops ? 'Tops' : 'Dash', 'That\'s five! Look, Rattlejaw has to open his gate!', 3400);
   const side = rightOf(fortU), cp = fortC.clone().addScaledVector(fortU, 62).addScaledVector(side, 26).add(V(0, 16, 0));
   setShot(cp, fortC.clone().addScaledVector(fortU, 18).add(V(0, 6, 0)), .6); await wait(1.2, true);
   sound('quake'); S.shake = .5; await tween(1.6, k => { bridge.rotation.x = Math.PI / 2 * eOut(k); }); sound('smash', .6); S.shake = .8;
   play(rj, 'attack', { speed: .5 }); sound('roar', .55); rj.look = cp; await wait(1.6, true); rj.look = null;
   ban('THE DRAWBRIDGE IS DOWN', `${L.boss} is waiting`, 2000); await wait(1.6, true);
-  S.shot = null; say('Tops', 'Follow my arrow to the fort. Careful, he\'s big!', 3200);
+  S.shot = null; say(tops ? 'Tops' : 'Dash', 'Follow my arrow to the fort. Careful, he\'s big!', 3200);
 }
 
 // ---------------- places you ride up to: cages, the oasis, the fort's door
 async function openCage(c) {
   busy = true; setControls(false); mode = 'scene'; spd = 0; me.base = 'idle';
   const fwd = flat(c.p).sub(flat(me.root.position)).normalize(); setShot(me.root.position.clone().addScaledVector(fwd, -8).addScaledVector(rightOf(fwd), 7).add(V(0, 5, 0)), c.p.clone().add(V(0, 2.5, 0)), .5);
-  say('Tops', `It's ${c.who.map(w => w[1]).join(' and ')}! Answer right, and Dash breaks the lock.`, 3600); await wait(1.2, true);
+  say(tops ? 'Tops' : 'Dash', `It's ${c.who.map(w => w[1]).join(' and ')}! Answer right, and Dash breaks the lock.`, 3600); await wait(1.2, true);
   const ok = await askBox({ unit: 'sample1', hard: sv.hard });
   if (ok) { play(me, 'attack', { speed: 1.2 }); sound('clang'); S.shake = .4; c.lock.visible = false; fx.ring(c.lock.getWorldPosition(V()), 0xffe08a, 3);
     await tween(.6, k => { c.door.rotation.y = -1.9 * eOut(k); }); c.open = true;
@@ -348,8 +348,8 @@ async function openCage(c) {
     c.kids.forEach((d, i) => { setMood(d, 'happy'); d.base = 'run'; world.attach(d.root); const from = d.root.position.clone(), to = ground(P(L.enter + 4, lerp(L.r0, L.r1, .3 + i * .3)));
       d.root.rotation.y = yawOf(flat(to).sub(flat(from))); runners.push(d); tween(6, k => { d.root.position.lerpVectors(from, to, k * .25); ground(d.root.position); }).then(() => { world.remove(d.root); runners = runners.filter(x => x !== d); }); });
     c.kids = []; ban('FREED!', `${sv.freed.length} of ${FREED_TOTAL} dinos are going home`, 2200); sound('start'); await wait(2, true);
-    say('Tops', 'They\'re running home to the valley!', 2600); }
-  else { say('Tops', 'The lock held. Ride away and come back to try again.', 3000); c.cool = 6; await wait(1, true); }
+    say(tops ? 'Tops' : 'Dash', 'They\'re running home to the valley!', 2600); }
+  else { say(tops ? 'Tops' : 'Dash', 'The lock held. Ride away and come back to try again.', 3000); c.cool = 6; await wait(1, true); }
   S.shot = null; mode = 'ride'; setControls(true); busy = false;
 }
 async function atGate() {
@@ -366,7 +366,7 @@ function places(dt) {
   for (const c of cages) { c.cool = Math.max(0, c.cool - dt); if (!c.open && !c.cool && mp.distanceTo(c.p) < 10) { openCage(c); return; } }
   nagT = Math.max(0, nagT - dt);
   if (st.fortOpen && !st.boss && mp.distanceTo(gateP) < 9) { atGate(); return; }
-  if (!st.fortOpen && mp.distanceTo(fortC) < 44 && !nagT) { nagT = 12; const left = L.strays.need - st.beaten; say('Tops', `The drawbridge is up. Beat ${left} more guard${left === 1 ? '' : 's'} first!`, 3200); }
+  if (!st.fortOpen && mp.distanceTo(fortC) < 44 && !nagT) { nagT = 12; const left = L.strays.need - st.beaten; say(tops ? 'Tops' : 'Dash', `The drawbridge is up. Beat ${left} more guard${left === 1 ? '' : 's'} first!`, 3200); }
   if (mp.z > 6 && angleOf(mp.x, mp.z) > 150) leave(); // rode out of the open west end, back to the sand flats
 }
 
@@ -384,7 +384,7 @@ function update(dt, rdt) {
   if (mode === 'ride' && controls && !busy) { ride(dt); places(dt); } if (!me) return;
   // keep a few guards out on the sand; when few are left, more ride out toward you
   const st = layerState(sv, L), want = st.beaten < L.strays.need ? 3 : 1, riding = mode === 'ride' && !busy;
-  if (riding) { spawnT -= dt; calmT = Math.max(0, calmT - dt); const n = alive().length; if (n < want && spawnT <= 0) { const charge = n === 0 || st.beaten >= 2; spawnStray(true, charge); spawnT = 6; if (charge && n <= 1) say('Tops', 'Here comes another guard!', 2200); } }
+  if (riding) { spawnT -= dt; calmT = Math.max(0, calmT - dt); const n = alive().length; if (n < want && spawnT <= 0) { const charge = n === 0 || st.beaten >= 2; spawnStray(true, charge); spawnT = 6; if (charge && n <= 1) say(tops ? 'Tops' : 'Dash', 'Here comes another guard!', 2200); } }
   for (const s of strays) { if (s.st === 'gone') continue; if (riding && s.st !== 'dead') strayTick(s, dt); if (busy && !riding) { /* frozen while a fight or a scene plays */ }
     if (s.d.root.position.distanceTo(me.root.position) < 160) { updateDino(s.d, dt); tickWaits(s.d); } }
   // Rattlejaw paces his yard; the door guards watch you
@@ -412,7 +412,7 @@ export async function runLayer(layer, save, o = {}) {
   setLook({ top: 0x4f7fc2, mid: 0xd9b48e, hor: 0xf0b27a, fog: [140, 620], hemiC: [0xfff0d8, 0x9a5a3c, 1.3], sunC: [0xffd8a0, 2.7] });
   fx = new FX(world, groundY); fx.skin = 0x4a2418; alertTpl = makeAlertTex();
   buildGround(); buildWalls(); buildFort(); buildOasis(); buildCages(); buildDecor(); arrow = makeArrow();
-  ({ me, rider, tops } = makeDash(sv.dash.stage)); world.add(me.root);
+  ({ me, rider, tops } = makeDash(sv.dash.stage, (sv.freed || []).includes('tops'))); world.add(me.root);
   const pos = sv.pos && sv.pos.n === L.n ? sv.pos : { a: L.enter - 3, f: .5 }; me.root.position.copy(ground(inBand(pos.a, pos.f)));
   me.root.rotation.y = yawOf(flat(inBand(pos.a - 8, .5)).sub(flat(me.root.position))); camYaw = me.root.rotation.y + Math.PI; reveal(sv, L.n, pos.a);
   S.update = update; S.camFn = () => mode === 'ride' ? rideCam() : mode === 'fight' && foe ? fightCam() : null;
@@ -422,5 +422,5 @@ export async function runLayer(layer, save, o = {}) {
   updHud(); const st = ensureLayer(sv, L.n), first = !st.seen; st.seen = true; keepNow();
   if (first) await card({ kick: 'Layer ' + L.n, title: L.name, text: `The King's guards roam the ${L.short}. Beat ${L.strays.need} of them and ${L.boss} has to lower his drawbridge. Tops' arrow shows the way. The oasis is your rest stop and the way home.`, go: 'Ride!' });
   sound('start'); S.shot = null; mode = 'ride'; setControls(true); hud.classList.remove('hidden'); if (!AUTO) hint.classList.remove('hidden');
-  say('Tops', first ? 'Guards ahead! They\'ll come to us. Follow my arrow!' : `Back in the ${L.short}. Follow my arrow!`, 3400);
+  say(tops ? 'Tops' : 'Dash', first ? 'Guards ahead! They\'ll come to us. Follow my arrow!' : `Back in the ${L.short}. Follow my arrow!`, 3400);
 }

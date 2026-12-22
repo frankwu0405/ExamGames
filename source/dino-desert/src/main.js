@@ -28,18 +28,20 @@ window.__desert = sv;
 
 function toMap() { leaveFight(); showMap(sv, { onLanding: () => landing(), onRide: L => ride(L), onChange: () => { keep(); toMap(); } }); }
 
-// The landing: Scar guards the sand in front of the outer wall (the lab fight), then the King shows himself on the wall.
+// The landing: the first battle on the sand flats. A raider (Scar) attacks; the King is not shown (Frank, 15 Dec).
+// The first win drops the King's map, and the map screen opens only after that. Tops rides along only once he's been freed.
 async function landing(again) {
-  hideMap(); const rec = sv.landingTries = sv.landingTries || 0;
-  await runFight({ near: !!again, stage: sv.dash.stage, growth: sv.dash.growth, reveal: !sv.landing, ask: () => ({ unit: 'sample1', hard: sv.hard }),
+  hideMap(); const rec = sv.landingTries = sv.landingTries || 0, hasMap = !!sv.landing, tops = (sv.freed || []).includes('tops');
+  await runFight({ near: !!again, stage: sv.dash.stage, growth: sv.dash.growth, reveal: false, mapDrop: !hasMap, tops, ranger: ranger() || 'You', ask: () => ({ unit: 'sample1', hard: sv.hard }),
     onWin: async ({ stage, growth }) => { const first = !sv.landing; sv.landing = true; sv.dash = { stage, growth }; reveal(sv, 1, LAYERS[0].enter); keep();
-      await card({ kick: 'The landing', title: first ? 'The way is open!' : 'Won again!', text: first ? 'Scar is beaten and Dash grew. The Red Badlands are behind that wall. Beat 5 of the King’s guards to open Rattlejaw’s fort.' : 'Dash beat Scar again.', go: 'To the map' });
+      await card({ kick: 'The sand flats', title: first ? 'You found the King\u2019s map!' : 'Won again!', text: first ? 'The raider is beaten and Dash grew. He was carrying a map of the King\u2019s kingdom, and every dino the King took is somewhere on it.' : 'Dash beat the raider again.', go: first ? 'Open the map' : 'To the map' });
       fade(async () => toMap()); },
     onLose: async () => { sv.landingTries = rec + 1; keep();
-      const back = h('button', { class: 'go ghost', onclick: () => { document.querySelector('.start').remove(); fade(async () => toMap()); } }, 'Map');
-      await card({ kick: 'Scar won this time', title: 'Dash was taken!', text: 'Scar dragged Dash off to the King’s cages. Read each question slowly, and try again.', go: 'Try again', extra: back });
+      const back = hasMap ? h('button', { class: 'go ghost', onclick: () => { document.querySelector('.start').remove(); fade(async () => toMap()); } }, 'Map')
+        : h('button', { class: 'go ghost', onclick: () => { location.href = '../'; } }, 'Back to the island');
+      await card({ kick: 'The raider won this time', title: 'Dash was taken!', text: 'The raider dragged Dash off to the King\u2019s cages. Read each question slowly, and try again.', go: 'Try again', extra: back });
       fade(async () => landing(true)); } });
-  await card({ kick: 'The sand flats', title: again ? 'Round two' : 'The landing', text: again ? 'Scar is waiting by the wall. This time, win!' : 'Something huge left tracks in the sand. Ride Dash and follow them to the King’s wall.', go: 'Ride!' });
+  await card({ kick: 'The sand flats', title: again ? 'Round two' : 'Into the desert', text: again ? 'The raider is waiting on the sand. This time, win!' : 'You and Dash are on the sand. Giant tracks lead away from the island. Follow them, and stay close.', go: 'Ride!' });
   sound('start'); rideOff();
 }
 

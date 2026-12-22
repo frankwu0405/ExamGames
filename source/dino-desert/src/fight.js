@@ -108,16 +108,17 @@ function addBag(d) { const u = d.len / 6, b = d.blob.Torso || d.blob.Body, z = (
   const strap = new THREE.Mesh(new THREE.BoxGeometry(u * .36, u * .05, u * .08), dark); strap.position.set(0, -u * .1, 0); bag.add(strap);
   bag.position.set(-w * 1.05, y + u * .02, z); d.attach(bag, 'body'); return bag; }
 // Dash with his saddle, the ranger, and Tops in the saddlebag (also used by the layer ride areas)
-export function makeDash(stage = 'Hatchling') {
+export function makeDash(stage = 'Hatchling', withTops = true) {
   const me = makeDino('raptor', { len: 6.6, colors: { Brown: 0x3f8f4a, LightBrown: 0xe9d27a, Black: 0x24170f }, eyes: { f: .42, u: .7, r: .2, iris: 0xf2b632, slit: false, lid: 0x2f6b39, brow: 0x24502c, fwd: .4, sink: .3 } });
   addBandana(me, 0xd8443a); me.name = 'Dash'; const seat = addSaddle(me, .62);
   const rider = makeRider(1.5); seat.add(rider.root); rider.root.updateMatrixWorld(true);
   if (stage !== 'Hatchling') { me.root.scale.setScalar(1.28); addSpikes(me, 0xf1e6cc, 9, 1.1, [me.saddleZ, me.len * .13]); }
-  const tops = makeTops(.95); const bag = addBag(me); bag.add(tops.root); tops.root.position.set(0, -me.len * .045, -me.len * .02);
+  const bag = addBag(me); let tops = null; // Tops rides in the bag only once he's been freed (he was taken in the Raid)
+  if (withTops) { tops = makeTops(.95); bag.add(tops.root); tops.root.position.set(0, -me.len * .045, -me.len * .02); }
   return { me, rider, tops };
 }
 function build() {
-  ({ me, rider, tops } = makeDash(dashStage));
+  ({ me, rider, tops } = makeDash(dashStage, topsOn));
   me.root.position.copy(NEAR ? V(CAMP.x - 4, 0, CAMP.z + 62) : START); ground(me.root.position); me.root.rotation.y = Math.PI; camYaw = 0; scene.add(me.root);
   foe = makeDino('trex', { len: 8.6, tint: 0xd27a52, eyes: { f: .5, u: .78, r: .15, iris: 0xff3a1e, glow: true, slit: true, lid: 0x3a1c12, brow: 0x2a120a, fwd: .25, white: 0xf0d8a8, sink: .55, flat: .55 } });
   foe.slit = true; foe.plates = addArmour(foe, [.66, .55, .44]); addPaint(foe, 0xe8dcc8); addScar(foe, 1); setMood(foe, 'calm');
@@ -126,6 +127,9 @@ function build() {
   king = makeDino('trex', { len: 30, tint: 0x6f5a52, eyes: { f: .5, u: .78, r: .13, iris: 0xffb020, glow: true, slit: true, lid: 0x1d1410, brow: 0x120c08, fwd: .25, white: 0xffe9b0, sink: .55, flat: .55 } });
   king.slit = true; addSail(king, 0x8e2418); addCrown(king); addArmour(king, [.66, .57], 0x2a2424, 0xe2b23c); addScar(king, -1); setMood(king, 'proud'); king.root.visible = false; scene.add(king.root);
 }
+// who talks: Tops when he's back in the saddlebag; before that, Dash himself (or the ranger, when Dash can't)
+let topsOn = true, rname = 'Ranger';
+const line = (topsText, ownText, ms, who = 'Dash') => topsOn ? say('Tops', topsText, ms) : say(who, ownText, ms);
 // "!" over the raider's head when he spots you
 let alertS;
 function makeAlert() { const cv = document.createElement('canvas'); cv.width = cv.height = 128; const c = cv.getContext('2d'); c.fillStyle = '#ffd34a'; c.strokeStyle = '#2b1d12'; c.lineWidth = 10; c.beginPath(); c.arc(64, 64, 52, 0, 7); c.fill(); c.stroke();
@@ -354,12 +358,12 @@ async function defeat() {
   const rpos = rider.root.position.clone(), fromD = flat(rpos).sub(flat(a.root.position)).normalize(); setShot(rpos.clone().addScaledVector(fromD, 3).add(V(0, 1.3, 0)), a.root.position.clone().lerp(t.root.position, .5).add(V(0, t.len * .25, 0)), .8);
   await glide(t, a.root.position.clone().addScaledVector(dirTo(a, t), t.len * .35), .8, 'walk'); face(t, a.root.position);
   await tween(.6, k => { t.add.neckPitch = -.8 * Math.sin(k * Math.PI / 2); t.add.headPitch = -.6 * Math.sin(k * Math.PI / 2); }); play(t, 'attack', { speed: .5 }); sound('roar', .6); S.shake = 1;
-  say('Tops', 'NO! Get off him!', 2400); await wait(1.6, true); t.add.neckPitch = t.add.headPitch = 0;
+  line('NO! Get off him!', 'NO! Get off him!', 2400, rname); await wait(1.6, true); t.add.neckPitch = t.add.headPitch = 0;
   // he takes Dash's tail in his jaws and drags him off toward the King's land
   const away = V(0, 0, -1); face(t, t.root.position.clone().add(away)); t.add.neckPitch = .55; a.root.rotation.y = yawOf(away.clone().negate()) + .3;
   rider.root.rotation.set(0, yawOf(flat(t.root.position).sub(flat(rpos))), 0); rider.root.position.y = groundY(rpos.x, rpos.z); setPose(rider, 'sit', .3); // the ranger sits up in the sand
   const tp0 = t.root.position.clone(), far = tp0.clone().addScaledVector(away, 10).add(V(0, 1.5, 0)), back = flat(rpos).sub(flat(far)).normalize(); setShot(rpos.clone().addScaledVector(back, 5).add(V(0, 2.6, 0)), far, 1.2);
-  say('Tops', 'He\'s taking Dash to the King\'s cages!', 3800); sound('growl', .6); t.base = 'walk'; t.speed = .6;
+  line('He\'s taking Dash to the King\'s cages!', 'Dash! He\'s taking Dash to the King\'s cages!', 3800, rname); sound('growl', .6); t.base = 'walk'; t.speed = .6;
   await tween(4.5, k => { t.root.position.copy(tp0).addScaledVector(away, k * 14); ground(t.root.position); const m = mouth(t); a.root.position.copy(m).addScaledVector(away, -a.len * .55); ground(a.root.position); if (Math.random() < .08) fx.blood(a.root.position.clone().add(V(0, .3, 0)), 0, 2, .3); });
   ban('DASH WAS TAKEN!', 'Scar dragged him to the King\'s cages.', 2600); await wait(2.4, true);
   showFightUI(false); done = true; opts.onLose && opts.onLose();
@@ -367,7 +371,7 @@ async function defeat() {
 
 // ---------------- eating and growing
 async function eat(a, halves) {
-  setMood(a, 'happy', 8); say('Tops', 'Eat up, Dash! It makes you stronger!', 2600);
+  setMood(a, 'happy', 8); line('Eat up, Dash! It makes you stronger!', 'Eat up, Dash! It makes you stronger!', 2600, rname);
   for (const hv of halves) {
     const p = hv.getWorldPosition(V()); face(a, p); await glide(a, p.clone().addScaledVector(dirTo(p, a), a.len * .5), .4, 'walk');
     const sr = rightOf(dirTo(a, p)); setShot(p.clone().addScaledVector(sr, a.len * 1.3).addScaledVector(dirTo(p, a), a.len * .6).add(V(0, 2.4, 0)), p.clone().add(V(0, 1.2, 0)), .3);
@@ -405,6 +409,40 @@ async function kingReveal() {
   await wait(5.5, true); const f = facing(me); setShot(me.root.position.clone().addScaledVector(f, -me.len * 1.2).addScaledVector(rightOf(f), me.len * .8).add(V(0, me.len * .6, 0)), me.B.head.getWorldPosition(V()).addScaledVector(f, 4), .8);
   setMood(me, 'angry'); say('Tops', 'We will, Dash. We\'ll free every one of them.', 3500); await wait(3, true);
 }
+// ---------------- the map: a rolled-up scroll falls off the beaten raider's harness. Dash sniffs it, the ranger picks it up.
+function makeScroll() {
+  const g = new THREE.Group(), paper = new THREE.MeshStandardMaterial({ color: 0xe9d6a8, roughness: .9 }), wood = new THREE.MeshStandardMaterial({ color: 0x5a3a20, roughness: .8 }),
+    red = new THREE.MeshStandardMaterial({ color: 0xb8282a, roughness: .6 }), gold = new THREE.MeshStandardMaterial({ color: 0xe2b23c, metalness: .6, roughness: .3 });
+  const roll = new THREE.Mesh(new THREE.CylinderGeometry(.42, .42, 2.3, 16), paper); roll.rotation.z = Math.PI / 2; g.add(roll);
+  [-1, 1].forEach(sd => { const k = new THREE.Mesh(new THREE.CylinderGeometry(.5, .5, .2, 12), wood); k.rotation.z = Math.PI / 2; k.position.x = sd * 1.25; g.add(k);
+    const nub = new THREE.Mesh(new THREE.SphereGeometry(.2, 8, 6), wood); nub.position.x = sd * 1.42; g.add(nub); });
+  const rib = new THREE.Mesh(new THREE.TorusGeometry(.45, .07, 6, 18), red); rib.rotation.y = Math.PI / 2; g.add(rib);
+  const seal = new THREE.Mesh(new THREE.CylinderGeometry(.24, .24, .08, 14), red); seal.position.set(0, .03, .47); seal.rotation.x = Math.PI / 2; g.add(seal);
+  for (let i = 0; i < 3; i++) { const sp = new THREE.Mesh(new THREE.ConeGeometry(.05, .16, 4), gold); sp.position.set((i - 1) * .1, .13, .53); g.add(sp); } // a tiny crown on the wax seal
+  const glow = new THREE.Mesh(new THREE.RingGeometry(1.4, 1.9, 32), new THREE.MeshBasicMaterial({ color: 0xffd34a, transparent: true, opacity: .7, depthWrite: false, side: THREE.DoubleSide }));
+  glow.rotation.x = -Math.PI / 2; glow.position.y = -.38; g.add(glow); g.userData.glow = glow;
+  g.traverse(o => { if (o.isMesh && o !== glow) o.castShadow = true; }); return g;
+}
+async function mapDrop(fp) {
+  const d = dirTo(me, { root: { position: fp } }); let at = ground(fp.clone()); if (flat(at).distanceTo(flat(me.root.position)) < 5) at = ground(me.root.position.clone().addScaledVector(d, 6));
+  const sc = makeScroll(); scene.add(sc); const top = at.clone().add(V(0, 7, 0)), rest = at.clone().add(V(0, .42, 0)); sc.position.copy(top); sc.userData.glow.visible = false;
+  const sd = rightOf(d); setShot(me.root.position.clone().addScaledVector(d, -4).addScaledVector(sd, 6).add(V(0, 3.2, 0)), at.clone().add(V(0, 1.2, 0)), .7);
+  line('Look! Something fell off Scar\'s harness!', 'Hey! Something fell off that raider!', 3000, rname);
+  await tween(.8, k => { sc.position.lerpVectors(top, rest, k * k); sc.rotation.set(k * 5, k * 2, k * 3); }, true); sc.rotation.set(0, yawOf(sd), 0);
+  sound('smash', .4); fx.ring(at.clone().add(V(0, .12, 0)), 0xe8c189, 5);
+  await tween(.35, k => { sc.position.y = rest.y + Math.sin(k * Math.PI) * .6; }, true);
+  // Dash walks over and sniffs it
+  face(me, at); await glide(me, at.clone().addScaledVector(dirTo({ root: { position: at } }, me), me.len * .55), .9, 'walk'); me.base = 'idle';
+  setShot(at.clone().addScaledVector(sd, 5).addScaledVector(d, 2).add(V(0, 2, 0)), at.clone().add(V(0, .8, 0)), .6); setMood(me, 'happy', 5);
+  await tween(.8, k => { me.add.neckPitch = .45 * Math.sin(k * Math.PI); }, true); sound('growl', 1.6);
+  sc.userData.glow.visible = true; const g0 = performance.now(); const pulse = setInterval(() => { const k = .5 + .5 * Math.sin((performance.now() - g0) / 200); sc.userData.glow.material.opacity = .35 + k * .5; sc.userData.glow.scale.setScalar(1 + k * .15); }, 30);
+  line('A map, sealed with a crown… It\'s the KING\'s map!', 'Sniff sniff… it smells like the King! It\'s his map!', 3400); await wait(3.2, true);
+  ban('THE KING\'S MAP!', 'Every dino he took is on it.', 2400); sound('grow'); await wait(2, true);
+  // the ranger tucks it away
+  clearInterval(pulse); sc.userData.glow.visible = false; const p0 = sc.position.clone(), p1 = rider.root.getWorldPosition(V());
+  await tween(.6, k => { sc.position.lerpVectors(p0, p1, eOut(k)); sc.scale.setScalar(1 - k * .9); }, true); scene.remove(sc);
+  line('Now we know where to go. Let\'s look at it!', 'Let\'s open it and see where my friends are!', 3000); await wait(2, true);
+}
 // ---------------- the encounter: he smells you, turns, sees you, roars
 async function encounter() {
   encountered = true; controls = false; stick.classList.add('hidden'); hint.classList.add('hidden'); mode = 'scene';
@@ -425,7 +463,7 @@ async function encounter() {
   await tween(.4, k => { foe.add.neckPitch = -.75 * eOut(k); foe.add.headPitch = -.55 * eOut(k); });
   play(foe, 'attack', { speed: .45 }); sound('roar', .7); S.shake = 1.3; fx.ring(ground(foe.root.position.clone().addScaledVector(fd, 3)).add(V(0, .15, 0)), 0xe8c189, 6);
   setMood(me, 'scared', 2.5); tween(.6, k => { me.root.position.addScaledVector(facing(me), -.04); ground(me.root.position); rider.lean = .3 * Math.sin(k * Math.PI); });
-  say('Tops', 'One of the King\'s raiders! Answer right, and Dash attacks!', 4200); await wait(1.8, true);
+  line('One of the King\'s raiders! Answer right, and Dash attacks!', 'One of the King\'s raiders! Answer right, and I\'ll attack!', 4200); await wait(1.8, true);
   await tween(.4, k => { foe.add.neckPitch = -.75 * (1 - k); foe.add.headPitch = -.55 * (1 - k); });
   // Dash roars back
   setShot(mp.clone().addScaledVector(d, 7).addScaledVector(r, 7).add(V(0, 2.6, 0)), mp.clone().add(V(0, 2.6, 0)), .35); setMood(me, 'angry');
@@ -441,12 +479,13 @@ async function fightLoop() {
     setMood(me, myHp < 3 ? 'angry' : 'angry'); F.circling = true;
     const ok = await ask(); F.circling = false; me.add.neckYaw = me.add.headYaw = foe.add.neckYaw = foe.add.headYaw = 0;
     if (ok) { foeHp--; setPips(foeTag, foeHp); if (foeHp === 2) await comboBite(me, foe); else if (foeHp === 1) await dodgeArm(me, foe); else halves = await finisher(me, foe); }
-    else { myHp--; setPips(meTag, myHp); if (myHp <= 0) break; await foeMoves[fi++ % 3](foe, me); if (myHp === 1) say('Tops', 'Dash is badly hurt! One leaf left. Read it slowly.', 3000); }
+    else { myHp--; setPips(meTag, myHp); if (myHp <= 0) break; await foeMoves[fi++ % 3](foe, me); if (myHp === 1) line('Dash is badly hurt! One leaf left. Read it slowly.', 'Ow… one leaf left. Read it slowly!', 3000); }
     if (foeHp > 0) circleFrom();
   }
   if (myHp <= 0) return defeat();
   F.on = false; ban('YOU WIN!', '', 1400); await wait(1, true); mode = 'scene';
-  await eat(me, halves); if (opts.reveal) await kingReveal();
+  const dropAt = foe.root.position.clone();
+  await eat(me, halves); if (opts.reveal) await kingReveal(); if (opts.mapDrop) await mapDrop(dropAt);
   showFightUI(false); done = true; opts.onWin && opts.onWin({ stage: dashStage, growth });
 }
 // ---------------- questions come from the question box
@@ -477,7 +516,7 @@ function update(dt, rdt) {
 
 // ---------------- start a run of this stop. o: { near, stage, growth, reveal, ask, onWin, onLose }
 export async function runFight(o = {}) {
-  opts = o; NEAR = !!o.near; dashStage = o.stage || 'Hatchling'; growth = o.growth != null ? o.growth : .55;
+  opts = o; NEAR = !!o.near; topsOn = o.tops !== false; rname = o.ranger || 'Ranger'; dashStage = o.stage || 'Hatchling'; growth = o.growth != null ? o.growth : .55;
   world = scene = newWorld(); setLook(); S.groundY = groundY; buildDesert(); fx = new FX(scene, groundY); fx.skin = 0x4a2418; alertS = makeAlert();
   encountered = false; pi = 0; spd = 0; myHp = 3; foeHp = 3; mode = 'idle'; done = false; bleeders.length = 0; controls = false;
   Object.assign(F, { on: false, circling: false, th: 0, dir: 1, r: 5, t: 0, flip: 6, feint: 3, pause: 0 });
@@ -487,6 +526,6 @@ export async function runFight(o = {}) {
 // called when the start card is closed
 export function rideOff() {
   mode = 'ride'; controls = true; S.shot = null; stick.classList.remove('hidden'); if (!AUTO) hint.classList.remove('hidden');
-  say('Tops', NEAR ? 'Scar\'s camp is just ahead. We can beat him this time!' : 'Look, Dash! Giant tracks. Follow them, but be careful…', 4200);
+  line(NEAR ? 'Scar\'s camp is just ahead. We can beat him this time!' : 'Look, Dash! Giant tracks. Follow them, but be careful…', NEAR ? 'That raider is just ahead. We can beat him this time!' : 'Giant tracks… The raiders went this way. Stay close to me!', 4200);
 }
 export function leaveFight() { controls = false; mode = 'idle'; stick.classList.add('hidden'); hint.classList.add('hidden'); showFightUI(false); me = null; }
