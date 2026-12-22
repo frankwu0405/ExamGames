@@ -167,21 +167,30 @@ async function guardBlock(a, t) {
   await glide(t, ringPos(t), .5, 'walk'); freeShot();
 }
 
-// ---- the duel loop. Returns true if you win
-export async function duel(foe, { onGrowth } = {}) {
-  const me = X.me; F.foe = foe; F.pack = null; F.hp = 3; F.foeHp = 3; F.on = true; F.guard = (X.stage() >= 2); circleFrom();
-  X.tags.show(true, foe.title || "The King's raider", foe.name, 3); X.tags.pips(3, 3);
-  const foeMoves = [bitShake, tailSmash, blockHeadbutt]; let fi = 0;
+// a heavy hit that ends a boss phase: tail whip, he slides back and stumbles
+async function knockBack(a, t) {
+  const d0 = dirTo(a, t); setMood(a, 'fierce', 2); sideShot(a, t, -1, 1, .3, .3); await glide(a, t.root.position.clone().addScaledVector(d0, -(a.len * a.root.scale.x * .45 + t.len * .2)), .3, 'run');
+  sound('whoosh'); const r0 = a.root.rotation.y; await tween(.4, k => { a.root.rotation.y = r0 + ease(k) * Math.PI * 2; a.add.tailYaw = Math.sin(k * Math.PI) * .9; a.wave = k * 12; }); a.root.rotation.y = r0; a.add.tailYaw = 0;
+  sound('smash'); E.shake = .9; flash(.5); slowmo(.25, .4); scratch(t, t.B.body.getWorldPosition(V()).addScaledVector(d0, -t.len * .2), t.len * .06); setMood(t, 'hurt', 2); sound('yelp', t.len > 8 ? .7 : 1.1); hitReact(t, 1, 1.3);
+  const from = t.root.position.clone(), to = ground(from.clone().addScaledVector(d0, 6)); await tween(.5, k => { t.root.position.lerpVectors(from, to, eOut(k)); ground(t.root.position); t.add.bodyRoll = .4 * Math.sin(k * Math.PI); });
+  X.fx.dust(ground(t.root.position.clone()), 6, 2); t.add.bodyRoll = 0; await wait(.4, true); freeShot();
+}
+// ---- the duel loop. hp = hits to win; keep = carry Dash's leaves over from the last phase; finish = end with the slice. Returns true if you win
+export async function duel(foe, { hp = 3, keep = false, finish = true, title } = {}) {
+  const me = X.me; F.foe = foe; F.pack = null; F.foeHp = hp; F.on = true; if (!keep) { F.hp = 3; F.guard = X.stage() >= 2; F.fi = 0; } circleFrom();
+  X.tags.show(true, title || foe.title || "The King's raider", foe.name, hp); X.tags.pips(F.hp, hp);
+  const foeMoves = [bitShake, tailSmash, blockHeadbutt], combos = [comboBite, dodgeRip]; let ci = 0;
   while (F.foeHp > 0 && F.hp > 0) {
     F.circling = true; const ok = await X.ask(); F.circling = false; me.add.neckYaw = me.add.headYaw = foe.add.neckYaw = foe.add.headYaw = 0;
-    if (ok) { F.foeHp--; X.tags.pips(F.hp, F.foeHp); if (F.foeHp === 2) await comboBite(me, foe); else if (F.foeHp === 1) await dodgeRip(me, foe); else await finisher(me, foe); }
+    if (ok) { F.foeHp--; X.tags.pips(F.hp, F.foeHp); if (F.foeHp === 0) await (finish ? finisher(me, foe) : knockBack(me, foe)); else await combos[ci++ % combos.length](me, foe); }
     else if (F.guard) { F.guard = false; await guardBlock(foe, me); }
-    else { F.hp--; X.tags.pips(F.hp, F.foeHp); if (F.hp <= 0) break; await foeMoves[fi++ % 3](foe, me); if (F.hp === 1) say('Tops', 'Dash is hurt! One leaf left. Read it slowly.', 3000); }
+    else { F.hp--; X.tags.pips(F.hp, F.foeHp); if (F.hp <= 0) break; await foeMoves[F.fi++ % 3](foe, me); if (F.hp === 1) say('Tops', 'Dash is hurt! One leaf left. Read it slowly.', 3000); }
     if (F.foeHp > 0) circleFrom();
   }
   F.on = false; X.tags.show(false);
   if (F.hp <= 0) { await taken([foe]); return false; }
-  ban('YOU WIN!', '', 1400); await wait(1, true); return true;
+  if (finish) { ban('YOU WIN!', '', 1400); await wait(1, true); }
+  return true;
 }
 
 // ================= the pack =================
@@ -235,10 +244,10 @@ async function packBite(a) {
   }
   freeShot();
 }
-export async function pack(raptors) {
-  const me = X.me; F.pack = raptors; F.hp = 3; F.on = true; F.kills = 0; F.th = 0; F.dir = 1; F.flip = 6; F.feint = 2; F.r = me.len * me.root.scale.x * .5 + 5.5; F.guard = (X.stage() >= 2);
+export async function pack(raptors, { keep = false, title = 'Sand Raptors', banner = 'PACK BEATEN!' } = {}) {
+  const me = X.me; F.pack = raptors; if (!keep) { F.hp = 3; F.guard = X.stage() >= 2; } F.on = true; F.kills = 0; F.th = 0; F.dir = 1; F.flip = 6; F.feint = 2; F.r = me.len * me.root.scale.x * .5 + 5.5;
   raptors.forEach((r, i) => r.jit = (Math.random() - .5) * .3); pickTarget(); F.circling = true;
-  X.tags.show(true, 'Sand Raptors', 'The pack', raptors.length); X.tags.pips(3, raptors.length);
+  X.tags.show(true, title, 'The pack', raptors.length); X.tags.pips(F.hp, raptors.length);
   while (F.hp > 0 && raptors.some(r => r.alive)) {
     pickTarget(); F.circling = true; const ok = await X.ask(); F.circling = false;
     const alive = raptors.filter(r => r.alive);
@@ -248,7 +257,7 @@ export async function pack(raptors) {
   }
   F.on = false; X.tags.show(false); F.pack = null;
   if (F.hp <= 0) { await taken(raptors.filter(r => r.alive)); return false; }
-  ban('PACK BEATEN!', '', 1400); await wait(1, true); return true;
+  if (banner) { ban(banner, '', 1400); await wait(1, true); } return true;
 }
 
 // ================= losing: knocked down, the ranger thrown off, Dash dragged away =================

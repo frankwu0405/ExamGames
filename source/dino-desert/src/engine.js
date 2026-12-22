@@ -23,7 +23,7 @@ export function stepTime(rdt) {
   if (E.slowT > 0) { E.slowT -= rdt; if (E.slowT <= 0) E.slow = E.slowTo; } else E.slow += (1 - E.slow) * Math.min(1, rdt * 4);
   const dt = rdt * E.slow; E.T += rdt;
   for (let i = tweens.length - 1; i >= 0; i--) { const tw = tweens[i]; tw.t += tw.real ? rdt : dt; const k = Math.min(1, tw.t / tw.dur); tw.fn(k); if (k >= 1) { tweens.splice(i, 1); tw.res(); } }
-  E.shake = Math.max(0, E.shake - rdt * 2.2);
+  E.shake = Math.max(0, E.shake - rdt * 2.2); E.nt = tweens.length;
   return dt;
 }
 

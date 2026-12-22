@@ -65,7 +65,7 @@ export function hideQuestion() { panel.classList.add('hide'); }
 export function ask({ hard = .3, title = '', pool = BANK } = {}) {
   const it = pick(pool); recent.push(it); if (recent.length > 6) recent.shift();
   const v = it.hard && Math.random() < hard ? { s: it.s, ...it.hard } : it;
-  window.__q = v; // for the test harness
+  window.__q = v; window.__qn = (window.__qn || 0) + 1; // for the test harness
   return new Promise(res => {
     panel.innerHTML = ''; panel.className = 'qp k-' + v.k; let done = false;
     const head = h('p', { class: 'q' }, h('em', {}, title || it.s), v.q); const body = h('div', { class: 'qb' }); panel.append(head, body);
@@ -114,5 +114,5 @@ window.__answer = (right = true) => {
   if (v.k === 'num' || v.k === 'type') { window.__type(right ? v.a : '999'); return click(v.k === 'num' ? '.key.go' : '.go'); }
   if (v.k === 'tiles') { const word = right ? v.a : [...v.a].reverse().join(''); for (const ch of word) click('.tile', ch); return true; }
   if (v.k === 'order') { const seq = right ? v.a : v.a.slice().reverse(); for (const t of seq) click('.chip', t); return true; }
-  if (v.k === 'match') { if (right) { for (const [l, r] of v.pairs) { click('.mcol:first-child .m', l); click('.mcol:last-child .m', r.trim()); } } else { click('.mcol:first-child .m', v.pairs[0][0]); click('.mcol:last-child .m', v.pairs[1][1].trim()); } return true; }
+  if (v.k === 'match') { if (right) { for (const [l, r] of v.pairs) { click('.mcol:first-child .m', l); click('.mcol:last-child .m', r.trim()); } } else { const bad = v.pairs.find(p => p[1].trim() !== v.pairs[0][1].trim()); click('.mcol:first-child .m', v.pairs[0][0]); click('.mcol:last-child .m', bad[1].trim()); } return true; }
 };

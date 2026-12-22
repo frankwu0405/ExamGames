@@ -31,7 +31,7 @@ export const STOPS = {
   tower: { name: 'The Watchtower', c: V(95, 0, -60) },
   fort: { name: 'Fort Rattlejaw', c: V(0, 0, -175) },
 };
-const FLATS = [[OASIS, 26], [GATE, 18], ...Object.values(STOPS).map(s => [s.c, 30])];
+const FLATS = [[OASIS, 26], [GATE, 18], ...Object.values(STOPS).map(s => [s.c, 30]), [V(0, 0, -125), 26], [V(65, 0, -50), 24]];
 const ROUTE = [GATE, OASIS, STOPS.scar.c, V(STOPS.canyon.c.x, 0, STOPS.canyon.c.z + 52), STOPS.canyon.c, STOPS.tower.c, STOPS.fort.c];
 const noise = (x, z) => Math.sin(x * .045) * Math.cos(z * .05) * 3.2 + Math.sin(x * .11 + z * .07) * 1.3 + Math.sin(z * .19 - x * .03) * .5;
 export const groundY = (x, z) => { let f = 1; for (const [p, r] of FLATS) f = Math.min(f, clamp((Math.hypot(x - p.x, z - p.z) - r) / 35, 0, 1));
@@ -131,14 +131,25 @@ banner(STOPS.scar.c.x + 14, STOPS.scar.c.z - 16); banner(STOPS.scar.c.x - 22, ST
   for (let y = 3; y < H; y += 4) { const b = new THREE.Mesh(new THREE.BoxGeometry(6, .3, .3), wood2); b.position.y = y; b.rotation.z = .5; g.add(b); }
   const plat = new THREE.Mesh(new THREE.BoxGeometry(7.5, .5, 7.5), wood2); plat.position.y = H; g.add(plat); const roof = new THREE.Mesh(new THREE.ConeGeometry(5.6, 3.6, 4), std(0x8e2418)); roof.position.y = H + 4.6; roof.rotation.y = Math.PI / 4; g.add(roof);
   [[-3, -3], [3, -3], [-3, 3], [3, 3]].forEach(([x, z]) => { const p = new THREE.Mesh(new THREE.CylinderGeometry(.15, .15, 3, 5), wood); p.position.set(x, H + 1.6, z); g.add(p); }); add(g);
-  banner(c.x + 10, c.z + 8); }
+  banner(c.x + 10, c.z + 8); STOPS.tower.g = g; STOPS.tower.top = V(c.x, g.position.y + H + .3, c.z);
+  STOPS.tower.cage = cage(c.x + 14, c.z - 4, 0, { cart: false, w: 6, d: 4, hgt: 3.4 }); }
 // ---------- the fort: a ring of sharpened logs, a gate under a giant skull
 { const c = STOPS.fort.c, Rr = 26; const logs = []; for (let i = 0; i < 70; i++) { const a = i / 70 * Math.PI * 2; if (Math.abs(wrapPI(a - Math.PI / 2)) < .2) continue; const x = c.x + Math.cos(a) * Rr, z = c.z + Math.sin(a) * Rr, hh = 7 + rand() * 2.5;
     const g = new THREE.CylinderGeometry(.55, .6, hh, 6); g.translate(0, hh / 2, 0); const tip = new THREE.ConeGeometry(.55, 1.4, 6); tip.translate(0, hh + .7, 0); const m = mergeGeometries([g, tip]); m.translate(x, groundY(x, z), z); logs.push(m); }
   const wall = new THREE.Mesh(mergeGeometries(logs), wood); wall.castShadow = true; wall.receiveShadow = true; scene.add(wall);
   const gx = c.x, gz = c.z + Rr; const skull = new THREE.Group(); skull.position.set(gx, 11, gz + .5); const sk = new THREE.Mesh(new THREE.DodecahedronGeometry(2.6, 0), boneM); sk.scale.set(1.3, .9, 1.6); skull.add(sk);
   [-1, 1].forEach(s => { const e = new THREE.Mesh(new THREE.SphereGeometry(.6, 8, 6), std(0x1a0e08)); e.position.set(s * 1.3, .5, 2.6); skull.add(e); const horn = new THREE.Mesh(new THREE.ConeGeometry(.5, 3, 6), boneM); horn.position.set(s * 2.6, 1.6, 0); horn.rotation.z = -s * .8; skull.add(horn); });
-  add(skull); [-4, 4].forEach(x => { const p = new THREE.Mesh(new THREE.CylinderGeometry(.8, .9, 12, 7), wood); p.position.set(gx + x, 6, gz); add(p); }); banner(gx - 8, gz + 4, 13); banner(gx + 8, gz + 4, 13); }
+  add(skull); [-4, 4].forEach(x => { const p = new THREE.Mesh(new THREE.CylinderGeometry(.8, .9, 12, 7), wood); p.position.set(gx + x, 6, gz); add(p); }); banner(gx - 8, gz + 4, 13); banner(gx + 8, gz + 4, 13);
+  // two gate doors made of logs, hinged on the posts, opening inward
+  const doors = [-1, 1].map(sd => { const hinge = new THREE.Group(); hinge.position.set(gx + sd * 4, groundY(gx, gz), gz); for (let i = 0; i < 4; i++) { const l = new THREE.Mesh(new THREE.CylinderGeometry(.42, .45, 7.5, 6), wood2); l.position.set(-sd * (.5 + i * .9), 3.75, 0); hinge.add(l); }
+    const bar = new THREE.Mesh(new THREE.BoxGeometry(3.8, .4, .3), wood); bar.position.set(-sd * 1.85, 2, .5); hinge.add(bar); add(hinge); return { hinge, sd }; });
+  STOPS.fort.gate = { pos: V(gx, 0, gz), open: k => doors.forEach(d => { d.hinge.rotation.y = d.sd * k * 1.6; }) };
+  // inside: a wagon of stone and a post with a chain (where Brick is kept)
+  const wg = new THREE.Group(); wg.position.set(c.x + 8, groundY(c.x + 8, c.z - 6), c.z - 6); wg.rotation.y = .3; const bed = new THREE.Mesh(new THREE.BoxGeometry(7, .6, 4), wood); bed.position.y = 1.4; wg.add(bed);
+  [[-2.6, 2.2], [2.6, 2.2], [-2.6, -2.2], [2.6, -2.2]].forEach(([x, z]) => { const w = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, .3, 10), wood2); w.rotation.x = Math.PI / 2; w.position.set(x, 1, z); wg.add(w); });
+  for (let i = 0; i < 5; i++) { const st = new THREE.Mesh(new THREE.DodecahedronGeometry(.8 + rand() * .4, 0), rockM2); st.position.set(-2.4 + i * 1.2, 2.3, (rand() - .5) * 2); wg.add(st); } add(wg);
+  const post = new THREE.Mesh(new THREE.CylinderGeometry(.35, .4, 3.2, 7), wood); const pp = V(c.x - 6, 0, c.z - 2); post.position.set(pp.x, groundY(pp.x, pp.z) + 1.6, pp.z); add(post);
+  STOPS.fort.post = post.position.clone(); STOPS.fort.inside = V(c.x - 1, 0, c.z - 1); }
 function wrapPI(a) { return Math.atan2(Math.sin(a), Math.cos(a)); }
 
 // ---------- smoke over the next stop (a column you can see from far away)

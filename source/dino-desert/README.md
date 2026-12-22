@@ -2,10 +2,12 @@
 
 Dino Valley's finals arc. The built page is `Lemon/desert/index.html`. The plan is in the Claude project doc "Dino Valley finals arc: The Desert King".
 
-**Part 1, the Red Badlands:**
+**Part 1, the Red Badlands (complete):**
 - Title screen, then the prologue at the smashed Trail Gate, then the parchment map.
 - Riding with Tops in the saddlebag.
 - Scar's Camp (a duel) and Raptor Canyon (a pack).
+- The Watchtower: knock the horn-caller down first, or more raptors come, then Grit.
+- Fort Rattlejaw: three phases (duel, pack, angry duel). Then free Brick, who joins and can be ridden.
 - After each win: eat, grow, break the cage locks, and the babies run home.
 - On a loss, Dash is taken; you sneak in at night and untie him.
 

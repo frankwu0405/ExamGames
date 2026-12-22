@@ -42,6 +42,9 @@ export function sound(name, pitch = 1) {
     case 'slurp': noise(t, 1.2, { f: 500, q: 4, g: .35, f2: 1500 }); break;
     case 'grow': [0, 4, 7, 12, 16].forEach((s, i) => tone(t + i * .09, .3, 330 * Math.pow(2, s / 12), 340 * Math.pow(2, s / 12), { type: 'square', g: .12 })); break;
     case 'spot': tone(t, .12, 1200, 1500, { type: 'square', g: .16 }); tone(t + .1, .35, 1500, 1500, { type: 'square', g: .14 }); break;
+    case 'horn': [[0, 147], [.55, 196], [1.1, 147]].forEach(([d, f]) => { tone(t + d, .6, f, f * .98, { type: 'sawtooth', g: .22, attack: .08 }); tone(t + d, .6, f * 2, f * 1.96, { type: 'triangle', g: .1, attack: .08 }); }); break;
+    case 'whistle': tone(t, .18, 1700, 2600, { g: .18 }); tone(t + .25, .35, 2600, 1500, { g: .18 }); break;
+    case 'chain': for (let i = 0; i < 4; i++) { tone(t + i * .06, .18, 1300 + Math.random() * 400, 1200, { type: 'triangle', g: .14 }); } noise(t, .25, { f: 4000, q: 2, g: .2 }); break;
     case 'pop': tone(t, .09, 500, 900, { g: .2 }); break;
     case 'spike': noise(t, .12, { f: 3500, q: 3, g: .4 }); break;
     case 'right': tone(t, .12, 660, 660, { type: 'square', g: .12 }); tone(t + .1, .2, 990, 990, { type: 'square', g: .12 }); break;
