@@ -308,3 +308,4 @@ If the finals are close, keep the full story but cut to **3 strays and 1 cage ca
 
 - Dec 15: island stations shut during the story (Dash explains); opening saddle, bag and bandana now match the desert gear.
 - Dec 22: O3 built (first battle with no King, the raider drops the sealed map; Tops rides along only once freed).
+- Dec 22: O4 built (the map unrolls, the sky view over the kingdom, then the map). The opening is complete.
