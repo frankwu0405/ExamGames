@@ -307,3 +307,4 @@ If the finals are close, keep the full story but cut to **3 strays and 1 cage ca
 - Layout: the flat edge faces the islands and is where you arrive, the forts and gates zig-zag from side to side, four walled layers run from outside in, and the Palace is at the centre.
 
 - Dec 15: island stations shut during the story (Dash explains); opening saddle, bag and bandana now match the desert gear.
+- Dec 22: O3 built (first battle with no King, the raider drops the sealed map; Tops rides along only once freed).
