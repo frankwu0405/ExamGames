@@ -130,3 +130,17 @@ body.qtest .gl { display: none; }
 .loasis { position: absolute; left: 50%; bottom: calc(22px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); width: min(440px, 92vw); background: var(--paper); border: 4px solid var(--ink); border-radius: 18px; padding: 12px 16px 16px; text-align: center; box-shadow: 0 6px 0 var(--ink); }
 .loasis b { font: 400 24px var(--display); color: var(--ink); } .loasis p { margin: 4px 0 12px; font: 16px/1.35 var(--body); color: var(--ink); }
 .loasis .go { font-size: 20px; padding: 10px 18px; }
+/* the King's map unrolling (opening O4) */
+.unroll { position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; background: radial-gradient(ellipse at 50% 45%, rgba(60,36,18,.82), rgba(20,12,6,.95)); }
+.ur-sheet { position: relative; width: min(92vw, 128vh); aspect-ratio: 1000 / 660; }
+.ur-paper { position: absolute; inset: 0; clip-path: inset(0 50% 0 50%); filter: drop-shadow(0 10px 18px rgba(0,0,0,.5)); }
+.ur-paper svg { width: 100%; height: 100%; display: block; }
+.ur-rod { position: absolute; top: -3%; left: 50%; width: 4.2%; height: 106%; transform: translateX(-50%); border-radius: 999px; background: linear-gradient(90deg, #3b2412, #8a5a32 40%, #b07a44 55%, #5a3a20); box-shadow: 0 6px 14px rgba(0,0,0,.5); }
+.ur-rod::before, .ur-rod::after { content: ''; position: absolute; left: 50%; width: 150%; aspect-ratio: 1; transform: translateX(-50%); border-radius: 50%; background: radial-gradient(circle at 40% 35%, #a8743f, #4a2c16); }
+.ur-rod::before { top: -4%; } .ur-rod::after { bottom: -4%; }
+.ur-seal { position: absolute; left: 50%; top: 50%; width: 9%; aspect-ratio: 1; transform: translate(-50%,-50%); border-radius: 50%; background: radial-gradient(circle at 40% 35%, #e0483a, #8e1a14); box-shadow: 0 3px 8px rgba(0,0,0,.5); z-index: 2; }
+.ur-seal::after { content: '\265A'; position: absolute; inset: 0; display: grid; place-items: center; color: #f2c24a; font-size: min(4vw, 5.5vh); }
+.ur-say { max-width: min(92vw, 820px); color: #fff; background: rgba(43,29,18,.9); border-radius: 14px; padding: 10px 16px; font-size: clamp(15px, 2.2vw, 20px); opacity: 0; transition: opacity .4s; }
+.ur-say.on { opacity: 1; } .ur-say b { display: block; color: #9fe08a; font-size: .85em; margin-bottom: 2px; }
+.ur-go { opacity: 0; pointer-events: none; transition: opacity .4s; } .ur-go.on { opacity: 1; pointer-events: auto; }
+.sky-skip { position: fixed; right: 14px; top: 14px; z-index: 25; }

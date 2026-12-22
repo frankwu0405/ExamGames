@@ -1,6 +1,6 @@
 // Dino Valley: The Desert King. One page: the landing fight, the half-circle map, and the ride area of each layer.
 // The Raid itself now happens inside the valley game (see src/valley/addon.js).
-// Test links: ?map goes straight to the map, ?landing replays the landing fight, ?layer=1 rides into a layer, ?auto plays by itself
+// Test links: ?sky replays the map unrolling and the sky view, ?map goes straight to the map, ?landing replays the landing fight, ?layer=1 rides into a layer, ?auto plays by itself
 // (?auto=wrong loses, ?auto=mix alternates). ?fresh ignores the save (nothing is written either). ?demo (with ?fresh) fakes some progress.
 import { loadModels } from './engine/dino.js';
 import { loadRider } from './engine/rider.js';
@@ -13,6 +13,7 @@ import { runFight, rideOff, leaveFight } from './fight.js';
 import { runLayer } from './layer.js';
 import { ask } from './qbox.js';
 import { BANK } from './bank.js';
+import { unrollMap, skyView } from './opening.js';
 
 // ?qtest shows the question box alone, one of each kind in turn (?qtest=match for one kind, &hard for the hard versions).
 async function qtest() {
@@ -35,7 +36,7 @@ async function landing(again) {
   await runFight({ near: !!again, stage: sv.dash.stage, growth: sv.dash.growth, reveal: false, mapDrop: !hasMap, tops, ranger: ranger() || 'You', ask: () => ({ unit: 'sample1', hard: sv.hard }),
     onWin: async ({ stage, growth }) => { const first = !sv.landing; sv.landing = true; sv.dash = { stage, growth }; reveal(sv, 1, LAYERS[0].enter); keep();
       await card({ kick: 'The sand flats', title: first ? 'You found the King\u2019s map!' : 'Won again!', text: first ? 'The raider is beaten and Dash grew. He was carrying a map of the King\u2019s kingdom, and every dino the King took is somewhere on it.' : 'Dash beat the raider again.', go: first ? 'Open the map' : 'To the map' });
-      fade(async () => toMap()); },
+      if (first) return mapIntro(); fade(async () => toMap()); },
     onLose: async () => { sv.landingTries = rec + 1; keep();
       const back = hasMap ? h('button', { class: 'go ghost', onclick: () => { document.querySelector('.start').remove(); fade(async () => toMap()); } }, 'Map')
         : h('button', { class: 'go ghost', onclick: () => { location.href = '../'; } }, 'Back to the island');
@@ -43,6 +44,14 @@ async function landing(again) {
       fade(async () => landing(true)); } });
   await card({ kick: 'The sand flats', title: again ? 'Round two' : 'Into the desert', text: again ? 'The raider is waiting on the sand. This time, win!' : 'You and Dash are on the sand. Giant tracks lead away from the island. Follow them, and stay close.', go: 'Ride!' });
   sound('start'); rideOff();
+}
+
+// After the first win (O4): the King's map unrolls, then the sky view over the whole kingdom, then the map screen.
+async function mapIntro() {
+  leaveFight(); showMap(sv, {}); const svg = document.querySelector('.map .mwrap svg'), copy = svg ? svg.cloneNode(true) : null; hideMap();
+  await unrollMap(copy, 'Dash');
+  if (!NOGL) { let sky; await fade(async () => { sky = skyView(); }, 500); await sky; }
+  sv.seenSky = true; keep(); fade(async () => toMap(), 600);
 }
 
 // Riding in a layer: the open ride area (strays, cages, the fort). Comes back to the map when you leave.
@@ -53,6 +62,7 @@ async function ride(L) { hideMap(); leaveFight(); await runLayer(L, sv, { save: 
   await loadModels(); await loadRider(); loading.remove();
   if (NOGL && !Q.has('map') && !Q.has('qtest')) await card({ kick: 'Heads up', title: 'No 3D here', text: 'This browser can’t draw the 3D desert. Try another browser, or turn on hardware acceleration. The map still works.', go: 'Open the map' });
   if (Q.has('qtest')) return qtest();
+  if (Q.has('sky')) return mapIntro(); // test link: the map unrolling and the sky view
   if (NOGL) return toMap();
   if (Q.has('landing')) return landing();
   if (Q.get('layer')) { const L = LAYERS[+Q.get('layer') - 1]; if (L) return ride(L); }
