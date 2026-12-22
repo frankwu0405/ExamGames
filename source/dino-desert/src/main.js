@@ -1,0 +1,303 @@
+// Dino Valley: The Desert King. Part 1, the Red Badlands.
+// Title → the prologue at the smashed Trail Gate → the map → ride. Stops open one after another:
+// Scar's Camp (a duel), Raptor Canyon (a pack). Each won stop: eat, grow, break a cage, send the babies home.
+import * as THREE from 'three';
+import { V, lerp, clamp, ease, eOut, wrapA, angLerp, h, flat, dirTo, rightOf, yawOf, facing, E, slowmo, tween, wait, stepTime, cam, CAM, setShot, freeShot, updCam, portraitK, ui, say, ban, flash, cinema, card } from './engine.js';
+import { R, scene, groundY, setNight, GATE, OASIS, STOPS, WORLD, smokeAt, setTrack, updateWorld } from './world.js';
+import { loadModels, makeDino, updateDino, tickWaits, play, setMood, addBandana, addArmour, addPaint, addScar, addCrown, addSail, addSaddle, healMarks, mouthAt } from './dino.js';
+import { loadRider, makeRider, updateRider, setPose, remount } from './rider.js';
+import { FX } from './fx.js';
+import { sound } from './sound.js';
+import { ask, mountQuestions, bindStats } from './questions.js';
+import { S, save, sync, valleyName, startOver } from './save.js';
+import { openMap } from './map.js';
+import { X, F, duel, pack, eat, growUp, applyStage, breakCage, updateFight, fightCam, glide, STAGES } from './fight.js';
+
+const Q = new URLSearchParams(location.search), AUTO = Q.has('auto');
+const ground = p => (p.y = groundY(p.x, p.z), p);
+const face = (d, p) => { d.root.rotation.y = yawOf(flat(p.root ? p.root.position : p).sub(flat(d.root.position))); };
+CAM.ground = groundY; bindStats(S);
+const fx = new FX(scene, groundY);
+const ORDER = ['scar', 'canyon', 'tower', 'fort'], OPEN = ['scar', 'canyon']; // the watchtower and the fort come in the next part
+
+// ---------- ui
+const meTag = h('div', { class: 'tag me hidden' }, h('small', {}, 'Your dino'), h('b', {}, 'Dash'), h('span', { class: 'st' }, ''), h('div', { class: 'pips' }, h('i'), h('i'), h('i')), h('small', {}, 'Growth'), h('div', { class: 'grow' }, h('i')));
+const foeTag = h('div', { class: 'tag foe hidden' }, h('small', {}, ''), h('b', {}, ''), h('div', { class: 'pips' }));
+const freedEl = h('span', { class: 'freed' }, ''), hud = h('div', { class: 'hud hidden' }, freedEl, h('button', { onclick: () => showMap() }, 'Map'));
+const knob = h('i'), stick = h('div', { class: 'stick hidden' }, knob), hint = h('div', { class: 'hint hidden' }, 'Drag here to ride');
+ui.append(meTag, foeTag, hud, stick, hint); mountQuestions(ui, sound);
+const setFreed = () => { freedEl.textContent = 'Freed ' + S.freed.length + ' / 20'; };
+const dash = () => S.dinos.dash;
+const setGrowBar = () => { meTag.querySelector('.grow i').style.width = Math.min(100, dash().g * 100) + '%'; meTag.querySelector('.grow').classList.toggle('full', dash().g >= 1); meTag.querySelector('.st').textContent = STAGES[dash().st]; };
+X.tags = {
+  show(on, kick, name, n) { meTag.classList.toggle('hidden', !on); foeTag.classList.toggle('hidden', !on); hud.classList.toggle('hidden', on || mode !== 'ride'); if (!on) return;
+    foeTag.children[0].textContent = kick; foeTag.children[1].textContent = name; const p = foeTag.querySelector('.pips'); p.innerHTML = ''; for (let i = 0; i < n; i++) p.append(h('i')); setGrowBar(); },
+  pips(me, foe) { meTag.querySelectorAll('.pips i').forEach((p, i) => p.classList.toggle('off', i >= me)); foeTag.querySelectorAll('.pips i').forEach((p, i) => p.classList.toggle('off', i >= foe)); },
+};
+X.ask = (o = {}) => ask({ hard: .25, ...o });
+X.stage = () => dash().st;
+X.grow = k => { dash().g = Math.min(1.2, dash().g + k); setGrowBar(); };
+
+// ---------- input: a stick on the left, WASD / arrows, drag anywhere else to turn the camera
+const inp = { x: 0, y: 0, keys: {}, stickId: null, dragId: null, dragX: 0, dragging: 0 }; let camYaw = 0, controls = false, mode = 'title';
+addEventListener('keydown', e => inp.keys[e.key.toLowerCase()] = 1); addEventListener('keyup', e => inp.keys[e.key.toLowerCase()] = 0);
+addEventListener('pointerdown', e => { if (!controls || e.target.closest('button, .qp, .hud, input')) return; const r = stick.getBoundingClientRect();
+  if (e.clientX < innerWidth * .45 && e.clientY > innerHeight * .35) { inp.stickId = e.pointerId; stick.style.left = (e.clientX - r.width / 2) + 'px'; stick.style.top = (e.clientY - r.height / 2) + 'px'; stick.classList.add('on'); hint.classList.add('hidden'); moveStick(e); }
+  else { inp.dragId = e.pointerId; inp.dragX = e.clientX; } });
+function moveStick(e) { const r = stick.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2, R0 = r.width * .42; let dx = e.clientX - cx, dy = e.clientY - cy; const l = Math.hypot(dx, dy); if (l > R0) { dx *= R0 / l; dy *= R0 / l; }
+  knob.style.transform = `translate(${dx}px, ${dy}px)`; inp.x = dx / R0; inp.y = -dy / R0; }
+addEventListener('pointermove', e => { if (e.pointerId === inp.stickId) moveStick(e); else if (e.pointerId === inp.dragId) { camYaw -= (e.clientX - inp.dragX) * .006; inp.dragX = e.clientX; inp.dragging = .8; } });
+const up = e => { if (e.pointerId === inp.stickId) { inp.stickId = null; inp.x = inp.y = 0; knob.style.transform = ''; stick.classList.remove('on'); stick.style.left = stick.style.top = ''; } if (e.pointerId === inp.dragId) inp.dragId = null; };
+addEventListener('pointerup', up); addEventListener('pointercancel', up);
+function setControls(on) { controls = on; stick.classList.toggle('hidden', !on); hud.classList.toggle('hidden', !on); if (!on) { inp.x = inp.y = 0; hint.classList.add('hidden'); } }
+
+// ---------- the cast
+let me, rider, tops, seat, king; const live = new Set(); // dinos that get animated this frame
+const EYE = { raider: { f: .5, u: .78, r: .15, iris: 0xff3a1e, glow: true, slit: true, lid: 0x3a1c12, brow: 0x2a120a, fwd: .25, white: 0xf0d8a8, sink: .55, flat: .55 } };
+function boneMask(d) { const hb = d.blob.Head; if (!hb) return; const m = new THREE.MeshStandardMaterial({ color: 0xf0e4c8, roughness: .7, flatShading: true }); const g = new THREE.Group();
+  const sk = new THREE.Mesh(new THREE.DodecahedronGeometry(1, 0), m); sk.scale.set(hb.s.x * .55, hb.s.y * .32, hb.s.z * .38); g.add(sk);
+  [-1, 1].forEach(s => { const hn = new THREE.Mesh(new THREE.ConeGeometry(hb.s.x * .12, hb.s.y * .7, 5), m); hn.position.set(s * hb.s.x * .32, hb.s.y * .3, -hb.s.z * .1); hn.rotation.set(-.5, 0, -s * .5); g.add(hn);
+    const hole = new THREE.Mesh(new THREE.SphereGeometry(hb.s.x * .11, 6, 5), new THREE.MeshStandardMaterial({ color: 0x1a0e08 })); hole.position.set(s * hb.s.x * .22, -hb.s.y * .02, hb.s.z * .28); g.add(hole); });
+  g.position.set(0, hb.mx.y - hb.s.y * .1, hb.c.z + hb.s.z * .08); d.attach(g, 'head'); }
+function makeScar() { const f = makeDino('trex', { len: 8.6, tint: 0xd27a52, eyes: EYE.raider }); f.slit = true; f.plates = addArmour(f, [.66, .55, .44]); addPaint(f, 0xe8dcc8); addScar(f, 1); setMood(f, 'calm');
+  f.armScale = ['FrontUpLegL', 'FrontUpLegR'].map(n => f.root.getObjectByName(n)); f.armK = 1.5; f.name = 'Scar'; f.title = "The King's raider"; return f; }
+function makeRaptor(i) { const r = makeDino('raptor', { len: 4.4, colors: { Brown: [0xc9a066, 0xb8874e, 0xd4b07a][i % 3], LightBrown: 0xf0dcb0, Black: 0x3a2412 }, eyes: { f: .42, u: .72, r: .2, iris: 0xffd21e, slit: true, lid: 0x8a6a3a, brow: 0x3a2412, fwd: .4, sink: .35 } });
+  r.slit = true; boneMask(r); addPaint(r, 0x8e2418, [.4, .58]); setMood(r, 'fierce'); return r; }
+let babyN = 0;
+const TRIKE_EYES = { f: .8, u: .55, r: .2, iris: 0x4a2a12, lid: 0x9a7a4a, brow: 0x6a4a2a, fwd: .45, sink: .3 };
+function makeBaby(kind) { const b = kind === 'para' ? makeDino('para', { len: 3.3, colors: { Green: 0x6aa84f, LightYellow: 0xf3e4a0, LightGreen: 0xe8843a, Red: 0x3a2a1a }, eyes: { f: .55, u: .6, r: .2, iris: 0x5a3a1e, lid: 0x4f8a3a, brow: 0x3f6a2a, fwd: .4, sink: .3 } })
+    : makeDino('trike', { len: 2.7, colors: { Purple: [0xd08a4a, 0xb86b8a][babyN++ % 2], Brown: 0xf3e6c8, LightBrown: 0x3a2a1a }, eyes: { ...TRIKE_EYES, lid: 0x9a6a3a } });
+  setMood(b, 'scared'); return b; }
+function build() {
+  me = makeDino('raptor', { len: 6.6, colors: { Brown: 0x3f8f4a, LightBrown: 0xe9d27a, Black: 0x24170f }, eyes: { f: .42, u: .7, r: .2, iris: 0xf2b632, slit: false, lid: 0x2f6b39, brow: 0x24502c, fwd: .4, sink: .3 } });
+  addBandana(me, 0xd8443a); me.name = 'Dash'; seat = addSaddle(me, .62); X.me = me; scene.add(me.root); live.add(me);
+  rider = makeRider(1.5); seat.add(rider.root); X.rider = rider;
+  // Tops rides in a saddlebag on the left, head peeking out
+  const bag = new THREE.Group(); const leather = new THREE.MeshStandardMaterial({ color: 0x7a4426, roughness: .8, flatShading: true });
+  const box = new THREE.Mesh(new THREE.BoxGeometry(.6, .62, .8), leather); bag.add(box); const flap = new THREE.Mesh(new THREE.BoxGeometry(.74, .08, .5), new THREE.MeshStandardMaterial({ color: 0x5a3018, flatShading: true })); flap.position.set(0, .4, -.22); flap.rotation.x = .3; bag.add(flap);
+  bag.position.set(-.92, -.6, -.3); seat.parent.add(bag); const strap = new THREE.Mesh(new THREE.BoxGeometry(.06, .7, .1), new THREE.MeshStandardMaterial({ color: 0x3e2414 })); strap.position.set(.25, .2, 0); strap.rotation.z = .5; bag.add(strap);
+  tops = makeDino('trike', { len: 1.35, colors: { Purple: 0x4f9a6a, Brown: 0xf3e6c8, LightBrown: 0x2a1a10 }, eyes: { ...TRIKE_EYES, r: .24, iris: 0x2e6aa8, lid: 0x3f7a52, brow: 0x2f5a3a } }); tops.root.position.set(0, -.16, .1); tops.root.scale.setScalar(1); bag.add(tops.root); setMood(tops, 'calm'); live.add(tops); X.tops = tops; tops.bag = bag;
+  applyStage(me, dash().st);
+  king = makeDino('trex', { len: 30, tint: 0x6f5a52, eyes: { ...EYE.raider, r: .13, iris: 0xffb020, lid: 0x1d1410, brow: 0x120c08, white: 0xffe9b0 } });
+  king.slit = true; addSail(king, 0x8e2418); addCrown(king); addArmour(king, [.66, .57], 0x2a2424, 0xe2b23c); addScar(king, -1); setMood(king, 'proud'); king.root.visible = false; scene.add(king.root);
+  X.scene = scene; X.fx = fx; X.groundY = groundY; X.HOME = OASIS.clone().add(V(0, 0, 40)); X.FORT = STOPS.fort.c.clone();
+}
+function setupStops() {
+  applyStage(me, dash().st);
+  // babies waiting in the cages (until freed)
+  STOPS.scar.babies = S.stops.scar ? [] : [makeBaby('para')]; STOPS.canyon.babies = S.stops.canyon ? [] : [makeBaby('trike'), makeBaby('trike')];
+  ['scar', 'canyon'].forEach(id => { const st = STOPS[id]; st.babies.forEach((b, i) => { const p = st.cage.inside(); b.root.position.copy(p).add(V((i - (st.babies.length - 1) / 2) * 2, 0, 0)); b.root.rotation.y = st.cage.g.rotation.y + Math.PI / 2; scene.add(b.root); live.add(b); }); if (S.stops[id]) { st.cage.open(1); st.cage.locks.forEach(l => l.visible = false); } });
+}
+const alertS = (() => { const cv = document.createElement('canvas'); cv.width = cv.height = 128; const c = cv.getContext('2d'); c.fillStyle = '#ffd34a'; c.strokeStyle = '#2b1d12'; c.lineWidth = 10; c.beginPath(); c.arc(64, 64, 52, 0, 7); c.fill(); c.stroke();
+  c.fillStyle = '#c0281e'; c.font = 'bold 90px Arial Black, Arial'; c.textAlign = 'center'; c.fillText('!', 64, 96); const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace;
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false })); s.scale.setScalar(2.4); s.visible = false; s.renderOrder = 9; scene.add(s); return s; })();
+
+// ---------- cameras
+function rideCam() { const m = me.root.position, f = facing(me); const back = V(Math.sin(camYaw), 0, Math.cos(camYaw)); const k = portraitK() * (1 + (me.root.scale.x - 1) * .6);
+  return { p: m.clone().addScaledVector(back, 14 * k).add(V(0, 6.5 * k, 0)), l: m.clone().addScaledVector(f, 3).add(V(0, 3.2 * me.root.scale.x, 0)) }; }
+CAM.follow = () => mode === 'fight' ? (fightCam() || rideCam()) : mode === 'ride' ? rideCam() : null;
+
+// ---------- riding
+let spd = 0, busy = false, nearWarned = {}, rested = false, trackPts = [];
+function lead() { const n = nextStop(); trackPts = n && OPEN.includes(n) ? (n === 'canyon' ? [me.root.position.clone(), STOPS.canyon.mouth, STOPS.canyon.c] : [me.root.position.clone(), STOPS[n].c]) : []; smokeAt(n && OPEN.includes(n) ? STOPS[n].c : null); setTrack(trackPts); }
+const nextStop = () => ORDER.find(id => !S.stops[id]);
+function ride(dt) {
+  let ix = inp.x, iy = inp.y; const K = inp.keys; if (K.w || K.arrowup) iy = 1; if (K.s || K.arrowdown) iy = -1; if (K.a || K.arrowleft) ix = -1; if (K.d || K.arrowright) ix = 1;
+  let wd = null, mag = Math.min(1, Math.hypot(ix, iy));
+  if (AUTO && trackPts.length) { if (trackPts.length > 2 && flat(me.root.position).distanceTo(flat(trackPts[1])) < 8) trackPts.splice(1, 1); wd = dirTo(me, trackPts[Math.min(1, trackPts.length - 1)]); mag = 1; }
+  else if (mag > .08) { const fw = flat(CAM.l.clone().sub(CAM.p)).normalize(), rt = rightOf(fw); wd = fw.multiplyScalar(iy).addScaledVector(rt, ix).normalize(); }
+  let turn = 0;
+  if (wd) { const y0 = me.root.rotation.y; me.root.rotation.y = angLerp(y0, yawOf(wd), Math.min(1, dt * 3.2)); turn = wrapA(me.root.rotation.y - y0) / Math.max(dt, 1e-3); }
+  spd += ((wd ? mag * 14 : 0) - spd) * Math.min(1, dt * 2.5);
+  const p = me.root.position.addScaledVector(facing(me), spd * dt); const r = Math.hypot(p.x, p.z - 20); if (r > WORLD) { p.x *= WORLD / r; p.z = 20 + (p.z - 20) * WORLD / r; } ground(p);
+  me.base = spd > 7.5 ? 'run' : spd > .6 ? 'walk' : 'idle'; me.speed = me.base === 'run' ? clamp(spd / 12, .7, 1.3) : me.base === 'walk' ? clamp(spd / 3.2, .5, 1.6) : 1;
+  me.add.bodyRoll = lerp(me.add.bodyRoll || 0, clamp(-turn * .08, -.25, .25), Math.min(1, dt * 5)); me.stride = (me.stride || 0) + dt * spd * .55;
+  if (inp.dragging > 0) inp.dragging -= dt; else if (spd > 1.5) camYaw = angLerp(camYaw, me.root.rotation.y + Math.PI, Math.min(1, dt * 1.4));
+  if (busy) return;
+  // the oasis heals scratches
+  const dO = me.root.position.distanceTo(OASIS); if (dO < 16 && !rested && (me.marks || []).length) { rested = true; healMarks(me); say('Tops', 'A drink at the oasis! Dash\'s scratches are healing.', 2600); sound('grow'); } if (dO > 30) rested = false;
+  // stops
+  for (const id of ORDER) { const st = STOPS[id], d = flat(me.root.position).distanceTo(flat(st.c));
+    if (id === nextStop() && OPEN.includes(id) && d < (id === 'canyon' ? 24 : 40)) { runStop(id); return; }
+    if (d < 34 && (!OPEN.includes(id) || id !== nextStop()) && !S.stops[id]) { if (!nearWarned[id]) { nearWarned[id] = true; say('Tops', !OPEN.includes(id) ? (id === 'fort' ? 'Fort Rattlejaw! Too many guards for us… for now.' : 'The Watchtower. We\'ll come back here soon!') : 'Let\'s go to the smoke first.', 3000); } }
+    else if (d > 50) nearWarned[id] = false; }
+}
+
+// ---------- Scar on patrol at his camp
+let scar = null, pi = 0; const PATROL = [V(8, 0, 4), V(-10, 0, 10), V(-4, 0, -12), V(12, 0, -8)];
+function spawnScar() { if (scar) { scene.remove(scar.root); live.delete(scar); } scar = makeScar(); scar.root.position.copy(STOPS.scar.c).add(PATROL[0]); ground(scar.root.position); scene.add(scar.root); live.add(scar); scar.patrol = true; }
+function patrol(d, dt) { const tgt = ground(STOPS.scar.c.clone().add(PATROL[pi])); const v = flat(tgt).sub(flat(d.root.position)); if (v.length() < 1.5) { pi = (pi + 1) % PATROL.length; return; }
+  d.root.rotation.y = angLerp(d.root.rotation.y, yawOf(v), Math.min(1, dt * 1.5)); d.root.position.addScaledVector(facing(d), 2.6 * dt); ground(d.root.position);
+  d.base = 'walk'; d.speed = .8; d.add.neckPitch = .25 + Math.sin(E.T * 1.4) * .12; d.add.headYaw = Math.sin(E.T * .9) * .3; }
+// ---------- the raptors hiding on the canyon ledges
+let raptors = [];
+function spawnRaptors() { raptors.forEach(r => { scene.remove(r.root); live.delete(r); }); const c = STOPS.canyon.c;
+  const L = STOPS.canyon.ledges.slice().sort((a, b) => Math.abs(a.z - c.z - 4) - Math.abs(b.z - c.z - 4)); const pick = [L.find(l => l.x < c.x), L.find(l => l.x > c.x), L.filter(l => l.x < c.x)[1] || L[2]];
+  raptors = pick.map((lp, i) => { const r = makeRaptor(i); r.root.position.copy(lp); r.root.rotation.y = lp.x < c.x ? Math.PI / 2 : -Math.PI / 2; r.add.bodyPitch = .25; r.add.neckPitch = .3; scene.add(r.root); live.add(r); return r; }); }
+
+// ---------- stops
+async function runStop(id) {
+  busy = true; setControls(false); mode = 'scene'; const st = STOPS[id];
+  const stopT = tween(.8, () => { spd *= .85; me.root.position.addScaledVector(facing(me), spd * .016); ground(me.root.position); }); await stopT; spd = 0; me.base = 'idle';
+  let won;
+  if (id === 'scar') { won = await scarEncounter(); X.food = .55; }
+  else { won = await canyonAmbush(); X.food = .5; }
+  if (!won) { await sneakIn(id); busy = false; return; }
+  mode = 'scene'; await eat(me);
+  while (dash().g >= 1 && dash().st < 2) { dash().g -= 1; dash().st++; await growUp(me, dash().st); setGrowBar(); }
+  if (id === 'scar' && !S.seenKing) { await kingReveal(st.c); S.seenKing = true; }
+  await breakCage(st.cage, st.babies); S.freed.push(...st.babies.map((b, i) => id + i)); st.babies.forEach(b => live.delete(b)); setFreed();
+  S.stops[id] = { done: true, t: Date.now() }; save(); ban(st.name.toUpperCase(), 'Cleared!', 1800); await wait(1.2, true);
+  const n = nextStop(); lead();
+  if (id === 'canyon') { await say('Tops', 'The Watchtower is next. The King\'s lookouts are up there…', 3400); await card('To be continued', 'Part 2 is coming!', 'The Watchtower and Fort Rattlejaw open in the next part. Brick the Triceratops is waiting in Rattlejaw\'s fort.', 'Keep riding'); }
+  else await say('Tops', n === 'canyon' ? 'More smoke! Raptor Canyon is that way.' : 'Onward!', 3000);
+  setTops('calm'); mode = 'ride'; freeShot(); setControls(true); busy = false;
+}
+const setTops = m => setMood(tops, m);
+async function scarEncounter() {
+  const foe = scar; foe.patrol = false; foe.base = 'idle'; foe.add.headYaw = 0; setTops('scared');
+  const mp = me.root.position, d = dirTo(me, foe), r = rightOf(d);
+  setShot(mp.clone().addScaledVector(d, -9).addScaledVector(r, 3.5).add(V(0, 4.2, 0)), foe.root.position.clone().add(V(0, 3, 0)), .6);
+  await tween(.6, k => { foe.add.neckPitch = lerp(foe.add.neckPitch, -.25, k); }); sound('growl', .5);
+  foe.look = me.B.head.getWorldPosition(V()); await tween(.5, k => { foe.root.rotation.y = angLerp(foe.root.rotation.y, yawOf(dirTo(foe, me)), k); });
+  alertS.visible = true; alertS.position.copy(foe.B.head.getWorldPosition(V())).add(V(0, 3, 0)); sound('spot'); setMood(foe, 'fierce'); setMood(me, 'scared', 3); rider.jolt = .6;
+  await tween(.5, k => alertS.scale.setScalar(2.4 * (1 + Math.sin(k * Math.PI) * .4)), true); await wait(.5, true); alertS.visible = false;
+  const stopAt = ground(me.root.position.clone().addScaledVector(dirTo(me, foe), 15)); foe.speed = 1.1; const g = glide(foe, stopAt, 1.3, 'run', x => x);
+  await wait(.6); setShot(mp.clone().addScaledVector(d, -7).addScaledVector(r, 5).add(V(0, 2.5, 0)), stopAt.clone().add(V(0, 3.5, 0)), .5); await g; foe.speed = 1;
+  const hp = foe.B.head.getWorldPosition(V()), fd = facing(foe); setShot(hp.clone().addScaledVector(fd, 9).addScaledVector(rightOf(fd), 4.5).add(V(0, -1.4, 0)), hp.clone().add(V(0, -.8, 0)), .25);
+  await tween(.4, k => { foe.add.neckPitch = -.75 * eOut(k); foe.add.headPitch = -.55 * eOut(k); });
+  play(foe, 'attack', { speed: .45 }); sound('roar', .7); E.shake = 1.3; fx.dust(ground(foe.root.position.clone().addScaledVector(fd, 1.5)), 6, 1.4);
+  setMood(me, 'scared', 2.5); tween(.6, k => { me.root.position.addScaledVector(facing(me), -.04); ground(me.root.position); rider.lean = .3 * Math.sin(k * Math.PI); });
+  say('Tops', S.stops.scarTried ? 'Scar again! We can do it this time!' : 'One of the King\'s raiders! Answer right, and Dash attacks!', 4200); await wait(1.8, true);
+  await tween(.4, k => { foe.add.neckPitch = -.75 * (1 - k); foe.add.headPitch = -.55 * (1 - k); });
+  setShot(mp.clone().addScaledVector(d, 7).addScaledVector(r, 7).add(V(0, 2.6, 0)), mp.clone().add(V(0, 2.6, 0)), .35); setMood(me, 'angry'); setTops('angry');
+  await tween(.35, k => { me.add.neckPitch = -.5 * Math.sin(k * Math.PI / 2); }); play(me, 'attack', { speed: .7 }); sound('roar', 1.35); rider.jolt = .8; await wait(1, true); me.add.neckPitch = 0;
+  ban('FIGHT!', '', 1100); sound('start'); freeShot(); mode = 'fight'; await wait(1.2, true);
+  const won = await duel(foe); if (!won) S.stops.scarTried = true; return won;
+}
+async function canyonAmbush() {
+  const c = STOPS.canyon.c; setTops('scared'); const mp = me.root.position.clone(), d = dirTo(me, c);
+  setShot(mp.clone().addScaledVector(d, -8).add(V(0, 2, 0)).addScaledVector(rightOf(d), 3), mp.clone().addScaledVector(d, 10).add(V(0, 7, 0)), .8);
+  say('Tops', 'It\'s too quiet in here…', 2200); sound('growl', 1.7); await wait(1.6, true);
+  // they screech and leap down from the ledges
+  raptors.forEach(r => { setMood(r, 'fierce'); r.look = me.B.head.getWorldPosition(V()); face(r, me); }); sound('spot');
+  setShot(me.root.position.clone().addScaledVector(d, -6).add(V(0, 1.2, 0)), me.root.position.clone().add(V(0, 6, 0)), .4);
+  const R0 = me.len * me.root.scale.x * .5 + 5.5;
+  await Promise.all(raptors.map(async (r, i) => { await wait(i * .25); sound('yelp', 1.7 + i * .1); play(r, 'jump', { speed: 1.1 }); r.add.bodyPitch = 0; r.add.neckPitch = 0;
+    const a = i / raptors.length * Math.PI * 2 + 1; const to = ground(me.root.position.clone().add(V(Math.cos(a) * R0, 0, Math.sin(a) * R0))); const from = r.root.position.clone();
+    await tween(.8, k => { r.root.position.lerpVectors(from, to, k); r.root.position.y = lerp(from.y, to.y, k) + Math.sin(k * Math.PI) * 4; }); fx.dust(to, 5, 1.6); sound('smash', 1.6); face(r, me); }));
+  setMood(me, 'scared', 2); E.shake = .6;
+  setShot(me.root.position.clone().add(V(0, 9, 0)).addScaledVector(d, -9), me.root.position.clone().add(V(0, 1.5, 0)), .6);
+  raptors.forEach(r => play(r, 'attack', { speed: .8 })); sound('roar', 1.6); await say('Tops', 'A raptor pack! Every right answer takes one down!', 3400);
+  setMood(me, 'angry'); setTops('angry'); ban('PACK!', 'Sand Raptors', 1200); sound('start'); freeShot(); mode = 'fight'; await wait(1, true);
+  return pack(raptors);
+}
+// ---------- after losing: night, the camp asleep, the ranger sneaks in and unties Dash
+async function sneakIn(id) {
+  const st = STOPS[id]; mode = 'scene'; cinema(true); await wait(1.2, true); setNight(true);
+  const at = ground(st.c.clone().add(V(-6, 0, 8))); me.root.position.copy(at); face(me, st.c); me.add = {}; play(me, 'death', { speed: 3, hold: true }); setMood(me, 'hurt', 40); live.forEach(d => { if (d !== me && d !== tops && !(st.babies || []).includes(d)) d.root.visible = false; });
+  const stake = new THREE.Mesh(new THREE.CylinderGeometry(.15, .18, 2, 6), new THREE.MeshStandardMaterial({ color: 0x6b4426, flatShading: true })); const sp = ground(at.clone().add(V(3, 0, 2))); stake.position.copy(sp).add(V(0, 1, 0)); scene.add(stake);
+  const rope = new THREE.Mesh(new THREE.CylinderGeometry(.05, .05, 1, 5), new THREE.MeshStandardMaterial({ color: 0xc8a46a })); scene.add(rope);
+  const neck = me.B.neck.getWorldPosition(V()); const mid = neck.clone().lerp(stake.position, .5); rope.position.copy(mid); rope.scale.y = neck.distanceTo(stake.position); rope.lookAt(stake.position); rope.rotateX(Math.PI / 2);
+  rider.root.position.copy(ground(at.clone().add(V(-5, 0, 5)))); rider.root.rotation.set(0, yawOf(flat(at).sub(flat(rider.root.position))), 0); setPose(rider, 'walk', .2);
+  setShot(at.clone().add(V(-8, 3.2, 7)), at.clone().add(V(-1, 1.2, 1)), 0); cinema(false);
+  await say('', 'That night…', 2200, 'narr');
+  const rp0 = rider.root.position.clone(), rp1 = ground(at.clone().add(V(-1.5, 0, 2.2))); await tween(2, k => { rider.root.position.lerpVectors(rp0, rp1, k); ground(rider.root.position); }, true); setPose(rider, 'idle', .2);
+  setMood(tops, 'scared'); await say('Tops', 'Shh… they\'re asleep. Untie Dash, quick!', 2600);
+  let ok = false; while (!ok) { ok = await X.ask({ title: 'Untie the rope' }); if (!ok) { await say('Tops', 'Still tied! Try again, quietly…', 1800); } }
+  scene.remove(rope); sound('rip', 1.6); me.acts.death.stop(); me.one = null; setMood(me, 'happy', 3); play(me, 'jump', { speed: 1 }); await wait(.8, true);
+  say('Tops', 'Dash! You\'re okay! Let\'s get out of here!', 2400); await wait(1.4, true); cinema(true); await wait(1, true);
+  // morning, at the edge of the camp, back in the saddle
+  setNight(false); scene.remove(stake); live.forEach(d => d.root.visible = true); remount(rider, seat, fx); healMarks(me);
+  const back = ground(st.c.clone().addScaledVector(dirTo(st.c, OASIS), 62)); me.root.position.copy(back); face(me, st.c); me.add = {}; setMood(me, 'angry'); camYaw = me.root.rotation.y + Math.PI;
+  if (id === 'scar') spawnScar(); else spawnRaptors(); lead(); freeShot(); mode = 'ride'; cinema(false);
+  say('Tops', id === 'scar' ? 'Scar is still at his camp. Let\'s try again!' : 'The raptors are back on their ledges. Ready?', 3400); setControls(true);
+}
+async function kingReveal(c) {
+  const kp = ground(c.clone().add(V(18, 0, -62))); kp.y -= .6; king.root.position.copy(kp); face(king, me); king.root.visible = true; live.add(king);
+  sound('quake'); E.shake = .9; const d = dirTo(me, king), sd = rightOf(d); setTops('scared');
+  setShot(me.root.position.clone().addScaledVector(d, -9).addScaledVector(sd, 5).add(V(0, 1.5, 0)), kp.clone().add(V(0, 12, 0)).addScaledVector(sd, 4), 1.4);
+  me.look = kp.clone().add(V(0, 14, 0)); me.lookFixed = true; setMood(me, 'scared', 6); face(me, kp);
+  await wait(1.2, true); await tween(.6, k => { king.add.neckPitch = -.7 * Math.sin(k * Math.PI); king.add.headPitch = -.5 * Math.sin(k * Math.PI); }); play(king, 'attack', { speed: .55 }); sound('roar', .55); E.shake = 1.2;
+  say('The Desert King', 'That was only a scout, little ranger. Your dinos work for ME now. Come and take them back… if you can.', 6000, 'king');
+  setTimeout(() => setShot(kp.clone().addScaledVector(d, -24).addScaledVector(sd, -14).add(V(0, 14, 0)), king.B.head.getWorldPosition(V()), 1.2), 2600);
+  await wait(5.5, true); king.root.visible = false; live.delete(king); me.lookFixed = false;
+  const f = facing(me); setShot(me.root.position.clone().addScaledVector(f, -me.len * 1.2 * me.root.scale.x).addScaledVector(rightOf(f), me.len * .8 * me.root.scale.x).add(V(0, me.len * .6 * me.root.scale.x, 0)), me.B.head.getWorldPosition(V()).addScaledVector(f, 4), .8);
+  setMood(me, 'angry'); setTops('angry'); await say('Tops', 'We will, Dash. We\'ll free every one of them.', 3500);
+}
+
+// ---------- the prologue at the smashed Trail Gate
+async function prologue() {
+  mode = 'scene'; cinema(true); me.root.position.copy(ground(GATE.clone().add(V(0, 0, 14)))); me.root.rotation.y = Math.PI; tops.bag.visible = true; tops.root.scale.setScalar(.01);
+  const signP = GATE.clone().add(V(-3, .4, -5)); setShot(signP.clone().add(V(-7, 2.4, 6)), signP.clone(), 0); setShot(signP.clone().add(V(-4, 1.6, 3)), signP.clone(), 3);
+  await say('', 'Early one morning, Dash and his ranger came home from a ride…', 3800, 'narr');
+  await say('', '…and Dino Valley was empty.', 3000, 'narr');
+  const walkTo = ground(GATE.clone().add(V(1, 0, -6))); setShot(GATE.clone().add(V(9, 3, -12)), GATE.clone().add(V(0, 2.5, 4)), .5); me.base = 'walk'; me.speed = .9; await glide(me, walkTo, 3.4, 'walk', x => x);
+  setMood(me, 'scared', 4); sound('growl', 1.2);
+  const f = facing(me); setShot(me.root.position.clone().addScaledVector(f, 4.5).addScaledVector(rightOf(f), -5).add(V(0, 2.6, 0)), tops.bag.getWorldPosition(V()).add(V(0, .6, 0)), .5); await wait(.8, true);
+  sound('pop', 1.4); await tween(.4, k => tops.root.scale.setScalar(Math.max(.01, eOut(k))), true); setMood(tops, 'scared');
+  await say('Tops', 'Dash! You\'re back! Big dinos came in the night. They had flags with crowns!', 4200);
+  await say('Tops', 'They took EVERYONE. Even Grandpa Bronto. I hid in the barn…', 4000); setMood(tops, 'hurt', 2);
+  setShot(walkTo.clone().add(V(5, 5, -7)), walkTo.clone().add(V(-6, 0, -60)), 1); await say('Tops', 'Look! Their tracks go into the desert.', 3000);
+  setShot(me.root.position.clone().addScaledVector(f, 7).addScaledVector(rightOf(f), 4).add(V(0, 2.6, 0)), me.root.position.clone().add(V(0, 2.8, 0)), .5); setMood(me, 'angry'); setMood(tops, 'angry');
+  await tween(.35, k => { me.add.neckPitch = -.5 * Math.sin(k * Math.PI / 2); }); play(me, 'attack', { speed: .7 }); sound('roar', 1.35); rider.jolt = .8; E.shake = .4; await wait(1, true); me.add.neckPitch = 0;
+  await say('Tops', 'Let\'s go get them back!', 2200); cinema(false);
+  ban('THE DESERT KING', 'Part 1 · The Red Badlands', 2600); sound('start'); await wait(2.6, true);
+  S.prologue = true; save();
+}
+
+// ---------- the map
+function mapStops() { const out = [{ id: 'oasis', name: 'Oasis', state: 'home' }]; ORDER.forEach(id => out.push({ id: id === 'scar' ? 'scar' : id, name: STOPS[id].name, state: S.stops[id] ? 'done' : (id === nextStop() && OPEN.includes(id)) ? 'next' : 'locked' })); return out; }
+function showMap(first) { const was = controls; setControls(false); return new Promise(res => openMap(S, mapStops(), { title: first ? 'Ride to the smoke!' : 'The Red Badlands', onRide: () => { setControls(true); res(); }, onClose: first ? null : () => { setControls(was); res(); } })); }
+
+// ---------- grown-ups: hold the button
+function grownUps() { const p = h('div', { class: 'panel' }, h('div', { class: 'card' }, h('div', { class: 'kick' }, 'Grown-ups'), h('h1', {}, 'The Desert King'),
+  h('p', {}, `Saved as ${S.name || '—'} · stops cleared: ${Object.keys(S.stops).filter(k => S.stops[k] && S.stops[k].done).length} · freed: ${S.freed.length}. The questions are a sample set until the finals units are added.`),
+  h('button', { class: 'go', onclick: () => { if (confirm('Start the desert over for ' + (S.name || 'this player') + '?')) { startOver(); location.reload(); } } }, 'Start over'),
+  h('button', { class: 'go', onclick: () => p.remove() }, 'Close'))); document.body.append(p); }
+
+// ---------- title
+async function title() {
+  const m = OASIS.clone().add(V(0, 0, -4)); me.root.position.copy(ground(m)); me.root.rotation.y = Math.PI * .8; mode = 'title';
+  const inpEl = h('input', { value: S.name || valleyName() || '', placeholder: 'Your name', maxlength: '20' });
+  let holdT = 0; const gu = h('button', { class: 'grown', onpointerdown: () => { holdT = setTimeout(grownUps, 1200); }, onpointerup: () => clearTimeout(holdT), onpointerleave: () => clearTimeout(holdT) }, 'Grown-ups (hold)');
+  const el = h('div', { class: 'title' }, h('h1', {}, h('small', {}, 'Dino Valley'), 'The Desert King'), h('div', { class: 'row' }, inpEl, h('button', { class: 'go', onclick: () => go() }, S.prologue ? 'Continue' : 'Start')), gu);
+  document.body.append(el); inpEl.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') go(); });
+  let done; const p = new Promise(r => done = r);
+  async function go() { const n = inpEl.value.trim(); if (!n) { inpEl.focus(); return; } sound('start'); el.remove(); await sync(n); S.name = n; save(); done(); }
+  if (AUTO) setTimeout(() => { if (!inpEl.value) inpEl.value = 'Test'; go(); }, 300);
+  return p;
+}
+
+// ---------- loop
+let last = performance.now();
+function tick(now) {
+  requestAnimationFrame(tick); const rdt = Math.min(.05, (now - last) / 1000); last = now; const dt = stepTime(rdt);
+  if (me) {
+    if (mode === 'title') { const a = E.T * .12, m = me.root.position; CAM.shot = { p: m.clone().add(V(Math.sin(a) * 13, 4.5, Math.cos(a) * 13)), l: m.clone().add(V(0, 2.8, 0)), g: .01 }; }
+    if (mode === 'ride' && controls) ride(dt);
+    if (scar && scar.patrol) patrol(scar, dt);
+    updateFight(dt);
+    const cp = cam.position;
+    live.forEach(d => { if (!d.root.visible || d.alive === false) return; if (d !== me && d !== tops && d !== king && d.root.position.distanceTo(cp) > 140) return; updateDino(d, dt); tickWaits(d); });
+    if (!me.lookFixed && !F.on) me.look = null;
+    tops.look = mode === 'fight' ? (F.foe && F.foe.alive !== false ? F.foe.B.head.getWorldPosition(V()) : null) : null;
+    if (rider.mode === 'ride') rider.root.scale.setScalar(1 / me.root.scale.x);
+    updateRider(rider, dt, { stride: me.stride || 0, speed: mode === 'ride' ? spd / 10 : 0 });
+    updateWorld(dt, E.T, F.on ? (F.pack ? me.root.position : F.c) : me.root.position);
+  }
+  fx.update(dt); updCam(rdt); R.render(scene, cam);
+}
+
+(async () => {
+  await loadModels(); await loadRider(); build(); requestAnimationFrame(tick); setFreed();
+  if (Q.has('pose')) { window.__lab = { me, tops, rider, king, scene, V, R, cam, setShot, setMood, fx, makeRaptor, makeScar, makeBaby, STOPS, play }; mode = 'scene'; return; }
+  await title(); setupStops(); setGrowBar(); setFreed();
+  if (!S.prologue) await prologue(); else { me.root.position.copy(ground(OASIS.clone().add(V(-4, 0, -6)))); me.root.rotation.y = Math.PI; }
+  if (!S.stops.scar) spawnScar(); if (!S.stops.canyon) spawnRaptors();
+  const n = nextStop(); lead();
+  camYaw = me.root.rotation.y + Math.PI; freeShot(); mode = 'ride';
+  if (!AUTO) await showMap(!S.stops.scar); setControls(true); if (!AUTO) hint.classList.remove('hidden');
+  say('Tops', n === 'scar' ? 'See the smoke? Something is out there. Follow the tracks!' : n === 'canyon' ? 'More smoke, that way. Raptor Canyon!' : 'Where to next, Dash?', 4200);
+  window.__state = () => ({ mode, stops: S.stops, st: dash().st, g: dash().g, freed: S.freed.length, q: !document.querySelector('.qp.hide') });
+})();
