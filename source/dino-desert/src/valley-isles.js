@@ -24,8 +24,15 @@ const P = () => { const p = typeof W.pos === 'function' ? W.pos() : W.pos; retur
 
 // ---------- the valley's own dialogue box (faces + voice) for story lines; falls back to our bubble if the valley skips it
 let lineN = 0;
-async function line(text, ms = 0, who = 'tops') { const my = ++lineN, t0 = performance.now(); try { await A.story.talk(who, text, { auto: ms || Math.max(2600, text.length * 70) }); } catch (e) { }
-  if (performance.now() - t0 < 80) await say(who === 'grandpa' ? 'Grandpa Bronto' : 'Tops', text, ms || 3200); if (my === lineN) try { A.story.talkEnd(); } catch (e) { } }
+const LOG = window.__vIslesLog = []; const log = m => { LOG.push(Math.round(performance.now()) + ' ' + m); if (LOG.length > 80) LOG.shift(); };
+const within = (pr, ms) => new Promise(res => { const t = setTimeout(() => { log('timeout ' + ms); res(); }, ms); Promise.resolve(pr).catch(e => log('err ' + e)).then(() => { clearTimeout(t); res(); }); });
+// camera moves never hang the game: if the valley drops a move (a tap, another scene), carry on after a moment
+const fly = (pos, tgt, dur) => within(VL.flyTo(pos, tgt, dur), (dur + 2.5) * 1000);
+let skipIntro = false;
+async function line(text, ms = 0, who = 'tops') { if (skipIntro && introRunning) return; const my = ++lineN, t0 = performance.now(), auto = ms || Math.max(2600, text.length * 70); log('line ' + text.slice(0, 24));
+  try { await within(A.story.talk(who, text, { auto }), auto + 4000); } catch (e) { log('talk err ' + e); }
+  if (performance.now() - t0 < 80) await say(who === 'grandpa' ? 'Grandpa Bronto' : 'Tops', text, ms || 3200);
+  if (my === lineN) { const d = document.querySelector('.dlg .dlg-text'); if (!d || d.textContent.startsWith(text.slice(0, 12)) || !d.textContent) try { A.story.talkEnd(); } catch (e) { } } }
 const valleyBusy = () => document.body.classList.contains('cinema-on') || !!document.querySelector('.dlg:not(.hidden), .tour, .overlay:not(.hidden)');
 // ---------- ui (in the add-on's own layer)
 const actBtn = h('button', { class: 'act hidden', onclick: () => doAct() }, '');
@@ -63,13 +70,14 @@ function buildGate() { const b = geoOf('beach'); const from = b ? V(b.bridge[0].
 // ---------- families
 function familyFor(tp) { const sp = S.fam[tp].sp; const p = makeFamilyDino(sp), b = makeFamilyDino(sp, true); [p, b].forEach(d => { K.scene.add(d.root); live.add(d); setMood(d, 'happy'); }); return [p, b]; }
 function settleFamilies() { Object.entries(homes).forEach(([tp, hm]) => { if (freed(tp) && S.isles.arrived.includes(tp) && !hm.fam.length) placeFamily(hm, familyFor(tp)); }); }
-async function arrive(tp) { const hm = homes[tp]; const g = geoOf(hm.vid); const fam = familyFor(tp); busy = true;
+async function arrive(tp) { try { return await arriveRaw(tp); } catch (e) { log('arrive err ' + e); } finally { VL.lockControls && VL.lockControls(false); busy = false; } }
+async function arriveRaw(tp) { const hm = homes[tp]; const g = geoOf(hm.vid); const fam = familyFor(tp); busy = true;
   const path = [V(g.bridge[0].x, 0, g.bridge[0].z), V(g.bridge[1].x, 0, g.bridge[1].z), V(g.land.x, 0, g.land.z), hm.stage >= 1 ? hm.g.localToWorld(V(0, 0, 2)) : hm.tent.position.clone().add(V(0, 0, 3))].map(p => (p.y = K.groundY(p.x, p.z), p));
   fam.forEach((d, i) => d.root.position.copy(path[0]).add(V(i * 2, 0, i * 2))); hm.tent.visible = hm.stage < 1;
-  VL.lockControls && VL.lockControls(true); const mid = path[1].clone().lerp(path[2], .5); await VL.flyTo([mid.x + 22, 22, mid.z + 26], [mid.x, 2, mid.z], 1.2);
+  VL.lockControls && VL.lockControls(true); const mid = path[1].clone().lerp(path[2], .5); await fly([mid.x + 22, 22, mid.z + 26], [mid.x, 2, mid.z], 1.2);
   line('Look! The ' + SPECIES[S.fam[tp].sp].name + ' family is coming home!', 3200); sound('pop');
   for (let s = 1; s < path.length; s++) { const a = path[s - 1], b = path[s], dur = a.distanceTo(b) / 11; fam.forEach(d => { d.root.rotation.y = yawOf(flat(b).sub(flat(a))); d.base = 'run'; d.speed = 1.1; });
-    if (s === 3) VL.flyTo(hm.g.localToWorld(V(10, 12, 20)).toArray(), hm.g.localToWorld(V(0, 1, 0)).toArray(), .8);
+    if (s === 3) fly(hm.g.localToWorld(V(10, 12, 20)).toArray(), hm.g.localToWorld(V(0, 1, 0)).toArray(), .8);
     await tween(dur, k => fam.forEach((d, i) => { d.root.position.lerpVectors(a, b, k).add(V(i * 1.8, 0, i * 1.2)); d.root.position.y = K.groundY(d.root.position.x, d.root.position.z); }), true); }
   placeFamily(hm, fam); fam.forEach(d => { d.base = 'idle'; play(d, 'jump'); }); sound('grow');
   await line(hm.stage >= 1 ? 'They\'re home! Welcome back!' : 'Their home is still smashed. They\'ll sleep in a tent until you fix it!', 3600);
@@ -77,9 +85,10 @@ async function arrive(tp) { const hm = homes[tp]; const g = geoOf(hm.vid); const
 
 // ---------- a round at a home: 8 questions; each right answer adds a piece; 6 right finishes the step
 const LINES = { 0: ['The raiders smashed this home! Every right answer clears away one piece of junk.', 'easy'], 1: ['Let\'s build them a den! Every right answer adds a piece.', 'hard'], 2: ['Last step: make it theirs! No choices this time. Type it, spell it!', 'nochoice'], 3: ['Practice round! Keep this lantern shining.', null] };
-async function fixHome(hm) {
+async function fixHome(hm) { try { return await fixRaw(hm); } catch (e) { log('fix err ' + e); strip.classList.add('hidden'); } finally { VL.lockControls && VL.lockControls(false); busy = false; } }
+async function fixRaw(hm) {
   busy = true; actBtn.classList.add('hidden'); const tp = hm.tp, r = rec(tp), st = r.st, pool = byTp(tp);
-  VL.lockControls && VL.lockControls(true); await VL.flyTo(hm.g.localToWorld(V(8, 12, 21)).toArray(), hm.g.localToWorld(V(-.5, 1.8, 1)).toArray(), .8);
+  VL.lockControls && VL.lockControls(true); await fly(hm.g.localToWorld(V(8, 12, 21)).toArray(), hm.g.localToWorld(V(-.5, 1.8, 1)).toArray(), .8);
   await line(LINES[st][0], 3600);
   const dots = []; strip.innerHTML = ''; strip.append(h('b', {}, TITLES[tp])); for (let i = 0; i < 8; i++) { const d = h('i'); dots.push(d); strip.append(d); } strip.classList.remove('hidden');
   let n = 0;
@@ -115,14 +124,20 @@ function openList() { const wrap = h('div', { class: 'imap' }); const close = ()
   wrap.append(h('div', { class: 'ihead' }, h('h1', {}, 'The lesson islands'), h('span', {}, 'Lanterns ' + lanterns() + ' / ' + HOMES.length + ' · each one is a spare leaf in the desert'), h('button', { class: 'go', onclick: close }, 'Close')), h('div', { class: 'igrid' }, ...cards)); ROOT.append(wrap); }
 
 // ---------- first time: the new islands rise
-async function intro() { busy = true; VL.lockControls && VL.lockControls(true); await VL.flyTo([0, 170, 190], [0, 0, -10], 1.6);
-  await line('Look! Four new islands rose up out of the sea, right next to the valley!', 4200, 'grandpa');
-  const TOUR = { story: 'Story Island, for your reading stories.', science: 'Science Island, for plants, light and sound.', word: 'Word Island, for words and grammar.', number: 'Number Island, for times and sharing.' };
-  for (const isl of ISLANDS) { const g = geoOf(VALLEY_IDS[isl.id]); if (!g) continue; const back = V(-g.x, 0, -g.z).normalize(); await VL.flyTo([g.x + back.x * (g.r + 30), 42, g.z + back.z * (g.r + 30)], [g.x, 0, g.z], 1.3); await line(TOUR[isl.id], 2800); }
-  await line('The dinos we free in the desert will live on these islands. Each home is one lesson.', 4600);
-  await line('Answer questions to fix a home. Three stars, and its lantern lights up. Every lantern is a spare leaf in desert fights!', 5200);
-  if (gate) { await VL.flyTo([gate.p.x + 16, 14, gate.p.z + 18], [gate.p.x, 3, gate.p.z], 1.4); await line('And this is the Desert Gate. That\'s where the King took our dinos. Ride out when you\'re ready!', 4600); }
-  S.isles.introV = true; save(); VL.lockControls && VL.lockControls(false); try { await VL.goHome(); } catch (e) { W.settle && W.settle(); } busy = false; }
+let introRunning = false;
+const skipBtn = h('button', { class: 'skipi hidden', onclick: () => { skipIntro = true; skipBtn.classList.add('hidden'); const nx = document.querySelector('.dlg:not(.hidden) .dlg-next'); if (nx) { nx.click(); nx.click(); } } }, 'Skip ▸'); ui.append(skipBtn);
+async function intro() { busy = true; introRunning = true; S.isles.introV = true; save(); log('intro start'); skipBtn.classList.remove('hidden');
+  const go = async (pos, tgt, dur) => { if (!skipIntro) await fly(pos, tgt, dur); };
+  try { VL.lockControls && VL.lockControls(true);
+    await go([0, 170, 190], [0, 0, -10], 1.6);
+    await line('Look! Four new islands rose up out of the sea, right next to the valley!', 4200, 'grandpa');
+    const TOUR = { story: 'Story Island, for your reading stories.', science: 'Science Island, for plants, light and sound.', word: 'Word Island, for words and grammar.', number: 'Number Island, for times and sharing.' };
+    for (const isl of ISLANDS) { if (skipIntro) break; const g = geoOf(VALLEY_IDS[isl.id]); if (!g) continue; const back = V(-g.x, 0, -g.z).normalize(); await go([g.x + back.x * (g.r + 30), 42, g.z + back.z * (g.r + 30)], [g.x, 0, g.z], 1.3); await line(TOUR[isl.id], 2800); }
+    await line('The dinos we free in the desert will live on these islands. Each home is one lesson.', 4600);
+    await line('Answer questions to fix a home. Three stars, and its lantern lights up. Every lantern is a spare leaf in desert fights!', 5200);
+    if (gate) { await go([gate.p.x + 16, 14, gate.p.z + 18], [gate.p.x, 3, gate.p.z], 1.4); await line('And this is the Desert Gate. That\'s where the King took our dinos. Ride out when you\'re ready!', 4600); }
+  } catch (e) { log('intro err ' + e); }
+  finally { skipBtn.classList.add('hidden'); introRunning = false; try { A.story.talkEnd(); } catch (e) { } VL.lockControls && VL.lockControls(false); await within(VL.goHome && VL.goHome(), 3000); try { W.settle && W.settle(); } catch (e) { } busy = false; log('intro end'); } }
 
 // ---------- loop
 let last = performance.now(), arriving = false;
