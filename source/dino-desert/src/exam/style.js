@@ -58,7 +58,7 @@ export const CSS = `
 .ex-topics { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; } .ex-topics .ex-opt { border-radius: 14px; border-color: #bbb; }
 .ex-rules { border: 2px solid #222; padding: 6px 14px; font-size: 17px; } .ex-rules p { margin: 3px 0; }
 .ex-rubric { border-collapse: collapse; justify-self: end; font-size: 14px; } .ex-rubric th, .ex-rubric td { border: 1.5px solid #222; padding: 3px 10px; text-align: center; }
-.ex-lab { display: block; } .ex-text { width: 100%; border: 2px solid #333; border-radius: 6px; padding: 8px 10px; line-height: 38px; padding: 0 10px; background: repeating-linear-gradient(#fffdf7 0 37px, #c9d3e6 37px 38px); background-attachment: local; resize: vertical; }
+.ex-lab { display: block; } .exam .ex-text { width: 100%; border: 2px solid #333; border-radius: 6px; padding: 8px 10px; line-height: 38px; padding: 0 10px; background: repeating-linear-gradient(#fffdf7 0 37px, #c9d3e6 37px 38px); background-attachment: local; resize: vertical; }
 .ex-eq { display: flex; flex-wrap: wrap; gap: 8px 24px; }
 .ex-end { text-align: center; margin-top: 30px; display: grid; gap: 14px; justify-items: center; } .ex-bubble { font-size: 21px; border: 2px solid #222; border-radius: 30px; padding: 10px 22px; }
 .ex-result { max-width: 880px; margin: 0 auto 12px; background: var(--paper); border: 4px solid var(--ink); border-radius: 20px; padding: 14px 18px; text-align: center; box-shadow: 0 6px 0 rgba(43,29,18,.85); }

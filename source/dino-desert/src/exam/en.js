@@ -141,7 +141,7 @@ export function englishPaper(miss) {
       items: pats.map((p, i) => ({ key: p.key, segs: [`${i + 1}. `, { words: scramble(p.t) }, { br: 1 }, EXACT([p.t], 2)] })) },
     { part: 'Vocabulary', sub: 'A. Write the vocabulary word that completes each sentence.', pts: 4, bank: shuffle([...gapW, ...decoy].map(W => W.w)),
       items: gapW.map(W => { const s = pick(W.sents.filter(x => (x.match(/___/g) || []).length === 1 && !x.startsWith('___'))), [a, b] = s.split('___'); return { key: 'va:' + W.w, segs: [a, B(W.w, 1, 150), b] }; }) },
-    { sub: 'B. Write the vocabulary word that best matches the picture or definition.', pts: 6, bank: shuffle([...picW, ...defW].map(W => W.w)), cols3: 1,
+    { sub: 'B. Write the vocabulary word that best matches the picture or definition.', pts: 6, bank: shuffle([...picW, ...defW].map(W => W.w)), cols: 3,
       items: [...picW.map(W => ({ key: 'vp:' + W.w, pic: 1, segs: [{ pic: PICS[W.w] }, { br: 1 }, B(W.w, 1, 150)] })),
         ...defW.map(W => ({ key: 'vd:' + W.w, segs: [B(W.w, 1, 150), ': ' + W.mean[0].toUpperCase() + W.mean.slice(1) + '.'] }))] },
     { sub: 'C. Choose 3 of the words below and make your own sentences.', pts: 6, bank: ownW.map(W => W.w), note: 'The computer checks the word, the capital letter and the full stop. A grown-up can change the mark.',
