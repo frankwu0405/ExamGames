@@ -115,10 +115,10 @@ export function showMap(sv, { onRide, onLanding, onChange }) {
     if (!sv.landing) { panel.append(h('div', { class: 'mp-txt' }, h('b', {}, 'The landing'), h('span', {}, 'A raider guards the sand in front of the King’s outer wall.')), h('button', { class: 'go', onclick: () => { sound('start'); onLanding && onLanding(); } }, 'Ride to the landing')); return; }
     const L = LAYERS[cur], s = st[cur], pips = h('span', { class: 'pips big' }); for (let k = 0; k < L.strays.need; k++) pips.append(h('i', { class: k < s.beaten ? '' : 'off' }));
     panel.append(h('div', { class: 'mp-txt' }, h('b', {}, `${L.n}. ${L.name}`),
-      s.boss ? h('span', {}, `${L.boss} is beaten. The gate behind his fort is open.`) : s.fortOpen ? h('span', {}, `${L.boss}’s drawbridge is down. Ride to the fort!`)
+      s.boss ? h('span', {}, `${L.boss} is beaten. Ride in to patrol: more guards, more practice.`) : s.fortOpen ? h('span', {}, `${L.boss}’s drawbridge is down. Ride to the fort!`)
         : h('span', {}, `Guards beaten ${s.beaten} / ${L.strays.need} `, pips),
       s.boss || s.fortOpen ? null : h('span', { class: 'small' }, `Beat ${L.strays.need} of the King’s guards to open ${L.boss}’s fort.`)),
-    h('button', { class: 'go', onclick: () => { sound('start'); onRide && onRide(L); } }, 'Ride in!'));
+    h('button', { class: 'go', onclick: () => { sound('start'); onRide && onRide(L); } }, s.boss && !(L.n === 4 && !sv.palace) ? 'Patrol!' : 'Ride in!'));
   }
   draw();
 
@@ -152,6 +152,16 @@ function grownups(sv, onChange) {
     hold.onpointerup = hold.onpointerleave = stop; hold.oncontextmenu = e => e.preventDefault();
     function show() { panel.innerHTML = ''; const row = (txt, key) => h('label', { class: 'gsw' }, h('input', { type: 'checkbox', ...(sv[key] ? { checked: '' } : {}), onchange: e => { sv[key] = e.target.checked; onChange && onChange(); } }), txt);
       panel.append(h('div', { class: 'kick' }, 'Grown-ups'), h('h1', {}, 'Settings'), row('Open every layer (skip the dates)', 'openAll'), row('Hard questions everywhere', 'hard'),
-        h('p', { class: 'small' }, 'Layers open one after another. When the finals dates are set, they will also open by date.'), h('button', { class: 'go', onclick: () => ov.remove() }, 'Done')); }
+        h('p', { class: 'small' }, 'Layers open one after another. When the finals dates are set, they will also open by date.'), missed(sv), h('button', { class: 'go', onclick: () => ov.remove() }, 'Done')); }
   }; return b;
+}
+
+// for grown-ups: what Lemon got wrong in the desert (newest first), saved with the desert's progress
+function missed(sv) {
+  const m = sv.misses || [], st = sv.qstats || { right: 0, wrong: 0 }, list = h('div', { class: 'missed' });
+  list.append(h('b', {}, `Questions: ${st.right} right, ${st.wrong} wrong`));
+  if (!m.length) list.append(h('p', { class: 'small' }, 'Nothing missed yet.'));
+  m.slice(0, 15).forEach(x => list.append(h('div', { class: 'mrow' }, h('small', {}, `${x.s}${x.tp ? ' · ' + x.tp : ''} · ${new Date(x.t).toLocaleDateString()}`), h('span', {}, x.q),
+    h('span', { class: 'small' }, `Answered: ${x.given || '(no answer)'} · Right: ${x.a}`))));
+  return list;
 }

@@ -31,7 +31,7 @@ const ground = p => (p.y = groundY(p.x, p.z), p);
 let L, sv, opts, world, fx, me, rider, tops, rj, guards = [], strays = [], cages = [], puffs = [], runners = [];
 let innerDoor = null, team = [], captive = null, minions = [];
 let fortC, fortU, gateP, oasisP, bridge, arrow, alertTpl, mode = 'idle', controls = false, spd = 0, camYaw = 0, T0 = 0;
-let saveT = 0, dirty = false, nagT = 0, spawnT = 0, calmT = 0, spawned = 0, busy = false, oasisOn = false, leaving = false, myHp = 3, foe = null;
+let patrolN = 0, saveT = 0, dirty = false, nagT = 0, spawnT = 0, calmT = 0, spawned = 0, busy = false, oasisOn = false, leaving = false, myHp = 3, foe = null;
 
 // ---------------- HUD: progress, a map button, the stick, the fight tags, the oasis panel
 const knob = h('i'), stick = h('div', { class: 'stick hidden' }, knob), hint = h('div', { class: 'hint hidden' }, 'Drag here to ride');
@@ -321,7 +321,8 @@ function keepIn(p, pad) {
 function target() {
   const st = layerState(sv, L);
   if (st.beaten < L.strays.need) { let best = null, bd = 1e9; for (const s of alive()) { const d = s.d.root.position.distanceTo(me.root.position); if (d < bd) { bd = d; best = s; } } return best ? best.d.root.position : null; }
-  return st.boss && !(L.n === 4 && !sv.palace) ? null : gateP;
+  if (st.boss && !(L.n === 4 && !sv.palace)) { let best = null, bd = 1e9; for (const s of alive()) { const d = s.d.root.position.distanceTo(me.root.position); if (d < bd) { bd = d; best = s; } } return best ? best.d.root.position : null; }
+  return gateP;
 }
 
 // ---------------- the strays every frame: wander, spot you, come to you
@@ -364,23 +365,24 @@ async function strayFight(s) {
   const d = s.d, dir = flat(d.root.position).sub(flat(me.root.position)).normalize(); d.base = 'idle'; s.alert.visible = false;
   me.root.rotation.y = yawOf(dir); d.root.rotation.y = yawOf(dir.clone().negate()); d.root.position.copy(ground(me.root.position.clone().addScaledVector(dir, 11)));
   me.look = d.B.head.getWorldPosition(V()); d.look = me.B.head.getWorldPosition(V()); setMood(me, 'angry'); setMood(d, 'fierce');
-  const n = sv.hard ? 3 : 2; s.hp = n; foeName.textContent = d.kindName; setPips(foeTag, n, n); setPips(meTag, myHp); meTag.classList.remove('hidden'); foeTag.classList.remove('hidden');
+  const pat = layerState(sv, L).boss, n = (sv.hard ? 3 : 2) + (pat ? 1 : 0); s.hp = n; d._helped = false; foeName.textContent = d.kindName; setPips(foeTag, n, n); setPips(meTag, myHp); meTag.classList.remove('hidden'); foeTag.classList.remove('hidden');
   play(d, 'attack', { speed: .6 }); sound('roar', 1.2); S.shake = .6; ban('FIGHT!', '', 900); await wait(1, true);
   while (s.hp > 0 && myHp > 0) {
-    const ok = await askBox({ unit: L.pool, hard: sv.hard });
-    if (ok) { s.hp--; setPips(foeTag, s.hp); await lunge(me, d, s.hp === 0); if (s.hp > 0 && await teamHit(d)) { s.hp--; setPips(foeTag, s.hp); } }
+    const ok = await askBox({ unit: pat && Math.random() < .5 ? 'all' : L.pool, hard: sv.hard });
+    if (ok) { s.hp--; setPips(foeTag, s.hp); await lunge(me, d, s.hp === 0); if (s.hp > 0) await teamHit(d); }
     else { myHp--; setPips(meTag, myHp); await lunge(d, me, myHp === 0); if (myHp === 1) say(tops ? 'Tops' : 'Dash', 'One leaf left! Read it slowly.', 2600); }
   }
   meTag.classList.add('hidden'); foeTag.classList.add('hidden'); me.look = d.look = null;
   if (myHp <= 0) return tired(s);
   // the guard falls
   s.st = 'dead'; d.alive = false; play(d, 'death', { speed: 1, hold: true }); sound('smash', .8); setMood(d, 'dead');
-  const lst = ensureLayer(sv, L.n); lst.beaten = (lst.beaten || 0) + 1; keepNow(); updHud();
+  const lst = ensureLayer(sv, L.n); lst.beaten = (lst.beaten || 0) + 1; if (pat) { patrolN++; lst.patrol = (lst.patrol || 0) + 1; } keepNow(); updHud();
   const need = L.strays.need, b = lst.beaten;
-  ban(b <= need ? 'GUARD BEATEN!' : 'WON!', b <= need ? `${b} of ${need}` : '', 1500); sound('start'); setMood(me, 'happy', 3);
+  ban(pat ? 'PATROL!' : b <= need ? 'GUARD BEATEN!' : 'WON!', pat ? `${patrolN} beaten today` : b <= need ? `${b} of ${need}` : '', 1500); sound('start'); setMood(me, 'happy', 3);
   setTimeout(() => { const y0 = d.root.position.y; tween(2, k => { d.root.position.y = y0 - k * 4; }).then(() => { world.remove(d.root); world.remove(s.alert); s.st = 'gone'; }); }, 2500);
   await wait(1.4, true);
   if (b === need) await bridgeDown();
+  else if (pat) say(tops ? 'Tops' : 'Dash', ['Good patrol!', 'The valley is safer now.', 'Another one? Let\'s go!'][patrolN % 3], 2400);
   else if (b < need) say(tops ? 'Tops' : 'Dash', b === need - 1 ? `One more guard, and ${L.boss} has to open up!` : ['Good bite, Dash!', 'That\'s another one!', 'They\'re running scared!'][b % 3], 2600);
   mode = 'ride'; foe = null; setControls(true); hud.classList.remove('hidden'); busy = false; spawnT = 3; calmT = 5;
 }
@@ -429,12 +431,13 @@ function growDash(k) { const d = sv.dash; d.growth = (d.growth || 0) + k; let up
   return up; }
 // a friend who beats this kind of enemy jumps in too: that hit counts twice
 function helper(t) { const ty = t && t.type; if (!ty) return null; if (ty === 'pack') return null; return team.find(f => f.beats === ty) || null; }
-async function teamHit(t) { const f = helper(t); if (!f) return false; const from = f.root.position.clone(); ban('SUPER HIT!', `${f.name} beats ${ty2word(t.type)}!`, 1100); await lunge(f, t, true); await glide(f, ground(from), .4, 'walk'); return true; }
+async function teamHit(t) { const f = helper(t); if (!f || t._helped) return false; t._helped = true; const from = f.root.position.clone(), heal = myHp < 3; if (heal) { myHp++; setPips(meTag, myHp); }
+  ban('SUPER HIT!', heal ? `${f.name} jumps in. Dash gets a leaf back!` : `${f.name} jumps in to help!`, 1300); await lunge(f, t, false); await glide(f, ground(from), .4, 'walk'); return true; }
 const ty2word = ty => ({ armour: 'armour', sky: 'flyers', giant: 'giants', pack: 'packs' })[ty] || 'them';
 async function duel(t, hp, tag) {
-  foe = t; foeName.textContent = tag || t.name; setPips(foeTag, hp, hp); foeTag.classList.remove('hidden'); meTag.classList.remove('hidden'); setPips(meTag, myHp);
+  foe = t; t._helped = false; foeName.textContent = tag || t.name; setPips(foeTag, hp, hp); foeTag.classList.remove('hidden'); meTag.classList.remove('hidden'); setPips(meTag, myHp);
   while (hp > 0 && myHp > 0) { const ok = await askBox({ unit: L.pool, hard: sv.hard || t === rj && TH().hardBoss });
-    if (ok) { hp--; await lunge(me, t, hp === 0); if (hp > 0 && await teamHit(t)) hp--; setPips(foeTag, Math.max(0, hp)); }
+    if (ok) { hp--; setPips(foeTag, Math.max(0, hp)); await lunge(me, t, hp === 0); if (hp > 0) await teamHit(t); }
     else { myHp--; setPips(meTag, myHp); await lunge(t, me, myHp === 0); if (myHp === 1) say(who(), 'One leaf left! Read it slowly.', 2600); } }
   return myHp > 0; }
 async function packPhase(ph) {
@@ -574,7 +577,8 @@ function places(dt) {
 // ---------------- progress: fog, position, saving
 function where() { const p = me.root.position, r = Math.hypot(p.x, p.z); return { n: L.n, a: +clamp(angleOf(p.x, p.z), 4, 176).toFixed(1), f: +clamp((r - L.r0) / (L.r1 - L.r0), .12, .88).toFixed(2) }; }
 function keepNow() { sv.pos = where(); opts.save && opts.save(); dirty = false; saveT = 0; }
-function updHud() { const st = layerState(sv, L); hudName.textContent = L.name; setPips(prog, Math.min(st.beaten, L.strays.need), L.strays.need); hudFree.textContent = `${(sv.freed || []).length} / ${FREED_TOTAL} dinos freed`; }
+function updHud() { const st = layerState(sv, L); hudName.textContent = L.name; prog.querySelector('small').textContent = st.boss ? 'Patrol' : 'Guards beaten';
+  if (st.boss) setPips(prog, patrolN % 5 || (patrolN ? 5 : 0), 5); else setPips(prog, Math.min(st.beaten, L.strays.need), L.strays.need); hudFree.textContent = `${(sv.freed || []).length} / ${FREED_TOTAL} dinos freed`; }
 function leave() { if (leaving || busy) return; leaving = true; keepNow(); stop(); opts.onLeave && opts.onLeave(); }
 function rideHome() { if (busy) return; keepNow(); stop(); location.href = '../'; }
 function stop() { setControls(false); hint.classList.add('hidden'); hud.classList.add('hidden'); oasisBox.classList.add('hidden'); meTag.classList.add('hidden'); foeTag.classList.add('hidden'); mode = 'idle'; S.update = null; S.camFn = null; me = null; }
@@ -584,7 +588,7 @@ function update(dt, rdt) {
   T0 += rdt; if (!me) return;
   if (mode === 'ride' && controls && !busy) { ride(dt); places(dt); } if (!me) return;
   // keep a few guards out on the sand; when few are left, more ride out toward you
-  const st = layerState(sv, L), want = st.beaten < L.strays.need ? 3 : 1, riding = mode === 'ride' && !busy;
+  const st = layerState(sv, L), want = st.beaten < L.strays.need ? 3 : st.boss ? 2 : 1, riding = mode === 'ride' && !busy;
   if (riding) { spawnT -= dt; calmT = Math.max(0, calmT - dt); const n = alive().length; if (n < want && spawnT <= 0) { const charge = n === 0 || st.beaten >= 2; spawnStray(true, charge); spawnT = 6; if (charge && n <= 1) say(tops ? 'Tops' : 'Dash', 'Here comes another guard!', 2200); } }
   for (const s of strays) { if (s.st === 'gone') continue; if (riding && s.st !== 'dead') strayTick(s, dt); if (busy && !riding) { /* frozen while a fight or a scene plays */ }
     if (s.d.root.position.distanceTo(me.root.position) < 160) { updateDino(s.d, dt); tickWaits(s.d); } }
@@ -614,7 +618,7 @@ function update(dt, rdt) {
 
 // ---------------- start a layer
 export async function runLayer(layer, save, o = {}) {
-  L = layer; sv = save; opts = o; leaving = false; busy = false; myHp = 3; team = []; minions = []; captive = null; spawned = 0; spawnT = 8; calmT = 0; strays = []; cages = []; guards = []; puffs = []; runners = []; foe = null; mode = 'idle'; T0 = 0; oasisOn = false;
+  L = layer; sv = save; opts = o; patrolN = 0; leaving = false; busy = false; myHp = 3; team = []; minions = []; captive = null; spawned = 0; spawnT = 8; calmT = 0; strays = []; cages = []; guards = []; puffs = []; runners = []; foe = null; mode = 'idle'; T0 = 0; oasisOn = false;
   world = newWorld(); world.userData.flags = []; world.userData.solid = []; S.groundY = groundY;
   setLook({ top: 0x4f7fc2, mid: 0xd9b48e, hor: 0xf0b27a, fog: [140, 620], hemiC: [0xfff0d8, 0x9a5a3c, 1.3], sunC: [0xffd8a0, 2.7], ...(THEMES[L.n] || THEMES[1]).look });
   A.ARMY.scene = world;
@@ -632,7 +636,8 @@ export async function runLayer(layer, save, o = {}) {
   // the first guards: one of them close by, so there's no hunting around
   spawnStray(true, false); spawnStray(false, false);
   updHud(); const st = ensureLayer(sv, L.n), first = !st.seen; st.seen = true; keepNow();
-  if (first) await card({ kick: 'Layer ' + L.n, title: L.name, text: `The King's guards roam the ${L.short}. Beat ${L.strays.need} of them and ${L.boss} has to lower his drawbridge. Tops' arrow shows the way. The oasis is your rest stop and the way home.`, go: 'Ride!' });
+  if (layerState(sv, L).boss && !(L.n === 4 && !sv.palace)) await card({ kick: 'Patrol', title: L.name, text: `${L.boss} is beaten, but the King sent more guards. Beat as many as you like. Each one asks 3 questions, from everything you have learned.`, go: 'Patrol!' });
+  else if (first) await card({ kick: 'Layer ' + L.n, title: L.name, text: `The King's guards roam the ${L.short}. Beat ${L.strays.need} of them and ${L.boss} has to lower his drawbridge. Tops' arrow shows the way. The oasis is your rest stop and the way home.`, go: 'Ride!' });
   sound('start'); S.shot = null; mode = 'ride'; setControls(true); hud.classList.remove('hidden'); if (!AUTO) hint.classList.remove('hidden');
   say(tops ? 'Tops' : 'Dash', first ? 'Guards ahead! They\'ll come to us. Follow my arrow!' : `Back in the ${L.short}. Follow my arrow!`, 3400);
 }

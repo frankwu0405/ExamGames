@@ -11,7 +11,7 @@ import { showMap, hideMap } from './map.js';
 import { LAYERS, reveal, ensureLayer } from './world.js';
 import { runFight, rideOff, leaveFight } from './fight.js';
 import { runLayer } from './layer.js';
-import { ask, POOLS } from './qbox.js';
+import { ask, POOLS, onAnswer, answerText } from './qbox.js';
 import { unrollMap, skyView } from './opening.js';
 
 // ?qtest shows the question box alone, going through the finals questions (?qtest=reading|science|words|maths for one subject, &hard for the hard versions).
@@ -24,6 +24,10 @@ const FRESH = Q.has('fresh');
 const sv = FRESH ? fresh() : load();
 if (FRESH && Q.has('demo')) { sv.raid = sv.landing = true; const s = ensureLayer(sv, 1); s.beaten = 2; for (const a of [175, 150, 125, 100]) reveal(sv, 1, a); s.cages = []; sv.pos = { n: 1, a: 104, f: .55 }; }
 const keep = () => { if (!FRESH) save(sv); };
+// every answer counts; a miss is kept (newest first, last 40) so the grown-ups' settings can show what Lemon gets wrong (Dec 25 playtest)
+onAnswer(({ ok, it, v, given }) => { const st = sv.qstats = sv.qstats || { right: 0, wrong: 0 }; if (ok) st.right++; else st.wrong++;
+  if (!ok && given !== '(auto)') { sv.misses = sv.misses || []; sv.misses.unshift({ t: Date.now(), s: v.s || it.s, tp: it.tp || '', q: String(v.q || '').slice(0, 140), a: answerText(v).slice(0, 80), given: String(given).slice(0, 60) }); sv.misses.length = Math.min(sv.misses.length, 40); }
+  keep(); });
 window.__desert = sv;
 
 function toMap() { leaveFight(); showMap(sv, { onLanding: () => landing(), onRide: L => ride(L), onChange: () => { keep(); toMap(); } }); }

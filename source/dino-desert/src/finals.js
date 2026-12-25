@@ -22,11 +22,11 @@ const STORY = [
     ch('The first puppets may have been made in…', 'Egypt', ['England', 'Egypt', 'Scotland']),
     tf('The first puppets may have come from Egypt.', true), tf('The first puppets came from Japan.', false),
     tl('Spell the country where the first puppets may have come from.', 'Egypt', 'ai'), ty('The first puppets may have come from ___. (a country)', 'Egypt')),
-  L9(ch('What were the first puppets made of?', 'wood', ['wood', 'paper', 'socks']),
-    ch('What made the parts of the first puppets move?', 'strings', ['strings', 'sticks', 'batteries']),
+  L9(ch('What were the first puppets made of?', 'wood', ['wood', 'paper', 'cloth']),
+    ch('What made the parts of the first puppets move?', 'strings', ['strings', 'sticks', 'wires']),
     tf('The first puppets had strings that made their parts move.', true), tf('The first puppets were made of paper.', false),
     ty('The first puppets were made of wood, and ___ made their parts move.', 'strings', ['string']), tl('Spell what the first puppets were made of.', 'wood', 'ae')),
-  L9(ch('What were shadow puppets made from?', 'paper', ['paper', 'wood', 'old socks']),
+  L9(ch('What were shadow puppets made from?', 'paper', ['paper', 'wood', 'cloth']),
     ch('Where did shadow puppets come from?', 'Southeast Asia', ['Southeast Asia', 'Egypt', 'Scotland']),
     tf('Shadow puppets are flat.', true), tf('Shadow puppets are fat and round, like dolls.', false),
     ty('Shadow puppets are made of ___. (p…)', 'paper'), tl('Spell what shadow puppets are made of.', 'paper', 'oe')),
@@ -48,12 +48,12 @@ const STORY = [
   L9(ch('How do Bunraku puppets move?', 'smoothly, never jerky', ['smoothly, never jerky', 'in jerky jumps', 'they cannot move']),
     tf('The movements of Bunraku puppets are never jerky.', true), tf('Bunraku puppets move in jerky jumps.', false),
     ty('Bunraku puppets never make ___ moves. (j…)', 'jerky')),
-  L9(ch('Long ago in China, hand puppets were made of…', 'hollow wood', ['hollow wood', 'paper', 'old socks']),
+  L9(ch('Long ago in China, hand puppets were made of…', 'hollow wood', ['hollow wood', 'paper', 'clay']),
     ch('Where were hand puppets made of hollow wood?', 'China', ['China', 'Japan', 'Southeast Asia']),
     tf('A sock puppet is a kind of hand puppet.', true), tf('Long ago in China, hand puppets were made of paper.', false),
     ty('Long ago in ___, hand puppets were made of hollow wood.', 'China'), tl('Spell it: hand puppets in China were made of hollow ___.', 'wood', 'ae')),
-  L9(ch('At a puppet show, the fans clap when the hero fights the…', 'dragon', ['dragon', 'king', 'teacher']),
-    ch('What do fans do when the dragon is on stage?', 'They boo.', ['They boo.', 'They clap.', 'They sleep.']),
+  L9(ch('At a puppet show, the fans clap when the hero fights the…', 'dragon', ['dragon', 'giant', 'tiger']),
+    ch('What do fans do when the dragon is on stage?', 'They boo.', ['They boo.', 'They clap.', 'They cheer.']),
     tf('Puppet theaters often have small stages.', true), tf('Fans clap for the dragon and boo the hero.', false),
     ty('When the hero fights the dragon, the fans give ___. (clapping)', 'applause')),
   L9(ch('Long ago, how did many people learn the news?', 'from puppet shows', ['from puppet shows', 'from TV', 'from newspapers']),
@@ -71,7 +71,7 @@ const STORY = [
     ch('In what year was Aleck born?', '1847', ['1847', '1869', '1960']),
     tf('Aleck was born in Scotland.', true), tf('Aleck was born in the United States.', false),
     tl('Spell the country where Aleck was born.', 'Scotland', 'ie'), nm('What year was Aleck born?', 1847)),
-  L10(ch('What was Aleck most interested in?', 'sound', ['sound', 'puppets', 'sports']),
+  L10(ch('What was Aleck most interested in?', 'sound', ['sound', 'light', 'music']),
     ch('Why did Aleck start wondering how sound travels?', 'He got lost and heard his father calling.', ['He got lost and heard his father calling.', 'His dog barked very loudly.', 'He heard a telephone ring.']),
     tf('Aleck got lost and heard his father calling from far away.', true), tf('Aleck was not interested in sound.', false),
     ty('Aleck wanted to know how ___ travels. (s…)', 'sound')),
@@ -80,7 +80,7 @@ const STORY = [
     tf('Aleck\'s machine sounded like a crying baby.', true), tf('Aleck\'s first machine sounded like a train.', false),
     ty('The machine sounded like a crying ___.', 'baby')),
   L10(ch('What did Aleck teach his dog to say?', '"How are you, grandmamma?"', ['"How are you, grandmamma?"', '"Mr. Watson, come here."', '"Hello, Scotland!"']),
-    ch('How did Aleck help his dog "talk"?', 'He moved the dog\'s jaws and voice box.', ['He moved the dog\'s jaws and voice box.', 'He gave it a telephone.', 'He read it a book.']),
+    ch('How did Aleck help his dog "talk"?', 'He moved the dog\'s jaws and voice box.', ['He moved the dog\'s jaws and voice box.', 'He gave it a telephone.', 'He played it music.']),
     tf('Aleck taught his dog to say "How are you, grandmamma?"', true), tf('Aleck\'s dog learned to say "Mr. Watson, come here."', false),
     or('Put the dog\'s words in order.', ['How', 'are', 'you,', 'grandmamma?'])),
   L10(ch('When Aleck was 14, he made a machine that…', 'took the shell off wheat', ['took the shell off wheat', 'sent voices through wires', 'cooled the air']),
@@ -89,7 +89,7 @@ const STORY = [
   L10(ch('Why did Aleck want to help people who could not hear?', 'His mother was deaf.', ['His mother was deaf.', 'His dog was deaf.', 'His teacher was deaf.']),
     ch('Aleck\'s mother could not…', 'hear', ['hear', 'see', 'walk']),
     tf('Aleck\'s mother was deaf.', true), tf('Aleck\'s father was deaf.', false),
-    ty('Aleck\'s mother could not hear. She was ___.', 'deaf'), tl('Spell the word for someone who cannot hear.', 'deaf', 'ae')),
+    ty('Aleck\'s mother was deaf. She could not ___. (h…)', 'hear')),
   L10(ch('What did Aleck learn about in England?', 'electricity', ['electricity', 'puppets', 'wheat']),
     ch('Where did Aleck move and become a teacher?', 'the United States', ['the United States', 'Japan', 'Egypt']),
     tf('Aleck learned about electricity in England.', true), tf('Aleck became a teacher in Scotland and never moved.', false),
@@ -98,7 +98,7 @@ const STORY = [
     ch('Mabel Hubbard could not…', 'hear', ['hear', 'see', 'read']),
     tf('Aleck married Mabel Hubbard, who could not hear.', true), tf('Aleck married Tom Watson\'s sister.', false),
     ty('Aleck married Mabel ___.', 'Hubbard')),
-  L10(ch('What was Aleck\'s biggest invention?', 'the telephone', ['the telephone', 'the television', 'the car']),
+  L10(ch('What was Aleck\'s biggest invention?', 'the telephone', ['the telephone', 'the radio', 'the light bulb']),
     ch('Who helped Aleck make the telephone?', 'Tom Watson', ['Tom Watson', 'Mabel Hubbard', 'his dog']),
     tf('Aleck and Tom Watson made the telephone.', true), tf('Aleck invented the television.', false),
     tl('Spell Aleck\'s biggest invention.', 'telephone', 'f'), ty('Aleck\'s helper was Tom ___.', 'Watson')),
@@ -106,7 +106,7 @@ const STORY = [
     or('Put the first telephone words in order.', ['Mr.', 'Watson,', 'come', 'here.']),
     tf('The first telephone message was "Mr. Watson, come here."', true),
     ty('The first telephone words: "Mr. Watson, come ___."', 'here')),
-  L10(ch('What else did Aleck invent?', 'an air conditioner and a metal detector', ['an air conditioner and a metal detector', 'a car and a plane', 'a TV and a radio']),
+  L10(ch('What else did Aleck invent?', 'an air conditioner and a metal detector', ['an air conditioner and a metal detector', 'a stopwatch and a camera', 'a radio and a TV']),
     tf('Aleck also made an early air conditioner and a metal detector.', true), tf('The telephone was the only thing Aleck ever made.', false),
     ch('What was Aleck\'s full name?', 'Alexander Graham Bell', ['Alexander Graham Bell', 'Tom Watson', 'Aleck Hubbard']),
     ty('Aleck\'s full name was Alexander Graham ___.', 'Bell')),
@@ -128,7 +128,7 @@ const STORY = [
     ch('How many photos a second can the new digital cameras take?', '3,000', ['30', '300', '3,000']),
     tf('Long ago, it took minutes to develop the film.', true), tf('Cameras show who started the race last.', false),
     nm('How many photos a second can new digital cameras take?', 3000)),
-  L11(ch('What does instant replay show?', 'an important play again, up close and in slow motion', ['an important play again, up close and in slow motion', 'the next game', 'the fans eating']),
+  L11(ch('What does instant replay show?', 'an important play again, up close and in slow motion', ['an important play again, up close and in slow motion', 'the next game', 'the fans cheering']),
     ch('Before the 1960s, football on TV was…', 'not very popular', ['not very popular', 'on every day', 'in slow motion']),
     tf('Instant replay shows a play again in slow motion.', true), tf('Instant replay makes the game go faster.', false),
     ty('Instant ___ lets you watch a play again right away.', 'replay'), tl('Spell it: instant ___.', 'replay', 'o')),
@@ -140,7 +140,7 @@ const STORY = [
     ch('A start is "false" if the runner leaves less than eleven ___ of a second after the gun.', 'hundredths', ['hundredths', 'minutes', 'thousands']),
     tf('Leaving the blocks too fast after the gun is a false start.', true), tf('A false start is a home run in baseball.', false),
     ty('Leaving the blocks too early is a ___ start.', 'false')),
-  L11(ch('What did the soccer rule makers decide?', 'Do not use replay on the field.', ['Do not use replay on the field.', 'Use replay for every play.', 'Let a robot be the referee.']),
+  L11(ch('What did the soccer rule makers decide?', 'Do not use replay on the field.', ['Do not use replay on the field.', 'Use replay for every play.', 'Use replay only at the end of the game.']),
     ch('In soccer, who makes the call?', 'a person', ['a person', 'a machine', 'a camera']),
     tf('The soccer rule makers want a person, not a machine, to make the call.', true), tf('In soccer, a computer always makes the call.', false),
     ty('In soccer, a ___ makes the call, not a machine. (p…)', 'person')),
@@ -205,7 +205,7 @@ const STORY = [
   L13(ch('What did Little Mud-Face walk over to reach the lake?', 'rugged land and steep hills', ['rugged land and steep hills', 'a busy road', 'a bridge of gold']),
     ch('What covered the lake?', 'mist', ['mist', 'ice', 'flowers']),
     tf('The lake was covered in mist.', true), ty('The lake was covered in ___. (m…)', 'mist')),
-  L13(ch('What is the lesson of the story?', 'Tell the truth.', ['Tell the truth.', 'Wear your best clothes.', 'Never walk to a lake.']),
+  L13(ch('What is the lesson of the story?', 'Tell the truth.', ['Tell the truth.', 'Wear your best clothes.', 'Always be the first one there.']),
     ch('"Someone who tells the truth will always be able to…"', 'see the truth', ['see the truth', 'win a prize', 'find gold']),
     or('Put the story in order.', ['The sisters are mean to Little Mud-Face.', 'Oldest Sister gives a wrong answer.', 'Middle Sister gives a wrong answer.', 'Little Mud-Face sees the rainbow bowstring.', 'She becomes Rainbow Star.'])),
 
@@ -218,7 +218,7 @@ const STORY = [
     ch('Who teaches the dogs?', 'dog trainers', ['dog trainers', 'doctors', 'police officers']),
     tf('Helper dogs go to special schools.', true), tf('Helper dogs learn everything by themselves.', false),
     ty('Dogs learn at schools from dog ___. (t…)', 'trainers', ['trainer'])),
-  L14(ch('What do the dogs learn at school?', 'red light from green light, and how to act on a bus', ['red light from green light, and how to act on a bus', 'how to cook', 'how to read books']),
+  L14(ch('What do the dogs learn at school?', 'red light from green light, and how to act on a bus', ['red light from green light, and how to act on a bus', 'how to chase cats', 'how to do tricks for a show']),
     tf('Dogs learn to obey their owner.', true), tf('Dogs learn to chase other animals.', false),
     ch('Helper dogs learn to obey their…', 'owner', ['owner', 'friends', 'neighbors'])),
   L14(ch('When does a seeing-eye dog cross the street?', 'when the light is green', ['when the light is green', 'when the light is red', 'whenever it wants']),
@@ -228,9 +228,9 @@ const STORY = [
   L14(ch('What does a hearing dog do when there is a sound?', 'It alerts its owner.', ['It alerts its owner.', 'It barks at the sound.', 'It hides under the bed.']),
     tf('A hearing dog lets its owner know about sounds.', true), tf('A hearing dog cannot hear.', false),
     ty('A hearing dog ___ its owner to a sound. (al…)', 'alerts', ['alert'])),
-  L14(ch('What can a dog do for someone in a wheelchair?', 'turn lights on and off', ['turn lights on and off', 'drive a car', 'cook dinner']),
+  L14(ch('What can a dog do for someone in a wheelchair?', 'turn lights on and off', ['turn lights on and off', 'cook dinner', 'pay at the shop']),
     ch('Which is a job helper dogs can do?', 'push a wheelchair', ['push a wheelchair', 'read a letter', 'cook soup']),
-    tf('Helper dogs can pick things up for their owners.', true), tf('Helper dogs can drive a car.', false)),
+    tf('Helper dogs can pick things up for their owners.', true), tf('Helper dogs can read letters for their owners.', false)),
   L14(ch('The dog and its owner live as…', 'partners', ['partners', 'strangers', 'enemies']),
     ch('Helper dogs are called heroes and…', 'loyal friends', ['loyal friends', 'lazy pets', 'wild animals']),
     tf('Helper dogs are heroes and loyal friends.', true), ty('Helper dogs are heroes and ___ friends. (l…)', 'loyal')),
@@ -240,7 +240,7 @@ const STORY = [
     nm('Take your dog outside at least how many times a day?', 2)),
 
   // ---- from the S1E2 review's comprehension answers
-  L9(ch('What can people learn from puppet shows?', 'history, news and lessons', ['history, news and lessons', 'how to drive', 'how to cook stew']), ch('How do people make Bunraku puppets move smoothly?', 'Three people work together.', ['Three people work together.', 'They use batteries.', 'One person pulls strings.']),
+  L9(ch('What can people learn from puppet shows?', 'history, news and lessons', ['history, news and lessons', 'how to make a TV show', 'how to sew socks']), ch('How do people make Bunraku puppets move smoothly?', 'Three people work together.', ['Three people work together.', 'They use long strings.', 'One person pulls strings.']),
     ty('Puppet shows can teach you history, news and a ___. (l…)', 'lesson', ['lessons'])),
   L11(ch('Why did people start to use cameras at races?', 'It can be very hard to see who wins a close race.', ['It can be very hard to see who wins a close race.', 'The runners wanted pictures.', 'The fans were bored.']),
     ch('Which came first: the stopwatch or instant replay?', 'the stopwatch', ['the stopwatch', 'instant replay']), tf('Instant replay came before the stopwatch.', false)),
@@ -253,9 +253,20 @@ const STORY = [
     ty('Anansi was lazy and full of ___. (e…)', 'excuses')),
   L13(ch('How is Little Mud-Face different from her sisters?', 'She is honest, and they are not.', ['She is honest, and they are not.', 'She is older.', 'She is meaner.']), ch('How is Strong Wind different from the others?', 'Most people cannot see him.', ['Most people cannot see him.', 'He is a giant.', 'He cannot talk.']),
     ty('Little Mud-Face was ___, and her sisters were not. (h…)', 'honest')),
-  L14(ch('Why must a dog go to school before it can be a helper dog?', 'There is a lot to learn.', ['There is a lot to learn.', 'It needs to make friends.', 'It must learn to read.']), ch('How are a helper dog and its owner partners?', 'They take care of and help each other.', ['They take care of and help each other.', 'They race each other.', 'They live in different houses.']),
+  L14(ch('Why must a dog go to school before it can be a helper dog?', 'There is a lot to learn.', ['There is a lot to learn.', 'It needs to make friends.', 'It must learn tricks for shows.']), ch('How are a helper dog and its owner partners?', 'They take care of and help each other.', ['They take care of and help each other.', 'They race each other.', 'They live in different houses.']),
     tf('A helper dog and its owner take care of each other.', true)),
 ];
+
+// Reading on a card (Dec 25 playtest): the questions also come with a short card made of the lesson's own facts (from this bank,
+// nothing new), and Lemon finds the answer on the card and types it. The answer word must be on the card.
+{ const byLesson = {}; STORY.forEach(it => (byLesson[it.tp] = byLesson[it.tp] || []).push(it));
+  const facts = it => it.vs.filter(v => v.k === 'tf' && v.a === 'True').map(v => v.q);
+  Object.values(byLesson).forEach(list => list.forEach((it, i) => {
+    const t = it.vs.find(v => v.k === 'type'), c = t && it.vs.find(v => v.k === 'choice' && /\?$/.test(v.q) && v.a.toLowerCase().includes(t.a.toLowerCase())), mine = facts(it);
+    if (!t || !c || !mine.length || !mine.some(f => f.toLowerCase().includes(t.a.toLowerCase()))) return;
+    const near = [list[i - 1], list[i + 1]].filter(Boolean).map(x => facts(x)[0]).filter(Boolean);
+    it.vs.push({ k: 'type', passage: [near[0], ...mine, near[1]].filter(Boolean).join(' '), q: c.q + ' Find it on the card and type it.', a: t.a, alt: [c.a, ...(t.alt || [])], key: t.a, long: true });
+  })); }
 
 // ======================= WORD ISLAND (the highlighted words of Lessons 9–14) =======================
 // each word: what it means, and at least three sentences of its own (___ marks the word)
@@ -309,44 +320,50 @@ export const WORDS = {
     ['nudged', 'pushed gently', ['He ___ my arm, so I looked at him.', 'The hearing dog ___ its owner when the doorbell rang.', 'Tops ___ Dash to wake him up.']],
     ['grown-ups', 'adults', ['My teachers and parents are ___.', 'Ask the ___ before you cross the road.', 'The ___ talked while the kids played.']]],
 };
-// the review's weekly sentences: put the words in order (and the key word in the gap)
+// the review's weekly sentences: put the words in order (and the key word in the gap).
+// 'harvest' is on none of the word lists (Dec 25 playtest), so its sentence is only built, never asked as a gap.
 const WEEKLY = [['W1', 'The skunk sleeps in that hollow log.', 'hollow'], ['W6', 'He was my partner for the science project.', 'partner'], ['W4', 'The old man hollered at the kids to get off his lawn.', 'hollered'],
-  ['W4', 'The harvest was good this year because of all the rain.', 'harvest'], ['W1', 'The cat made a strange noise when the dog barked.', 'strange'], ['W3', 'My parents were athletes when they were young.', 'athletes'],
+  ['W4', 'The harvest was good this year because of all the rain.', null], ['W1', 'The cat made a strange noise when the dog barked.', 'strange'], ['W3', 'My parents were athletes when they were young.', 'athletes'],
   ['W5', 'We paddled the canoe down the river.', 'canoe'], ['W6', 'I am a loyal fan of the Taiwan baseball team.', 'loyal']];
 const pickX = (w, n = 2) => { const al = 'aeiourstnlcdmpbgh'.split('').filter(c => !w.includes(c)); return al.sort(() => Math.random() - .5).slice(0, n).join(''); };
+const shuffled = a => a.slice().sort(() => Math.random() - .5);
 const WORD = [];
 // Lemon is in the Regular group (Frank, 25 Dec): the review's Advanced-only words are left out of the word questions
 export const ADV_ONLY = ['lounge', 'umpire', 'risky', 'punished', 'grown-ups', 'wigwam', 'deaf'];
 for (const tp in WORDS) {
   const set = WORDS[tp].filter(w => !ADV_ONLY.includes(w[0])), words = set.map(w => w[0]);
+  // wrong options come from the same lesson's words and are picked fresh every time the question is asked (a version can be a function)
+  const others = w => shuffled(words.filter(x => x !== w)).slice(0, 3);
   set.forEach(([w, mean, sents], i) => {
-    const others = words.filter(x => x !== w).sort(() => Math.random() - .5).slice(0, 3);
-    // what it means: several ways
-    WORD.push({ s: 'Words', tp, word: w, vs: [
-      ch(`What does "${w}" mean?`, mean, [mean, ...set.filter(x => x[0] !== w).sort(() => Math.random() - .5).slice(0, 2).map(x => x[1])]),
-      ch(`Which word means "${mean}"?`, w, [w, ...others]),
-      mt('Match each word to what it means.', [[w, mean], ...set.filter(x => x[0] !== w).slice(0, 3).map(x => [x[0], x[1]])]),
+    const why = `"${w}" means ${mean}.`;
+    WORD.push({ s: 'Words', tp, word: w, why, vs: [
+      () => ch(`What does "${w}" mean?`, mean, [mean, ...shuffled(set.filter(x => x[0] !== w)).slice(0, 2).map(x => x[1])]),
+      () => ch(`Which word means "${mean}"?`, w, [w, ...others(w)]),
+      () => mt('Match each word to what it means.', [[w, mean], ...shuffled(set.filter(x => x[0] !== w)).slice(0, 3).map(x => [x[0], x[1]])]),
       ty(`Type the word that means "${mean}". (${w[0]}…)`, w),
       tl(`Spell the word that means "${mean}".`, w, pickX(w)),
     ] });
     // its sentences: every sentence is asked as choose, type and spell
-    sents.forEach((s0, j) => WORD.push({ s: 'Words', tp, word: w, vs: [
-      ch(s0, w, [w, ...others]),
+    sents.forEach((s0, j) => WORD.push({ s: 'Words', tp, word: w, why: s0.replace('___', w), vs: [
+      () => ch(s0, w, [w, ...others(w)]),
       ty(s0 + ' (Type the missing word.)', w),
       tl(s0 + ' (Spell the missing word.)', w, pickX(w)),
-      j === 0 ? mt('Match each sentence to its missing word.', [[s0, w], ...set.filter(x => x[0] !== w).slice(0, 3).map(x => [x[2][0], x[0]])]) : ch(s0, w, [w, ...others]),
+      j === 0 ? () => mt('Match each sentence to its missing word.', [[s0, w], ...shuffled(set.filter(x => x[0] !== w)).slice(0, 3).map(x => [x[2][0], x[0]])]) : () => ch(s0, w, [w, ...others(w)]),
     ] }));
   });
 }
 
-WEEKLY.forEach(([tp, sent, key]) => { const words = sent.replace(/\.$/, '').split(' '); words[words.length - 1] += '.'; const gap = sent.replace(new RegExp('\\b' + key + '\\b'), '___');
-  WORD.push({ s: 'Words', tp, vs: [or('Put the words in order to make the sentence.', words), or('Make the sentence.', words), ch(gap, key, [key, ...['vacant', 'jerky', 'fondly'].filter(x => x !== key)]), ty(gap + ' (Type the missing word.)', key)] }); });
+WEEKLY.forEach(([tp, sent, key]) => { const words = sent.replace(/\.$/, '').split(' '); words[words.length - 1] += '.';
+  const vs = [or('Put the words in order to make the sentence.', words), or('Make the sentence.', words)];
+  if (key) { const gap = sent.replace(new RegExp('\\b' + key + '\\b'), '___'), pool = (WORDS[tp] || []).map(w => w[0]).filter(x => !ADV_ONLY.includes(x) && x !== key && x !== key + 's' && x + 's' !== key);
+    vs.push(() => ch(gap, key, [key, ...shuffled(pool).slice(0, 2)]), ty(gap + ' (Type the missing word.)', key)); }
+  WORD.push({ s: 'Words', tp, why: sent, vs }); });
 
 // ======================= SCIENCE ISLAND (Ch. 3 Food and Nutrients, Ch. 6 Animals) =======================
 const S1 = Sc('sci1'), S2 = Sc('sci2'), S3 = Sc('sci3'), S4 = Sc('sci4'), S5 = Sc('sci5'), S6 = Sc('sci6');
 const SCIENCE = [
   // ---- sci1 · Food and nutrients (Feast kitchen)
-  S1(ch('Why do we need food?', 'to stay alive', ['to stay alive', 'to fall asleep', 'to grow hair only']),
+  S1(ch('Why do we need food?', 'to stay alive', ['to stay alive', 'only to feel full', 'only to grow tall']),
     tf('We need food to stay alive.', true), tf('Our body only uses energy when we run.', false),
     ch('When does our body use energy?', 'all the time, even when we sleep', ['all the time, even when we sleep', 'only when we run', 'only when we eat']),
     ty('Our body needs ___ to move and do activities. (e…)', 'energy')),
@@ -373,9 +390,9 @@ const SCIENCE = [
     tf('Carbohydrates give us energy.', true), ty('Carbohydrates give our body ___. (e…)', 'energy')),
   S1(ch('Proteins help us…', 'grow and build our muscles', ['grow and build our muscles', 'see in the dark', 'stay cool']),
     tf('Proteins help build our muscles.', true), ty('Proteins help build our ___. (m…)', 'muscles'), tl('Spell what proteins help build.', 'muscles', 'a')),
-  S1(ch('Fats help our body to store energy and keep us…', 'warm', ['warm', 'cold', 'wet']),
+  S1(ch('Fats help our body to store energy and keep us…', 'warm', ['warm', 'cool', 'thirsty']),
     tf('Fats keep our body warm.', true), ty('Fats help our body ___ energy. (s…)', 'store')),
-  S1(ch('Vitamins and minerals help our body…', 'work properly', ['work properly', 'get dirty', 'stop growing']),
+  S1(ch('Vitamins and minerals help our body…', 'work properly', ['work properly', 'store fat', 'feel sleepy']),
     ty('Vitamins and ___ help our body work properly.', 'minerals'), tf('Vitamins and minerals help keep our body healthy.', true)),
   S1(ch('Vitamin A is good for our…', 'eyes', ['eyes', 'hair', 'feet']),
     ch('Vitamin C helps keep us from…', 'falling sick', ['falling sick', 'growing tall', 'feeling warm']),
@@ -412,7 +429,7 @@ const SCIENCE = [
   S3(tf('We should brush our teeth very hard.', false), ch('How should you brush your teeth?', 'gently', ['gently', 'very hard', 'only once a week'])),
   S3(tf('We can use a fork to take out food stuck between our teeth.', false), ch('What should you NOT use to clean between your teeth?', 'a fork', ['a fork', 'a toothbrush', 'dental floss'])),
   S3(tf('Mouthwash can kill germs in our mouth.', true), ch('What kills germs in our mouth?', 'mouthwash', ['mouthwash', 'candy', 'juice'])),
-  S3(tf('A toothbrush and toothpaste remove plaque.', true), ch('What do we use to remove plaque?', 'a toothbrush and toothpaste', ['a toothbrush and toothpaste', 'a fork', 'sugar']), tl('Spell what brushing removes.', 'plaque', 'ek')),
+  S3(tf('A toothbrush and toothpaste remove plaque.', true), ch('What do we use to remove plaque?', 'a toothbrush and toothpaste', ['a toothbrush and toothpaste', 'a fork', 'a wet cloth']), tl('Spell what brushing removes.', 'plaque', 'ek')),
   S3(tf('We should visit the dentist every week.', false), ch('Do we need to visit the dentist every week?', 'No', ['No', 'Yes'])),
   S3(tf('Plaque can make our teeth decay.', true), ch('What can make our teeth decay?', 'plaque', ['plaque', 'water', 'calcium']), ty('Plaque can make our teeth ___. (d…)', 'decay')),
   S3(ch('How does water help our body?', 'It carries nutrients around the body.', ['It carries nutrients around the body.', 'It makes our hair grow.', 'It gives us fats.']),
@@ -420,7 +437,7 @@ const SCIENCE = [
     tf('Water helps take waste out of our body.', true), tf('Water makes us feel tired.', false)),
   S3(ch('When our body does not have enough water, we are…', 'dehydrated', ['dehydrated', 'healthy', 'sleepy']),
     ty('Not enough water in the body: we are ___. (de…)', 'dehydrated'),
-    ch('Which is a sign of being dehydrated?', 'a headache and feeling tired', ['a headache and feeling tired', 'feeling cold and full', 'growing taller']),
+    ch('Which is a sign of being dehydrated?', 'a headache and feeling tired', ['a headache and feeling tired', 'feeling cold and full', 'a runny nose']),
     tf('If you are dehydrated you may feel hot and thirsty.', true)),
 
   // ---- sci4 · Animal homes and sizes (Home builders)
@@ -477,11 +494,25 @@ const SCIENCE = [
     mt('How do animals help us?', [['food', 'chicken, fish, beef'], ['objects', 'wool for sweaters'], ['work', 'rescue dogs'], ['travel', 'camels in the desert']]),
     ch('Which animal carries people across the desert?', 'camel', ['camel', 'seal', 'snail']), ch('What can we make from wool?', 'sweaters', ['sweaters', 'shoes', 'milk'])),
   S6(tf('We should take an injured animal to the vet.', true), tf('It is okay to keep a fish tank\'s water dirty.', false),
-    ch('Which is a good way to care for animals?', 'keep their homes clean', ['keep their homes clean', 'kick them', 'give them no water']),
-    ch('Which is NOT a way to care for animals?', 'hurt them', ['hurt them', 'give them food, air and water', 'take them to the vet'])),
-  S6(ch('Animals need enough food, air and…', 'water', ['water', 'candy', 'toys']), ty('We should take an injured animal to the ___.', 'vet'),
+    ch('Which is a good way to care for animals?', 'keep their homes clean', ['keep their homes clean', 'feed them only candy', 'leave their water dirty']),
+    ch('Which is NOT a way to care for animals?', 'leave their water dirty', ['leave their water dirty', 'give them food, air and water', 'take them to the vet'])),
+  S6(ch('Animals need enough food, air and…', 'water', ['water', 'toys', 'baths']), ty('We should take an injured animal to the ___.', 'vet'),
     tf('We should love and look after animals.', true), ty('We should ___ for animals. (c…)', 'care')),
 ];
+
+// one line on why, for the items whose own versions don't already say it (shown after a miss, with the right answer)
+{ const WHY = {
+    'We should change our toothbrush every year.': 'Change your toothbrush more often than once a year.',
+    'We should eat lots of food that has sugar.': 'Sugar is bad for our teeth, so eat less of it.',
+    'We should brush our teeth very hard.': 'Brush your teeth gently.',
+    'We can use a fork to take out food stuck between our teeth.': 'Use dental floss, not a fork, between your teeth.',
+    'We should visit the dentist every week.': 'We don\'t need to visit the dentist every week.',
+    'Butter and ice cream have lots of…': 'Butter and ice cream have lots of fats and sugar.',
+    'How many types of permanent teeth are there?': 'There are 4 types: incisors, canines, premolars and molars.',
+    'A rabbit hops with its…': 'A rabbit hops with its legs, and a blue tang swims with its fins.',
+    'Animals use different parts of their body to…': 'Animals use different parts of their bodies to move.',
+    'What is the lesson of the story?': 'Little Mud-Face teaches us to tell the truth.' };
+  [...STORY, ...SCIENCE].forEach(it => { const v = it.vs[0]; if (WHY[v.q]) it.why = WHY[v.q]; }); }
 
 // ======================= WORD ISLAND: the grammar homes (S1E2 review) =======================
 const G = tp => (...vs) => ({ s: 'Grammar', tp, vs });
@@ -534,41 +565,100 @@ const GRAMMAR = [
     return G3(ch(`Add -ing: ${v}`, ing, [ing, wrong === ing ? v + v.slice(-1) + 'ing' : wrong]), ty(`Write the -ing form of "${v}".`, ing), tl(`Spell the -ing form of "${v}".`, ing, 'e')); }),
   G3(ch('ride → riding. What happens to the "e"?', 'It goes away.', ['It goes away.', 'It stays.', 'It doubles.']), ch('swim → swimming. What happens to the "m"?', 'It doubles.', ['It doubles.', 'It goes away.', 'It stays the same.']), tf('sit → siting', false)),
 ];
+// Grammar, using it and not only spotting it (Dec 25 playtest): every gap question also gets a build-the-sentence version
+// (the cards include the wrong word), every "fix the mistake" gets a typed fix, and every item gets one line on why.
+const bd = (q, a, x) => ({ k: 'build', q, a, x });
+const RULE = { is: 'Use "is" for one thing or a noncount noun.', are: 'Use "are" for many things.', Is: 'Use "is" for one thing or a noncount noun.', Are: 'Use "are" for many things.',
+  many: '"many" goes with things you can count.', much: '"much" goes with things you can\'t count.', a: 'Use "a" before a consonant sound.', an: 'Use "an" before a vowel sound (a, e, i, o, u).',
+  The: 'Use "the" when we already know which one.', the: 'Use "the" when we already know which one.' };
+const PAIR = { is: 'are', are: 'is', Is: 'Are', Are: 'Is', many: 'much', much: 'many' };
+const OFTEN = 'always 100%, usually 90%, often 70%, sometimes 50%, never 0%. The "how often" word goes before the action word.';
+const clean = q => q.replace(/\s*\((Type|Spell)[^)]*\)\s*$/, '').trim();
+GRAMMAR.forEach(it => {
+  const vs = it.vs, t = vs.find(v => v.k === 'type'), c0 = vs.find(v => v.k === 'choice');
+  // a gap with is/are or many/much: build it
+  if (t && PAIR[t.a] && t.q.includes('___')) { const s = clean(t.q).replace('___', t.a); vs.push(bd('Build the sentence with the right word.', s.split(' '), [PAIR[t.a]])); it.why = `${s} ${RULE[t.a]}`; }
+  else if (t && RULE[t.a] && t.q.includes('___')) { const s = clean(t.q).replace(/^Type "a" or "an":\s*/, '').replace('___', t.a); it.why = `${s}. ${RULE[t.a]}`.replace('.. ', '. '); }
+  // fix the mistake: type the right sentence, or build it (the cards include the wrong words)
+  const fix = c0 && c0.q.startsWith('Fix the mistake: "') ? c0 : null;
+  if (fix) { const bad = fix.q.slice(18, -1), good = fix.a, gw = good.split(' '), xs = [...new Set(bad.split(' ').filter(w => !gw.includes(w)))].slice(0, 2);
+    vs.push({ k: 'type', q: `Fix it. Type the whole sentence the right way: "${bad}"`, a: good, alt: [good.replace('a lot of', 'much')], long: true }, bd(`Fix it: "${bad}" Build the right sentence.`, gw, xs));
+    it.why = `${good} ${/many|much|a lot of/.test(good) ? 'Use "many" for things you can count, "much" for things you can\'t.' : RULE[good.split(' ')[1]] || ''}`.trim(); }
+  if (!it.why && t && /^One /.test(t.q)) it.why = `${t.q.replace('___.', t.a + '.')}`;
+  if (!it.why && it.tp === 'G3') { const ing = vs.find(v => v.k === 'type' && /-ing form of "/.test(v.q));
+    if (ing) { const v0 = ing.q.match(/"([^"]+)"/)[1], w = ing.a; it.why = `${v0} → ${w}: ` + (w === v0.slice(0, -1) + 'ing' ? 'drop the "e", then add -ing.' : w === v0 + v0.slice(-1) + 'ing' ? 'double the last letter, then add -ing.' : 'just add -ing.'); }
+    else { it.why = OFTEN; const g = vs.find(v => v.k === 'type' && v.q.includes('___') && /\(([^)]+)\)$/.test(v.q));
+      if (g) { const hint = g.q.match(/\(([^)]+)\)$/)[1], s = g.q.replace(/\s*\([^)]+\)$/, '').replace('___', g.a), others = ['always', 'usually', 'often', 'sometimes', 'never'].filter(x => x !== g.a);
+        vs.push(bd(`Build the sentence: it happens ${hint}.`, s.split(' '), [others[(Math.random() * 4) | 0]])); } } }
+  if (!it.why && it.tp === 'G1') { const q = (c0 || vs[0]).q, m = q.match(/"([^"]+)" a count noun/);
+    if (m) it.why = c0.a === 'count noun' ? `You can count "${m[1]}", so it is a count noun.` : `You can't count "${m[1]}" one by one, so it is a noncount noun.`;
+    else if (vs.some(v => v.k === 'match')) it.why = 'Count nouns: you can count them (apples, pens, people). Noncount nouns: you can\'t (water, milk, rice).'; }
+  if (!it.why && vs.some(v => /negative|"some"|"any"|NEGATIVE/.test(v.q || ''))) { const neg = vs.find(v => v.k === 'order'); if (neg) { vs.push(bd(neg.q, neg.a, ['some'])); }
+    it.why = 'Use "some" in positive sentences, and "any" in negatives and questions.'; }
+  if (!it.why && c0 && RULE[c0.a]) it.why = RULE[c0.a];
+});
 
 // ======================= NUMBER ISLAND (maths: multiplying and dividing 2-digit numbers) =======================
-// these make a fresh question every time: { gen: level => version }
+// these make a fresh question every time: { gen: level => version }, level 'normal' or 'hard'.
+// Dec 25 playtest: carrying in the ones, keypad answers, and a column format where Lemon fills in each step. Still 2-digit × 1-digit
+// and 2-digit ÷ 1-digit (what the plan and the bank name); every miss shows the worked steps.
 const ri = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
-const mix = (ans, wrongs) => { const o = [String(ans)]; wrongs.forEach(w => { w = String(w); if (!o.includes(w) && w !== '0') o.push(w); }); return o.slice(0, 3); };
-function mulPair(big) { for (;;) { const n = big ? ri(5, 9) : ri(2, 4), t = ri(2, 9), o = ri(0, 9); if (o * n < 10 && t * n >= 10) return [t * 10 + o, n]; } }
-function mulQ(level, big) { const [a, n] = mulPair(big), p = a * n, t = Math.floor(a / 10), o = a % 10; const r = Math.random();
-  if (level === 'easy') return r < .7 ? ch(`${a} × ${n} = ?`, String(p), mix(p, [(t * n % 10) * 10 + o * n, p + 10, p - 10])) : ch(`${a} × ${n}: first multiply the ones. ${o} × ${n} = ?`, String(o * n), mix(o * n, [o * n + 1, o + n, t * n]));
-  if (r < .25) return nm(`Multiply the tens: ${t} tens × ${n} = how many tens?`, t * n);
-  return nm(`${a} × ${n} = ?`, p); }
+const mix = (ans, wrongs) => { const o = [String(ans)]; wrongs.forEach(w => { w = String(w); if (!o.includes(w) && w !== '0' && !w.startsWith('-')) o.push(w); }); return o.slice(0, 3); };
+// carry: true = the ones make 10 or more, false = they don't, undefined = either (about 2 in 3 carry)
+function mulPair(big, carry = Math.random() < .65) { for (;;) { const n = big ? ri(5, 9) : ri(2, 4), t = ri(1, 9), o = ri(1, 9); if ((o * n >= 10) === carry && t * 10 + o >= 12) return [t * 10 + o, n]; } }
+function mulParts(a, n) { const t = Math.floor(a / 10), o = a % 10, ones = o * n, c = Math.floor(ones / 10), d = ones % 10, tens = t * n + c; return { t, o, ones, c, d, tens, p: a * n }; }
+const mulWhy = (a, n) => { const m = mulParts(a, n); return `${a} × ${n}: ones ${m.o} × ${n} = ${m.ones}` + (m.c ? `, write ${m.d} and carry ${m.c}` : '') + `; tens ${m.t} × ${n}${m.c ? ' + ' + m.c : ''} = ${m.tens}. So ${m.p}.`; };
+const colBoard = (top, op, n) => `  ${String(top).padStart(3)}\n${op} ${String(n).padStart(3)}\n ────`;
+function mulSteps(a, n) { const m = mulParts(a, n);
+  return { k: 'steps', q: `Work it out in columns: ${a} × ${n}`, board: colBoard(a, '×', n), answer: `${m.p}`, why: mulWhy(a, n), steps: [
+    { q: `Ones: ${m.o} × ${n} = ?`, a: String(m.ones), done: `${m.o} × ${n} = ${m.ones}` },
+    { q: `Write ${m.d} in the ones. How many tens do you carry?`, a: String(m.c), done: `write ${m.d}, carry ${m.c}` },
+    { q: `Tens: ${m.t} × ${n} + ${m.c} = ?`, a: String(m.tens), done: `${m.t} × ${n} + ${m.c} = ${m.tens}` },
+    { q: `So ${a} × ${n} = ?`, a: String(m.p), done: `${a} × ${n} = ${m.p}` }] }; }
+function mulQ(level, big) { const [a, n] = mulPair(big || level === 'hard' && Math.random() < .6), m = mulParts(a, n), r = Math.random(), why = mulWhy(a, n);
+  if (level !== 'hard' && r < .3) return { ...ch(`${a} × ${n} = ?`, String(m.p), mix(m.p, [m.c ? m.t * n * 10 + m.d : m.p + 10, (m.tens + 1) * 10 + m.d, m.p - 10])), why };
+  if (r < (level === 'hard' ? .45 : .65)) return { ...nm(`${a} × ${n} = ?`, m.p), why };
+  return mulSteps(a, n); }
 const NAMES = ['Dash', 'Brick', 'Tops', 'Grandpa Bronto', 'the baby raptors'];
 const THINGS = [['nest', 'nests', 'eggs'], ['basket', 'baskets', 'apples'], ['box', 'boxes', 'crayons'], ['bag', 'bags', 'leaves'], ['row', 'rows', 'chairs'], ['shelf', 'shelves', 'books']];
-function mulWord(level) { const [a, n] = mulPair(Math.random() < .5), [one, ones, many] = THINGS[ri(0, THINGS.length - 1)], p = a * n;
-  const q = `There are ${n} ${ones}. Each ${one} has ${a} ${many}. How many ${many} are there?`; return level === 'easy' ? ch(q, String(p), mix(p, [a + n, p + 10, p - n])) : nm(q, p); }
+function mulWord(level) { const [a, n] = mulPair(Math.random() < .5), [one, ones, many] = THINGS[ri(0, THINGS.length - 1)], m = mulParts(a, n);
+  const q = `There are ${n} ${ones}. Each ${one} has ${a} ${many}. How many ${many} are there?`, why = `${n} ${ones} of ${a}: ` + mulWhy(a, n);
+  return level !== 'hard' && Math.random() < .3 ? { ...ch(q, String(m.p), mix(m.p, [a + n, m.c ? m.t * n * 10 + m.d : m.p + 10, m.p - n])), why } : { ...nm(q, m.p), why }; }
 function divPair(rem) { for (;;) { const d = ri(2, 9), q = ri(10, 49), r = rem ? ri(1, d - 1) : 0, x = q * d + r; if (x >= 20 && x <= 99) return [x, d, q, r]; } }
 const qr = (q, r) => r ? q + 'R' + r : String(q);
-function divQ(level, rem) { const [x, d, q, r] = divPair(rem); const ans = qr(q, r), R0 = Math.random();
-  if (level === 'easy') return R0 < .7 ? ch(`${x} ÷ ${d} = ?`, ans, mix(ans, [qr(q + 1, r), qr(q, (r + 1) % d || 1), qr(q - 1, r)])) : ch(`${x} ÷ ${d}: first divide the tens. ${Math.floor(x / 10)} tens ÷ ${d} = ?`, String(Math.floor(Math.floor(x / 10) / d)), mix(Math.floor(Math.floor(x / 10) / d), [Math.floor(x / 10), d, Math.floor(Math.floor(x / 10) / d) + 1]));
-  if (rem && R0 < .25) return nm(`${x} ÷ ${d} = ${q} R ?  What is the remainder?`, r);
-  if (rem && R0 < .4) return nm(`Check it: ${q} × ${d} + ${r} = ?`, x);
-  return { ...nm(`${x} ÷ ${d} = ?${rem ? ' (Use R for the remainder.)' : ''}`, ans), rem: true }; }
-function divWord(level) { const rem = Math.random() < .6, [x, d, q, r] = divPair(rem), [one, ones, many] = THINGS[ri(0, THINGS.length - 1)];
+function divParts(x, d) { const T = Math.floor(x / 10), O = x % 10, q1 = Math.floor(T / d), r1 = T - q1 * d, m = r1 * 10 + O, q2 = Math.floor(m / d), r = m - q2 * d; return { T, O, q1, r1, m, q2, r, q: q1 * 10 + q2 }; }
+const divWhy = (x, d) => { const p = divParts(x, d); return `${x} ÷ ${d}: tens ${p.T} ÷ ${d} = ${p.q1}` + (p.r1 ? ` with ${p.r1} left, so bring down to make ${p.m}` : `, bring down the ${p.O}`) + `; ${p.m} ÷ ${d} = ${p.q2}` + (p.r ? ` with ${p.r} left over` : '') + `. So ${qr(p.q, p.r)}.`; };
+function divSteps(x, d) { const p = divParts(x, d), st = [
+    { q: `Tens: ${p.T} ÷ ${d} = ?`, a: String(p.q1), done: `${p.T} ÷ ${d} = ${p.q1}` },
+    { q: `Tens left over: ${p.T} − ${p.q1 * d} = ?`, a: String(p.r1), done: `${p.r1} ten${p.r1 === 1 ? '' : 's'} left` },
+    { q: `Bring down the ${p.O} to make ${p.m}. ${p.m} ÷ ${d} = ?`, a: String(p.q2), done: `${p.m} ÷ ${d} = ${p.q2}` }];
+  if (p.r) st.push({ q: `Left over: ${p.m} − ${p.q2 * d} = ?`, a: String(p.r), done: `remainder ${p.r}` });
+  st.push({ q: `So ${x} ÷ ${d} = ?${p.r ? ' (Use R.)' : ''}`, a: qr(p.q, p.r), done: `${x} ÷ ${d} = ${qr(p.q, p.r)}` });
+  return { k: 'steps', q: `Work it out: ${x} ÷ ${d}`, board: `${d} ) ${x}`, answer: qr(p.q, p.r), why: divWhy(x, d), steps: st }; }
+function divQ(level, rem) { const [x, d, q, r] = divPair(rem), ans = qr(q, r), R0 = Math.random(), why = divWhy(x, d);
+  if (level !== 'hard' && R0 < .3) return { ...ch(`${x} ÷ ${d} = ?`, ans, mix(ans, [qr(q + 1, r), qr(q, r ? (r + 1) % d || 1 : 1), qr(q - 1, r)])), why };
+  if (rem && R0 < .4) return { ...nm(`Check it: ${q} × ${d} + ${r} = ?`, x), why: `${q} × ${d} = ${q * d}, and ${q * d} + ${r} = ${x}.` };
+  if (R0 < (level === 'hard' ? .6 : .7)) return { ...nm(`${x} ÷ ${d} = ?${rem ? ' (Use R for the remainder.)' : ''}`, ans), rem, why };
+  return divSteps(x, d); }
+function divWord(level) { const rem = Math.random() < .6, [x, d, q, r] = divPair(rem), [one, ones, many] = THINGS[ri(0, THINGS.length - 1)], why = divWhy(x, d);
   const base = `${x} ${many} are shared equally into ${d} ${ones}.`;
-  if (level === 'easy') return ch(base + ' How many go in each ' + one + (rem ? ', and how many are left over?' : '?'), rem ? `${q} each, ${r} left over` : String(q), rem ? [`${q} each, ${r} left over`, `${q + 1} each, ${r} left over`, `${q} each, ${r + 1} left over`] : mix(q, [q + 1, q - 1, x - d]));
-  return Math.random() < .5 || !rem ? nm(base + ' How many go in each ' + one + '?', q) : nm(base + ' How many are left over?', r); }
+  if (level !== 'hard' && Math.random() < .3) return { ...ch(base + ' How many go in each ' + one + (rem ? ', and how many are left over?' : '?'), rem ? `${q} each, ${r} left over` : String(q), rem ? [`${q} each, ${r} left over`, `${q + 1} each, ${r} left over`, `${q} each, ${r + 1 < d ? r + 1 : r - 1} left over`] : mix(q, [q + 1, q - 1, x - d])), why };
+  return Math.random() < .5 || !rem ? { ...nm(base + ' How many go in each ' + one + '?', q), why } : { ...nm(base + ' How many are left over?', r), why }; }
 const N = (tp, name, gen) => ({ s: 'Maths', tp, name, gen });
 const MATHS = [
-  N('N1', 'mul', l => mulQ(l, false)), N('N1', 'mul2', l => mulQ(l, false)), N('N1', 'mulsteps', l => { const [a, n] = mulPair(false); return l === 'easy' ? ch(`${a} × ${n}. Which do you multiply first?`, 'the ones', ['the ones', 'the tens']) : nm(`${a} × ${n} = ?`, a * n); }),
-  N('N2', 'mulbig', l => mulQ(l, true)), N('N2', 'mulbig2', l => mulQ(l, true)), N('N2', 'mulfact', l => { const a = ri(2, 9), b = ri(2, 9); return l === 'easy' ? ch(`${a} × ${b} = ?`, String(a * b), mix(a * b, [a * b + a, a * b - b, a + b])) : nm(`${a} × ${b} = ?`, a * b); }),
+  N('N1', 'mul', l => mulQ(l, false)), N('N1', 'mul2', l => mulQ(l, false)), N('N1', 'mulsteps', l => { const [a, n] = mulPair(false, true); return mulSteps(a, n); }),
+  N('N2', 'mulbig', l => mulQ(l, true)), N('N2', 'mulbig2', l => mulQ(l, true)), N('N2', 'mulfact', l => { const a = ri(3, 9), b = ri(3, 9), why = `${a} × ${b} = ${a * b}.`; return l !== 'hard' && Math.random() < .3 ? { ...ch(`${a} × ${b} = ?`, String(a * b), mix(a * b, [a * b + a, a * b - b, a * (b + 1) - 1])), why } : { ...nm(`${a} × ${b} = ?`, a * b), why }; }),
   N('N3', 'mulword', mulWord), N('N3', 'mulword2', mulWord), N('N3', 'mulmix', l => mulQ(l, Math.random() < .5)),
-  N('N4', 'div', l => divQ(l, false)), N('N4', 'div2', l => divQ(l, false)), N('N4', 'divfact', l => { const d = ri(2, 9), q = ri(2, 9); return l === 'easy' ? ch(`${d * q} ÷ ${d} = ?`, String(q), mix(q, [q + 1, q - 1, d])) : nm(`${d * q} ÷ ${d} = ?`, q); }),
-  N('N5', 'divrem', l => divQ(l, true)), N('N5', 'divrem2', l => divQ(l, true)), N('N5', 'remrule', l => { const d = ri(3, 9); return l === 'easy' ? ch(`When you divide by ${d}, the remainder must be…`, `less than ${d}`, [`less than ${d}`, `more than ${d}`, `exactly ${d}`]) : nm(`Dividing by ${d}: what is the biggest remainder you can have?`, d - 1); }),
+  N('N4', 'div', l => divQ(l, false)), N('N4', 'divsteps', l => { const [x, d] = divPair(Math.random() < .5); return divSteps(x, d); }), N('N4', 'divfact', l => { const d = ri(3, 9), q = ri(3, 9), why = `${d} × ${q} = ${d * q}, so ${d * q} ÷ ${d} = ${q}.`; return l !== 'hard' && Math.random() < .3 ? { ...ch(`${d * q} ÷ ${d} = ?`, String(q), mix(q, [q + 1, q - 1, d + 1])), why } : { ...nm(`${d * q} ÷ ${d} = ?`, q), why }; }),
+  N('N5', 'divrem', l => divQ(l, true)), N('N5', 'divrem2', l => divQ(l, true)), N('N5', 'remrule', l => { const d = ri(3, 9), why = `When you divide by ${d}, the remainder is always less than ${d}, so the biggest is ${d - 1}.`; return Math.random() < .4 && l !== 'hard' ? { ...ch(`When you divide by ${d}, the remainder must be…`, `less than ${d}`, [`less than ${d}`, `more than ${d}`, `exactly ${d}`]), why } : { ...nm(`Dividing by ${d}: what is the biggest remainder you can have?`, d - 1), why }; }),
   N('N6', 'divword', divWord), N('N6', 'divword2', divWord), N('N6', 'mixed', l => Math.random() < .5 ? mulWord(l) : divWord(l)),
 ];
 
+// an item with no typed version of its own gets one: type the short answer to its own question (with the first letter as a clue)
+const PRODK = ['type', 'tiles', 'num', 'order', 'build', 'steps'];
+[...STORY, ...SCIENCE].forEach(it => { if (it.vs.some(v => typeof v !== 'function' && PRODK.includes(v.k))) return;
+  const c = it.vs.find(v => v.k === 'choice' && /^[a-zA-Z ]{3,16}$/.test(v.a) && v.a.split(' ').length <= 2 && !/^(Yes|No)$/i.test(v.a));
+  if (c) it.vs.push(ty(`${c.q.replace(/…$/, ' ___.')} (${c.a[0]}…)`, c.a.replace(/^(a|an|the) /i, ''), [c.a])); });
 export const FINALS = [...STORY, ...WORD, ...GRAMMAR, ...SCIENCE, ...MATHS];
 export const byTp = tp => FINALS.filter(it => it.tp === tp);
 export const bySubject = s => FINALS.filter(it => it.s === s);
