@@ -717,3 +717,6 @@ body.home-in .home-room{display:block}
 .place-label.shop-locked { display: none !important; }
 /* Grammar Street: one label per home (lesson and progress), tappable */
 .label3d.gs-label{font:800 16px/1 inherit;font-family:inherit;padding:9px 13px;min-height:40px;background:#FFFDF4;color:var(--ink);border:3px solid var(--ink);border-radius:999px;box-shadow:0 3px 0 var(--ink);cursor:pointer}
+
+/* a finished station: trophy instead of a progress bar */
+.place-label .stars.trophy{color:var(--sun-d);font-size:16px}

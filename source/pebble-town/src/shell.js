@@ -20,7 +20,15 @@ export function registerArea(a) { AREAS[a.id] = a; }
 
 // ---------------------------------------------------------------- progress per place (0..1)
 const cnt = (pref, test = r => r.box >= 1) => Object.entries(S.items).filter(([k, r]) => k.startsWith(pref) && test(r)).length;
-export function progressOf(area) {
+// Finals practice at a mainland station (not on its Midterm shelf) finishes that station's building if it isn't done yet:
+// every right answer adds FIN_STEP to the station's bar, on top of her midterm progress, which is never lowered.
+export const FIN_STEP = 0.025;
+// (not the Train Station: it has no Midterm shelf and every right answer there already builds it)
+const FIN_AREAS = () => ST.BUILD_AREAS.filter(a => a !== 'train');
+const finCredit = area => FIN_AREAS().includes(area) ? (S.bricks['fin_' + area] || 0) * FIN_STEP : 0;
+export function progressOf(area) { return area === 'storm' ? midtermProgress(area) : Math.min(1, midtermProgress(area) + finCredit(area)); }
+// what her midterm work alone earned (the trophy shows these stars)
+export function midtermProgress(area) {
   switch (area) {
     case 'signs': return SPELLING.reduce((a, s) => a + Math.min(3, (S.items['sp:' + s.w] || { box: 0 }).box), 0) / (SPELLING.length * 3);
     case 'train': return Math.min(1, (S.bricks.train || 0) / 45);
@@ -44,8 +52,10 @@ function labelHTML(area) {
     return `<span>${PLACE_NAMES[area]}</span>${sub}`;
   }
   if (RAIL.met() && area === 'train') return `<span>${PLACE_NAMES[area]} 🚂</span>${RAIL.isOpen() ? '<span class="stars go">Ride the train!</span>' : ''}`;
-  if (RAIL.met() && RAIL.openShops().includes(area)) { const j = RAIL.jobLine(area); return `<span>${PLACE_NAMES[area]}</span>${j ? `<span class="stars go">${j}</span>` : ''}`; }
+  if (RAIL.met() && !RAIL.isOpen() && RAIL.openShops().includes(area)) { const j = RAIL.jobLine(area); return `<span>${PLACE_NAMES[area]}</span>${j ? `<span class="stars go">${j}</span>` : ''}`; }
   const p = progressOf(area), toStar = Math.min(1, p / ST.READY);
+  // finished: a trophy instead of a progress bar
+  if (p >= 1 && area !== 'storm') return `<span>${PLACE_NAMES[area]}</span><span class="stars trophy">🏆 ★★★</span>`;
   const pc = Math.round((p < ST.READY ? toStar : p) * 100);
   return `<span>${PLACE_NAMES[area]}</span><span class="bar${p < ST.READY ? ' first' : ''}"><i style="--p:${pc}%"></i></span><span class="stars">${starsOf(p)}</span>`;
 }
@@ -253,6 +263,8 @@ async function celebrateInner() {
     else if (a !== 'storm' && p >= ST.READY && b < ST.READY) { sfx('fanfare'); bigToast(`★ ${PLACE_NAMES[a]}!`); await pip(`${PLACE_NAMES[a]} got a ★!`, { mood: 'happy' }); }
     else if (a !== 'storm') await pip(p < ST.READY ? `The ${PLACE_NAMES[a]} is growing!` : `The ${PLACE_NAMES[a]} is growing!`, { mood: 'happy' });
   }
+  if (RAIL.isOpen() && !S.story.shopsBack) await shopsReopen();
+  if (!S.story.town100 && ST.BUILD_AREAS.every(a => progressOf(a) >= 1)) await townMedal();
   const arrived = syncPeople(true);
   if (arrived.length) await ST.welcomeArrivals(arrived);
   if (newWords.length) {
@@ -270,6 +282,20 @@ async function celebrateInner() {
   if (!changed.length && !arrived.length) await overview(900);
   else { await wait(300); overview(1200); }
   before = null;
+}
+// the finals begin: every shop in town opens again (once)
+async function shopsReopen() {
+  S.story.shopsBack = Date.now(); save(); refreshLabels(); await overview(900); sfx('fanfare'); F.cheerAll(6);
+  await ST.talk('mayor', 'Big news! Every shop in Pebble Town is open again.');
+  await ST.talk('mayor', 'Practise there for the big test. It will finish the last buildings in town, too!'); ST.talkEnd();
+}
+// every building on the main island is finished: the Mayor gives her the Pebble Town medal (once)
+async function townMedal() {
+  S.story.town100 = Date.now(); save(); await overview(900); sfx('fanfare'); confetti(innerWidth / 2, innerHeight / 3, 120); F.cheerAll(8);
+  await ST.talk('mayor', 'Every building in Pebble Town is finished. You built the whole town!');
+  await ST.talk('mayor', 'This is the Pebble Town medal. It is for you!');
+  bigToast('🏅 Pebble Town medal!');
+  await ST.talk('mayor', 'Now the town is Central Station. Practise here, and the trains will carry it out to the islands.'); ST.talkEnd();
 }
 export function bigToast(t) { const e = h('div', { class: 'toast-big' }, t); document.body.append(e); e.animate([{ transform: 'translateX(-50%) scale(.3)', opacity: 0 }, { transform: 'translateX(-50%) scale(1.1)', opacity: 1, offset: .2 }, { transform: 'translateX(-50%) scale(1)', opacity: 1, offset: .8 }, { transform: 'translateX(-50%) scale(1)', opacity: 0 }], { duration: 2600 }).onfinish = () => e.remove(); }
 
@@ -329,6 +355,8 @@ export async function playRound(ui, { n, ask, again }) {
   }
   giveCoins(3); const card = curCard; if (card) { const st = starsFor(right, n); S.done = S.done || {}; S.done[card] = Math.max(S.done[card] || 0, st); save(); }
   if (current) { RAIL.roundDone(current.id, starsFor(right, n), shelfOn()); GS.roundDone(current.id, starsFor(right, n)); }
+  // finals practice at a mainland station also builds its unfinished building
+  if (current && !shelfOn() && right && FIN_AREAS().includes(current.id)) { const k = 'fin_' + current.id; S.bricks[k] = (S.bricks[k] || 0) + right; save(); }
   await results(ui, right, n, again);
 }
 const starsFor = (right, n) => { const r = right / n; return r >= 0.9 ? 3 : r >= 0.6 ? 2 : 1; };
@@ -490,9 +518,9 @@ function missionChip() {
 function chapterPanel() {
   if (!S.story.finale) return null; const b = WI.buildStats();
   const rows = WBR.BRIDGE_ORDER.map(k => h('tr', {}, h('td', {}, WBR.isleName(k)), h('td', {}, WBR.bridgeDone(k) ? h('b', { style: { color: '#2A6E40' } }, '🌉 open') : `🌉 ${WBR.bridgeMarks(k)}/${WB_N} planks`), h('td', {}, k === 'word' ? `🔨 ${b.built}/${b.total} built` : '')));
-  return h('div', {}, RAIL.checklist(a => WALK.isOn() ? WALK.toPlace(a) : openArea(a)) || '', h('h3', { style: { margin: '0 0 6px' } }, 'Chapter 2 · The fog is lifting'),
-    h('ol', { class: 'mission-steps' }, h('li', {}, 'The Lighthouse light clears more fog every week.'), h('li', {}, 'Build the weekly bridge to a new island.'), h('li', {}, 'Practise with Builder Bob to build homes for new friends.')),
-    h('table', { class: 'report' }, ...rows), h('p', { style: { margin: '10px 0 0', opacity: .75 } }, '✓ Chapter 1: you saved Pebble Town!'));
+  return h('div', {}, RAIL.checklist(a => WALK.isOn() ? WALK.toPlace(a) : openArea(a)) || '', h('h3', { style: { margin: '0 0 6px' } }, 'Chapter 2 · Connect the islands'),
+    h('ol', { class: 'mission-steps' }, h('li', {}, 'Bring the train to every island before Exam Day.'), h('li', {}, 'Practise at the stations to finish the last buildings in town.'), h('li', {}, 'Practise with Builder Bob to build homes for new friends.')),
+    h('table', { class: 'report' }, ...rows), h('p', { style: { margin: '10px 0 0', opacity: .75 } }, '✓ Chapter 1: you saved Pebble Town!' + (S.story.town100 ? ' 🏅' : '')));
 }
 // the sea chart: where the islands are and what this week's work is
 function openSeaChart() {
@@ -501,13 +529,13 @@ function openSeaChart() {
   const card = (icon, name, line, ...btns) => h('div', { class: 'sea-card' }, h('div', { class: 'big-emoji' }, icon), h('b', {}, name), h('small', {}, line), h('div', { class: 'sea-btns' }, ...btns));
   const ov = h('div', { class: 'overlay', onclick: e => { if (e.target === ov) ov.remove(); } }, h('div', { class: 'panel sea' },
     h('button', { class: 'btn small paper close', onclick: () => ov.remove() }, 'Close'), h('h2', {}, '🗺 Sea chart'),
-    h('p', { class: 'sea-note' }, 'The Lighthouse light clears a little more fog every week.'),
+    h('p', { class: 'sea-note' }, 'Four islands, one train. Bring the train to every island before Exam Day!'),
     h('div', { class: 'sea-grid' },
       card('📖', 'Word Island', wDone ? `🌉 open · 🔨 ${b.built}/${b.total} built` : `🌉 ${WBR.bridgeMarks('word')}/${WB_N} planks`,
         ...(wDone ? [btn('green', '🔨 Builder Bob', () => window.dispatchEvent(new Event('workshop'))), btn('paper', 'Visit', () => goTo('word'))] : [btn('green', '🌉 Build the bridge', () => window.dispatchEvent(new CustomEvent('bridge', { detail: 'word' }))), btn('paper', 'Look', () => goTo('word'))])),
       card('✏️', 'Grammar Isle', !wDone ? '🔒 finish the first bridge' : gDone ? `🏠 Grammar Street · ${GS.streetLine()}` : `🌉 ${WBR.bridgeMarks('grammar')}/${WB_N} planks`,
         ...(!wDone ? [] : gDone ? [btn('green', '🏠 Help build', () => window.dispatchEvent(new CustomEvent('gstreet', { detail: null }))), btn('paper', 'Visit', () => goTo('grammar'))] : [btn('green', '🌉 Build the bridge', () => window.dispatchEvent(new CustomEvent('bridge', { detail: 'grammar' }))), btn('paper', 'Look', () => goTo('grammar'))])),
-      card('🌫', 'More islands', 'Waiting in the fog…'))));
+      card('🌱', 'Nature Isle and Number Isle', 'Coming soon: their bridges are being fixed.'))));
   document.body.append(ov);
 }
 const runBridge = key => { busy = true; WBR.openBridge(key, HOOKS).then(async () => { if (WBR.bridgeDone('word') && !S.story.gramIntro) await WI.grammarIntro(HOOKS); if (key === 'word' && WBR.bridgeDone('word')) WI.syncWordIsle(true); }).finally(() => { busy = false; }); };
@@ -535,3 +563,6 @@ window.addEventListener('wordisle', () => window.dispatchEvent(new CustomEvent('
 window.addEventListener('workshop', e => { if (busy || current) return; sfx('pop');
   if (!WBR.bridgeDone('word')) { pip('First build the bridge to Word Island!', { hold: 3000 }); return; }
   WI.syncWordIsle(true); busy = true; WI.openWorkshop(HOOKS, e.detail).finally(() => { busy = false; if (WALK.isOn()) WALK.recenter(); }); });
+
+// test tools: station progress and opening/leaving a station
+T.progressOf = progressOf; T.openArea = a => openArea(a); T.leaveArea = () => leaveArea(); T.addFin = (a, n) => { S.bricks['fin_' + a] = (S.bricks['fin_' + a] || 0) + n; save(); };

@@ -21,6 +21,8 @@ export function mergeSaves(win, other) { const o = JSON.parse(JSON.stringify(win
   // Word Island: keep everything either copy has built or unlocked
   if (other.home && (!o.home || (other.home.rev || 0) > (o.home.rev || 0))) o.home = JSON.parse(JSON.stringify(other.home));
   if (other.wi) { const w = o.wi = o.wi || {}; for (const f of ['ok', 'parts', 'decor', 'land']) { w[f] = w[f] || {}; for (const [k, v] of Object.entries(other.wi[f] || {})) if (typeof v !== 'number' ? !w[f][k] : !(w[f][k] >= v)) w[f][k] = v; } }
+  // station counters (finals practice finishing a building) never go backwards
+  if (other.bricks) { const bk = o.bricks = o.bricks || {}; for (const [k, v] of Object.entries(other.bricks)) if (!(bk[k] >= v)) bk[k] = v; }
   if (other.me) { if (!o.me) o.me = JSON.parse(JSON.stringify(other.me)); else o.me.own = [...new Set([...(o.me.own || []), ...(other.me.own || [])])]; }
   if (other.gs) { const g = o.gs = o.gs || { h: {}, pend: [] }; g.h = g.h || {}; for (const [k, v] of Object.entries(other.gs.h || {})) if (!(g.h[k] >= v)) g.h[k] = v; g.pend = [...new Set([...(g.pend || []), ...(other.gs.pend || [])])]; }
   if (other.rail) { const r = o.rail = o.rail || {}; for (const f of ['met', 'open', 'l2']) if (other.rail[f]) r[f] = other.rail[f]; r.jobs = r.jobs || {}; for (const [k, v] of Object.entries(other.rail.jobs || {})) if (!(r.jobs[k] >= v)) r.jobs[k] = v; }

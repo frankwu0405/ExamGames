@@ -934,6 +934,7 @@ function isleBase(I) {
   for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2; b.ball(0.9, 0x8C6A48, Math.cos(a) * I.r * 0.62, -3.5 - (i % 3), Math.sin(a) * I.r * 0.62); }
   // fog over the island until its bridge is done
   I.fogMat = new THREE.MeshBasicMaterial({ color: 0xF4F7FA, transparent: true, opacity: I.later ? 0.9 : 0.72, depthWrite: false });
+  I.fogMat.visible = false;   // before the finals nothing is hidden: every island shows, unbuilt ones as building sites
   const puffs = [];
   if (I.later) {   // not reached yet: the whole island, top to bottom, sits inside one lumpy cloud bank — only a faint shape shows
     const core = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), I.fogMat); core.scale.set(I.r * 1.4, I.r * 1.0, I.r * 1.4); core.position.y = -I.r * 0.42; g.add(core);
@@ -1102,7 +1103,8 @@ export function bridgeLay(key, i, gold) {
 export function bridgePost(key, k) { const W = BR[key], p = W && W.posts[k - 1]; if (!p) return; p.visible = true; W.ropes[k - 1].forEach(r => r.visible = true);
   const t0 = performance.now(); p.scale.set(1, 0.01, 1); const step = () => { const q = Math.min(1, (performance.now() - t0) / 500); p.scale.y = 0.01 + 0.99 * (1 - Math.pow(1 - q, 3)); if (q < 1) requestAnimationFrame(step); }; step();
   sparkles(p.position.x, p.position.y + 1.6, p.position.z, 24); }
-export function bridgeFog(key, frac) { const I = ISLES[key]; if (I && I.fogMat) { I.fogMat.opacity = 0.72 * (1 - Math.min(1, frac) * 0.85); I.fogMat.visible = frac < 1; } }
+// the fog is gone for good (finals plan): kept as a no-op so the bridge code can still call it
+export function bridgeFog(key) { const I = ISLES[key]; if (I && I.fogMat) I.fogMat.visible = false; }
 export function bridgeGate(key, open, animate = true) {
   const W = BR[key], I = ISLES[key]; if (!W || !W.gate) return; const target = open ? 1.45 : 0, t0 = performance.now();
   const step = () => { const q = animate ? Math.min(1, (performance.now() - t0) / 1200) : 1; W.gate.doors.forEach((d, i) => d.rotation.y = (i ? 1 : -1) * target * q); if (q < 1) requestAnimationFrame(step); }; step();
@@ -1114,7 +1116,7 @@ export function bridgeFocus(key, i, ms = 900) { const W = BR[key]; const p = W.p
 export function bridgeWide(key, ms = 1400) { const W = BR[key]; const p = W.point(0.5); return fly(p.clone().addScaledVector(W.dir, -4).addScaledVector(W.n, 24 * (W.side || 1)).setY(p.y + 9), p.clone().addScaledVector(W.dir, 2).setY(p.y - 3), ms); }
 export function isleView(key) { const I = ISLES[key], p = I.pos, r = I.r;
   return key === 'grammar' ? { pos: new THREE.Vector3(p.x + r * 0.9, p.y + r * 1.25, p.z + r * 2.0), target: new THREE.Vector3(p.x, p.y + 1, p.z) }
-    : I.later ? { pos: new THREE.Vector3(p.x + r * 0.6, p.y + r * 1.9, p.z + r * 2.8), target: new THREE.Vector3(p.x, p.y + 0.5, p.z) }   // still in fog: look from further off
+    : I.later ? { pos: new THREE.Vector3(p.x + r * 0.6, p.y + r * 1.9, p.z + r * 2.8), target: new THREE.Vector3(p.x, p.y + 0.5, p.z) }   // not reached yet: look from further off
     : { pos: new THREE.Vector3(p.x - r * 0.4, p.y + r * 1.25, p.z + r * 2.0), target: new THREE.Vector3(p.x, p.y + 0.5, p.z + 1) }; }
 // an island not discovered yet is not there at all (Grammar Isle appears when Word Island's bridge is done)
 export function isleShown(key, on) { const I = ISLES[key], W = BR[key]; if (!I || !I.group) return; I.hidden = !on; I.group.visible = on; if (W) { W.group.visible = on; if (W.gate) W.gate.gate.visible = on; } }

@@ -25,9 +25,11 @@ const st = () => (S.rail = S.rail || { jobs: {} });
 // The Train Station is for riding the train; the Lighthouse and home are always open.
 const SECTIONS = [{ key: 'word', areas: ['detective', 'signs', 'library'] }];
 export const openShops = () => SECTIONS[0].areas;
-// Frank, Dec 5: once the line is open, EVERY mainland shop closes (signs hidden) until they reopen before the finals with a new story.
-export const shopLocked = area => met() && area !== 'train' && area !== 'storm' && area !== 'home' && (isOpen() || !openShops().includes(area));
-export const closedLine = name => isOpen() ? `${name} is closed for now. It will open again before the big test!` : `${name} is closed for now. It will help with a later part of the railway!`;
+// Frank, Dec 5: once the line is open, the mainland shops closed until they reopened before the finals with a new story.
+// Finals plan (Dec 25): that time is now. Once Line 1 is open every shop is open again (Central Station); while Line 1 is
+// still being built, only its three helper shops are open.
+export const shopLocked = area => met() && !isOpen() && area !== 'train' && area !== 'storm' && area !== 'home' && !openShops().includes(area);
+export const closedLine = name => `${name} is closed for now. It will help with a later part of the railway!`;
 T.shopLocked = shopLocked;
 export const met = () => !!st().met;
 export const isOpen = () => !!st().open;
