@@ -184,7 +184,7 @@ export async function duel(foe, { hp = 3, keep = false, finish = true, title } =
     F.circling = true; const ok = await X.ask(); F.circling = false; me.add.neckYaw = me.add.headYaw = foe.add.neckYaw = foe.add.headYaw = 0;
     if (ok) { F.foeHp--; X.tags.pips(F.hp, F.foeHp); if (F.foeHp === 0) await (finish ? finisher(me, foe) : knockBack(me, foe)); else await combos[ci++ % combos.length](me, foe); }
     else if (F.guard) { F.guard = false; await guardBlock(foe, me); }
-    else { F.hp--; X.tags.pips(F.hp, F.foeHp); if (F.hp <= 0) break; await foeMoves[F.fi++ % 3](foe, me); if (F.hp === 1) say('Tops', 'Dash is hurt! One leaf left. Read it slowly.', 3000); }
+    else { F.hp--; X.tags.pips(F.hp, F.foeHp); if (F.hp <= 0) { if (X.useSpare && await X.useSpare()) { F.hp = 1; X.tags.pips(F.hp, F.foeHp); } else break; } await foeMoves[F.fi++ % 3](foe, me); if (F.hp === 1) say('Tops', 'Dash is hurt! One leaf left. Read it slowly.', 3000); }
     if (F.foeHp > 0) circleFrom();
   }
   F.on = false; X.tags.show(false);
@@ -253,7 +253,7 @@ export async function pack(raptors, { keep = false, title = 'Sand Raptors', bann
     const alive = raptors.filter(r => r.alive);
     if (ok) { await packKill(me, F.target, alive.length === 1); X.tags.pips(F.hp, raptors.filter(r => r.alive).length); }
     else if (F.guard) { F.guard = false; await guardBlock(F.target, me); }
-    else { F.hp--; X.tags.pips(F.hp, alive.length); if (F.hp <= 0) break; await packBite(me); if (F.hp === 1) say('Tops', 'Dash is hurt! One leaf left!', 2800); }
+    else { F.hp--; X.tags.pips(F.hp, alive.length); if (F.hp <= 0) { if (X.useSpare && await X.useSpare()) { F.hp = 1; X.tags.pips(F.hp, alive.length); } else break; } await packBite(me); if (F.hp === 1) say('Tops', 'Dash is hurt! One leaf left!', 2800); }
   }
   F.on = false; X.tags.show(false); F.pack = null;
   if (F.hp <= 0) { await taken(raptors.filter(r => r.alive)); return false; }
@@ -334,7 +334,7 @@ export async function breakCage(cage, captives) {
   sound('grow'); await tween(.8, k => cage.open(eOut(k))); captives.forEach(c => { setMood(c, 'happy', 6); });
   for (const c of captives) { const out = ground(cage.front().clone().addScaledVector(rightOf(dirTo(ins, a)), (captives.indexOf(c) - (captives.length - 1) / 2) * 2.5)); face(c, out);
     play(c, 'jump', { speed: 1.2 }); glide(c, out, .9, 'walk'); }
-  await wait(1, true); captives.forEach(c => { face(c, a); c.look = a.B.head.getWorldPosition(V()); }); sound('pop', 1); say('Tops', 'They\'re free! Run home, little ones!', 2600);
+  await wait(1, true); captives.forEach(c => { face(c, a); c.look = a.B.head.getWorldPosition(V()); }); sound('pop', 1); say('Tops', 'They\'re free! Off to Glow Lagoon, little ones!', 2600);
   captives.forEach(c => { c.add.headPitch = .3; }); await tween(.6, k => captives.forEach(c => { c.add.headPitch = Math.sin(k * Math.PI * 4) * .3; }));
   // they run off south, toward the valley
   const home = X.HOME; captives.forEach(c => { face(c, home); c.base = 'run'; c.speed = 1.2; });

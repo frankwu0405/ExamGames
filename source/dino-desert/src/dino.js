@@ -9,7 +9,7 @@ import GLB from './glbs.js';
 const T = {};
 export async function loadModels() {
   const L = new GLTFLoader(); L.setMeshoptDecoder(MeshoptDecoder);
-  for (const k of ['raptor', 'trex', 'trike', 'para']) {
+  for (const k of ['raptor', 'trex', 'trike', 'para', 'stego', 'apato']) {
     const bin = Uint8Array.from(atob(GLB[k]), c => c.charCodeAt(0));
     const gl = await L.parseAsync(bin.buffer, '');
     const clips = {}; gl.animations.forEach(a => { const n = a.name.split('_').pop().toLowerCase(); clips[n] = a; });

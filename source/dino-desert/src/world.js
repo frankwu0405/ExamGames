@@ -149,7 +149,8 @@ banner(STOPS.scar.c.x + 14, STOPS.scar.c.z - 16); banner(STOPS.scar.c.x - 22, ST
   [[-2.6, 2.2], [2.6, 2.2], [-2.6, -2.2], [2.6, -2.2]].forEach(([x, z]) => { const w = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, .3, 10), wood2); w.rotation.x = Math.PI / 2; w.position.set(x, 1, z); wg.add(w); });
   for (let i = 0; i < 5; i++) { const st = new THREE.Mesh(new THREE.DodecahedronGeometry(.8 + rand() * .4, 0), rockM2); st.position.set(-2.4 + i * 1.2, 2.3, (rand() - .5) * 2); wg.add(st); } add(wg);
   const post = new THREE.Mesh(new THREE.CylinderGeometry(.35, .4, 3.2, 7), wood); const pp = V(c.x - 6, 0, c.z - 2); post.position.set(pp.x, groundY(pp.x, pp.z) + 1.6, pp.z); add(post);
-  STOPS.fort.post = post.position.clone(); STOPS.fort.inside = V(c.x - 1, 0, c.z - 1); }
+  STOPS.fort.post = post.position.clone(); STOPS.fort.inside = V(c.x - 1, 0, c.z - 1);
+  STOPS.fort.cage = cage(c.x - 9, c.z - 14, -.3, { cart: false, w: 6, d: 4, hgt: 3.4 }); }
 function wrapPI(a) { return Math.atan2(Math.sin(a), Math.cos(a)); }
 
 // ---------- smoke over the next stop (a column you can see from far away)

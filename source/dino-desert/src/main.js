@@ -11,6 +11,8 @@ import { sound } from './sound.js';
 import { ask, mountQuestions, bindStats } from './questions.js';
 import { S, save, sync, valleyName, startOver } from './save.js';
 import { openMap } from './map.js';
+import { byTp, bySubject } from './bank.js';
+import { assignFamilies, makeFamilyDino, homeOfCage } from './families.js';
 import { X, F, duel, pack, eat, growUp, applyStage, breakCage, updateFight, fightCam, glide, STAGES } from './fight.js';
 
 const Q = new URLSearchParams(location.search), AUTO = Q.has('auto');
@@ -23,10 +25,18 @@ const ORDER = ['scar', 'canyon', 'tower', 'fort'], OPEN = ORDER;
 // ---------- ui
 const meTag = h('div', { class: 'tag me hidden' }, h('small', {}, 'Your dino'), h('b', {}, 'Dash'), h('span', { class: 'st' }, ''), h('div', { class: 'pips' }, h('i'), h('i'), h('i')), h('small', {}, 'Growth'), h('div', { class: 'grow' }, h('i')));
 const foeTag = h('div', { class: 'tag foe hidden' }, h('small', {}, ''), h('b', {}, ''), h('div', { class: 'pips' }));
-const freedEl = h('span', { class: 'freed' }, ''), swapBtn = h('button', { class: 'hidden', onclick: () => swapRide() }, 'Ride Brick'), hud = h('div', { class: 'hud hidden' }, freedEl, swapBtn, h('button', { onclick: () => showMap() }, 'Map'));
+const lagoonBtn = h('button', { onclick: () => toLagoon() }, 'Glow Lagoon');
+const freedEl = h('span', { class: 'freed' }, ''), swapBtn = h('button', { class: 'hidden', onclick: () => swapRide() }, 'Ride Brick'), hud = h('div', { class: 'hud hidden' }, freedEl, swapBtn, lagoonBtn, h('button', { onclick: () => showMap() }, 'Map'));
 const knob = h('i'), stick = h('div', { class: 'stick hidden' }, knob), hint = h('div', { class: 'hint hidden' }, 'Drag here to ride');
 ui.append(meTag, foeTag, hud, stick, hint); mountQuestions(ui, sound);
-const setFreed = () => { freedEl.textContent = 'Freed ' + S.freed.length + ' / 20'; };
+const setFreed = () => { freedEl.textContent = 'Freed ' + S.freed.filter(k => k !== 'brick').length + ' / 24'; };
+function toLagoon() { if (busy || mode !== 'ride') return; save(); flash(1, '#000'); setTimeout(() => location.href = '../isles/index.html', 250); }
+// each stop asks one or two reading lessons; the fort asks all six
+const POOLS = { scar: ['L9', 'L10'], canyon: ['L11', 'L12'], tower: ['L13', 'L14'] };
+const poolFor = id => POOLS[id] ? POOLS[id].flatMap(byTp) : bySubject('Reading');
+// spare leaves: one for every finished home in Glow Lagoon, up to 3 a stop
+const lanternCount = () => Object.values((S.isles || {}).homes || {}).filter(r => r.st >= 3).length;
+X.useSpare = async () => { if (!(X.spareLeft > 0)) return false; X.spareLeft--; sound('grow'); flash(.5, '#fff3c0'); say('Tops', 'A spare leaf from Glow Lagoon! ' + (X.spareLeft ? X.spareLeft + ' more left.' : 'That was the last one.'), 2600); return true; };
 const dash = () => S.dinos.dash;
 const setGrowBar = () => { meTag.querySelector('.grow i').style.width = Math.min(100, dash().g * 100) + '%'; meTag.querySelector('.grow').classList.toggle('full', dash().g >= 1); meTag.querySelector('.st').textContent = STAGES[dash().st]; };
 X.tags = {
@@ -34,7 +44,7 @@ X.tags = {
     foeTag.children[0].textContent = kick; foeTag.children[1].textContent = name; const p = foeTag.querySelector('.pips'); p.innerHTML = ''; for (let i = 0; i < n; i++) p.append(h('i')); setGrowBar(); },
   pips(me, foe) { meTag.querySelectorAll('.pips i').forEach((p, i) => p.classList.toggle('off', i >= me)); foeTag.querySelectorAll('.pips i').forEach((p, i) => p.classList.toggle('off', i >= foe)); },
 };
-X.ask = (o = {}) => ask({ hard: .25, ...o });
+X.ask = (o = {}) => ask({ hard: .25, pool: X.pool, ...o });
 X.stage = () => dash().st;
 X.grow = k => { dash().g = Math.min(1.2, dash().g + k); setGrowBar(); };
 
@@ -101,8 +111,10 @@ function build() {
 function setupStops() {
   applyStage(me, dash().st);
   // babies waiting in the cages (until freed)
-  STOPS.scar.babies = S.stops.scar ? [] : [makeBaby('para')]; STOPS.canyon.babies = S.stops.canyon ? [] : [makeBaby('trike'), makeBaby('trike')]; STOPS.tower.babies = S.stops.tower ? [] : [makeBaby('para'), makeBaby('trike')];
-  ['scar', 'canyon', 'tower'].forEach(id => { const st = STOPS[id]; st.babies.forEach((b, i) => { const p = st.cage.inside(); b.root.position.copy(p).add(V((i - (st.babies.length - 1) / 2) * 2, 0, 0)); b.root.rotation.y = st.cage.g.rotation.y + Math.PI / 2; scene.add(b.root); live.add(b); }); if (S.stops[id]) { st.cage.open(1); st.cage.locks.forEach(l => l.visible = false); } });
+  // the cages hold Lemon's own dino families (the ones who will live on Story Island)
+  assignFamilies(S); save(false); const CAGES = { scar: ['scar0'], canyon: ['canyon0', 'canyon1'], tower: ['tower0', 'tower1'], fort: ['fort0'] };
+  Object.entries(CAGES).forEach(([id, ks]) => { STOPS[id].babies = (id === 'fort' ? S.freed.includes('fort0') : S.stops[id]) ? [] : ks.map(k => { const b = makeFamilyDino(S.fam[homeOfCage(k)].sp, true, 3); setMood(b, 'scared'); return b; }); });
+  ['scar', 'canyon', 'tower', 'fort'].forEach(id => { const st = STOPS[id]; st.babies.forEach((b, i) => { const p = st.cage.inside(); b.root.position.copy(p).add(V((i - (st.babies.length - 1) / 2) * 2, 0, 0)); b.root.rotation.y = st.cage.g.rotation.y + Math.PI / 2; scene.add(b.root); live.add(b); }); if (S.stops[id]) { st.cage.open(1); st.cage.locks.forEach(l => l.visible = false); } });
 }
 const alertS = (() => { const cv = document.createElement('canvas'); cv.width = cv.height = 128; const c = cv.getContext('2d'); c.fillStyle = '#ffd34a'; c.strokeStyle = '#2b1d12'; c.lineWidth = 10; c.beginPath(); c.arc(64, 64, 52, 0, 7); c.fill(); c.stroke();
   c.fillStyle = '#c0281e'; c.font = 'bold 90px Arial Black, Arial'; c.textAlign = 'center'; c.fillText('!', 64, 96); const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace;
@@ -158,7 +170,7 @@ function spawnRaptors() { raptors.forEach(r => { scene.remove(r.root); live.dele
 // ---------- stops
 function spawnFor(id) { ({ scar: spawnScar, canyon: spawnRaptors, tower: spawnTower, fort: spawnFort })[id](); }
 async function runStop(id) {
-  busy = true; setControls(false); mode = 'scene'; const st = STOPS[id];
+  busy = true; setControls(false); mode = 'scene'; const st = STOPS[id]; X.pool = poolFor(id); X.spareLeft = Math.min(3, lanternCount());
   const stopT = tween(.8, () => { spd *= .85; me.root.position.addScaledVector(facing(me), spd * .016); ground(me.root.position); }); await stopT; spd = 0; me.base = 'idle';
   let won;
   if (id === 'scar') { won = await scarEncounter(); X.food = .55; }
@@ -169,13 +181,14 @@ async function runStop(id) {
   mode = 'scene'; await eat(me);
   while (dash().g >= 1 && dash().st < 2) { dash().g -= 1; dash().st++; await growUp(me, dash().st); setGrowBar(); }
   if (id === 'scar' && !S.seenKing) { await kingReveal(st.c); S.seenKing = true; }
-  if (id === 'fort') await freeBrick();
+  if (id === 'fort') { await freeBrick(); if (st.babies.length) { await breakCage(st.cage, st.babies); S.freed.push('fort0'); st.babies.forEach(b => live.delete(b)); setFreed(); } }
   else { await breakCage(st.cage, st.babies); S.freed.push(...st.babies.map((b, i) => id + i)); st.babies.forEach(b => live.delete(b)); setFreed(); }
   S.stops[id] = { done: true, t: Date.now() }; save(); ban(st.name.toUpperCase(), 'Cleared!', 1800); await wait(1.2, true);
   const n = nextStop(); lead();
   if (id === 'fort') { S.regions = ['quarry']; save(); await say('Tops', 'The whole Badlands are free! The Iron Quarry is next. Brick can break their armour!', 4200);
     await card('Part 1 complete!', 'Brick joined!', 'You can ride Brick now (button at the top). The Iron Quarry, with its armoured dinos, opens in Part 2.', 'Keep riding'); }
   else await say('Tops', n === 'canyon' ? 'More smoke! Raptor Canyon is that way.' : n === 'tower' ? 'Smoke by the Watchtower! The King\'s lookouts are up there.' : n === 'fort' ? 'Fort Rattlejaw… Brick must be in there!' : 'Onward!', 3200);
+  if (id !== 'fort') say('Tops', 'The babies are off to Glow Lagoon. Tap "Glow Lagoon" to visit them and fix their homes!', 4200);
   setTops('calm'); mode = 'ride'; freeShot(); setControls(true); busy = false;
 }
 const setTops = m => setMood(tops, m);
@@ -401,7 +414,7 @@ function showMap(first) { const was = controls; setControls(false); return new P
 
 // ---------- grown-ups: hold the button
 function grownUps() { const p = h('div', { class: 'panel' }, h('div', { class: 'card' }, h('div', { class: 'kick' }, 'Grown-ups'), h('h1', {}, 'The Desert King'),
-  h('p', {}, `Saved as ${S.name || '—'} · stops cleared: ${Object.keys(S.stops).filter(k => S.stops[k] && S.stops[k].done).length} · freed: ${S.freed.length}. The questions are a sample set until the finals units are added.`),
+  h('p', {}, `Saved as ${S.name || '—'} · stops cleared: ${Object.keys(S.stops).filter(k => S.stops[k] && S.stops[k].done).length} · freed: ${S.freed.length}. Questions: Lemon's finals reading lessons (9–14). Spare leaves from Glow Lagoon: ${Math.min(3, lanternCount())} a stop.`),
   h('button', { class: 'go', onclick: () => { if (confirm('Start the desert over for ' + (S.name || 'this player') + '?')) { startOver(); location.reload(); } } }, 'Start over'),
   h('button', { class: 'go', onclick: () => p.remove() }, 'Close'))); document.body.append(p); }
 
