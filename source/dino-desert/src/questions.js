@@ -82,7 +82,7 @@ export function ask({ hard = .3, level = null, title = '', pool = BANK } = {}) {
 }
 // the test harness answers through this: returns a function that answers right (or wrong) whatever the kind
 window.__answer = (right = true) => {
-  const v = window.__q, P = document.querySelector('.qp:not(.hide)'); if (!v || !P) return false;
+  const v = window.__q, P = (window.__dvxRoot || document).querySelector('.qp:not(.hide)'); if (!v || !P) return false;
   const click = (sel, txt) => { const b = [...P.querySelectorAll(sel)].find(x => !x.disabled && (txt == null || x.textContent === txt)); b && b.click(); return !!b; };
   if (v.k === 'choice' || v.k === 'tf') { const opts = v.k === 'tf' ? ['True', 'False'] : v.o; return click('.opt', right ? v.a : opts.find(o => o !== v.a)); }
   if (v.k === 'num' || v.k === 'type') { window.__type(right ? v.a : '999'); return click(v.k === 'num' ? '.key.go' : '.go'); }

@@ -1,4 +1,4 @@
-// The dino families of Glow Lagoon: who lives in which home, where each family is caged in the desert, and how to draw them.
+// The dino families of the lesson islands: who lives in which home, where each family is caged in the desert, and how to draw them.
 // Families are Lemon's own valley dinos (read from his Dino Valley save on this device), plus a few new ones when there are
 // more homes than species he owns. Flyers and swimmers stay in the valley (no model for them here).
 import { makeDino, setMood } from './dino.js';

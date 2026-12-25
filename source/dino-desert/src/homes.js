@@ -1,9 +1,10 @@
-// A family home on a Glow Lagoon island. Three stars, each one a round of questions:
+// A family home on a lesson island next to Dino Valley. Three stars, each one a round of questions:
 //   ★ clear the raiders' mess and put up a fence   ★★ build the den   ★★★ the lesson's own decorations, a lantern, and the family acts it out.
 // During a round every right answer adds one piece (or clears one piece of junk), so he sees the home grow as he answers.
 import * as THREE from 'three';
 import { V, lerp, clamp, angLerp, yawOf, flat } from './engine.js';
-import { scene, groundY, MAT, textTex, signBoard, lantern, glow } from './isles-world.js';
+import { K as KIT, MAT, textTex, signBoard, lantern, glow } from './isle-kit.js';
+const groundY = (x, z) => KIT.groundY(x, z);
 import { SPECIES, TITLES, isPlantEater } from './families.js';
 import { setMood, play } from './dino.js';
 
@@ -161,7 +162,7 @@ function beat(h, T, every, off = 0) { const n = Math.floor((T - off * every + h.
 // ---------- the home
 const SIZE = { apato: 1.5, trex: 1.25, stego: 1.15 };
 export function makeHome({ tp, spot, sp, words }) {
-  const g = new THREE.Group(); g.position.copy(spot.p); g.rotation.y = spot.yaw; scene.add(g); g.updateMatrixWorld(true); const spc = SPECIES[sp] || SPECIES.tri, big = SIZE[spc.model] || 1;
+  const g = new THREE.Group(); g.position.copy(spot.p); g.rotation.y = spot.yaw; KIT.scene.add(g); g.updateMatrixWorld(true); const spc = SPECIES[sp] || SPECIES.tri, big = SIZE[spc.model] || 1;
   const h = { tp, g, sp, stage: 0, fam: [], seed: rand() * 20, beats: null, pieces: [[], [], [], []], dec: null };
   // the plot: a patch of dirt that turns to grass at one star
   const dirt = M(C(7.6, 7.8, .2, 24), std(0x9a7a52), 0, .02, 0); dirt.receiveShadow = true; g.add(dirt); h.dirt = dirt;
@@ -190,9 +191,9 @@ export function makeHome({ tp, spot, sp, words }) {
   const sp0 = g.localToWorld(V(-4.6, 0, 7.6)); sp0.y = groundY(sp0.x, sp0.z); h.sign = signBoard(sp0, spot.yaw, [TITLES[tp], '☆☆☆'], { size: 54 }); h.signPos = sp0;
   h.front = g.localToWorld(V(0, 0, 10.5)); h.front.y = groundY(h.front.x, h.front.z);
   // a tent for a family that comes home before the den is built
-  h.tent = grp(M(K(2.2, 2.6, 4), std(0xd8c49a, { side: THREE.DoubleSide }), 0, 1.3, 0, { ry: Math.PI / 4 })); const tp0 = g.localToWorld(V(8.5, 0, -2)); h.tent.position.set(tp0.x, groundY(tp0.x, tp0.z), tp0.z); h.tent.visible = false; scene.add(h.tent);
+  h.tent = grp(M(K(2.2, 2.6, 4), std(0xd8c49a, { side: THREE.DoubleSide }), 0, 1.3, 0, { ry: Math.PI / 4 })); const tp0 = g.localToWorld(V(8.5, 0, -2)); h.tent.position.set(tp0.x, groundY(tp0.x, tp0.z), tp0.z); h.tent.visible = false; KIT.scene.add(h.tent);
   // speech bubble over the home
-  h.bub = bubble(''); h.bub.position.copy(g.localToWorld(V(0, 7.5 * big, 0))); scene.add(h.bub); let bubT = 0;
+  h.bub = bubble(''); h.bub.position.copy(g.localToWorld(V(0, 7.5 * big, 0))); KIT.scene.add(h.bub); let bubT = 0;
   h.say = (t) => { const nt = textTex([t], { w: 1024, h: 180, bg: '#ffffff', border: '#3a2412', size: 66 }); h.bub.material.map.dispose(); h.bub.material.map = nt; h.bub.material.needsUpdate = true; h.bub.visible = true; bubT = 3.2; };
   h.updateBubble = dt => { if (bubT > 0) { bubT -= dt; if (bubT <= 0) h.bub.visible = false; } };
   // show stage `st` fully built, plus `n` of 8 steps toward the next one

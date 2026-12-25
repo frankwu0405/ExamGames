@@ -1,17 +1,24 @@
-# The Desert King and Glow Lagoon (source)
+# The Desert King and the lesson islands (source)
 
-**Live:** Dino Valley (`Lemon/index.html`) links to both pages (Trail Gate and Glow Lagoon buttons, plus a finals card each time the valley opens; see `valley-hook.html`). The desert has five regions on one page (`?r=badlands|quarry|dunes|forest|palace`); `_region.cjs <region>` plays one region by itself.
+**Live:** everything starts in Dino Valley (`Lemon/index.html`).
+- **The lesson islands are part of the valley world.** Four new islands sit next to the main land, like Ranch Meadow, Home Hill and Sunny Beach, with bridges, a sandy shore and the valley's own look. They're added to the valley's island list (Science Island takes Glow Lagoon's old spot) and filled by an add-on script (`src/valley-isles.js`) that's injected into the valley page.
+- **The Desert Gate** stands on the main island by the Sunny Beach bridge. Walking up to it gives "Ride to the desert", which opens `Lemon/desert/index.html`. The desert is still its own scene, like the Wild Trails, because the valley's original source is lost and its world can't be rebuilt around a whole desert.
+- A finals card shows once per visit ("Ride to the desert / Go to the lesson islands / Stay here"; see `valley-hook.html`).
+- `Lemon/isles/index.html` (the old stand-alone Glow Lagoon page) now just redirects into the valley (`?go=story`).
 
-Dino Valley's finals arc, as two pages that share one save:
-- `Lemon/desert/index.html`: **The Desert King**. Ride out, fight the King's army (one hit = one question), free the caged dino families.
-- `Lemon/isles/index.html`: **Glow Lagoon**. The freed families live on four subject islands, and every home is one lesson.
+## Building
+- Desert: `node build.mjs` → `dist/index.html` → copy to `Lemon/desert/index.html`.
+- Valley add-on: `ENTRY=valley-isles node build.mjs dist/valley-isles.js`, then `python3 inject.py ../../Lemon/index.html dist/valley-isles.js valley-hook.html` (it takes out the previous add-on block and swaps Glow Lagoon for the four islands in the valley's island list; safe to run again).
+- `src/glbs.js` is made by the build from `models/`; it's not committed.
+- Tests: `_vtest.cjs` (first-time tour, an arrival, a full home round in the valley), `_vgo.cjs` (`?go=` and the desert page), `_region.cjs <region>` (one desert region).
 
-The plan is in the Claude project doc "Dino Valley finals arc: The Desert King" (section 12 covers the islands). The finals content is in "Lemon's finals content".
+## How the valley add-on talks to the valley
+It waits for `window.__dvApp` and uses the valley's own systems: `valley.islands.ensure/step(id, id+'-bridge')` to raise and bridge the islands, `islands.place()/goTo()`, `walker.ground()`, `valley.flyTo/lockControls/goHome` for camera moves, and `story.talk('tops'|'grandpa', text)` so all story lines use the valley's dialogue box and voices. Its own UI (questions, chip, action button) lives in a shadow root (`src/root.js`) so styles never clash.
 
-## How the two pages fit together
-- **Desert → islands:** each cage holds one of Lemon's own valley dino families. Breaking it sends them to their home on an island.
+## How the desert and the islands fit together
+- **Desert → islands:** each cage holds one of Lemon's own valley dino families. Breaking it sends them home; the first time Lemon walks onto that island, they walk over the bridge to their home.
 - **Islands → desert:** every finished home (★★★) lights a lantern, and each lantern is a spare leaf in desert fights (up to 3 per stop).
-- **Moving between them:** the desert's "Glow Lagoon" button and the islands' "To the Desert" signpost.
+- **Moving between them:** the Desert Gate in the valley; the desert's "Valley" and "Lesson Islands" buttons.
 
 ## The islands
 | Island | Subject | Homes | Families come from |

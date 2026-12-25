@@ -46,9 +46,9 @@ export function updCam(rdt) {
 // ---------- words on screen
 export const ui = h('div', { class: 'ui' });
 const flashEl = h('div', { class: 'flash' }), banner = h('div', { class: 'banner' }), sayEl = h('div', { class: 'say' }), cine = h('div', { class: 'cine' }, h('i'), h('i'));
-ui.append(banner, sayEl); document.body.append(ui, flashEl, cine);
+ui.append(banner, sayEl); export const ROOT = (typeof window !== 'undefined' && window.__dvxRoot) || document.body; ROOT.append(ui, flashEl, cine);
 export function say(who, text, ms = 3200, cls = '') { sayEl.innerHTML = ''; sayEl.append(h('b', {}, who), text); sayEl.className = 'say on ' + cls; clearTimeout(say.t); say.t = setTimeout(() => sayEl.className = 'say', ms); return wait(ms / 1000 * .85, true); }
 export function ban(t, sub, ms = 1300) { banner.innerHTML = ''; banner.append(t); if (sub) banner.append(h('small', {}, sub)); banner.animate([{ opacity: 0, transform: 'translate(-50%,-50%) scale(1.5)' }, { opacity: 1, transform: 'translate(-50%,-50%) scale(1)', offset: .15 }, { opacity: 1, offset: .75 }, { opacity: 0, transform: 'translate(-50%,-60%) scale(.96)' }], { duration: ms, easing: 'ease-out' }); }
 export const flash = (s = 1, color = '#fff') => { flashEl.style.background = color; flashEl.animate([{ opacity: .9 * s }, { opacity: 0 }], { duration: 420, easing: 'ease-out' }); };
 export const cinema = on => cine.classList.toggle('on', on); // black bars for story scenes
-export function card(kick, title, text, btn, extra) { return new Promise(res => { const c = h('div', { class: 'start' }, h('div', { class: 'card' }, h('div', { class: 'kick' }, kick), h('h1', {}, title), text ? h('p', {}, text) : null, extra || null, h('button', { class: 'go', onclick: () => { c.remove(); res(); } }, btn))); document.body.append(c); }); }
+export function card(kick, title, text, btn, extra) { return new Promise(res => { const c = h('div', { class: 'start' }, h('div', { class: 'card' }, h('div', { class: 'kick' }, kick), h('h1', {}, title), text ? h('p', {}, text) : null, extra || null, h('button', { class: 'go', onclick: () => { c.remove(); res(); } }, btn))); ROOT.append(c); }); }
