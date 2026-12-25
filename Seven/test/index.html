@@ -9170,6 +9170,7 @@ const MOCK = (() => {
   const store = d => { try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) {} };
   const rnd = a => a[Math.floor(Math.random() * a.length)];
   const take = (a, n) => shuffle(a).slice(0, n);
+  const ap = (el, ...kids) => el.append(...kids.flat().filter(k => k != null && k !== false));
   const half = x => Math.round(x * 2) / 2;
   const escH = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   const blankHTML = q => escH(q).replace(/_{3,}/, '<span class="mx-gap">____</span>');
@@ -9288,7 +9289,7 @@ const MOCK = (() => {
   const THINGS = ['bag', 'pencil', 'kite', 'ball', 'bike', 'room', 'cap', 'lunch box'];
   const WHOSE_S = ['dog', 'clock', 'bike', 'hat', 'kite', 'bag'], WHOSE_P = ['pencils', 'books', 'shoes', 'toys', 'socks', 'crayons'];
   const OWNERS = [['Jane', "Jane's"], ['Tom', "Tom's"], ['Lisa', "Lisa's"], ['the teacher', "the teacher's"], ['the boys', "the boys'"], ['the girls', "the girls'"], ['the cats', "the cats'"], ['the children', "the children's"], ['Jay and Ray', "Jay and Ray's"], ['Amy and Ben', "Amy and Ben's"]];
-  const PROG = { subj: [['she', 'is'], ['he', 'is'], ['they', 'are'], ['we', 'are'], ['Tom and Ben', 'are'], ['the cat', 'is'], ['the girl', 'is'], ['you', 'are']],
+  const PROG = { subj: [['she', 'is'], ['he', 'is'], ['they', 'are'], ['we', 'are'], ['Tom and Ben', 'are'], ['the girl', 'is'], ['you', 'are']],
     vp: [['open', 'opening', 'the gift'], ['write', 'writing', 'a letter'], ['run', 'running', 'home'], ['swim', 'swimming', 'in the pool'], ['make', 'making', 'a cake'], ['play', 'playing', 'soccer'],
       ['mix', 'mixing', 'the paint'], ['tie', 'tying', 'the ribbon'], ['sit', 'sitting', 'on the bench'], ['read', 'reading', 'a comic'], ['cut', 'cutting', 'the paper'], ['ride', 'riding', 'a bike'], ['dance', 'dancing', 'at the party'], ['begin', 'beginning', 'the test'], ['lie', 'lying', 'on the sofa']] };
   const ESSAYS = [['A Time I Did Not Give Up', 'Write about a time something was hard, what you did and how you felt at the end.'],
@@ -9538,27 +9539,27 @@ const MOCK = (() => {
             h('div', { html: `<svg viewBox="0 0 ${W + 30} ${H + 20}" width="${W + 30}" height="${H + 20}" style="max-width:100%"><path d="M40 150H${W + 20}M40 150V15" stroke="#333" fill="none"/><polyline points="${pts}" fill="none" stroke="#1a3aa8" stroke-width="3"/>${G.t.map((t, i) => `<text x="${40 + i * 60}" y="168" font-size="12" text-anchor="middle">${t}</text><circle cx="${40 + i * 60}" cy="${150 - G.d[i] / mx * 120}" r="4" fill="#d22"/>`).join('')}<text x="${W - 10}" y="185" font-size="12">time (min)</text><text x="4" y="12" font-size="12">distance (m)</text></svg>` })));
         }
         if (Sx.cloze) { const p = h('p', { class: 'mx-cloze' }); let rest = Sx.cloze;
-          Sx.items.forEach((it, ii) => { const k = `${pi}.${si}.${ii}`, [pre, post] = rest.split(`[${it.n}]`); p.append(pre, h('b', {}, `(${it.n}) `), input(k), markTag(k, it)); if (done && !result.res[k].ok) p.append(h('span', { class: 'mx-fix', style: { display: 'inline' } }, ' ' + it.a + ' ')); rest = post; });
+          Sx.items.forEach((it, ii) => { const k = `${pi}.${si}.${ii}`, [pre, post] = rest.split(`[${it.n}]`); ap(p, pre, h('b', {}, `(${it.n}) `), input(k), markTag(k, it)); if (done && !result.res[k].ok) p.append(h('span', { class: 'mx-fix', style: { display: 'inline' } }, ' ' + it.a + ' ')); rest = post; });
           p.append(rest); paperEl.append(p); return; }
         Sx.items.forEach((it, ii) => {
           const k = `${pi}.${si}.${ii}`, q = h('div', { class: 'mx-q' }); nQ++;
           const num = h('span', { class: 'mx-n' }, `${ii + 1}.`);
-          if (it.t === 'mc') q.append(num, it.q, markTag(k, it), opts(k, it.o));
-          else if (it.t === 'tf') q.append(num, it.q, markTag(k, it), opts(k, ['True', 'False']));
+          if (it.t === 'mc') ap(q, num, it.q, markTag(k, it), opts(k, it.o));
+          else if (it.t === 'tf') ap(q, num, it.q, markTag(k, it), opts(k, ['True', 'False']));
           else if (it.t === 'word' || it.t === 'num') { const parts = String(it.q).split(/_{3,}/);
-            if (parts.length > 1) q.append(num, parts[0], input(k), parts[1], markTag(k, it)); else q.append(num, it.q, ' ', input(k), markTag(k, it)); }
-          else if (it.t === 'whose' || it.t === 'prog') q.append(num, it.q, markTag(k, it), input(k, 'wide'));
-          else if (it.t === 'ideas' || it.t === 'list') q.append(num, it.q, markTag(k, it), area(k, 2));
-          else if (it.t === 'own') q.append(num, markTag(k, it), area(k, 2));
+            if (parts.length > 1) ap(q, num, parts[0], input(k), parts[1], markTag(k, it)); else ap(q, num, it.q, ' ', input(k), markTag(k, it)); }
+          else if (it.t === 'whose' || it.t === 'prog') ap(q, num, it.q, markTag(k, it), input(k, 'wide'));
+          else if (it.t === 'ideas' || it.t === 'list') ap(q, num, it.q, markTag(k, it), area(k, 2));
+          else if (it.t === 'own') ap(q, num, markTag(k, it), area(k, 2));
           else if (it.t === 'essay') {
-            q.append(h('div', { class: 'mx-bank', style: { display: 'block', textAlign: 'left', fontWeight: 400 } },
+            ap(q, h('div', { class: 'mx-bank', style: { display: 'block', textAlign: 'left', fontWeight: 400 } },
               h('b', {}, 'Title: ' + Sx.essay.title), h('br'), Sx.essay.tip, h('br'), '• Introduction: hook, details, thesis  • Body (1–2 paragraphs): topic sentence, details, ending sentence  • Conclusion: concluding sentence, details, ending thought', h('br'), 'Leave an empty line between paragraphs. Check your spelling and grammar!'));
             const rub = done ? result.res[k].rub : null;
-            q.append(h('table', { class: 'mx-rub' }, h('tr', {}, ['Content', 'Organization', 'Grammar & Vocabulary', 'Creativity', 'Format'].map(c => h('th', {}, c))),
+            ap(q, h('table', { class: 'mx-rub' }, h('tr', {}, ['Content', 'Organization', 'Grammar & Vocabulary', 'Creativity', 'Format'].map(c => h('th', {}, c))),
               h('tr', {}, ['Content', 'Organization', 'Grammar & Vocabulary', 'Creativity', 'Format'].map(c => h('td', { style: { color: '#d22', fontWeight: 700 } }, rub ? `${rub[c]}/5` : '/5')))), area(k, 14));
-            if (done) q.append(h('span', { class: 'mx-note' }, `Writing score: ${result.res[k].pts}/25. This part is an estimate from the computer; your teacher can mark it on the Academy page.`));
+            if (done) ap(q, h('span', { class: 'mx-note' }, `Writing score: ${result.res[k].pts}/25. This part is an estimate from the computer; your teacher can mark it on the Academy page.`));
           }
-          const f = fixTag(k, it); if (f) q.append(...f);
+          const f = fixTag(k, it); if (f) ap(q, ...f);
           paperEl.append(q);
         });
       });
