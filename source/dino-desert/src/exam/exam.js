@@ -155,7 +155,7 @@ function essayEl(s, v, put, res, r) {
 function handIn(paper) {
   const all = segsOf(paper), empty = all.filter(x => { const v = paper.ans[x.id]; return !v || (typeof v === 'string' ? !v.trim() : !(v.text || v.eq || v.ans)); }).length;
   sound('pop');
-  const ov = h('div', { class: 'start' }, h('div', { class: 'card' }, h('div', { class: 'kick' }, 'Old Quill'), h('h1', {}, 'Did you check?'),
+  const ov = h('div', { class: 'start', style: 'z-index:30' }, h('div', { class: 'card' }, h('div', { class: 'kick' }, 'Old Quill'), h('h1', {}, 'Did you check?'),
     h('p', {}, empty ? `${empty} question${empty > 1 ? 's are' : ' is'} still empty. Look again, or hand it in.` : 'Every question has an answer. Well done!'),
     h('button', { class: 'go ghost', onclick: () => ov.remove() }, 'Check again'), h('button', { class: 'go', onclick: () => { ov.remove(); mark(paper); } }, 'Hand it in')));
   document.body.append(ov);

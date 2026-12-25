@@ -16,7 +16,7 @@ function patternPool() {
   for (const W of REG) for (const s of W.sents) {
     const t = s.startsWith('___') ? W.w[0].toUpperCase() + W.w.slice(1) + s.slice(3) : s.replace('___', W.w);
     const n = t.split(' ').length;
-    if (n >= 5 && n <= 9 && !/[,"“:;!]|\. [A-Z]/.test(t) && /[.?]$/.test(t)) out.push({ key: 'sp:' + t, t });
+    if (n >= 5 && n <= 9 && !/[,"“:;!]|\. [A-Z]/.test(t) && /[.?]$/.test(t)) out.push({ key: 'sp:' + t, t, w: W.w });
   }
   return out;
 }
@@ -25,7 +25,7 @@ const scramble = t => { const words = t.split(' ').map((w, i) => i === 0 && !NAM
 
 // ---------------------------------------------------------------- grammar (finals: count/noncount, a/an/the, is/are, many/much, some/any, how often, -ing)
 const ART = [['I ate', 'apple for lunch.', 'an'], ['We saw', 'elephant at the zoo.', 'an'], ['Mom bought', 'umbrella.', 'an'], ['There is', 'owl in the tree.', 'an'], ['He has', 'orange T-shirt.', 'an'], ['Dash found', 'egg in the sand.', 'an'],
-  ['I have', 'pen in my bag.', 'a'], ['There is', 'pig on the farm.', 'a'], ['She saw', 'bird on the roof.', 'a'], ['We have', 'big table at home.', 'a'], ['A raider rode', 'truck? No, a dino!', 'a'], ['Tops ate', 'banana.', 'a']];
+  ['I have', 'pen in my bag.', 'a'], ['There is', 'pig on the farm.', 'a'], ['She saw', 'bird on the roof.', 'a'], ['We have', 'big table at home.', 'a'], ['I ride', 'bike to school.', 'a'], ['Tops ate', 'banana.', 'a']];
 const COUNTN = ['apple', 'pencil', 'egg', 'chair', 'book', 'flower', 'spoon', 'monkey', 'plate', 'tomato'];
 const NONC = ['water', 'milk', 'rice', 'bread', 'sugar', 'juice', 'cheese', 'snow', 'butter', 'jam'];
 const ISARE = [['There', 'a lot of people in the shop.', 'are'], ['There', 'some juice in the cup.', 'is'], ['There', 'many books on the shelf.', 'are'], ['There', 'not much water in the pond.', 'is'], ['There', 'two eggs in the nest.', 'are'], ['There', 'too much salt in the soup.', 'is']];
@@ -108,7 +108,7 @@ export function englishPaper(miss) {
   const decoy = shuffle(REG.filter(W => !used.has(W.w))).slice(0, 2); decoy.forEach(W => used.add(W.w));
   const ownW = shuffle(REG.filter(W => !used.has(W.w) && !W.w.includes('-'))).slice(0, 6); ownW.forEach(W => used.add(W.w));
   const spell = ch(REG.filter(W => !used.has(W.w) && /^[a-z]+$/.test(W.w) && W.w.length <= 11), 10, W => 'sp:' + W.w);
-  const pats = ch(patternPool(), 2, p => p.key);
+  const pats = []; for (const p of ch(patternPool(), 40, p => p.key)) if (pats.length < 2 && !pats.some(q => q.w === p.w) && !used.has(p.w)) pats.push(p);
 
   // grammar
   const art = shuffle(ART).slice(0, 2), cn = Math.random() < .5 ? [pick(COUNTN), 'count'] : [pick(NONC), 'noncount'], ia = pick(ISARE), mm = pick(MANYMUCH);
