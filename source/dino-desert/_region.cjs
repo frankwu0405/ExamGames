@@ -11,8 +11,8 @@ const { chromium } = require('playwright');
   while (Date.now() - t0 < +(process.env.MAXT || 400000)) { await p.waitForTimeout(250);
     const st = await p.evaluate(() => ({ q: !!document.querySelector('.qp:not(.hide)') && !document.querySelector('.qp.ok,.qp.no'), go: document.querySelector('.start .go') ? document.querySelector('.start .go').textContent : null, qid: window.__qn, s: window.__state && window.__state() }));
     if (st.q && st.qid !== lastQ) { await p.waitForTimeout(400); lastQ = st.qid; await p.evaluate(r => window.__answer(r), !wrong.has(qn)); qn++; }
-    if (st.go) { await p.waitForTimeout(700); if (st.go === 'Ride on!' || st.go === 'Glow Lagoon') { await p.screenshot({ path: 'shots/r' + String(n++).padStart(3, '0') + '.png' }); break; } await p.click('.start .go'); }
+    if (st.go) { await p.waitForTimeout(700); if (st.go === 'Ride on!' || st.go === 'Glow Lagoon') { await p.screenshot({ path: 'shots/r' + String(n++).padStart(3, '0') + '.png' }); break; } try { await p.click('.start .go', { timeout: 2000 }); } catch (e) { } }
     if (Date.now() - lastShot > +(process.env.EVERY || 15000)) { lastShot = Date.now(); await p.screenshot({ path: 'shots/r' + String(n++).padStart(3, '0') + '.png' }); }
   }
-  console.log(R, 'frames', n, 'questions', qn, 'errs', errs.slice(0, 5), JSON.stringify(await p.evaluate(() => window.__state && window.__state())));
+  console.log(R, 'frames', n, 'questions', qn, 'errs', errs.slice(0, 5).map(e => e.slice(0, 260)), JSON.stringify(await p.evaluate(() => window.__state && window.__state())));
   await b.close(); })();

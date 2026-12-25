@@ -38,7 +38,7 @@ function toLagoon() { if (busy || mode !== 'ride') return; save(); flash(1, '#00
 // each stop asks one or two reading lessons; the fort asks all six
 const POOLS = { badlands: { scar: ['L9', 'L10'], canyon: ['L11', 'L12'], tower: ['L13', 'L14'], all: ['Reading'] }, quarry: { scar: ['sci1', 'sci2'], canyon: ['sci3', 'sci4'], tower: ['sci5', 'sci6'], all: ['Science'] },
   dunes: { scar: ['W1', 'W2', 'G1'], canyon: ['W3', 'W4', 'G2'], tower: ['W5', 'W6', 'G3'], all: ['Words', 'Grammar'] }, forest: { scar: ['N1', 'N2'], canyon: ['N3', 'N4'], tower: ['N5', 'N6'], all: ['Maths'] }, palace: { all: ['Reading', 'Science', 'Words', 'Grammar', 'Maths'] } };
-const poolFor = id => { const P = POOLS[REGION] || POOLS.badlands; return P[id] ? P[id].flatMap(byTp) : P.all.flatMap(bySubject); };
+const poolFor = id => { const P = POOLS[REGION] || POOLS.badlands; return P[id] && id !== 'all' ? P[id].flatMap(byTp) : P.all.flatMap(bySubject); };
 // spare leaves: one for every finished home in Glow Lagoon, up to 3 a stop
 const lanternCount = () => Object.values((S.isles || {}).homes || {}).filter(r => r.st >= 3).length;
 X.useSpare = async () => { if (!(X.spareLeft > 0)) return false; X.spareLeft--; sound('grow'); flash(.5, '#fff3c0'); say('Tops', 'A spare leaf from Glow Lagoon! ' + (X.spareLeft ? X.spareLeft + ' more left.' : 'That was the last one.'), 2600); return true; };
@@ -574,7 +574,7 @@ async function kingFight() {
   face(gp, me); setMood(gp, 'happy', 30); setShot(gp.root.position.clone().add(V(14, 9, 18)), gp.root.position.clone().add(V(0, 6, 0)), .6); await say('Grandpa Bronto', 'You did it, little ranger. You brought everyone home.', 4200);
   S.freed.push('grandpa'); setFreed(); return true; }
 async function ending() { mode = 'scene'; setTops('happy'); await eat(me); cinema(true); await say('', 'And so the long walk home began: every dino, every family, all the way back to Dino Valley…', 5200, 'narr');
-  S.palace = { done: true, t: Date.now() }; save(); cinema(false);
+  S.palace = { done: true, t: Date.now() }; ST().fort = { done: true, t: Date.now() }; save(); cinema(false); smokeAt(null); setTrack([]);
   await new Promise(res => { const c = h('div', { class: 'start' }, h('div', { class: 'card' }, h('div', { class: 'kick' }, 'The Desert King is beaten!'), h('h1', {}, 'Everyone is home!'), h('p', {}, 'The King\'s crown is yours, Ranger ' + (S.name || '') + '. The desert stays open for rides, and Glow Lagoon is waiting: fix every home and light all the lanterns!'),
     h('button', { class: 'go', onclick: () => { location.href = '../isles/index.html'; } }, 'Glow Lagoon'), h('button', { class: 'go', style: 'margin-left:8px;background:#cfe8b0', onclick: () => { location.href = '../index.html'; } }, 'Dino Valley'), h('button', { class: 'go', style: 'margin-left:8px;background:#fff6df', onclick: () => { c.remove(); res(); } }, 'Keep riding'))); document.body.append(c); });
   freeShot(); mode = 'ride'; setControls(true); }
