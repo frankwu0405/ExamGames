@@ -6,6 +6,7 @@ import { WB_N } from './town3d.js';
 import { devUnlockWords, devDeliverNext } from './wordisle.js';
 import { devRail } from './rail.js';
 import { devHome } from './gramisle.js';
+import { devPlace, devAllPlaces } from './natureisle.js';
 
 const CP = 'pebbleTown_devCheckpoint';
 export const devAllowed = () => !/^\s*qin\s*$/i.test(S.name || '');
@@ -31,6 +32,8 @@ const ACTIONS = [
   ['💌 Deliver the next resident letter', () => devDeliverNext()],
   ['🚂 Railway: finish the next shop job', () => devRail('job')],
   ['🏠 Grammar Street: one good round at the next home', () => devHome()],
+  ['🌱 Nature Isle: one good round at the next place', () => devPlace()],
+  ['🌱 Nature Isle: finish every place', () => devAllPlaces()],
 ];
 
 export function devBox(close) {

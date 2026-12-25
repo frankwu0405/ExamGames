@@ -909,7 +909,7 @@ export const ISLES = {
     r: 13.4, seed: 1.3, top: 0x9BD36A },
   grammar: { name: 'Grammar Isle', pos: new THREE.Vector3(10, Y0 - 0.7, -46), r: 11, seed: 2.7, top: 0xA8D9A0 },
   // the west side (math and science) mirrors the east (language). Still in fog: their lessons come later.
-  nature: { name: 'Nature Isle', pos: new THREE.Vector3(-(RX + 48), Y0 - 0.6, 3), r: 12.5, seed: 4.1, top: 0x8CCB62, later: true, puffs: 10 },
+  nature: { name: 'Nature Isle', pos: new THREE.Vector3(-(RX + 48), Y0 - 0.6, 3), r: 12.5, seed: 4.1, top: 0x8CCB62, puffs: 10 },   // finals plan: built now (natureisle.js), reached by Line 3
   number: { name: 'Number Isle', pos: new THREE.Vector3(-36, Y0 - 0.8, -38), r: 11, seed: 5.3, top: 0xB5D98A, later: true, puffs: 10 },   // north-west, mirroring Grammar Isle; its bridge leaves the north-west shore by the Science Lab
 };
 export const WORD_ISLE = ISLES.word;
@@ -1022,7 +1022,7 @@ function buildIsles() {
   // ---- Nature Isle and Number Isle: empty land under fog, a closed gate, and only the stubs of an old bridge (nothing to build yet)
   for (const [key, A] of [['nature', new THREE.Vector3(-RX + 0.4, Y0 + 0.05, 3)], ['number', shorePoint(-14 * SP, -1)]]) {
     const I = ISLES[key]; I.key = key; const g = isleBase(I), b = I.b;
-    [[-6, -5], [5, -6], [-7, 5], [6, 6], [0, -8], [-2, 7]].forEach(([x, z], i) => tree(b, x * I.r / 12, z * I.r / 12, i % 2 ? 0.7 : 0.2));
+    if (key === 'number') [[-6, -5], [5, -6], [-7, 5], [6, 6], [0, -8], [-2, 7]].forEach(([x, z], i) => tree(b, x * I.r / 12, z * I.r / 12, i % 2 ? 0.7 : 0.2));   // Nature Isle plants its own (natureisle.js)
     const B = islePoint(I, A); makeBridge(key, A, B, { broken: true }); BR[key].gate = isleGate(I, B.clone().setY(I.pos.y), new THREE.Vector3(A.x - B.x, 0, A.z - B.z).normalize(), I.name);   // broken: planks come when its lessons do
   }
 }
