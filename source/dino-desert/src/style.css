@@ -128,3 +128,4 @@ canvas { display: block; }
 .hrow { display: grid; grid-template-columns: auto 1fr; column-gap: 10px; align-items: center; width: 100%; text-align: left; margin-top: 8px; padding: 8px 10px; border: 2px solid rgba(43,29,18,.35); border-radius: 14px; background: rgba(255,255,255,.7); cursor: pointer; font: 400 15px var(--body); color: var(--ink); }
 .hrow .st { grid-row: span 2; font-size: 20px; color: #d89a10; letter-spacing: -2px; } .hrow b { font: 700 16px var(--body); } .hrow small { color: #6a5a4a; }
 @media (max-height: 520px) { .strip { display: none; } }
+.travel { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; } .travel .go { font-size: 15px; padding: 6px 12px; }

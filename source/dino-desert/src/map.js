@@ -10,7 +10,10 @@ const REGIONS = [
   { id: 'forest', name: 'The Forest Kingdom', x0: 1210, x1: 1490, col: '#7f9b62' },
 ];
 // pins for the Badlands: map positions (virtual 1600×1000)
-export const PINS = { oasis: [190, 560], scar: [300, 470], canyon: [360, 640], tower: [450, 380], fort: [520, 540] };
+export const PINS_R = { badlands: { oasis: [190, 560], scar: [300, 470], canyon: [360, 640], tower: [450, 380], fort: [520, 540] }, quarry: { oasis: [600, 560], scar: [660, 470], canyon: [700, 640], tower: [790, 380], fort: [860, 540] },
+  dunes: { oasis: [930, 560], scar: [985, 470], canyon: [1020, 650], tower: [1100, 380], fort: [1170, 540] }, forest: { oasis: [1240, 560], scar: [1285, 470], canyon: [1320, 650], tower: [1390, 380], fort: [1450, 540] }, palace: { oasis: [1490, 600], fort: [1540, 500] } };
+export const PINS = PINS_R.badlands;
+const RNAMES = { badlands: 'Red Badlands', quarry: 'Iron Quarry', dunes: 'Dune Sea', forest: 'Forest Kingdom', palace: 'The Palace' };
 function wob(c, pts, close = true, amp = 3) { c.beginPath(); pts.forEach(([x, y], i) => { const jx = x + (rnd() - .5) * amp, jy = y + (rnd() - .5) * amp; i ? c.lineTo(jx, jy) : c.moveTo(jx, jy); }); if (close) c.closePath(); }
 function blob(cx, cy, rx, ry, n = 22, j = .16) { const p = []; for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2, r = 1 + (rnd() - .5) * j * 2; p.push([cx + Math.cos(a) * rx * r, cy + Math.sin(a) * ry * r]); } return p; }
 function draw(cv, S) {
@@ -58,14 +61,15 @@ function draw(cv, S) {
   c.restore();
 }
 // open the map; stops: [{ id, name, state: 'done'|'next'|'locked' }]. Returns the overlay element
-export function openMap(S, stops, { onRide, onClose, title }) {
+export function openMap(S, stops, { onRide, onClose, title, region = 'badlands' }) {
   const cv = h('canvas', { width: W, height: H, class: 'mapcv' }); draw(cv, S);
   const pins = h('div', { class: 'pins' });
-  stops.forEach(s => { const [x, y] = PINS[s.id]; const p = h('div', { class: 'pin ' + s.state, style: `left:${x / W * 100}%;top:${y / H * 100}%` }, h('i', {}, h('b', {}, s.state === 'done' ? '✓' : s.state === 'next' ? '!' : s.state === 'home' ? '⌂' : '?')), h('span', {}, s.name)); pins.append(p); });
+  stops.forEach(s => { const [x, y] = (PINS_R[region] || PINS)[s.id]; const p = h('div', { class: 'pin ' + s.state, style: `left:${x / W * 100}%;top:${y / H * 100}%` }, h('i', {}, h('b', {}, s.state === 'done' ? '✓' : s.state === 'next' ? '!' : s.state === 'home' ? '⌂' : '?')), h('span', {}, s.name)); pins.append(p); });
   const stage = h('div', { class: 'mapstage' }, cv, pins);
-  const freed = (S.freed || []).length;
+  const freed = (S.freed || []).filter(k => !['brick', 'spike', 'bo', 'grandpa'].includes(k)).length;
+  const open = ['badlands', ...(S.regions || [])]; const travel = h('div', { class: 'travel' }, ...['badlands', 'quarry', 'dunes', 'forest', 'palace'].filter(r => open.includes(r) && r !== region).map(r => h('button', { class: 'go', onclick: () => { location.href = '?r=' + r; } }, 'Go to ' + RNAMES[r])));
   const ov = h('div', { class: 'map' }, stage,
-    h('div', { class: 'mapbar' }, h('div', { class: 'mapinfo' }, h('b', {}, title || 'The Desert'), h('span', {}, `Freed: ${freed} / 20`)),
+    h('div', { class: 'mapbar' }, h('div', { class: 'mapinfo' }, h('b', {}, title || 'The Desert'), h('span', {}, `Freed: ${freed} / 27`), travel),
       h('button', { class: 'go', onclick: () => { ov.remove(); onRide && onRide(); } }, 'Ride!'), onClose ? h('button', { class: 'x', onclick: () => { ov.remove(); onClose(); } }, '✕') : null));
   const fit = () => { const s = Math.min(innerWidth / W, (innerHeight - 70) / H); stage.style.width = W * s + 'px'; stage.style.height = H * s + 'px'; };
   fit(); addEventListener('resize', fit); document.body.append(ov); return ov;

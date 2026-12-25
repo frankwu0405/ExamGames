@@ -182,9 +182,9 @@ export async function duel(foe, { hp = 3, keep = false, finish = true, title } =
   const foeMoves = [bitShake, tailSmash, blockHeadbutt], combos = [comboBite, dodgeRip]; let ci = 0;
   while (F.foeHp > 0 && F.hp > 0) {
     F.circling = true; const ok = await X.ask(); F.circling = false; me.add.neckYaw = me.add.headYaw = foe.add.neckYaw = foe.add.headYaw = 0;
-    if (ok) { F.foeHp--; X.tags.pips(F.hp, F.foeHp); if (F.foeHp === 0) await (finish ? finisher(me, foe) : knockBack(me, foe)); else await combos[ci++ % combos.length](me, foe); }
+    if (ok) { const dm = X.dmg ? X.dmg(foe) : 1; F.foeHp = Math.max(0, F.foeHp - dm); X.tags.pips(F.hp, F.foeHp); if (dm > 1) ban('SUPER HIT!', 'The right dino for this enemy', 1000); if (F.foeHp === 0) await (finish ? finisher(me, foe) : knockBack(me, foe)); else await combos[ci++ % combos.length](me, foe); }
     else if (F.guard) { F.guard = false; await guardBlock(foe, me); }
-    else { F.hp--; X.tags.pips(F.hp, F.foeHp); if (F.hp <= 0) { if (X.useSpare && await X.useSpare()) { F.hp = 1; X.tags.pips(F.hp, F.foeHp); } else break; } await foeMoves[F.fi++ % 3](foe, me); if (F.hp === 1) say('Tops', 'Dash is hurt! One leaf left. Read it slowly.', 3000); }
+    else { F.hp--; X.tags.pips(F.hp, F.foeHp); if (F.hp <= 0) { if (X.useSpare && await X.useSpare()) { F.hp = 1; X.tags.pips(F.hp, F.foeHp); } else break; } await foeMoves[F.fi++ % 3](foe, me); if (F.hp === 1) say('Tops', (X.me.name || 'Dash') + ' is hurt! One leaf left. Read it slowly.', 3000); }
     if (F.foeHp > 0) circleFrom();
   }
   F.on = false; X.tags.show(false);
@@ -198,6 +198,7 @@ function packCircling(dt) {
   const me = X.me, P = F.pack.filter(r => r.alive); F.t += dt; F.feint -= dt; F.th += dt * .22 * F.dir; F.flip -= dt; if (F.flip < 0) { F.flip = 6 + Math.random() * 4; F.dir *= -1; }
   const c = me.root.position, k = 1 - Math.exp(-dt * 3.5);
   P.forEach((r, i) => { const a = F.th + i / P.length * Math.PI * 2 + (r.jit || 0); const want = ground(c.clone().add(V(Math.cos(a), 0, Math.sin(a)).multiplyScalar(F.r)));
+    if (r.fly) want.y += 3 + Math.sin(F.t * 2.6 + i * 2) * 1.2;
     const prev = r.root.position.clone(); r.root.position.lerp(want, k); if (r.off) r.root.position.add(r.off);
     const mv = r.root.position.clone().sub(prev); const sp = mv.length() / Math.max(dt, 1e-3);
     const to = dirTo(r, me); const bd = sp > .6 ? to.clone().multiplyScalar(.5).addScaledVector(mv.normalize(), .6) : to; r.root.rotation.y = angLerp(r.root.rotation.y, yawOf(bd), Math.min(1, dt * 5));
@@ -253,7 +254,7 @@ export async function pack(raptors, { keep = false, title = 'Sand Raptors', bann
     const alive = raptors.filter(r => r.alive);
     if (ok) { await packKill(me, F.target, alive.length === 1); X.tags.pips(F.hp, raptors.filter(r => r.alive).length); }
     else if (F.guard) { F.guard = false; await guardBlock(F.target, me); }
-    else { F.hp--; X.tags.pips(F.hp, alive.length); if (F.hp <= 0) { if (X.useSpare && await X.useSpare()) { F.hp = 1; X.tags.pips(F.hp, alive.length); } else break; } await packBite(me); if (F.hp === 1) say('Tops', 'Dash is hurt! One leaf left!', 2800); }
+    else { F.hp--; X.tags.pips(F.hp, alive.length); if (F.hp <= 0) { if (X.useSpare && await X.useSpare()) { F.hp = 1; X.tags.pips(F.hp, alive.length); } else break; } await packBite(me); if (F.hp === 1) say('Tops', (X.me.name || 'Dash') + ' is hurt! One leaf left!', 2800); }
   }
   F.on = false; X.tags.show(false); F.pack = null;
   if (F.hp <= 0) { await taken(raptors.filter(r => r.alive)); return false; }
@@ -283,14 +284,14 @@ async function taken(attackers) {
   attackers.forEach(r => face(r, r.root.position.clone().add(aw))); t.add.neckPitch = .55; a.root.rotation.y = yawOf(aw.clone().negate()) + .3;
   rider.root.rotation.set(0, yawOf(flat(t.root.position).sub(flat(rpos))), 0); rider.root.position.y = X.groundY(rpos.x, rpos.z); setPose(rider, 'sit', .3);
   const tp0 = t.root.position.clone(), far = tp0.clone().addScaledVector(aw, 10).add(V(0, 1.5, 0)), back = flat(rpos).sub(flat(far)).normalize(); setShot(rpos.clone().addScaledVector(back, 5).add(V(0, 2.6, 0)), far, 1.2);
-  say('Tops', 'They\'re taking Dash to the King\'s cages!', 3800); sound('growl', .6); attackers.forEach(r => { r.base = 'walk'; r.speed = .6; }); const p0s = attackers.map(r => r.root.position.clone());
+  say('Tops', 'They\'re taking ' + (X.me.name || 'Dash') + ' to the King\'s cages!', 3800); sound('growl', .6); attackers.forEach(r => { r.base = 'walk'; r.speed = .6; }); const p0s = attackers.map(r => r.root.position.clone());
   await tween(4.5, k => { attackers.forEach((r, i) => { r.root.position.copy(p0s[i]).addScaledVector(aw, k * 14); ground(r.root.position); }); const m = mouth(t); a.root.position.copy(m).addScaledVector(aw, -a.len * .55); ground(a.root.position); });
-  ban('DASH WAS TAKEN!', '', 2400); await wait(2.2, true); void away;
+  ban((X.me.name || 'Dash').toUpperCase() + ' WAS TAKEN!', '', 2400); await wait(2.2, true); void away;
 }
 
 // ================= after a win: eat the meat and grow =================
 export async function eat(a) {
-  setMood(a, 'happy', 8); say('Tops', 'Eat up, Dash! It makes you stronger!', 2600);
+  setMood(a, 'happy', 8); say('Tops', 'Eat up, ' + (a.name || 'Dash') + '! It makes you stronger!', 2600);
   const meat = X.fx.bits.filter(b => b.meat); if (!meat.length) return;
   const c = V(); meat.forEach(b => c.add(b.m.position)); c.multiplyScalar(1 / meat.length); ground(c);
   face(a, c); await glide(a, c.clone().addScaledVector(dirTo(c, a), a.len * a.root.scale.x * .55), .6, 'walk');
