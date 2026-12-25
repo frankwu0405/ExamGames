@@ -13,6 +13,7 @@ import * as WI from './wordisle.js';
 import * as RAIL from './rail.js';
 import * as GS from './gramisle.js';
 import * as NI from './natureisle.js';
+import * as NU from './numberisle.js';
 import { LESSONS, letterHTML, letterText } from './lessons.js';
 import * as G from './guide.js';
 
@@ -81,7 +82,7 @@ export async function boot() {
   const fromCave = new URLSearchParams(location.search).get('from') === 'cave'; const curtain = fromCave ? cloudsCovered() : null;
   try { await Promise.race([Promise.all([document.fonts.load('40px Chewy'), document.fonts.load('bold 20px Andika')]), wait(1500)]); } catch (e) { }
   townEl = h('div', { id: 'town' }); document.body.append(townEl);
-  initTown(townEl, { onPick: id => WALK.isOn() ? WALK.toPlace(id) : openArea(id), onWordTap: tapWord, onPerson: id => { if (!busy && !current) ST.tapPerson(id); }, onCave: goCave }); WBR.syncBridge(); setWorldOpen(WBR.bridgeDone('word')); ['grammar', 'nature', 'number'].forEach(k => isleShown(k, WBR.bridgeDone('word'))); /* the outer islands appear once Word Island is reached */ WI.syncWordIsle(WBR.bridgeDone('word')); RAIL.sync(); GS.sync(); NI.sync();
+  initTown(townEl, { onPick: id => WALK.isOn() ? WALK.toPlace(id) : openArea(id), onWordTap: tapWord, onPerson: id => { if (!busy && !current) ST.tapPerson(id); }, onCave: goCave }); WBR.syncBridge(); setWorldOpen(WBR.bridgeDone('word')); ['grammar', 'nature', 'number'].forEach(k => isleShown(k, WBR.bridgeDone('word'))); /* the outer islands appear once Word Island is reached */ WI.syncWordIsle(WBR.bridgeDone('word')); RAIL.sync(); GS.sync(); NI.sync(); NU.sync();
   try { const l = document.createElement('link'); l.rel = 'prefetch'; l.href = 'cave.html'; document.head.append(l); } catch (e) { }
   T.onPersonProxy = id => { if (!busy && !current) ST.tapPerson(id); };
   F.initFolk({}); ST.setPipFace(PIP_SVG.replace('class="pip-svg"', ''));
@@ -189,8 +190,8 @@ function buildHud() {
   // where to look: the town or one of the islands (browse it like the main island)
   const goBtn = (k, icon, label) => h('button', { class: 'go-btn', 'data-k': k, onclick: () => { if (busy || current) return; sfx('tap'); goTo(k); } }, h('span', {}, icon), h('small', {}, label));
   const dockDot = h('b', { class: 'dock-dot' }, '!');
-  const goBar = h('div', { class: 'go-bar' }, goBtn('home', '🏠', 'Town'), goBtn('word', '📖', 'Word Island'), goBtn('grammar', '✏️', 'Grammar Isle'), goBtn('nature', '🌱', 'Nature Isle'));
-  const refreshGo = () => { for (const b of goBar.children) { const k = b.dataset.k; b.classList.toggle('on', viewing === k); b.hidden = (k === 'grammar' || k === 'nature') && !WBR.bridgeDone('word'); }
+  const goBar = h('div', { class: 'go-bar' }, goBtn('home', '🏠', 'Town'), goBtn('word', '📖', 'Word Island'), goBtn('grammar', '✏️', 'Grammar Isle'), goBtn('nature', '🌱', 'Nature Isle'), goBtn('number', '🔢', 'Number Isle'));
+  const refreshGo = () => { for (const b of goBar.children) { const k = b.dataset.k; b.classList.toggle('on', viewing === k); b.hidden = (k === 'grammar' || k === 'nature' || k === 'number') && !WBR.bridgeDone('word'); }
     dockDot.hidden = !(S.story.wordIsle3 && WBR.nextBridge());
     const wb = document.querySelector('.walk-btn'); if (wb) wb.classList.toggle('on', WALK.isOn());
     const hb = document.querySelector('.hud-bottom'); if (hb) hb.textContent = viewing === 'home' ? 'Tap a place to play!' : viewing === 'grammar' && !WBR.bridgeDone('grammar') ? 'Build the bridge to visit!' : ISLES[viewing] && ISLES[viewing].later ? 'Lost in the fog…' : 'Tap a building!';
@@ -280,6 +281,7 @@ async function celebrateInner() {
   if (await RAIL.showPending(HOOKS)) { ST.refreshMission(); refreshLabels(); }   // (test tools: T.railShow)
   if (await GS.showPending(HOOKS)) { ST.refreshMission(); refreshLabels(); }
   if (await NI.showPending(HOOKS)) { ST.refreshMission(); refreshLabels(); }
+  if (await NU.showPending(HOOKS)) { ST.refreshMission(); refreshLabels(); }
   if (RAIL.canMeet()) { await RAIL.meeting(HOOKS); ST.refreshMission(); refreshLabels(); }
   if (!changed.length && !arrived.length) await overview(900);
   else { await wait(300); overview(1200); }
@@ -356,7 +358,7 @@ export async function playRound(ui, { n, ask, again }) {
     clearTimeout(spk); streakHit(!!ok); await wait(450);
   }
   giveCoins(3); const card = curCard; if (card) { const st = starsFor(right, n); S.done = S.done || {}; S.done[card] = Math.max(S.done[card] || 0, st); save(); }
-  if (current) { RAIL.roundDone(current.id, starsFor(right, n), shelfOn()); GS.roundDone(current.id, starsFor(right, n)); NI.roundDone(current.id, starsFor(right, n)); }
+  if (current) { RAIL.roundDone(current.id, starsFor(right, n), shelfOn()); GS.roundDone(current.id, starsFor(right, n)); NI.roundDone(current.id, starsFor(right, n)); NU.roundDone(current.id, starsFor(right, n)); }
   // finals practice at a mainland station also builds its unfinished building
   if (current && !shelfOn() && right && FIN_AREAS().includes(current.id)) { const k = 'fin_' + current.id; S.bricks[k] = (S.bricks[k] || 0) + right; save(); }
   await results(ui, right, n, again);
@@ -511,6 +513,7 @@ const HOOKS = { hud: v => hudEl.classList.toggle('hidden', !v),
 function missionChip() {
   const b = WI.buildStats();
   if (viewing === 'word') return `<span class="m-people">📖 <b>Word Island</b></span><span class="m-goal">🔨 ${b.built}/${b.total} built</span>`;
+  if (viewing === 'number') return `<span class="m-people">🔢 <b>Number Isle</b></span><span class="m-goal">➗ ${NU.placesLine()} places${NU.lineOpen() ? ' · 🚂' : ''}</span>`;
   if (viewing === 'nature') return `<span class="m-people">🌱 <b>Nature Isle</b></span><span class="m-goal">🔬 ${NI.placesLine()} places${NI.lineOpen() ? ' · 🚂' : ''}</span>`;
   if (viewing === 'grammar') return `<span class="m-people">✏️ <b>Grammar Isle</b></span><span class="m-goal">${WBR.bridgeDone('grammar') ? '🏠 Grammar Street ' + GS.streetLine() : '🌉 ' + WBR.bridgeMarks('grammar') + '/' + WB_N}</span>`;
   if (!S.story.finale) return null;
@@ -524,20 +527,22 @@ function nextStep() {
   if (!RAIL.isOpen()) return { txt: `${RAIL.chip()} → 🔑`, go: 'rail' };
   if (!RAIL.l2Open()) return GS.streetOpen() ? { txt: `🏠 Grammar homes ${GS.streetLine().replace(' homes', '')} → 🔑`, go: 'gstreet' } : { txt: `🌉 Grammar Isle ${WBR.bridgeMarks('grammar')}/${WB_N} → 🔑`, go: 'gbridge' };
   if (!NI.lineOpen()) return { txt: `🌱 Nature places ${NI.placesLine()} → 🔑`, go: 'nstreet' };
-  return null;   // the lines so far all run: the chip goes back to the islands' own goals until Number Isle opens
+  if (!NU.lineOpen()) return { txt: `🔢 Number places ${NU.placesLine()} → 🔑`, go: 'ustreet' };
+  return null;   // every line runs: the chip goes back to the islands' own goals
 }
 function goStep(go) {
   if (go === 'gstreet') window.dispatchEvent(new CustomEvent('gstreet', { detail: null }));
   else if (go === 'gbridge') window.dispatchEvent(new CustomEvent('bridge', { detail: 'grammar' }));
   else if (go === 'nstreet') window.dispatchEvent(new CustomEvent('nstreet', { detail: null }));
+  else if (go === 'ustreet') window.dispatchEvent(new CustomEvent('ustreet', { detail: null }));
 }
 // the four island keys: which she has, and how to get the others
 function keysTable(done) {
   const n = nextStep();
   return h('div', {}, h('h3', { style: { margin: '10px 0 6px' } }, `🔑 Island keys · ${HOME.keysHeld()}/4`),
-    ...HOME.ISLE_KEYS.map(K => { const got = HOME.hasKey(K.id), now = !got && n && n.go && ({ rail: 'study', gstreet: 'craft', gbridge: 'craft', nstreet: 'greenhouse' })[n.go] === K.id;
+    ...HOME.ISLE_KEYS.map(K => { const got = HOME.hasKey(K.id), now = !got && n && n.go && ({ rail: 'study', gstreet: 'craft', gbridge: 'craft', nstreet: 'greenhouse', ustreet: 'clock' })[n.go] === K.id;
       return h('div', { class: 'rail-job' + (got ? ' done' : '') }, h('span', { class: 'rail-ic' }, got ? '🔑' : '🔒'),
-        h('div', { class: 'rail-txt' }, h('b', {}, `${K.isle} → ${K.room}`), h('small', {}, got ? '✓ The key is on your key board.' : now && n.go !== 'rail' ? `${K.how} · ${n.txt.replace(' → 🔑', '')}` : K.how + (K.id === 'greenhouse' ? ` · places ${NI.placesLine()}` : K.id === 'clock' ? ' (coming soon)' : ''))),
+        h('div', { class: 'rail-txt' }, h('b', {}, `${K.isle} → ${K.room}`), h('small', {}, got ? '✓ The key is on your key board.' : now && n.go !== 'rail' ? `${K.how} · ${n.txt.replace(' → 🔑', '')}` : K.how + (K.id === 'greenhouse' ? ` · places ${NI.placesLine()}` : K.id === 'clock' ? ` · places ${NU.placesLine()}` : ''))),
         now && n.go !== 'rail' ? h('button', { class: 'btn small green', onclick: async e => { const ov = e.target.closest('.overlay'); if (ov) ov.remove(); await done(); goStep(n.go); } }, 'Go') : ''); }),
     h('p', { style: { margin: '6px 0 0', fontSize: '15px', opacity: .8 } }, 'All four keys open the Lamp room at the top of your Lighthouse.'));
 }
@@ -570,13 +575,13 @@ function openSeaChart() {
       card('✏️', 'Grammar Isle', !wDone ? '🔒 finish the first bridge' : gDone ? `🏠 Grammar Street · ${GS.streetLine()}` : `🌉 ${WBR.bridgeMarks('grammar')}/${WB_N} planks`,
         ...(!wDone ? [] : gDone ? [btn('green', '🏠 Help build', () => window.dispatchEvent(new CustomEvent('gstreet', { detail: null }))), btn('paper', 'Visit', () => goTo('grammar'))] : [btn('green', '🌉 Build the bridge', () => window.dispatchEvent(new CustomEvent('bridge', { detail: 'grammar' }))), btn('paper', 'Look', () => goTo('grammar'))])),
       card('🌱', 'Nature Isle', !wDone ? '🔒 finish the first bridge' : NI.lineOpen() ? '🚂 the train runs!' : `🔬 science places · ${NI.placesLine()}`, ...(!wDone ? [] : [btn('green', '🔬 Help build', () => window.dispatchEvent(new CustomEvent('nstreet', { detail: null }))), btn('paper', 'Visit', () => goTo('nature'))])),
-      card('🔢', 'Number Isle', 'Coming soon: math places.'))));
+      card('🔢', 'Number Isle', !wDone ? '🔒 finish the first bridge' : NU.lineOpen() ? '🚂 the train runs!' : `➗ math places · ${NU.placesLine()}`, ...(!wDone ? [] : [btn('green', '➗ Help build', () => window.dispatchEvent(new CustomEvent('ustreet', { detail: null }))), btn('paper', 'Visit', () => goTo('number'))])))));
   document.body.append(ov);
 }
 const runBridge = key => { busy = true; WBR.openBridge(key, HOOKS).then(async () => { if (WBR.bridgeDone('word') && !S.story.gramIntro) await WI.grammarIntro(HOOKS); if (key === 'word' && WBR.bridgeDone('word')) WI.syncWordIsle(true); }).finally(() => { busy = false; }); };
 window.addEventListener('bridge', e => { if (busy || current) return; sfx('pop'); const k = e.detail || WBR.nextBridge(); if (!k) { pip('Both bridges are built! Visit the islands.', { hold: 3500 }); return; } runBridge(k); });
 window.addEventListener('isle', e => { if (busy || current) return; sfx('pop'); const k = e.detail;
-  if (k === 'nature') return goTo('nature');   // reached by Line 3, not by a bridge
+  if (k === 'nature' || k === 'number') return goTo(k);   // reached by Lines 3 and 4, not by a bridge
   if (ISLES[k] && ISLES[k].later) { (async () => { if (WALK.isOn()) await WALK.setOn(false); await visit(k, 1400, true); })(); pip(`That is ${ISLES[k].name}. Its old bridge is broken. Maybe one day…`, { hold: 4000 }); return; }   // west islands: nothing to build yet
   if (!WBR.bridgeDone(k)) return runBridge(k);
   goTo(k); });
@@ -584,9 +589,10 @@ async function goTo(k) {
   if (WALK.isOn() && k === 'home') { await WALK.recenter(); return; }   // walking: Town brings the camera back to her
   if (WALK.isOn()) await WALK.setOn(false);
   if (k !== 'home' && viewing === k) return;
-  await visit(k, 1400, k !== 'home' && k !== 'nature' && !WBR.bridgeDone(k));
+  await visit(k, 1400, k !== 'home' && k !== 'nature' && k !== 'number' && !WBR.bridgeDone(k));
   if (k === 'word') pip(WBR.bridgeDone('word') ? 'Welcome to Word Island! Drag to look around. Tap 🔨 Builder Bob to build.' : 'That is Word Island. Build the bridge 🌉 to get there!', { hold: 4000 });
   else if (k === 'grammar') pip(WBR.bridgeDone('grammar') ? 'Grammar Isle! Tap a home on Grammar Street to help build it with grammar.' : 'That is Grammar Isle. Build the bridge 🌉 to get there!', { hold: 4000 });
+  else if (k === 'number') pip('Number Isle! Tap a place to build it with math: times tables, sharing, capacity…', { hold: 4200 });
   else if (k === 'nature') pip('Nature Isle! Tap a place to build it with science: sounds, materials, float or sink…', { hold: 4200 });
 }
 const ISLE_TALK = { word: { houses: 'W-O-R-D! The first four houses spell WORD.', tower: 'A tower of books! Every word you learn is another book.', fountain: 'The ink pot! Every word starts with a little ink.', book: 'A giant open book. A new page every week!' },
@@ -594,6 +600,7 @@ const ISLE_TALK = { word: { houses: 'W-O-R-D! The first four houses spell WORD.'
 window.addEventListener('isletap', e => { if (busy || current) return; const { key, what } = e.detail; sfx('pop');
   if (what === 'workshop') return window.dispatchEvent(new Event('workshop'));
   let t = (ISLE_TALK[key] || {})[what]; if (typeof t === 'function') t = t(); if (t) pip(t, { hold: 3500 }); });
+window.addEventListener('ustreet', e => { if (busy || current) return; NU.openPlace(e.detail); audioInit(); sfx('whoosh'); hush(); openScreen(NU.AREA); });
 window.addEventListener('nstreet', e => { if (busy || current) return; NI.openPlace(e.detail); audioInit(); sfx('whoosh'); hush(); openScreen(NI.AREA); });
 window.addEventListener('gstreet', e => { if (busy || current) return; GS.openHome(e.detail); audioInit(); sfx('whoosh'); hush(); openScreen(GS.AREA); });
 window.addEventListener('train-tap', async () => { if (busy || current) return; sfx('pop'); if (!WALK.isOn()) await WALK.setOn(true); WALK.rideTrain(); });   // ride the train (Walk mode)

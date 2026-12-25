@@ -28,6 +28,7 @@ export function mergeSaves(win, other) { const o = JSON.parse(JSON.stringify(win
   if (other.me) { if (!o.me) o.me = JSON.parse(JSON.stringify(other.me)); else o.me.own = [...new Set([...(o.me.own || []), ...(other.me.own || [])])]; }
   if (other.gs) { const g = o.gs = o.gs || { h: {}, pend: [] }; g.h = g.h || {}; for (const [k, v] of Object.entries(other.gs.h || {})) if (!(g.h[k] >= v)) g.h[k] = v; g.pend = [...new Set([...(g.pend || []), ...(other.gs.pend || [])])]; }
   if (other.ni) { const g = o.ni = o.ni || { h: {}, pend: [] }; g.h = g.h || {}; for (const [k, v] of Object.entries(other.ni.h || {})) if (!(g.h[k] >= v)) g.h[k] = v; g.pend = [...new Set([...(g.pend || []), ...(other.ni.pend || [])])]; if (other.ni.open) g.open = other.ni.open; }
+  if (other.nu) { const g = o.nu = o.nu || { h: {}, pend: [] }; g.h = g.h || {}; for (const [k, v] of Object.entries(other.nu.h || {})) if (!(g.h[k] >= v)) g.h[k] = v; g.pend = [...new Set([...(g.pend || []), ...(other.nu.pend || [])])]; if (other.nu.open) g.open = other.nu.open; }
   if (other.rail) { const r = o.rail = o.rail || {}; for (const f of ['met', 'open', 'l2']) if (other.rail[f]) r[f] = other.rail[f]; r.jobs = r.jobs || {}; for (const [k, v] of Object.entries(other.rail.jobs || {})) if (!(r.jobs[k] >= v)) r.jobs[k] = v; }
   if (other.story) { o.story = o.story || {}; for (const [k, v] of Object.entries(other.story)) if (!o.story[k]) o.story[k] = v; }
   return o; }

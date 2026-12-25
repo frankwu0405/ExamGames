@@ -7,6 +7,7 @@ import { devUnlockWords, devDeliverNext } from './wordisle.js';
 import { devRail } from './rail.js';
 import { devHome } from './gramisle.js';
 import { devPlace, devAllPlaces } from './natureisle.js';
+import { devPlace as devNum, devAllPlaces as devAllNum } from './numberisle.js';
 
 const CP = 'pebbleTown_devCheckpoint';
 export const devAllowed = () => !/^\s*qin\s*$/i.test(S.name || '');
@@ -34,6 +35,8 @@ const ACTIONS = [
   ['🏠 Grammar Street: one good round at the next home', () => devHome()],
   ['🌱 Nature Isle: one good round at the next place', () => devPlace()],
   ['🌱 Nature Isle: finish every place', () => devAllPlaces()],
+  ['🔢 Number Isle: one good round at the next place', () => devNum()],
+  ['🔢 Number Isle: finish every place', () => devAllNum()],
 ];
 
 export function devBox(close) {
