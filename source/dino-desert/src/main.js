@@ -25,8 +25,8 @@ const ORDER = ['scar', 'canyon', 'tower', 'fort'], OPEN = ORDER;
 // ---------- ui
 const meTag = h('div', { class: 'tag me hidden' }, h('small', {}, 'Your dino'), h('b', {}, 'Dash'), h('span', { class: 'st' }, ''), h('div', { class: 'pips' }, h('i'), h('i'), h('i')), h('small', {}, 'Growth'), h('div', { class: 'grow' }, h('i')));
 const foeTag = h('div', { class: 'tag foe hidden' }, h('small', {}, ''), h('b', {}, ''), h('div', { class: 'pips' }));
-const lagoonBtn = h('button', { onclick: () => toLagoon() }, 'Glow Lagoon');
-const freedEl = h('span', { class: 'freed' }, ''), swapBtn = h('button', { class: 'hidden', onclick: () => swapRide() }, 'Ride Brick'), hud = h('div', { class: 'hud hidden' }, freedEl, swapBtn, lagoonBtn, h('button', { onclick: () => showMap() }, 'Map'));
+const lagoonBtn = h('button', { onclick: () => toLagoon() }, 'Glow Lagoon'), valleyBtn = h('button', { onclick: () => { if (busy || mode !== 'ride') return; save(); location.href = '../index.html'; } }, 'Valley');
+const freedEl = h('span', { class: 'freed' }, ''), swapBtn = h('button', { class: 'hidden', onclick: () => swapRide() }, 'Ride Brick'), hud = h('div', { class: 'hud hidden' }, freedEl, swapBtn, valleyBtn, lagoonBtn, h('button', { onclick: () => showMap() }, 'Map'));
 const knob = h('i'), stick = h('div', { class: 'stick hidden' }, knob), hint = h('div', { class: 'hint hidden' }, 'Drag here to ride');
 ui.append(meTag, foeTag, hud, stick, hint); mountQuestions(ui, sound);
 const setFreed = () => { freedEl.textContent = 'Freed ' + S.freed.filter(k => k !== 'brick').length + ' / 27'; };
