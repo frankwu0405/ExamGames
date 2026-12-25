@@ -13,6 +13,7 @@ import { runFight, rideOff, leaveFight } from './fight.js';
 import { runLayer } from './layer.js';
 import { ask, POOLS, onAnswer, answerText } from './qbox.js';
 import { unrollMap, skyView } from './opening.js';
+import { openExam } from './exam/exam.js';
 
 // ?qtest shows the question box alone, going through the finals questions (?qtest=reading|science|words|maths for one subject, &hard for the hard versions, &kind=passage|build|steps|type for one kind).
 async function qtest() {
@@ -31,7 +32,9 @@ onAnswer(({ ok, it, v, given }) => { const st = sv.qstats = sv.qstats || { right
   keep(); });
 window.__desert = sv;
 
-function toMap() { leaveFight(); showMap(sv, { onLanding: () => landing(), onRide: L => ride(L), onChange: () => { keep(); toMap(); } }); }
+function toMap() { leaveFight(); showMap(sv, { onLanding: () => landing(), onRide: L => ride(L), onExam: () => exam(), onSave: keep, onChange: () => { keep(); toMap(); } }); }
+// Old Quill's tent: the mock exam, out of 100 like the real paper (Frank, 25 Dec). ?exam opens it (?exam=en|ma|sci for one paper).
+function exam(direct) { openExam(sv, keep, { who: ranger() || 'Lemon', direct, onClose: () => toMap() }); }
 
 // The landing: the first battle on the sand flats. A raider (Scar) attacks; the King is not shown (Frank, 15 Dec).
 // The first win drops the King's map, and the map screen opens only after that. Tops rides along only once he's been freed.
@@ -66,6 +69,7 @@ async function ride(L) { hideMap(); leaveFight(); await runLayer(L, sv, { save: 
   await loadModels(); await loadRider(); loading.remove();
   if (NOGL && !Q.has('map') && !Q.has('qtest')) await card({ kick: 'Heads up', title: 'No 3D here', text: 'This browser can’t draw the 3D desert. Try another browser, or turn on hardware acceleration. The map still works.', go: 'Open the map' });
   if (Q.has('qtest')) return qtest();
+  if (Q.has('exam')) { toMap(); return exam(Q.get('exam')); }
   if (Q.has('sky')) return mapIntro(); // test link: the map unrolling and the sky view
   if (NOGL) return toMap();
   if (Q.has('landing')) return landing();

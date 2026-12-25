@@ -4,6 +4,7 @@
 import { h } from './engine/core.js';
 import { sound } from './engine/sound.js';
 import { R, LAYERS, FREED_TOTAL, FOG_STEP, LANDING, layerState, mid } from './world.js';
+import { examGrownups, sealsText } from './exam/exam.js';
 export { FREED_TOTAL };
 
 const NS = 'http://www.w3.org/2000/svg';
@@ -24,7 +25,7 @@ const ink = '#5b3517';
 let el = null;
 export function hideMap() { if (el) el.remove(); el = null; document.body.classList.remove('onmap'); }
 
-export function showMap(sv, { onRide, onLanding, onChange }) {
+export function showMap(sv, { onRide, onLanding, onChange, onExam, onSave }) {
   hideMap(); document.body.classList.add('onmap');
   const st = LAYERS.map(L => layerState(sv, L));
   const svg = S_('svg', { viewBox: `0 0 ${W} ${H}`, class: 'mapsvg', preserveAspectRatio: 'xMidYMid meet' });
@@ -98,6 +99,10 @@ export function showMap(sv, { onRide, onLanding, onChange }) {
     S_('text', { y: 33, class: 'mstop', 'font-size': 12.5, 'text-anchor': 'middle' }, 'The landing'));
   landing.addEventListener('click', () => { if (!sv.landing) { sound('start'); onLanding && onLanding(); } else pick(0); });
   labels.append(landing);
+  // Old Quill's tent on the sand flats: the mock exam (Frank, 25 Dec)
+  if (onExam) { const tent = S_('g', { class: 'mnode tent ready', transform: 'translate(705,585)' }, S_('circle', { r: 21, class: 'tok' }), S_('text', { y: 8, 'text-anchor': 'middle', 'font-size': 22 }, '⛺'),
+    S_('text', { y: 38, class: 'mstop', 'font-size': 13, 'text-anchor': 'middle' }, 'Old Quill’s tent'), S_('text', { y: 53, class: 'mpass', 'font-size': 11.5, 'text-anchor': 'middle' }, 'practice exams'));
+    tent.addEventListener('click', () => { sound('pop'); onExam(); }); labels.append(tent); }
   const pl = sv.pos && LAYERS[sv.pos.n - 1] && st[sv.pos.n - 1].open ? LAYERS[sv.pos.n - 1] : null;
   const pos = pl ? P(sv.pos.a, pl.r0 + (pl.r1 - pl.r0) * (sv.pos.f ?? .5)) : sv.landing ? P(LAYERS[0].enter - 3, mid(LAYERS[0])) : [ldx + 34, ldy + 6];
   labels.append(S_('g', { class: 'me', transform: `translate(${f1(pos[0])},${f1(pos[1])})` }, S_('circle', { r: 15, fill: '#fff8e7', stroke: '#2d6a2f', 'stroke-width': 3.5 }), S_('text', { y: 6, 'text-anchor': 'middle', 'font-size': 17 }, '🦖')));
@@ -123,8 +128,8 @@ export function showMap(sv, { onRide, onLanding, onChange }) {
   draw();
 
   const top = h('div', { class: 'mtop' }, h('a', { class: 'mbtn', href: '../' }, '← Ride home'),
-    h('div', { class: 'mtitle' }, 'The Desert King', h('small', {}, `Dash: ${sv.dash.stage} · ${freed} / ${FREED_TOTAL} dinos freed`)),
-    grownups(sv, onChange));
+    h('div', { class: 'mtitle' }, 'The Desert King', h('small', {}, `Dash: ${sv.dash.stage} · ${freed} / ${FREED_TOTAL} dinos freed`, sealsText(sv) ? ' · ' + sealsText(sv) : '')),
+    grownups(sv, onChange, onSave));
   el = h('div', { class: 'map' }, top, h('div', { class: 'mwrap' }, svg), panel, toastEl); document.body.append(el);
   return el;
 }
@@ -142,7 +147,7 @@ function doodles(g, L) {
 }
 
 // press and hold for grown-ups: open every layer, harder questions
-function grownups(sv, onChange) {
+function grownups(sv, onChange, onSave) {
   const b = h('button', { class: 'mbtn' }, '⚙︎'); b.onclick = () => {
     const fill = h('i'), hold = h('button', { class: 'go hold' }, fill, h('span', {}, 'Hold for grown-ups')); let t0 = 0, iv = 0;
     const panel = h('div', { class: 'card' }, h('div', { class: 'kick' }, 'Grown-ups only'), h('h1', {}, 'Settings'), h('p', {}, 'Press and hold the button.'), hold);
@@ -152,7 +157,7 @@ function grownups(sv, onChange) {
     hold.onpointerup = hold.onpointerleave = stop; hold.oncontextmenu = e => e.preventDefault();
     function show() { panel.innerHTML = ''; const row = (txt, key) => h('label', { class: 'gsw' }, h('input', { type: 'checkbox', ...(sv[key] ? { checked: '' } : {}), onchange: e => { sv[key] = e.target.checked; onChange && onChange(); } }), txt);
       panel.append(h('div', { class: 'kick' }, 'Grown-ups'), h('h1', {}, 'Settings'), row('Open every layer (skip the dates)', 'openAll'), row('Hard questions everywhere', 'hard'),
-        h('p', { class: 'small' }, 'Layers open one after another. When the finals dates are set, they will also open by date.'), missed(sv), h('button', { class: 'go', onclick: () => ov.remove() }, 'Done')); }
+        h('p', { class: 'small' }, 'Layers open one after another. When the finals dates are set, they will also open by date.'), missed(sv), examGrownups(sv, onSave || (() => { })), h('button', { class: 'go', onclick: () => { ov.remove(); onChange && onChange(); } }, 'Done')); }
   }; return b;
 }
 
