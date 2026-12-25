@@ -209,7 +209,7 @@ function hitReact(d, side = 1, big = 1) {
 function knockPlate(d, dir) { const p = d.plates && d.plates.find(q => q.parent && q.parent !== scene); if (!p) return; scene.attach(p); fx.flyPart(p, dir.clone().multiplyScalar(6).add(V(0, 7, 0))); sound('clang'); }
 function sparks(p) { fx.ring(p.clone(), 0xffe08a); sound('clang'); }
 const bleeders = []; // wounds that keep dripping
-function addWound(d, p, size, drip = true) { const w = wound(d, p, size); if (w && drip) bleeders.push({ w, t: 0, life: d === me ? 999 : 6 }); return w; }
+function addWound(d, p, size) { return wound(d, p, size); } // claw-mark scratches; nothing keeps bleeding (cartoon level, Frank 22 Dec)
 function camSide(a, t, side = 1, dist = 1, h = .35) { // a shot from the side of the two, a little toward a
   const c = a.root.position.clone().lerp(t.root.position, .5), d = dirTo(a, t), r = rightOf(d).multiplyScalar(side); const span = a.root.position.distanceTo(t.root.position) + t.len * .6;
   return { p: c.clone().addScaledVector(r, span * .95 * dist).addScaledVector(d, -span * .15).add(V(0, t.len * h, 0)), l: c.clone().add(V(0, t.len * .3, 0)) };
@@ -222,7 +222,7 @@ function clearShot(a, t, l, dist, hgt, g) { const d = dirTo(a, t), r = rightOf(d
 const ringPos = (d) => { const T = circleTargets(); return d === me ? T.m : T.f; };
 
 // ---------------- Dash's combos (right answers)
-// 1. lunge, the raider blocks with his armoured head, Dash ducks under, comes in from the side and tears into the neck
+// 1. lunge, the raider blocks with his armoured head, Dash ducks under, comes in from the side and bites, knocking armour off
 async function comboBite(a, t) {
   const d0 = dirTo(a, t); setMood(a, 'fierce', 3); sound('growl', .7); rider.lean = .25;
   await tween(.22, k => { a.add.neckPitch = .3 * k; a.add.bodyPitch = .15 * k; });
@@ -238,13 +238,13 @@ async function comboBite(a, t) {
   a.add.neckPitch = 0; a.add.bodyPitch = 0;
   const atk = play(a, 'attack', { speed: 1.3, at: .42 }); await atk.hit;
   slowmo(.12, .45); sound('bite'); S.shake = .7; flash(.6); const m = mouth(a);
-  fx.blood(m, 0, 80, 1.1); addWound(t, m, t.len * .05); knockPlate(t, rightOf(facing(t))); setMood(t, 'hurt', 1.4); hitReact(t, 1, 1.2); sound('yelp', .8);
-  // rip: shake the head side to side and tear a lump of flesh out
+  fx.blood(m, 0, 24, 1.1); addWound(t, m, t.len * .05); knockPlate(t, rightOf(facing(t))); setMood(t, 'hurt', 1.4); hitReact(t, 1, 1.2); sound('yelp', .8);
+  // shake the head side to side and pull a piece of armour off
   sound('rip'); await tween(.55, k => { a.add.headYaw = Math.sin(k * Math.PI * 6) * .45; a.add.neckYaw = Math.sin(k * Math.PI * 6 + .6) * .25; a.root.position.addScaledVector(dirTo(t, a), .02); });
-  a.add.headYaw = a.add.neckYaw = 0; fx.chunks(mouth(a), 4, V(0, 1, 0), 0x8e1a1f); fx.blood(mouth(a), 0, 40, .8); addWound(t, mouth(a), t.len * .06);
+  a.add.headYaw = a.add.neckYaw = 0; knockPlate(t, dirTo(t, a)); addWound(t, mouth(a), t.len * .06);
   await wait(.3, true); await glide(a, ringPos(a), .5, 'walk'); S.shot = null; rider.lean = 0;
 }
-// 2. the raider charges, Dash dodges, then grabs his arm and rips it off
+// 2. the raider charges, Dash dodges, then grabs his arm and rips his armour off (no limbs come off: Frank, 22 Dec)
 async function dodgeArm(a, t) {
   const d0 = dirTo(t, a); setMood(t, 'fierce', 3); sound('roar', .85); sideShot(a, t, -1, .9, .3, .3);
   await tween(.4, k => { t.add.neckPitch = -.5 * Math.sin(k * Math.PI / 2); t.add.headPitch = -.4 * Math.sin(k * Math.PI / 2); });
@@ -259,17 +259,15 @@ async function dodgeArm(a, t) {
   const arm = t.root.getObjectByName('FrontLowLeg' + nearSide), ap = () => arm.getWorldPosition(V());
   face(a, ap()); setMood(a, 'fierce', 3); await glide(a, ap().clone().addScaledVector(dirTo(t, a), a.len * .42).setY(0), .3, 'run');
   const atk = play(a, 'attack', { speed: 1.3, at: .42 }); await atk.hit;
-  sound('bite'); slowmo(.15, .4); S.shake = .6; fx.blood(ap(), 0, 50, .8); setMood(t, 'hurt', 2.5); hitReact(t, 1, 1);
+  sound('bite'); slowmo(.15, .4); S.shake = .6; fx.blood(ap(), 0, 15, .8); setMood(t, 'hurt', 2.5); hitReact(t, 1, 1);
   clearShot(a, t, ap(), a.len * 1.5, a.len * .3, .25);
   // pull back, shaking
   sound('rip'); const back = dirTo(t, a); await tween(.7, k => { a.root.position.addScaledVector(back, .035); ground(a.root.position); a.add.headYaw = Math.sin(k * Math.PI * 7) * .35; t.add.bodyRoll = Math.sin(k * Math.PI) * .2; });
   a.add.headYaw = 0; t.add.bodyRoll = 0;
-  const piece = severArm(t, nearSide); slowmo(.1, .6, .4); flash(.8); S.shake = 1; sound('splat'); sound('roar', 1.35);
-  if (piece) { scene.add(piece); fx.bits.push({ m: piece, v: back.clone().multiplyScalar(5).add(V(0, 7, 0)), w: V(6, 3, 5), rest: false }); }
-  t.bleedStump = 3; fx.chunks(ap(), 3, back, 0x8e1a1f);
+  slowmo(.1, .6, .4); flash(.8); S.shake = 1; knockPlate(t, back); knockPlate(t, back.clone().add(V(0, .5, 0))); addWound(t, ap(), t.len * .05); sound('roar', 1.35); t.limp = 1;
   await wait(1, true); await glide(a, ringPos(a), .5, 'walk'); S.shot = null;
 }
-// 3. tail sweep to his legs, he stumbles; leap on his back and tear him in two
+// 3. tail sweep to his legs, he stumbles; leap on his back and slice him in two. The halves burst into cartoon meat
 async function finisher(a, t) {
   const d0 = dirTo(a, t); setMood(a, 'fierce', 5); setMood(t, 'scared', 4); ban('FINISH HIM!', '', 1000); sound('roar', 1.1);
   sideShot(a, t, 1, 1, .2, .35);
@@ -290,8 +288,8 @@ async function finisher(a, t) {
   const cutP = tp.clone().add(V(0, t.len * .3, 0)), n = facing(t).multiplyScalar(.95).add(V(0, .35, 0)).normalize();
   setShot(cutP.clone().addScaledVector(rightOf(facing(t)), t.len * .7).add(V(0, -.4, 0)), cutP.clone().add(V(0, .3, 0)), 0);
   setTimeout(() => setShot(cutP.clone().addScaledVector(rightOf(facing(t)), t.len * 1.25).addScaledVector(facing(t), -t.len * .3).add(V(0, 1.8, 0)), cutP.clone().add(V(0, -.5, 0)), .9), 900);
-  const halves = fx.slice(t, cutP, n); t.alive = false;
-  fx.blood(cutP, 0, 160, 1.8); fx.chunks(cutP, 14, V(0, 1, 0), 0x8e1a1f); fx.pool(cutP.clone(), t.len * .35); sound('splat');
+  const halves = fx.slice(t, cutP, n); t.alive = false; fx.blood(cutP, 0, 9, 1);
+  setTimeout(() => { sound('pop'); sound('splat', 1.4); fx.burst(halves, t.len * .22, Math.round(t.len * .7)); S.shake = .5; }, 650);
   const land = ground(cutP.clone().addScaledVector(facing(t), -a.len * .7).addScaledVector(rightOf(facing(t)), a.len * .5));
   await tween(.6, k => { a.root.position.lerpVectors(top, land, k); a.root.position.y = lerp(top.y, land.y, eIn(k)); });
   await wait(.6, true);
@@ -302,13 +300,13 @@ async function finisher(a, t) {
 async function bitShake(t, a) { // he lunges; Dash is too slow; jaws on the shoulder, shaken and thrown
   const d0 = dirTo(t, a); setMood(t, 'fierce', 3); setMood(a, 'scared', 3); sound('roar', .8); sideShot(a, t, 1, .9, .25, .3);
   play(t, 'attack', { speed: 1.1 }); await glide(t, a.root.position.clone().addScaledVector(d0, -(t.len * .42 + a.len * .12)), .32, 'run', eIn);
-  sound('bite'); slowmo(.2, .35); S.shake = .8; flash(.9); const m = mouth(t); fx.blood(m, 0, 60, 1);
+  sound('bite'); slowmo(.2, .35); S.shake = .8; flash(.9); const m = mouth(t); fx.blood(m, 0, 18, 1);
   addWound(a, a.B.neck.getWorldPosition(V()).addScaledVector(d0, -a.len * .2), a.len * .05); setMood(a, 'hurt', 2.5); sound('yelp', 1.25);
   const base = a.root.position.clone(), r = rightOf(d0);
   await tween(.8, k => { const s = Math.sin(k * Math.PI * 5) * (1 - k); a.root.position.copy(base).addScaledVector(r, s * 1.2); a.add.bodyRoll = s * .5; t.add.neckYaw = s * .5; rider.jolt = 1; }); // shaken
   t.add.neckYaw = 0; sound('whoosh'); const to = ground(base.clone().addScaledVector(r, 4).addScaledVector(d0, 2));
   await tween(.45, k => { a.root.position.lerpVectors(base, to, eOut(k)); ground(a.root.position); a.add.bodyRoll = .9 * Math.sin(k * Math.PI); });
-  a.add.bodyRoll = 0; fx.blood(a.B.neck.getWorldPosition(V()), 0, 20, .5);
+  a.add.bodyRoll = 0; fx.blood(a.B.neck.getWorldPosition(V()), 0, 6, .5);
   await Promise.all([glide(t, ringPos(t), .6, 'walk'), glide(a, ringPos(a), .7, 'walk')]); S.shot = null;
 }
 async function tailSmash(t, a) { // he spins and his tail slams Dash's side; Dash is knocked down, the ranger nearly falls off
@@ -317,7 +315,7 @@ async function tailSmash(t, a) { // he spins and his tail slams Dash's side; Das
   const r0 = t.root.rotation.y; sound('whoosh'); t.wave = 0;
   await tween(.5, k => { t.root.rotation.y = r0 + ease(k) * Math.PI * 2; t.add.tailYaw = Math.sin(k * Math.PI) * .8; t.wave = k * 12; });
   t.root.rotation.y = r0; t.add.tailYaw = 0; sound('smash'); slowmo(.25, .4); S.shake = 1; flash(.8);
-  const hp = a.B.body.getWorldPosition(V()).addScaledVector(d0, -a.len * .3); fx.blood(hp, 0, 50, .9); addWound(a, hp, a.len * .06); setMood(a, 'hurt', 3); sound('yelp', 1.1);
+  const hp = a.B.body.getWorldPosition(V()).addScaledVector(d0, -a.len * .3); fx.blood(hp, 0, 15, .9); addWound(a, hp, a.len * .06); setMood(a, 'hurt', 3); sound('yelp', 1.1);
   const hat = loseHat(rider, scene); if (hat) fx.flyPart(hat, d0.clone().multiplyScalar(4).add(V(0, 6, 0)));
   const base = a.root.position.clone(), to = ground(base.clone().addScaledVector(rightOf(d0), -1).addScaledVector(d0, 4.5));
   await tween(.5, k => { a.root.position.lerpVectors(base, to, eOut(k)); ground(a.root.position); a.add.bodyRoll = -1.1 * Math.sin(Math.min(1, k * 1.4) * Math.PI / 2); rider.jolt = 1.6; rider.lean = -.6 * k; });
@@ -331,7 +329,7 @@ async function blockHeadbutt(t, a) { // Dash attacks but bites armour; the raide
   sparks(t.plates[0] && t.plates[0].parent !== scene ? t.plates[0].getWorldPosition(V()) : mouth(a)); slowmo(.25, .3); setMood(a, 'scared', 1.5); setMood(t, 'fierce', 2);
   await tween(.25, k => { t.add.neckPitch = -.4 * k; t.add.headPitch = -.4 * k; });
   sound('smash'); S.shake = .9; flash(.8); await tween(.12, k => { t.add.neckPitch = -.4 + .9 * k; t.add.headPitch = -.4 + .8 * k; });
-  const hp = a.B.head.getWorldPosition(V()).addScaledVector(d0, a.len * .2).add(V(0, .3, 0)); fx.blood(hp, 0, 40, .8); addWound(a, hp, a.len * .045); setMood(a, 'hurt', 2.5); sound('yelp', 1.3);
+  const hp = a.B.head.getWorldPosition(V()).addScaledVector(d0, a.len * .2).add(V(0, .3, 0)); fx.blood(hp, 0, 12, .8); addWound(a, hp, a.len * .045); setMood(a, 'hurt', 2.5); sound('yelp', 1.3);
   const base = a.root.position.clone(), to = ground(base.clone().addScaledVector(d0, -5)); hitReact(a, 1, 1.3);
   await tween(.5, k => { a.root.position.lerpVectors(base, to, eOut(k)); ground(a.root.position); a.add.bodyPitch = -.3 * Math.sin(k * Math.PI); rider.jolt = 1.2; });
   t.add.neckPitch = t.add.headPitch = 0; a.add.bodyPitch = 0; fx.ring(ground(a.root.position.clone()).add(V(0, .1, 0)), 0xe8c189, 6);
@@ -364,22 +362,20 @@ async function defeat() {
   rider.root.rotation.set(0, yawOf(flat(t.root.position).sub(flat(rpos))), 0); rider.root.position.y = groundY(rpos.x, rpos.z); setPose(rider, 'sit', .3); // the ranger sits up in the sand
   const tp0 = t.root.position.clone(), far = tp0.clone().addScaledVector(away, 10).add(V(0, 1.5, 0)), back = flat(rpos).sub(flat(far)).normalize(); setShot(rpos.clone().addScaledVector(back, 5).add(V(0, 2.6, 0)), far, 1.2);
   line('He\'s taking Dash to the King\'s cages!', 'Dash! He\'s taking Dash to the King\'s cages!', 3800, rname); sound('growl', .6); t.base = 'walk'; t.speed = .6;
-  await tween(4.5, k => { t.root.position.copy(tp0).addScaledVector(away, k * 14); ground(t.root.position); const m = mouth(t); a.root.position.copy(m).addScaledVector(away, -a.len * .55); ground(a.root.position); if (Math.random() < .08) fx.blood(a.root.position.clone().add(V(0, .3, 0)), 0, 2, .3); });
+  await tween(4.5, k => { t.root.position.copy(tp0).addScaledVector(away, k * 14); ground(t.root.position); const m = mouth(t); a.root.position.copy(m).addScaledVector(away, -a.len * .55); ground(a.root.position); if (Math.random() < .08) fx.blood(a.root.position.clone().add(V(0, .3, 0)), 0, 6, .3); });
   ban('DASH WAS TAKEN!', 'Scar dragged him to the King\'s cages.', 2600); await wait(2.4, true);
   showFightUI(false); done = true; opts.onLose && opts.onLose();
 }
 
 // ---------------- eating and growing
-async function eat(a, halves) {
+async function eat(a) { // the meat chunks fly into Dash's mouth (cartoon level: he never eats the body)
   setMood(a, 'happy', 8); line('Eat up, Dash! It makes you stronger!', 'Eat up, Dash! It makes you stronger!', 2600, rname);
-  for (const hv of halves) {
-    const p = hv.getWorldPosition(V()); face(a, p); await glide(a, p.clone().addScaledVector(dirTo(p, a), a.len * .5), .4, 'walk');
-    const sr = rightOf(dirTo(a, p)); setShot(p.clone().addScaledVector(sr, a.len * 1.3).addScaledVector(dirTo(p, a), a.len * .6).add(V(0, 2.4, 0)), p.clone().add(V(0, 1.2, 0)), .3);
-    for (let i = 0; i < 2; i++) { const atk = play(a, 'attack', { speed: 1.5, at: .45 }); await atk.hit; sound('chomp'); S.shake = .3; const m = mouth(a);
-      fx.blood(m, 0, 25, .6); fx.chunks(m, 2, V(0, 1, 0), 0x8e1a1f); const s0 = hv.scale.x; await tween(.12, k => hv.scale.setScalar(lerp(s0, s0 * .55, k))); await atk.end; }
-    sound('gulp'); fx.toMouth(hv, () => mouth(a)); setGrow(growth + .17);
-  }
-  // every loose chunk (and the torn-off arm) flies into its mouth
+  const meat = fx.bits.filter(b => b.meat);
+  if (meat.length) { const c = V(); meat.forEach(b => c.add(b.m.position)); c.multiplyScalar(1 / meat.length); ground(c); face(a, c);
+    await glide(a, c.clone().addScaledVector(dirTo(c, a), a.len * .55), .5, 'walk');
+    const sr = rightOf(dirTo(a, c)); setShot(c.clone().addScaledVector(sr, a.len * 1.3).addScaledVector(dirTo(c, a), a.len * .6).add(V(0, 2.4, 0)), c.clone().add(V(0, 1.2, 0)), .3);
+    for (let i = 0; i < 2; i++) { const atk = play(a, 'attack', { speed: 1.5, at: .45 }); await atk.hit; sound('chomp'); S.shake = .3; await atk.end; } setGrow(growth + .3); }
+  // every chunk of meat flies into its mouth
   const ap = a.root.position, f = facing(a); setShot(ap.clone().addScaledVector(f, a.len * 1.4).addScaledVector(rightOf(f), a.len * .9).add(V(0, 3, 0)), ap.clone().add(V(0, 2.5, 0)), .5); a.add.neckPitch = .25;
   sound('slurp'); await fx.suck(() => mouth(a), 1.3, () => { setGrow(growth + .015); }); a.add.neckPitch = 0; sound('gulp');
   await wait(.4, true);
@@ -485,7 +481,7 @@ async function fightLoop() {
   if (myHp <= 0) return defeat();
   F.on = false; ban('YOU WIN!', '', 1400); await wait(1, true); mode = 'scene';
   const dropAt = foe.root.position.clone();
-  await eat(me, halves); if (opts.reveal) await kingReveal(); if (opts.mapDrop) await mapDrop(dropAt);
+  await wait(.5, true); await eat(me); if (opts.reveal) await kingReveal(); if (opts.mapDrop) await mapDrop(dropAt);
   showFightUI(false); done = true; opts.onWin && opts.onWin({ stage: dashStage, growth });
 }
 // ---------------- questions come from the question box
@@ -507,8 +503,6 @@ function update(dt, rdt) {
   if (rider.mode === 'ride') rider.root.scale.setScalar(1 / me.root.scale.x);
   updateRider(rider, dt, { stride: me.stride || 0, speed: mode === 'ride' ? spd / 10 : 0 });
   // the stump and Dash's wounds keep bleeding a little
-  if (foe.bleedStump > 0 && foe.stump) { foe.bleedStump -= dt; if (Math.random() < .6) fx.blood(foe.stump.getWorldPosition(V()), 0, 3, .45); }
-  bleeders.forEach(b => { b.t += dt; if (b.t > .5 && b.life > 0) { b.t = 0; b.life -= .5; if (b.w.parent && Math.random() < .5) fx.blood(b.w.getWorldPosition(V()), 0, 1, .15); } });
   (scene.userData.flags || []).forEach((f, i) => { f.rotation.y = Math.sin(T0 * 2 + i) * .25; });
   S.sunAt.copy(mode === 'fight' ? F.c : me.root.position);
   fx.update(dt);

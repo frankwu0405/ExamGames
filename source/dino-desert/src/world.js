@@ -4,13 +4,13 @@
 // Angles are in degrees, 0 = east, 90 = straight in from the coast, 180 = west.
 export const R = [0, 60, 130, 200, 270, 345]; // ring radii: palace cliff, then the walls between layers, then the outer wall
 export const LAYERS = [
-  { n: 1, id: 'badlands', name: 'The Red Badlands', short: 'Red Badlands', r0: R[4], r1: R[5], color: '#c8643a', ground: 0xc8754a, enter: 178, fort: 35, oasis: 168, boss: 'Rattlejaw', frees: 'Brick',
+  { n: 1, id: 'badlands', pool: 'reading', name: 'The Red Badlands', short: 'Red Badlands', r0: R[4], r1: R[5], color: '#c8643a', ground: 0xc8754a, enter: 178, fort: 35, oasis: 168, boss: 'Rattlejaw', frees: 'Brick',
     cages: [{ id: 'c1a', a: 120, r: .8, label: 'Raider camp' }, { id: 'c1b', a: 70, r: .25, label: 'Bone pit' }], strays: { need: 5, kind: 'Raiders and Sand Raptors' } },
-  { n: 2, id: 'quarry', name: 'The Iron Quarry', short: 'Iron Quarry', r0: R[3], r1: R[4], color: '#8a7f78', ground: 0x8a7f78, enter: 35, fort: 145, oasis: 46, boss: 'Ironhide', frees: 'Spike',
+  { n: 2, id: 'quarry', pool: 'science', name: 'The Iron Quarry', short: 'Iron Quarry', r0: R[3], r1: R[4], color: '#8a7f78', ground: 0x8a7f78, enter: 35, fort: 145, oasis: 46, boss: 'Ironhide', frees: 'Spike',
     cages: [{ id: 'c2a', a: 80, r: .7 }, { id: 'c2b', a: 120, r: .3 }], strays: { need: 5, kind: 'Armour brutes' } },
-  { n: 3, id: 'dunes', name: 'The Dune Sea & Sky Spires', short: 'Dune Sea', r0: R[2], r1: R[3], color: '#e6d2a0', ground: 0xe6d2a0, enter: 145, fort: 38, oasis: 134, boss: 'Queen Shriek', frees: 'Bo',
+  { n: 3, id: 'dunes', pool: 'words', name: 'The Dune Sea & Sky Spires', short: 'Dune Sea', r0: R[2], r1: R[3], color: '#e6d2a0', ground: 0xe6d2a0, enter: 145, fort: 38, oasis: 134, boss: 'Queen Shriek', frees: 'Bo',
     cages: [{ id: 'c3a', a: 95, r: .6 }, { id: 'c3b', a: 60, r: .3 }], strays: { need: 5, kind: 'Skyclaws' } },
-  { n: 4, id: 'forest', name: 'The Forest Kingdom', short: 'Forest Kingdom', r0: R[1], r1: R[2], color: '#5f8f3a', ground: 0x5f8f3a, enter: 38, fort: 140, oasis: 50, boss: 'Grumble the Tower', frees: 'Grandpa Bronto',
+  { n: 4, id: 'forest', pool: 'maths', name: 'The Forest Kingdom', short: 'Forest Kingdom', r0: R[1], r1: R[2], color: '#5f8f3a', ground: 0x5f8f3a, enter: 38, fort: 140, oasis: 50, boss: 'Grumble the Tower', frees: 'Grandpa Bronto',
     cages: [{ id: 'c4a', a: 80, r: .5 }, { id: 'c4b', a: 110, r: .5 }], strays: { need: 5, kind: 'War long-necks and the Guard' } },
 ];
 export const FREED_TOTAL = 20;

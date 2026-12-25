@@ -11,14 +11,13 @@ import { showMap, hideMap } from './map.js';
 import { LAYERS, reveal, ensureLayer } from './world.js';
 import { runFight, rideOff, leaveFight } from './fight.js';
 import { runLayer } from './layer.js';
-import { ask } from './qbox.js';
-import { BANK } from './bank.js';
+import { ask, POOLS } from './qbox.js';
 import { unrollMap, skyView } from './opening.js';
 
-// ?qtest shows the question box alone, one of each kind in turn (?qtest=match for one kind, &hard for the hard versions).
+// ?qtest shows the question box alone, going through the finals questions (?qtest=reading|science|words|maths for one subject, &hard for the hard versions).
 async function qtest() {
-  document.body.classList.add('qtest'); const k = Q.get('qtest'); const items = BANK.filter(it => !k || it.k === k);
-  for (let i = 0; ; i = (i + 1) % items.length) { const ok = await ask({ item: items[i], hard: Q.has('hard') }); if (!ok) i--; }
+  document.body.classList.add('qtest'); const k = Q.get('qtest'); const items = POOLS[k] || POOLS.all;
+  for (let i = 0; ; i = (i + 1) % items.length) { const ok = await ask({ item: items[(Math.random() * items.length) | 0], hard: Q.has('hard') }); }
 }
 
 const FRESH = Q.has('fresh');
@@ -33,7 +32,7 @@ function toMap() { leaveFight(); showMap(sv, { onLanding: () => landing(), onRid
 // The first win drops the King's map, and the map screen opens only after that. Tops rides along only once he's been freed.
 async function landing(again) {
   hideMap(); const rec = sv.landingTries = sv.landingTries || 0, hasMap = !!sv.landing, tops = (sv.freed || []).includes('tops');
-  await runFight({ near: !!again, stage: sv.dash.stage, growth: sv.dash.growth, reveal: false, mapDrop: !hasMap, tops, ranger: ranger() || 'You', ask: () => ({ unit: 'sample1', hard: sv.hard }),
+  await runFight({ near: !!again, stage: sv.dash.stage, growth: sv.dash.growth, reveal: false, mapDrop: !hasMap, tops, ranger: ranger() || 'You', ask: () => ({ unit: 'reading', hard: sv.hard }),
     onWin: async ({ stage, growth }) => { const first = !sv.landing; sv.landing = true; sv.dash = { stage, growth }; reveal(sv, 1, LAYERS[0].enter); keep();
       await card({ kick: 'The sand flats', title: first ? 'You found the King\u2019s map!' : 'Won again!', text: first ? 'The raider is beaten and Dash grew. He was carrying a map of the King\u2019s kingdom, and every dino the King took is somewhere on it.' : 'Dash beat the raider again.', go: first ? 'Open the map' : 'To the map' });
       if (first) return mapIntro(); fade(async () => toMap()); },

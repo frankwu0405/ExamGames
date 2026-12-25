@@ -287,7 +287,7 @@ async function lunge(a, t, big) {
   play(a, 'attack', { speed: 1.25 }); sound(a === me ? 'growl' : 'chomp', a === me ? 1.3 : .8);
   await glide(a, ground(t.root.position.clone().addScaledVector(dir, -gap)), .28);
   sound('bite'); S.shake = a === me ? .5 : .9; const hp = t.B.head.getWorldPosition(V()).lerp(t.root.position.clone().add(V(0, t.len * .3, 0)), .5);
-  fx.blood(hp, dir.x > 0 ? 1 : -1, a === me ? 28 : 16, .8); fx.ring(ground(t.root.position.clone()).add(V(0, .15, 0)), 0xe8c189, 4); setMood(t, 'hurt', 1.2);
+  fx.blood(hp, dir.x > 0 ? 1 : -1, a === me ? 10 : 7, .8); fx.ring(ground(t.root.position.clone()).add(V(0, .15, 0)), 0xe8c189, 4); setMood(t, 'hurt', 1.2);
   if (t === me) { flash(.6); rider.jolt = .8; sound('yelp', 1.2); }
   t.add.bodyRoll = .3; tween(.4, k => { t.add.bodyRoll = .3 * (1 - k); });
   await knock(t, dir, big ? 2.5 : 1.5); await glide(a, ground(home.clone()), .35, 'walk');
@@ -300,14 +300,14 @@ async function strayFight(s) {
   const n = sv.hard ? 3 : 2; s.hp = n; foeName.textContent = d.kindName; setPips(foeTag, n, n); setPips(meTag, myHp); meTag.classList.remove('hidden'); foeTag.classList.remove('hidden');
   play(d, 'attack', { speed: .6 }); sound('roar', 1.2); S.shake = .6; ban('FIGHT!', '', 900); await wait(1, true);
   while (s.hp > 0 && myHp > 0) {
-    const ok = await askBox({ unit: 'sample1', hard: sv.hard });
+    const ok = await askBox({ unit: L.pool, hard: sv.hard });
     if (ok) { s.hp--; setPips(foeTag, s.hp); await lunge(me, d, s.hp === 0); }
     else { myHp--; setPips(meTag, myHp); await lunge(d, me, myHp === 0); if (myHp === 1) say(tops ? 'Tops' : 'Dash', 'One leaf left! Read it slowly.', 2600); }
   }
   meTag.classList.add('hidden'); foeTag.classList.add('hidden'); me.look = d.look = null;
   if (myHp <= 0) return tired(s);
   // the guard falls
-  s.st = 'dead'; d.alive = false; play(d, 'death', { speed: 1, hold: true }); sound('smash', .8); setMood(d, 'dead'); fx.pool(d.root.position, 2.4);
+  s.st = 'dead'; d.alive = false; play(d, 'death', { speed: 1, hold: true }); sound('smash', .8); setMood(d, 'dead');
   const lst = ensureLayer(sv, L.n); lst.beaten = (lst.beaten || 0) + 1; keepNow(); updHud();
   const need = L.strays.need, b = lst.beaten;
   ban(b <= need ? 'GUARD BEATEN!' : 'WON!', b <= need ? `${b} of ${need}` : '', 1500); sound('start'); setMood(me, 'happy', 3);
@@ -341,7 +341,7 @@ async function openCage(c) {
   busy = true; setControls(false); mode = 'scene'; spd = 0; me.base = 'idle';
   const fwd = flat(c.p).sub(flat(me.root.position)).normalize(); setShot(me.root.position.clone().addScaledVector(fwd, -8).addScaledVector(rightOf(fwd), 7).add(V(0, 5, 0)), c.p.clone().add(V(0, 2.5, 0)), .5);
   say(tops ? 'Tops' : 'Dash', `It's ${c.who.map(w => w[1]).join(' and ')}! Answer right, and Dash breaks the lock.`, 3600); await wait(1.2, true);
-  const ok = await askBox({ unit: 'sample1', hard: sv.hard });
+  const ok = await askBox({ unit: L.pool, hard: sv.hard });
   if (ok) { play(me, 'attack', { speed: 1.2 }); sound('clang'); S.shake = .4; c.lock.visible = false; fx.ring(c.lock.getWorldPosition(V()), 0xffe08a, 3);
     await tween(.6, k => { c.door.rotation.y = -1.9 * eOut(k); }); c.open = true;
     const st = ensureLayer(sv, L.n); st.cages.push(c.id); sv.freed = sv.freed || []; c.who.forEach(([id]) => { if (!sv.freed.includes(id)) sv.freed.push(id); }); keepNow(); updHud();

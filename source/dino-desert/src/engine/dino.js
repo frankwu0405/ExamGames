@@ -204,10 +204,11 @@ export function skinPoint(d, wp) {
 // an open wound on the skin: a torn patch of red, dark at the middle, stuck to the bone under it
 export function wound(d, worldP, size) {
   const sp = skinPoint(d, worldP); if (!sp) return; const n = sp.p.clone().sub(sp.bone.getWorldPosition(V())).normalize();
-  const g = new THREE.Group(); const m1 = std(0x6a0b12, { roughness: .3 }), m2 = std(0xb3202a, { roughness: .25 }), m3 = std(0xe0a08a, { roughness: .5 });
-  for (let i = 0; i < 5; i++) { const s = new THREE.Mesh(new THREE.SphereGeometry(size * (i ? .45 + Math.random() * .3 : .8), 7, 5), i === 0 ? m2 : i < 4 ? m1 : m3); s.scale.y = .28; s.position.set((Math.random() - .5) * size * 1.3, 0, (Math.random() - .5) * size * .7); g.add(s); }
-  g.position.copy(sp.p).addScaledVector(n, -size * .05); g.quaternion.setFromUnitVectors(V(0, 1, 0), n); g.rotateY(Math.random() * 6);
-  d.root.parent.add(g); g.updateMatrixWorld(true); sp.bone.attach(g); d.gear.push(g); return g;
+  const g = new THREE.Group(); const m1 = std(0x8c1c1c, { roughness: .45 }), m2 = std(0xd9897a, { roughness: .6 });
+  for (let i = -1; i <= 1; i++) { const L = size * (1.5 - Math.abs(i) * .25); const s = new THREE.Mesh(new THREE.BoxGeometry(size * .13, size * .05, L), m1); s.position.set(i * size * .3, 0, i * size * .08); g.add(s);
+    const e = new THREE.Mesh(new THREE.BoxGeometry(size * .22, size * .03, L * 1.04), m2); e.position.copy(s.position); e.position.y -= size * .015; g.add(e); }
+  g.position.copy(sp.p).addScaledVector(n, size * .01); g.quaternion.setFromUnitVectors(V(0, 1, 0), n); g.rotateY(.5 + Math.random() * .6);
+  d.root.parent.add(g); g.updateMatrixWorld(true); sp.bone.attach(g); d.gear.push(g); d.marks = (d.marks || []).concat(g); return g;
 }
 
 // ---- a saddle on the back: blanket, leather seat with a horn, straps around the belly. Returns the seat (put the rider in it)
