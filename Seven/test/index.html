@@ -9363,7 +9363,7 @@ const MOCK = (() => {
     () => ({ q: 'What does a spring balance measure, and what is the unit?', a: 'A spring balance measures force, and the unit is the newton.', groups: [['force'], ['newton', 'newtons']] })];
   function walkTable() {
     const step = rnd([50, 100, 150]), stop = rnd([1, 2, 3]), d = [0]; for (let i = 1; i <= 4; i++) d.push(d[i - 1] + (i === stop + 1 ? 0 : step));
-    const t = [0, 5, 10, 15, 20], who = rnd(['a boy', 'a girl', 'Amy', 'Leo']);
+    const t = [0, 5, 10, 15, 20], who = rnd(['Amy', 'Leo', 'Max', 'Lily']);
     const qn = rnd([1, 2, 3]);
     return { who, t, d, items: [
       { t: 'num', pts: 2, q: `How far from home was ${who} at ${t[qn]} minutes? (metres)`, a: String(d[qn]) },
@@ -9480,7 +9480,7 @@ const MOCK = (() => {
 .mx-pass{border:2px solid #333;padding:12px 18px;margin:8px 0 14px;background:#fff}.mx-pass h4{margin:0 0 6px;font:700 20px var(--display);text-align:center}.mx-pass p{margin:6px 0;text-indent:1.5em}
 .mx-q{margin:12px 0;position:relative}.mx-n{font-weight:700;margin-right:6px}
 .mx-gap{letter-spacing:2px}
-.mx input[type=text]{font:inherit;font-size:19px;border:0;border-bottom:2px solid #555;background:#fffbe8;padding:2px 6px;min-width:170px;max-width:100%;color:#1a3aa8}
+.mx input[type=text]{height:auto;line-height:1.3;margin:2px 3px;border-radius:0;box-shadow:none;font:inherit;font-size:19px;border:0;border-bottom:2px solid #555;background:#fffbe8;padding:2px 6px;min-width:170px;max-width:100%;color:#1a3aa8}
 .mx input.wide{width:100%;margin-top:4px}
 .mx textarea{display:block;width:100%;font:inherit;font-size:19px;line-height:1.6;border:1.5px solid #999;border-radius:4px;background:#fffbe8 repeating-linear-gradient(transparent 0 29px,#ccd 29px 30px);padding:4px 8px;color:#1a3aa8;margin-top:4px}
 .mx-opts{display:flex;flex-wrap:wrap;gap:8px 12px;margin-top:6px}
@@ -9514,7 +9514,7 @@ const MOCK = (() => {
       const draw = () => { box.innerHTML = ''; list.forEach((o, i) => box.append(h('button', { type: 'button', class: ans[k] === o ? 'on' : '', disabled: done ? 'disabled' : null, onclick: () => { ans[k] = o; SFX.tap(); saveDraft(); draw(); } }, `${'abcde'[i]}. ${o}`))); };
       draw(); return box; };
     const markTag = (k, it) => { if (!done) return null; const r = result.res[k];
-      return h('span', { class: 'mx-mark ' + (r.ok ? 'ok' : 'no') }, (r.ok ? '✓ ' : r.pts ? '◐ ' : '✗ ') + `${r.pts}/${it.pts}` + (r.est ? ' (estimate)' : '')); };
+      return h('span', { class: 'mx-mark ' + (r.ok ? 'ok' : 'no') }, (r.ok ? '✓ ' : r.pts ? '½ ' : '✗ ') + `${r.pts}/${it.pts}` + (r.est ? ' (estimate)' : '')); };
     const fixTag = (k, it) => { if (!done) return null; const r = result.res[k], out = [];
       if (!r.ok && it.a && it.t !== 'own') out.push(h('span', { class: 'mx-fix' }, (it.t === 'ideas' || it.t === 'list' ? 'Model answer: ' : 'Answer: ') + it.a));
       if (r.note) out.push(h('span', { class: 'mx-note' }, r.note)); return out; };
