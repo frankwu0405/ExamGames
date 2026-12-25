@@ -315,8 +315,10 @@ const WEEKLY = [['W1', 'The skunk sleeps in that hollow log.', 'hollow'], ['W6',
   ['W5', 'We paddled the canoe down the river.', 'canoe'], ['W6', 'I am a loyal fan of the Taiwan baseball team.', 'loyal']];
 const pickX = (w, n = 2) => { const al = 'aeiourstnlcdmpbgh'.split('').filter(c => !w.includes(c)); return al.sort(() => Math.random() - .5).slice(0, n).join(''); };
 const WORD = [];
+// Lemon is in the Regular group (Frank, 25 Dec): the review's Advanced-only words are left out of the word questions
+export const ADV_ONLY = ['lounge', 'umpire', 'risky', 'punished', 'grown-ups', 'wigwam', 'deaf'];
 for (const tp in WORDS) {
-  const set = WORDS[tp], words = set.map(w => w[0]);
+  const set = WORDS[tp].filter(w => !ADV_ONLY.includes(w[0])), words = set.map(w => w[0]);
   set.forEach(([w, mean, sents], i) => {
     const others = words.filter(x => x !== w).sort(() => Math.random() - .5).slice(0, 3);
     // what it means: several ways
