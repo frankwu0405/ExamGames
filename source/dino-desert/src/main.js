@@ -14,10 +14,11 @@ import { runLayer } from './layer.js';
 import { ask, POOLS, onAnswer, answerText } from './qbox.js';
 import { unrollMap, skyView } from './opening.js';
 
-// ?qtest shows the question box alone, going through the finals questions (?qtest=reading|science|words|maths for one subject, &hard for the hard versions).
+// ?qtest shows the question box alone, going through the finals questions (?qtest=reading|science|words|maths for one subject, &hard for the hard versions, &kind=passage|build|steps|type for one kind).
 async function qtest() {
-  document.body.classList.add('qtest'); const k = Q.get('qtest'); const items = POOLS[k] || POOLS.all;
-  for (let i = 0; ; i = (i + 1) % items.length) { const ok = await ask({ item: items[(Math.random() * items.length) | 0], hard: Q.has('hard') }); }
+  document.body.classList.add('qtest'); const k = Q.get('qtest'), only = Q.get('kind'); // &kind=passage|build|steps|type… shows only that kind
+  const items = (POOLS[k] || POOLS.all).filter(it => !only || it.gen || (it.vs || []).some(v => typeof v === 'function' || v.k === only || (only === 'passage' && v.passage)));
+  for (let i = 0; ; i = (i + 1) % items.length) { const ok = await ask({ item: items[(Math.random() * items.length) | 0], hard: Q.has('hard'), only }); }
 }
 
 const FRESH = Q.has('fresh');

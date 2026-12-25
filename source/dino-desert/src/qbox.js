@@ -23,10 +23,11 @@ const wRec = v => v.k === 'match' ? 3 : v.k === 'choice' ? (v.o.length >= 3 ? 3 
 const wpick = (a, w) => { let s = 0; const ws = a.map(x => (s += w(x), s)); const r = Math.random() * s; return a[ws.findIndex(x => x >= r)] || a[0]; };
 export const mode = { normalTyped: .55 }; // share of typed answers at the normal level
 
-export function variant(it, hard) {
+export function variant(it, hard, only) {
   if (it.gen) return Object.assign({ s: it.s }, it.gen(hard ? 'hard' : 'normal'));
   if (it.vs) {
-    const vs = it.vs.map(v => typeof v === 'function' ? v() : v), prod = vs.filter(v => PROD.includes(v.k)), rec = vs.filter(v => !PROD.includes(v.k));
+    let vs = it.vs.map(v => typeof v === 'function' ? v() : v); if (only) { const f = vs.filter(v => v.k === only || (only === 'passage' && v.passage)); if (f.length) vs = f; }
+    const prod = vs.filter(v => PROD.includes(v.k)), rec = vs.filter(v => !PROD.includes(v.k));
     let v;
     if (hard) v = prod.length ? any(prod) : wpick(rec, x => x.k === 'tf' ? .3 : wRec(x));
     else v = prod.length && (!rec.length || Math.random() < mode.normalTyped) ? any(prod) : wpick(rec, wRec);
@@ -75,7 +76,7 @@ function whyText(v, it) {
 let keyFn = null; addEventListener('keydown', e => { if (keyFn && !e.target.closest('input')) keyFn(e); });
 // ask one question. o: { unit, hard, item } → resolves true (right) or false (wrong)
 export function ask(o = {}) {
-  const it = o.item || pick(o.unit), v = variant(it, o.hard), box = h('div', { class: 'qo k-' + v.k }), msg = h('div', { class: 'qm' });
+  const it = o.item || pick(o.unit), v = variant(it, o.hard, o.only), box = h('div', { class: 'qo k-' + v.k }), msg = h('div', { class: 'qm' });
   qp.innerHTML = ''; const isHard = !!(o.hard && (it.hard || it.vs || it.gen)); qp.classList.toggle('hard', isHard);
   if (v.passage) qp.append(h('div', { class: 'qcard' }, h('small', {}, 'Read the card'), v.passage));
   qp.append(h('p', { class: 'q' }, h('em', {}, v.s + (isHard ? ' · Hard' : '')), v.q), box, msg); window.__qv = v;
