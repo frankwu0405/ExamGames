@@ -86,9 +86,9 @@ export function ask(o = {}) {
       try { logFn && logFn({ ok, it, v, given: given == null ? '' : String(given) }); } catch { }
       if (ok) { el && el.classList.add('right'); setTimeout(() => { qp.classList.add('hide'); res(true); }, 420); return; }
       el && el.classList.add('wrong'); comeBack(it);
-      const why = whyText(v, it), go = B('Got it', 'go gotit');
+      const ans = answerText(v); let why = whyText(v, it); if (why.startsWith(ans)) why = why.slice(ans.length).replace(/^[.\s]+/, ''); const go = B('Got it', 'go gotit');
       msg.innerHTML = ''; msg.classList.add('teach');
-      msg.append(h('div', {}, h('b', {}, 'The answer: '), h('span', { class: 'ans' }, answerText(v))), why ? h('div', { class: 'why' }, why) : '', go);
+      msg.append(h('div', {}, h('b', {}, 'The answer: '), h('span', { class: 'ans' }, ans)), why ? h('div', { class: 'why' }, why) : '', go);
       const fin = () => { if (fin.d) return; fin.d = true; keyFn = null; qp.classList.add('hide'); msg.classList.remove('teach'); res(false); };
       setTimeout(() => { go.onclick = fin; keyFn = e => { if (e.key === 'Enter' || e.key === ' ') fin(); }; }, 400); // a beat, so a double tap can't skip the answer
       if (Q.has('auto')) setTimeout(fin, 1600); };
