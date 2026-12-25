@@ -1,77 +1,25 @@
-# The Desert King and the lesson islands (source)
+# Dino Valley: The Desert King (source)
 
-**Live:** everything starts in Dino Valley (`Lemon/index.html`).
-- **The lesson islands are part of the valley world.** Four new islands sit next to the main land, like Ranch Meadow, Home Hill and Sunny Beach, with bridges, a sandy shore and the valley's own look. They're added to the valley's island list (Science Island takes Glow Lagoon's old spot) and filled by an add-on script (`src/valley-isles.js`) that's injected into the valley page.
-- **The Desert Gate** stands on the main island by the Sunny Beach bridge. Walking up to it gives "Ride to the desert", which opens `Lemon/desert/index.html`. The desert is still its own scene, like the Wild Trails, because the valley's original source is lost and its world can't be rebuilt around a whole desert.
-- A finals card shows once per visit ("Ride to the desert / Go to the lesson islands / Stay here"; see `valley-hook.html`).
-- `Lemon/isles/index.html` (the old stand-alone Glow Lagoon page) now just redirects into the valley (`?go=story`).
+**Live since 25 Dec 2026.** This is the version Frank tested on the desert-test branch (the opening in the valley, the sand under the islands, Dash, the saddle, stepping off the edge, the first battle, the King's map). Build the live game with `node make-live.mjs valley-original.html dist/live`, then copy `dist/live/index.html` to `Lemon/index.html` and `dist/live/desert/index.html` to `Lemon/desert/index.html`. `valley-original.html` is Lemon's valley exactly as built before the Desert King (its source is lost); never build from `Lemon/index.html`, which already has the add-on. `make-test-copy.mjs` still makes a hidden test copy with its own save.
 
-## Building
-- Desert: `node build.mjs` → `dist/index.html` → copy to `Lemon/desert/index.html`.
-- Valley add-on: `ENTRY=valley-isles node build.mjs dist/valley-isles.js`, then `python3 inject.py ../../Lemon/index.html dist/valley-isles.js valley-hook.html` (it takes out the previous add-on block and swaps Glow Lagoon for the four islands in the valley's island list; safe to run again).
-- `src/glbs.js` is made by the build from `models/`; it's not committed.
-- Tests: `_vtest.cjs` (first-time tour, an arrival, a full home round in the valley), `_vgo.cjs` (`?go=` and the desert page), `_region.cjs <region>` (one desert region).
+`source/dino-desert-dec25/` is a separate desert built on 22–25 Dec from the old stop-by-stop plan by mistake. It is kept only to borrow from: the finals question bank, the four swappable fighters, and the region bosses.
 
-## How the valley add-on talks to the valley
-It waits for `window.__dvApp` and uses the valley's own systems: `valley.islands.ensure/step(id, id+'-bridge')` to raise and bridge the islands, `islands.place()/goTo()`, `walker.ground()`, `valley.flyTo/lockControls/goHome` for camera moves, and `story.talk('tops'|'grandpa', text)` so all story lines use the valley's dialogue box and voices. Its own UI (questions, chip, action button) lives in a shadow root (`src/root.js`) so styles never clash.
+The finals arc for Dino Valley, built on the approved fight lab (`source/dino-lab`). Plan of record: "Dino Valley finals arc: The Desert King" (13 Dec).
+Built page: `Lemon/desert/index.html`.
 
-## How the desert and the islands fit together
-- **Desert → islands:** each cage holds one of Lemon's own valley dino families. Breaking it sends them home; the first time Lemon walks onto that island, they walk over the bridge to their home.
-- **Islands → desert:** every finished home (★★★) lights a lantern, and each lantern is a spare leaf in desert fights (up to 3 per stop).
-- **Moving between them:** the Desert Gate in the valley; the desert's "Valley" and "Lesson Islands" buttons.
+Build: put a `node_modules` with `three@0.169.0` and `esbuild` next to this folder (or link one in), then run
+`node build.mjs ../../Lemon/desert/index.html`.
 
-## The islands
-| Island | Subject | Homes | Families come from |
-|---|---|---|---|
-| Story Island | Reading, Lessons 9–14 | `L9`–`L14` | Red Badlands (built) |
-| Science Island | Ch. 3 Food and Nutrients, Ch. 6 Animals | `sci1`–`sci6` | Iron Quarry |
-| Word Island | all S1E2 review vocab (6 word nests) and grammar (3 homes) | `W1`–`W6`, `G1`–`G3` | Dune Sea |
-| Number Island | maths: multiplying and dividing 2-digit numbers (questions made fresh every time) | `N1`–`N6` | Forest Kingdom |
+## Layout
+- `src/engine/` shared kit, taken from the lab: `core.js` (renderer, sky, camera shots, slow motion, tweens, speech line, cards), `dino.js` (dinos with eyes, moods, gear, wounds, limb tearing), `fx.js` (blood, chunks, slicing, eating), `rider.js`, `sound.js`.
+- `src/fight.js` stop 1 of the Red Badlands (Scar's camp): the lab fight, now one scene among many.
+- `src/raid.js` Chapter 0, the Raid opening in Dino Valley.
+- `src/map.js` the parchment world map: 4 regions, oases, stops, forts, unlocks, grown-ups switch.
+- `src/qbox.js` the question box: 7 kinds (choice, tf, num, type, tiles, order, match), each with a hard version.
+- `src/bank.js` PLACEHOLDER questions until the finals units arrive (same shape as the Underworld bank).
+- `src/save.js` the `desert` section inside the valley save (`dinoValley.v1`) and its cloud copy.
+- `src/tops.js` Tops, the baby Triceratops guide.
+- `models/` Quaternius CC0 dinos (`tri.glb` is the Triceratops from the valley build), Kenney ranger.
 
-**How a home grows:**
-- Each home has three rounds of 8 questions. Six right answers win the star.
-  - **★ Clear the mess:** easy versions.
-  - **★★ Build the den:** harder versions.
-  - **★★★ Make it theirs:** no answer choices.
-- Every right answer adds one piece of the home.
-- At ★★★ the home gets its lesson decorations, and the family acts the lesson out.
-
-## Questions
-- The bank is `src/bank.js`. Every item is one fact asked several ways, with its versions in `vs`.
-- The question box picks a version by level:
-  - easy: choose, true/false, match
-  - hard: mostly typing and spelling
-  - no choices: type, spell, number, order
-- Each vocabulary word has a "what does it mean" item and at least 3 sentences of its own to complete.
-- Each desert stop asks its reading lessons:
-  - Scar's Camp: Lessons 9–10
-  - Raptor Canyon: Lessons 11–12
-  - the Watchtower: Lessons 13–14
-  - the Fort: all six
-
-## Files
-- **Desert:**
-  - `src/main.js`: the flow and stops
-  - `src/fight.js`: fights, eating, growing, cages
-  - `src/world.js`: the Badlands
-  - `src/map.js`: the parchment map
-- **Islands:**
-  - `src/isles.js`: the flow, riding, home rounds, the map
-  - `src/isles-world.js`: the lagoon and islands
-  - `src/homes.js`: homes, decorations, act-outs
-- **Shared:**
-  - `src/families.js`: who lives where, and the cage for each family
-  - `src/bank.js` and `src/questions.js`
-  - `src/save.js`: device save and cloud save `DESERT-<NAME>`
-  - `src/dino.js`, `src/fx.js`, `src/rider.js`, `src/sound.js`
-
-## Build
-Put this folder next to a `node_modules` that has three@0.169.0 and esbuild, then run:
-- `node build.mjs ../../Lemon/desert/index.html` (the desert)
-- `ENTRY=isles node build.mjs ../../Lemon/isles/index.html` (the islands)
-
-## Tests
-These use headless Chrome:
-- `_auto.cjs` plays all of Part 1.
-- `_isles.cjs` fixes homes, using `FIX=L9:3`.
-- `_homes.cjs` photographs homes at a given star level, using `STAGE=3`.
+## Test links
+`?raid` replays the opening, `?map` goes to the map, `?stop=b1` starts a stop, `?auto` plays by itself (`?auto=wrong`, `?auto=mix`), `?fresh` ignores the save.
