@@ -25,7 +25,7 @@ const ACTIONS = [
   }],
   ['🌉 Finish the next bridge', () => { for (const k of ['wb', 'gb']) { const b = S[k] = S[k] || { marks: '' }; if (b.marks.length < WB_N) { b.marks = b.marks.padEnd(WB_N, 'g'); break; } } }],
   ['🔤 Unlock every Word Island word', () => devUnlockWords()],
-  ['🔑 Unlock all lighthouse rooms', () => { S.home = S.home || { rooms: {}, bag: [], seq: 1, rev: 0, keys: [] }; S.home.keys = ['study', 'lamp']; S.home.rev = (S.home.rev || 0) + 1; }],
+  ['🔑 Unlock all lighthouse rooms', () => { S.home = S.home || { rooms: {}, bag: [], seq: 1, rev: 0, keys: [] }; S.home.keys = ['study', 'craft', 'greenhouse', 'clock']; S.home.rev = (S.home.rev || 0) + 1; }],
   ['📬 Make all mail due now', () => { const top = Math.max(0, ...Object.values(S.rev || {}).map(c => c.dueS || 0)); S.sess = Math.max(S.sess || 1, top); }],
   ['📕 Empty the Oops Book', () => { S.oops = []; }],
   ['💌 Deliver the next resident letter', () => devDeliverNext()],

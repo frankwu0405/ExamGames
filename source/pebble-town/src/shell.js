@@ -210,7 +210,7 @@ function buildHud() {
       dockBtn('👁', 'Look', toggleSigns, 'eye-btn')),
     h('div', { class: 'hud-bottom' }, 'Tap a place to play!'));
   // from the house: step out properly first, and come back inside after the Oops Book
-  HOME.initHome(hud, { busy: () => busy || !!current, openOops: async () => { await HOME.leave(); backHome = true; openOops(); }, openSeaChart: async () => { await HOME.leave(); openSeaChart(); } });
+  HOME.initHome(hud, { busy: () => busy || !!current, openOops: async () => { await HOME.leave(); backHome = true; openOops(); }, openSeaChart: async () => { await HOME.leave(); openSeaChart(); }, openKeys: () => openKeys() });
   ST.missionBanner(hud); setTimeout(() => { refreshOops(); refreshReadBtn(); }, 0); setInterval(refreshOops, 2500);
   return hud;
 }
@@ -511,16 +511,45 @@ function missionChip() {
   if (viewing === 'word') return `<span class="m-people">📖 <b>Word Island</b></span><span class="m-goal">🔨 ${b.built}/${b.total} built</span>`;
   if (viewing === 'grammar') return `<span class="m-people">✏️ <b>Grammar Isle</b></span><span class="m-goal">${WBR.bridgeDone('grammar') ? '🏠 Grammar Street ' + GS.streetLine() : '🌉 ' + WBR.bridgeMarks('grammar') + '/' + WB_N}</span>`;
   if (!S.story.finale) return null;
-  { const r = RAIL.chip(); if (r) return `<span class="m-people"><b>${F.folkCount()}</b>/${F.TOTAL_FOLK} home</span><span class="m-goal go">${r}</span>`; }
+  { const n = nextStep(); if (n) return `<span class="m-people">🔑 <b>${HOME.keysHeld()}</b>/4</span><span class="m-goal${n.go ? ' go' : ''}">${n.txt}</span>`; }
   const k = WBR.nextBridge();
   return `<span class="m-people"><b>${F.folkCount()}</b>/${F.TOTAL_FOLK} home</span><span class="m-goal${k ? ' go' : ''}">${k ? '🌉 ' + WBR.isleName(k) + ' ' + WBR.bridgeMarks(k) + '/' + WB_N : '🔨 ' + b.built + '/' + b.total + ' built'}</span>`;
+}
+// the one next thing to do, and the key it leads to (finals plan: every train line brings one island key)
+function nextStep() {
+  if (!RAIL.met()) return null;
+  if (!RAIL.isOpen()) return { txt: `${RAIL.chip()} → 🔑`, go: 'rail' };
+  if (!RAIL.l2Open()) return GS.streetOpen() ? { txt: `🏠 Grammar homes ${GS.streetLine().replace(' homes', '')} → 🔑`, go: 'gstreet' } : { txt: `🌉 Grammar Isle ${WBR.bridgeMarks('grammar')}/${WB_N} → 🔑`, go: 'gbridge' };
+  return null;   // both lines run: the chip goes back to the islands' own goals until Nature Isle opens
+}
+function goStep(go) {
+  if (go === 'gstreet') window.dispatchEvent(new CustomEvent('gstreet', { detail: null }));
+  else if (go === 'gbridge') window.dispatchEvent(new CustomEvent('bridge', { detail: 'grammar' }));
+}
+// the four island keys: which she has, and how to get the others
+function keysTable(done) {
+  const n = nextStep();
+  return h('div', {}, h('h3', { style: { margin: '10px 0 6px' } }, `🔑 Island keys · ${HOME.keysHeld()}/4`),
+    ...HOME.ISLE_KEYS.map(K => { const got = HOME.hasKey(K.id), now = !got && n && n.go && ((K.id === 'study' && n.go === 'rail') || (K.id === 'craft' && n.go !== 'rail'));
+      return h('div', { class: 'rail-job' + (got ? ' done' : '') }, h('span', { class: 'rail-ic' }, got ? '🔑' : '🔒'),
+        h('div', { class: 'rail-txt' }, h('b', {}, `${K.isle} → ${K.room}`), h('small', {}, got ? '✓ The key is on your key board.' : now && n.go !== 'rail' ? `${K.how} · ${n.txt.replace(' → 🔑', '')}` : K.how + (K.id === 'greenhouse' || K.id === 'clock' ? ' (coming soon)' : ''))),
+        now && n.go !== 'rail' ? h('button', { class: 'btn small green', onclick: async e => { const ov = e.target.closest('.overlay'); if (ov) ov.remove(); await done(); goStep(n.go); } }, 'Go') : ''); }),
+    h('p', { style: { margin: '6px 0 0', fontSize: '15px', opacity: .8 } }, 'All four keys open the Lamp room at the top of your Lighthouse.'));
 }
 function chapterPanel() {
   if (!S.story.finale) return null; const b = WI.buildStats();
   const rows = WBR.BRIDGE_ORDER.map(k => h('tr', {}, h('td', {}, WBR.isleName(k)), h('td', {}, WBR.bridgeDone(k) ? h('b', { style: { color: '#2A6E40' } }, '🌉 open') : `🌉 ${WBR.bridgeMarks(k)}/${WB_N} planks`), h('td', {}, k === 'word' ? `🔨 ${b.built}/${b.total} built` : '')));
   return h('div', {}, RAIL.checklist(a => WALK.isOn() ? WALK.toPlace(a) : openArea(a)) || '', h('h3', { style: { margin: '0 0 6px' } }, 'Chapter 2 · Connect the islands'),
     h('ol', { class: 'mission-steps' }, h('li', {}, 'Bring the train to every island before Exam Day.'), h('li', {}, 'Practise at the stations to finish the last buildings in town.'), h('li', {}, 'Practise with Builder Bob to build homes for new friends.')),
+    keysTable(() => {}),
     h('table', { class: 'report' }, ...rows), h('p', { style: { margin: '10px 0 0', opacity: .75 } }, '✓ Chapter 1: you saved Pebble Town!' + (S.story.town100 ? ' 🏅' : '')));
+}
+// the key board in the Lighthouse: the four island keys and where the missing ones come from
+function openKeys() {
+  sfx('pop'); const ov = h('div', { class: 'overlay', onclick: e => { if (e.target === ov) ov.remove(); } }, h('div', { class: 'panel' },
+    h('button', { class: 'btn small paper close', onclick: () => ov.remove() }, 'Close'), h('h2', {}, '🔑 Key board'),
+    keysTable(() => HOME.leave())));
+  document.body.append(ov);
 }
 // the sea chart: where the islands are and what this week's work is
 function openSeaChart() {

@@ -19,7 +19,9 @@ export function mergeSaves(win, other) { const o = JSON.parse(JSON.stringify(win
   // bridges: never go backwards, whichever copy won
   for (const b of ['wb', 'gb']) if (other[b] && ((other[b].marks || '').length > ((o[b] && o[b].marks) || '').length)) o[b] = JSON.parse(JSON.stringify(other[b]));
   // Word Island: keep everything either copy has built or unlocked
+  { const keys = [...new Set([...((o.home && o.home.keys) || []), ...((other.home && other.home.keys) || [])])];   // keys never go backwards
   if (other.home && (!o.home || (other.home.rev || 0) > (o.home.rev || 0))) o.home = JSON.parse(JSON.stringify(other.home));
+  if (o.home && keys.length) o.home.keys = keys; }
   if (other.wi) { const w = o.wi = o.wi || {}; for (const f of ['ok', 'parts', 'decor', 'land']) { w[f] = w[f] || {}; for (const [k, v] of Object.entries(other.wi[f] || {})) if (typeof v !== 'number' ? !w[f][k] : !(w[f][k] >= v)) w[f][k] = v; } }
   // station counters (finals practice finishing a building) never go backwards
   if (other.bricks) { const bk = o.bricks = o.bricks || {}; for (const [k, v] of Object.entries(other.bricks)) if (!(bk[k] >= v)) bk[k] = v; }

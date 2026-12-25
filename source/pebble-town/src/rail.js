@@ -130,6 +130,7 @@ export function sync() {
   for (const J of JOBS) PART[J.part]().visible = (st().jobs[J.area] || 0) >= NEED;
   P.board.userData.town.visible = P.board.visible; if (P.track.visible) growLand(false);
   if (isOpen()) { runLine(); trainRunning(true); passenger(); if (!HOME.hasKey('study')) HOME.awardKey('study'); }
+  if (l2Open() && !HOME.hasKey('craft')) HOME.awardKey('craft');   // each train line brings its island's key (finals plan)
 }
 // the train's route: Line 1, or Line 1 + the Grammar line (a switchback at Word Island) once that is open
 function runLine() {
@@ -270,12 +271,13 @@ export async function layL2(i) {
 }
 export const canOpenL2 = built => isOpen() && !l2Open() && built >= L2_N;
 export async function openLine2(hooks) {
-  build2(); showL2(L2_N); st().l2 = 1; save(); giveCoins(20); runLine(); trainRunning(true); passenger();
+  build2(); showL2(L2_N); st().l2 = 1; HOME.awardKey('craft'); save(); giveCoins(20); runLine(); trainRunning(true); passenger();
   const e = Q.end; await T.fly(e.clone().add(V(14, 11, 14)), e.clone(), 1700);
   sfx('fanfare'); confetti(innerWidth / 2, innerHeight / 3, 90);
   await talk('mayor', 'The train goes to Grammar Isle now! Pebble Town, Word Island, Grammar Isle — all on one line!');
   await talk('pip', `Grammar Street is so happy, ${S.name}! The train stops at Word Island, then backs out and goes on to Grammar Isle.`);
   await talk('mayor', 'Thank you for all your grammar practice! Here are 20 coins.');
+  await talk('mayor', 'And Jay brought you this: the Grammar Isle key! It opens the Craft room in your Lighthouse.'); sfx('great');
   talkEnd(); await overview(1400);
 }
 T.l2Dbg = () => Q && { parts: Q.parts.map(g => g.visible), open: l2Open(), stops: railStops() };

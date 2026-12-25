@@ -1,6 +1,7 @@
 // Qin's home: the Lighthouse. A rectangular shed (living room) on the ground, round rooms stacked up the tower, a spiral stair, and a balcony
 // where she can look out over the town. You can turn the whole house round like a dollhouse. Furniture is placed freely: drag, turn, put in the bag.
-// Rooms are data (ROOMS): a new key (weekly bridge, story, ...) can open a room by calling awardKey('study').
+// Rooms are data (ROOMS): a key opens a room (awardKey('study')). Finals plan: one key per island train line (ISLE_KEYS),
+// the tower has a floor for each (Study, Craft room, Greenhouse, Clock room), and the Lamp room on top needs all four.
 import { T, labelsVisible, setTapBlock, camYaw } from './town3d.js';
 import * as F from './folk.js';
 import { S, save, h, sfx, pip } from './core.js';
@@ -11,12 +12,12 @@ const O = new THREE.Vector3(0, 90, -150);            // the house floats in the 
 const RT = 6.2, FH = 5.4, WH = 4.7, NSEG = 20;       // tower radius, floor pitch, wall height, wall pieces per floor
 const SHED = { c: [-10.9, 0], hw: 4.4, hd: 3.1, wh: 3.9 };
 const DOOR = [-5.6, SHED.c[1]];                      // the arch between the shed and the tower
-let hooks = { openOops() { }, openSeaChart() { }, busy: () => false };
+let hooks = { openOops() { }, openSeaChart() { }, openKeys() { }, busy: () => false };
 const deg = d => d * Math.PI / 180;
 
 // ---------------------------------------------------------------- the rooms (data)
 export const hasKey = id => !!(S.home && S.home.keys && S.home.keys.includes(id));
-export function awardKey(id) { const hh = H(); hh.keys = hh.keys || []; if (!hh.keys.includes(id)) { hh.keys.push(id); touch(); if (inHome) refreshLocks(); } }
+export function awardKey(id) { const hh = H(); hh.keys = hh.keys || []; if (!hh.keys.includes(id)) { hh.keys.push(id); touch(); if (inHome) { refreshLocks(); keyBoardKeys(); applyVis(); } } }
 export const ROOMS = [
   { id: 'living', name: 'Living room', icon: '🛋', shape: 'rect', c: SHED.c, hw: 4.3, hd: 3.2, f: 0, wall: [0xF7D9A8, 0xEFC98D], floor: [0xC99763, 0xBD8A57], unlock: () => true,
     start: [['rugRound', 0, 0.6], ['sofa', 0.6, -1.7], ['plant', 3.3, -2.0]] },
@@ -24,11 +25,26 @@ export const ROOMS = [
     start: [['bed', -1.3, -1.3], ['rugRound', 1.3, 1.4], ['plant', 2.7, -2.4]] },
   { id: 'study', name: 'Study', icon: '📚', shape: 'disc', c: [0, 0], r: 4.0, f: 1, wall: [0xCFE0F2, 0xBCD3EA], floor: [0xA9794B, 0x9B6C41], unlock: () => hasKey('study'), hint: 'The study is locked. A key to find soon!',
     start: [['desk', 0, -2.6], ['chair', 0, -1.2], ['rugSquare', 0, 1.6]] },
-  { id: 'lamp', name: 'Lamp room', icon: '💡', shape: 'disc', c: [0, 0], r: 4.0, f: 2, wall: [0x5B6AA0, 0x4F5E94], floor: [0x6B5A48, 0x5F4F3E], unlock: () => hasKey('lamp'), hint: 'The lamp room is locked. A key to find soon!',
+  { id: 'craft', name: 'Craft room', icon: '🎨', shape: 'disc', c: [0, 0], r: 4.0, f: 2, wall: [0xF6E3B5, 0xEFD79C], floor: [0xB98A5A, 0xAD7E4F], unlock: () => hasKey('craft'), hint: 'The Craft room key comes when the train reaches Grammar Isle!',
+    start: [['rugRound', 0, 1.4], ['desk', 0, -2.6], ['chair', 0, -1.2]] },
+  { id: 'greenhouse', name: 'Greenhouse', icon: '🌱', shape: 'disc', c: [0, 0], r: 4.0, f: 3, wall: [0xCDEBCB, 0xBCE0B8], floor: [0x9B7B55, 0x8F6F4A], unlock: () => hasKey('greenhouse'), hint: 'The Greenhouse key comes when the train reaches Nature Isle!',
+    start: [['plant', -2.2, -2.2], ['plant', 2.2, -2.2], ['plant', 0, 2.6], ['pouf', 0, 0]] },
+  { id: 'clock', name: 'Clock room', icon: '🕰', shape: 'disc', c: [0, 0], r: 4.0, f: 4, wall: [0xE5DCF2, 0xD7CBEA], floor: [0x8A6A4A, 0x7E5E40], unlock: () => hasKey('clock'), hint: 'The Clock room key comes when the train reaches Number Isle!',
+    start: [['globe', -2.0, -2.2], ['armchair', 1.6, -2.2], ['rugSquare', 0, 1.4]] },
+  { id: 'lamp', name: 'Lamp room', icon: '💡', shape: 'disc', c: [0, 0], r: 4.0, f: 5, wall: [0x5B6AA0, 0x4F5E94], floor: [0x6B5A48, 0x5F4F3E], unlock: () => ISLE_KEYS.every(k => hasKey(k.id)), hint: 'The Lamp room needs all four island keys!',
     start: [] },
 ];
 const ROOM = Object.fromEntries(ROOMS.map(r => [r.id, r]));
-const FLOOR_ROOM = ['bedroom', 'study', 'lamp'];
+const FLOOR_ROOM = ['bedroom', 'study', 'craft', 'greenhouse', 'clock', 'lamp'];
+const NF = FLOOR_ROOM.length, TOP = NF - 1;   // floors in the tower; the Lamp room is always the top one
+// the four island keys: one comes with each train line (finals plan). The Lamp room opens when all four hang on the board.
+export const ISLE_KEYS = [
+  { id: 'study', isle: 'Word Island', room: 'Study', how: 'Open the train line to Word Island', col: 0xEF5B4C },
+  { id: 'craft', isle: 'Grammar Isle', room: 'Craft room', how: 'Bring the train to Grammar Isle', col: 0x4FB3D9 },
+  { id: 'greenhouse', isle: 'Nature Isle', room: 'Greenhouse', how: 'Bring the train to Nature Isle', col: 0x5DBA6B },
+  { id: 'clock', isle: 'Number Isle', room: 'Clock room', how: 'Bring the train to Number Isle', col: 0x7A5BA6 },
+];
+export const keysHeld = () => ISLE_KEYS.filter(k => hasKey(k.id)).length;
 
 // ---------------------------------------------------------------- furniture (all built from boxes and balls)
 const leg = (b, x, z, hh, c = 0x8A5A3B) => b.box(0.12, hh, 0.12, c, x, hh / 2, z, { line: 0.02 });
@@ -80,11 +96,11 @@ const itemsOf = id => { const hh = H(); if (!hh.rooms[id]) { const R = ROOM[id];
 
 // ---------------------------------------------------------------- the house
 let SH = null, inHome = false, avG = null, avP = null, avShadow = null, selected = null, ui = null, saved = null, fadeEl = null, lockChips = {}, lookoutOn = false, lk = null;
-let focus = 0, overview = false, FOBJ = [[], [], []];
+let focus = 0, overview = false, FOBJ = FLOOR_ROOM.map(() => []);
 let placed = [], taps = [], cut = [], floorHits = [], steps = [], roofs = [], roomG = {}, veils = {}, built = {};
 const av = { x: -9.2, z: 1.6, y: 0, yaw: 0.5, path: [], seg: null, ph: 0 };
 const canvasEl = () => T.renderer.domElement;
-const floorOf = y => Math.max(0, Math.min(2, Math.round(y / FH)));
+const floorOf = y => Math.max(0, Math.min(TOP, Math.round(y / FH)));
 const regionId = (x, f) => f === 0 && x < -6.0 ? 'living' : FLOOR_ROOM[f];
 export const curRoom = () => ROOM[regionId(av.x, floorOf(av.y))];
 const lockedFloor = f => !ROOM[FLOOR_ROOM[f]].unlock();
@@ -93,11 +109,11 @@ const wpos = (it, R) => new THREE.Vector3(O.x + R.c[0] + it.x, O.y + roomY(R), O
 // Furniture may go right up to the walls. In the round rooms it only has to keep off the stairs
 // (the flight that starts on this floor) and the stair well from the floor below.
 const WALL_R = RT - 0.28;
-const KEEP_OUT = f => [f < 2 && [195, 345, 4.25], f > 0 && [192, 254, 4.35]].filter(Boolean);
+const KEEP_OUT = f => [f < TOP && [195, 345, 4.25], f > 0 && [192, 254, 4.35]].filter(Boolean);
 function fits(R, x, z, sw, sd, flat) {
   const pts = [[x - sw, z - sd], [x + sw, z - sd], [x - sw, z + sd], [x + sw, z + sd], [x, z - sd], [x, z + sd], [x - sw, z], [x + sw, z], [x, z]];
   for (const [px, pz] of pts) {
-    const r = Math.hypot(px, pz); if (r > WALL_R || (R.f === 2 && !flat && r < 1.7)) return false;   // the big lamp stands in the middle of the top room
+    const r = Math.hypot(px, pz); if (r > WALL_R || (R.f === TOP && !flat && r < 1.7)) return false;   // the big lamp stands in the middle of the top room
     const a = ((Math.atan2(pz, px) * 180 / Math.PI) + 360) % 360;
     for (const [a0, a1, rr] of KEEP_OUT(R.f)) if (r > rr && a >= a0 && a <= a1) return false;
   }
@@ -108,7 +124,7 @@ function clampFx(it, x, z, R = curRoom()) {
   if (R.shape === 'rect') return [Math.max(-R.hw + sw, Math.min(R.hw - sw, x)), Math.max(-R.hd + sd, Math.min(R.hd - sd, z))];
   const flat = /^rug/.test(it.k), ok = (X, Z) => fits(R, X, Z, sw, sd, flat);
   if (ok(x, z)) return [x, z];
-  let px = it.x || 0, pz = it.z || 0; if (!ok(px, pz)) { px = 0; pz = R.f === 2 && !flat ? 3 : 0; }
+  let px = it.x || 0, pz = it.z || 0; if (!ok(px, pz)) { px = 0; pz = R.f === TOP && !flat ? 3 : 0; }
   const seg = (ax, az, bx, bz) => { let lo = 0, hi = 1; for (let i = 0; i < 14; i++) { const m = (lo + hi) / 2; if (ok(ax + (bx - ax) * m, az + (bz - az) * m)) lo = m; else hi = m; } return [ax + (bx - ax) * lo, az + (bz - az) * lo]; };
   // go as far as possible towards the finger, then slide along the wall either way; keep whichever ends closest
   const p1 = seg(px, pz, x, z), a1 = seg(...p1, x, p1[1]), a2 = seg(...a1, a1[0], z), b1 = seg(...p1, p1[0], z), b2 = seg(...b1, x, b1[1]);
@@ -122,7 +138,7 @@ function slabGeo(R, gap, depth) {
   pts.forEach((p, i) => i ? s.lineTo(p[0], p[1]) : s.moveTo(p[0], p[1]));
   const g = new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: false }); g.rotateX(-Math.PI / 2); g.translate(0, -depth, 0); return g;
 }
-const GAPS = [null, [198, 248], [198, 248]];   // both flights spiral the same way (340° → 200°), so the wells line up
+const GAPS = FLOOR_ROOM.map((_, f) => f ? [198, 248] : null);   // both flights spiral the same way (340° → 200°), so the wells line up
 const wallFix = (parent, psi, r, y = 0) => { const g = new THREE.Group(); g.position.set(Math.cos(psi) * r, y, Math.sin(psi) * r); g.rotation.y = Math.atan2(-Math.cos(psi), -Math.sin(psi)); parent.add(g); const b = T.builder(g); b.group = g; return [g, b]; };
 const tapBox = (parent, w, hh, d, x, y, z, fn) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, hh, d), new THREE.MeshBasicMaterial({ visible: false })); m.position.set(x, y, z); m.userData.tap = fn; parent.add(m); taps.push(m); };
 function windowFix(b, x = 0, y = 2.9) {
@@ -140,6 +156,16 @@ function chartFix(b, g, x) {
   b.ball(0.38, 0x8CC95E, x - 0.55, 2.8, 0.25, { line: 0.02 }); b.ball(0.26, 0xE9C46A, x + 0.3, 3.1, 0.25, { line: 0.02 }); b.ball(0.2, 0xE9C46A, x + 0.7, 2.5, 0.25, { line: 0.02 }); b.box(0.8, 0.05, 0.05, 0xEF5B4C, x - 0.1, 2.6, 0.28, { rz: 0.5, line: 0 });
   tapBox(g, 2.7, 2.0, 0.7, x, 2.8, 0.3, () => hooks.openSeaChart());
 }
+// the key board: four hooks, one per island, with that island's key hanging there once she has it
+function keyBoard(b, g) {
+  b.box(2.3, 1.7, 0.12, 0x8A5A3B, 0, 2.7, 0.06); b.box(2.0, 1.4, 0.14, 0xF7DDA8, 0, 2.7, 0.1, { line: 0.02 });
+  const kg = new THREE.Group(); g.add(kg); built.keys = kg; keyBoardKeys = () => { while (kg.children.length) kg.remove(kg.children[0]); const kb = T.builder(kg);
+    ISLE_KEYS.forEach((K, i) => { const x = -0.72 + i * 0.48; kb.cyl(0.04, 0.04, 0.16, 0x55595F, x, 3.15, 0.2, { rx: Math.PI / 2, line: 0 });
+      if (hasKey(K.id)) { kb.torus(0.12, 0.04, K.col, x, 2.98, 0.22, { line: 0.01 }); kb.box(0.07, 0.42, 0.06, K.col, x, 2.67, 0.22, { line: 0.01 }); kb.box(0.15, 0.06, 0.06, K.col, x + 0.05, 2.52, 0.22, { line: 0 }); kb.box(0.12, 0.06, 0.06, K.col, x + 0.04, 2.62, 0.22, { line: 0 }); }
+      else kb.box(0.22, 0.32, 0.03, 0xE3D3B0, x, 2.75, 0.18, { line: 0.01 }); }); };
+  keyBoardKeys(); tapBox(g, 2.4, 1.8, 0.7, 0, 2.7, 0.3, () => hooks.openKeys());
+}
+let keyBoardKeys = () => {};
 function oopsShelf(parent) {   // a fixed bookshelf: tap it to open the Oops book
   const g = new THREE.Group(); parent.add(g); const b = T.builder(g); b.group = g; b.box(3.1, 3.4, 0.9, 0x9B6240, 0, 1.7, 0);
   const cols = [0xEF5B4C, 0xFFC94A, 0x4FB3D9, 0x3E9B5C, 0xF49AA4, 0x7A5BA6];
@@ -153,7 +179,7 @@ function lampFix(parent) {      // the big lamp in the top room: tap it to step 
 }
 function balconyDoor(parent, psi) {
   const [g, b] = wallFix(parent, psi, RT - 0.3); b.box(1.8, 3.3, 0.2, 0xFFFDF4, 0, 1.65, 0.1); b.box(1.4, 2.9, 0.22, 0x6FB8E8, 0, 1.5, 0.12, { line: 0.02 }); b.ball(0.1, 0xFFC94A, 0.5, 1.5, 0.3, { line: 0 });
-  tapBox(g, 2.0, 3.4, 1.0, 0, 1.7, 0.4, () => { if (floorOf(av.y) === 2 && !av.path.length) lookout(); else if (goTo(0, -3.6, 2)) av.after = lookout; }); return g;
+  tapBox(g, 2.0, 3.4, 1.0, 0, 1.7, 0.4, () => { if (floorOf(av.y) === TOP && !av.path.length) lookout(); else if (goTo(0, -3.6, TOP)) av.after = lookout; }); return g;
 }
 
 function buildHouse() {
@@ -164,7 +190,7 @@ function buildHouse() {
   for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283; b.ball(1.5 + (i % 3) * 0.3, 0xFFFFFF, Math.cos(a) * 7.4, -4.3 + (i % 2) * 0.8, Math.sin(a) * 6.4, { line: 0.03 }); }
   for (const [x, z] of [[-17, 1], [-14, 5.5], [-9, 5.5], [-12, -4.5]]) b.ball(1.5, 0xFFFFFF, x, -2.9, z, { line: 0.03 });
   // the floors, walls and stairs of the tower
-  for (let f = 0; f < 3; f++) {
+  for (let f = 0; f < NF; f++) {
     const R = ROOM[FLOOR_ROOM[f]], fy = f * FH, gap = GAPS[f];
     FOBJ[f].push(b.add(slabGeo(RT, gap, 0.5), f % 2 ? 0xFFFDF4 : 0xEF5B4C, 0, fy, 0, { line: 0.03 }));
     const top = b.add(slabGeo(RT - 0.35, gap, 0.06), R.floor[0], 0, fy + 0.03, 0, { line: 0.02 }); top.userData.floor = f; floorHits.push(top); FOBJ[f].push(top);
@@ -182,10 +208,11 @@ function buildHouse() {
   const wallOf = (f, psiDeg) => cut.find(c => c.g.userData.fl === f && c.g.userData.psi === Math.round(((psiDeg % 360) + 360) % 360 / 18) % NSEG);
   const fixAt = (f, psiDeg, fn) => { const w = wallOf(f, psiDeg); if (!w) return; const [g, fb] = wallFix(w.g, deg(Math.round(psiDeg / 18) * 18), RT - 0.34); fn(fb, g); };
   // windows (inside and out) so it reads as a tower
-  for (const [f, ps] of [[0, 270], [0, 306], [1, 252], [1, 306], [2, 252], [2, 288], [2, 324]]) { fixAt(f, ps, (fb) => windowFix(fb)); const w = wallOf(f, ps); const [g2, ob] = wallFix(w.g, deg(Math.round(ps / 18) * 18), RT + 0.16); ob.box(1.6, 2.0, 0.12, 0xBFE8FA, 0, 2.9, -0.06, { line: 0.02 }); ob.box(1.8, 0.14, 0.16, 0xFFFDF4, 0, 1.85, -0.08, { line: 0 }); }
+  const WIN = [[0, 270], [0, 306]]; for (let f = 1; f < NF; f++) (f === TOP ? [252, 288, 324] : [252, 306]).forEach(ps => WIN.push([f, ps]));
+  for (const [f, ps] of WIN) { fixAt(f, ps, (fb) => windowFix(fb)); const w = wallOf(f, ps); const [g2, ob] = wallFix(w.g, deg(Math.round(ps / 18) * 18), RT + 0.16); ob.box(1.6, 2.0, 0.12, 0xBFE8FA, 0, 2.9, -0.06, { line: 0.02 }); ob.box(1.8, 0.14, 0.16, 0xFFFDF4, 0, 1.85, -0.08, { line: 0 }); }
   for (const s of [-1, 1]) b.box(0.5, 3.3, 0.5, 0xFFFDF4, -RT - 0.05, 1.65, s * 1.25); b.box(0.6, 1.5, 3.0, 0xF6D3DD, -RT - 0.05, 3.9, 0); b.box(0.6, 0.3, 3.0, 0xFFFDF4, -RT - 0.05, 3.2, 0);
   // the stairs
-  const FL = [{ k: 0 }, { k: 1 }];
+  const FL = Array.from({ length: TOP }, (_, k) => ({ k }));
   for (const F_ of FL) for (let i = 0; i < NST; i++) { const sp = stepPos(F_.k, i), m = b.box(1.05, 0.3, 1.35, i % 2 ? 0xD9A06C : 0xC58A5B, sp.x, sp.y - 0.15, sp.z, { ry: -sp.a - Math.PI / 2, line: 0.02 }); m.userData.stair = F_.k; steps.push(m); FOBJ[F_.k].push(m); }
   // the shed: the living room
   const [cx, cz] = SHED.c, IW = 4.5, ID = 3.4;
@@ -203,16 +230,16 @@ function buildHouse() {
   }
   for (const s of [-1, 1]) { const wg = new THREE.Group(); SH.add(wg); const wb = T.builder(wg); wb.box(0.3, SHED.wh, 2.3, 0xFFE3B3, cx + IW, SHED.wh / 2, cz + s * 2.25, { line: 0.03 }); cut.push({ g: wg, n: [1, 0], p: new THREE.Vector3(O.x + cx + IW, O.y + 2, O.z + cz) }); }
   const mk = (wi, off, y, fn) => { const { g, wd } = swG[wi]; const fg = new THREE.Group(); fg.position.set(wd.pos[0] + (wd.n[0] === 0 ? off : -wd.n[0] * 0.17), y, wd.pos[1] + (wd.n[0] === 0 ? -wd.n[1] * 0.17 : off)); fg.rotation.y = wd.n[0] === 0 ? (wd.n[1] < 0 ? 0 : Math.PI) : Math.PI / 2; g.add(fg); const fb = T.builder(fg); fb.group = fg; fn(fb, fg); };
-  mk(0, 0.4, 0, (fb) => windowFix(fb)); mk(0, 3.1, 0, (fb, fg) => chartFix(fb, fg, 0)); mk(1, -0.6, 0, (fb, fg) => mirrorFix(fb, fg, 0)); mk(1, 2.4, 0, (fb) => windowFix(fb));
+  mk(0, 0.4, 0, (fb) => windowFix(fb)); mk(0, 3.1, 0, (fb, fg) => chartFix(fb, fg, 0)); mk(0, -2.7, 0, (fb, fg) => keyBoard(fb, fg)); mk(1, -0.6, 0, (fb, fg) => mirrorFix(fb, fg, 0)); mk(1, 2.4, 0, (fb) => windowFix(fb));
   // roofs, drawn only when you look from low down (they would hide the rooms from above)
-  const roofT = new THREE.Group(); const rb = T.builder(roofT); rb.cone(RT + 1.0, 3.6, 0xC2513F, 0, 15.4 + 1.8, 0, { seg: 24, line: 0.04 }); rb.cyl(0.3, 0.3, 1.2, 0x55595F, 0, 20.4, 0, { line: 0 }); SH.add(roofT); roofs.push(roofT);
+  const roofT = new THREE.Group(); const rb = T.builder(roofT); const RY = TOP * FH + WH; rb.cone(RT + 1.0, 3.6, 0xC2513F, 0, RY + 1.8, 0, { seg: 24, line: 0.04 }); rb.cyl(0.3, 0.3, 1.2, 0x55595F, 0, RY + 5.0, 0, { line: 0 }); SH.add(roofT); roofs.push(roofT);
   const roofS = new THREE.Group(); const sb2 = T.builder(roofS); for (const s of [-1, 1]) sb2.box(2 * IW + 1, 0.3, ID * 1.25, 0xC2513F, cx, SHED.wh + 1.0, cz + s * ID * 0.55, { rx: s * 0.5 }); SH.add(roofS); roofs.push(roofS);
   // the balcony ring that runs round the top
   // the locked rooms are covered with a grey veil
-  for (let f = 1; f < 3; f++) { const v = new THREE.Mesh(new THREE.CylinderGeometry(RT - 0.5, RT - 0.5, WH - 0.2, 28), new THREE.MeshBasicMaterial({ color: 0x4A4F7A, transparent: true, opacity: 0.78, depthWrite: false })); v.position.y = f * FH + WH / 2 + 0.1; SH.add(v); veils[f] = v; }
+  for (let f = 1; f < NF; f++) { const v = new THREE.Mesh(new THREE.CylinderGeometry(RT - 0.5, RT - 0.5, WH - 0.2, 28), new THREE.MeshBasicMaterial({ color: 0x4A4F7A, transparent: true, opacity: 0.78, depthWrite: false })); v.position.y = f * FH + WH / 2 + 0.1; SH.add(v); veils[f] = v; }
   // fixed things: the Oops shelf and the lamp
   const sg = new THREE.Group(); sg.position.set(-2.6, FH, -1.2); sg.rotation.y = 1.2; SH.add(sg); const shelf = oopsShelf(sg); built.shelf = sg;
-  const lg = new THREE.Group(); lg.position.set(0, 2 * FH, 0); SH.add(lg); lampFix(lg); built.lamp = lg; balconyDoor(wallOf(2, 270) ? wallOf(2, 270).g : SH, deg(270)).position.y += 0;
+  const lg = new THREE.Group(); lg.position.set(0, TOP * FH, 0); SH.add(lg); lampFix(lg); built.lamp = lg; balconyDoor(wallOf(TOP, 270) ? wallOf(TOP, 270).g : SH, deg(270)).position.y += 0;
   avShadow = new THREE.Mesh(new THREE.CircleGeometry(0.5, 20), new THREE.MeshBasicMaterial({ color: 0x1E2148, transparent: true, opacity: 0.2, depthWrite: false })); avShadow.rotation.x = -Math.PI / 2; SH.add(avShadow);
   buildAvatar();
 }
@@ -222,15 +249,15 @@ const footOf = k => { const a = deg(346); return { x: Math.cos(a) * 4.3, z: Math
 const landOf = k => { const a = deg(194); return { x: Math.cos(a) * 4.3, z: Math.sin(a) * 4.3, y: (k + 1) * FH }; };
 const floorOn = f => overview || f <= focus;
 function applyVis() {
-  for (let f = 0; f < 3; f++) for (const o of FOBJ[f]) o.visible = floorOn(f);
+  for (let f = 0; f < NF; f++) for (const o of FOBJ[f]) o.visible = floorOn(f);
   for (const R of ROOMS) { const open = R.unlock(), on = floorOn(R.f); if (roomG[R.id]) roomG[R.id].visible = on && open; if (R.f >= 1 && veils[R.f]) veils[R.f].visible = on && !open; }
-  built.shelf && (built.shelf.visible = floorOn(1) && ROOM.study.unlock()); built.lamp && (built.lamp.visible = floorOn(2) && ROOM.lamp.unlock());
+  built.shelf && (built.shelf.visible = floorOn(1) && ROOM.study.unlock()); built.lamp && (built.lamp.visible = floorOn(TOP) && ROOM.lamp.unlock()); built.keys && (built.keys.visible = true);
   for (const r of roofs) r.userData.ok = overview;
 }
 function focusCam(instant) {
-  const c = T.controls, V = THREE.Vector3, f = Math.min(focus, 2);
-  const tgt = overview ? new V(O.x - 3.2, O.y + 7.6, O.z + 0.2) : f === 0 ? new V(O.x - 4.8, O.y + 2.0, O.z + 0.3) : new V(O.x, O.y + f * FH + 2.0, O.z);
-  const d = overview ? 48 : f === 0 ? 31 : 25, ps = overview ? 1.3 : 1.0, az = instant ? deg(58) : Math.atan2(T.camera.position.z - c.target.z, T.camera.position.x - c.target.x);
+  const c = T.controls, V = THREE.Vector3, f = Math.min(focus, TOP);
+  const tgt = overview ? new V(O.x - 3.2, O.y + TOP * FH / 2 + 2.2, O.z + 0.2) : f === 0 ? new V(O.x - 4.8, O.y + 2.0, O.z + 0.3) : new V(O.x, O.y + f * FH + 2.0, O.z);
+  const d = overview ? 48 + (TOP - 2) * 10 : f === 0 ? 31 : 25, ps = overview ? 1.3 : 1.0, az = instant ? deg(58) : Math.atan2(T.camera.position.z - c.target.z, T.camera.position.x - c.target.x);
   const pos = new V(tgt.x + d * Math.sin(ps) * Math.cos(az), tgt.y + d * Math.cos(ps), tgt.z + d * Math.sin(ps) * Math.sin(az));
   if (instant) { c.target.copy(tgt); T.camera.position.copy(pos); c.update(); } else T.fly(pos, tgt, 800);
 }
@@ -360,13 +387,12 @@ async function downFromLookout() {
 // ---------------------------------------------------------------- going in and out
 const wait = ms => new Promise(r => setTimeout(r, ms));
 async function fade(fn) { fadeEl.classList.add('on'); await wait(280); await fn(); await wait(60); fadeEl.classList.remove('on'); }
-const houseCam = () => { const c = T.controls; c.target.set(O.x - 4.6, O.y + 6.5, O.z + 0.4); const ps = 1.12, az = deg(58), d = 42; T.camera.position.set(c.target.x + d * Math.sin(ps) * Math.cos(az), c.target.y + d * Math.cos(ps), c.target.z + d * Math.sin(ps) * Math.sin(az)); c.update(); };
 export const isIn = () => inHome; export const isLookout = () => lookoutOn;
 export async function enter() {
   if (inHome || hooks.busy()) return; const P = T.places.storm; if (!P || P.disp < 0.9) { pip('Fix the Lighthouse first, then it can be your home!', { hold: 3000 }); return; }
   await WALK.setOn(false); sfx('whoosh'); wire(); const c = T.controls;
   saved = { pos: T.camera.position.clone(), tgt: c.target.clone(), min: c.minDistance, max: c.maxDistance, pmin: c.minPolarAngle, pmax: c.maxPolarAngle };
-  await fade(() => { inHome = true; if (!SH) buildHouse(); refreshLocks(); labelsVisible(false); setTapBlock(true); document.body.classList.add('home-in'); c.enabled = true; c.enablePan = false; c.minDistance = 10; c.maxDistance = 64; c.minPolarAngle = 0.55; c.maxPolarAngle = 1.45; overview = false; focus = floorOf(av.y); applyVis(); focusCam(true); ui.refresh(); });
+  await fade(() => { inHome = true; if (!SH) buildHouse(); refreshLocks(); keyBoardKeys(); labelsVisible(false); setTapBlock(true); document.body.classList.add('home-in'); c.enabled = true; c.enablePan = false; c.minDistance = 10; c.maxDistance = 96; c.minPolarAngle = 0.55; c.maxPolarAngle = 1.45; overview = false; focus = floorOf(av.y); applyVis(); focusCam(true); ui.refresh(); });
   if (!S.story.homeIntro2) { S.story.homeIntro2 = 1; save(); pip('Welcome home! Drag the empty space to turn the house. Tap the floor to walk, and tap the stairs to climb!', { hold: 6500 }); }
 }
 export async function leave() {
