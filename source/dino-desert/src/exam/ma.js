@@ -37,7 +37,7 @@ export function mathsPaper() {
       return { key: 'mw', segs: [t, { br: 1 }, { eq: { op: '÷', a: x, b: d, res: q, ans: q, units, show: `${x} ÷ ${d} = ${q}` }, pts: 4 }] }; }));
   return [
     { part: 'SECTION A. Facts', ins: 'Fill in the blanks. (1 point each)', pts: 10, cols: 2, items: facts },
-    { part: 'SECTION B. Multiplication', ins: 'Work it out. Write the answer under the line. (3 points each)', pts: 18, cols: 3,
+    { part: 'SECTION B. Multiplication', ins: 'Work it out. Write the answer on the line. (3 points each)', pts: 18, cols: 3,
       items: muls.map(([a, n]) => ({ key: 'mb', segs: [col(a, '×', n), B(a * n, 3, 90, true)] })) },
     { part: 'SECTION C. Division', ins: 'Work it out. Write the remainder with R, like 13 R 2. (3 points each)', pts: 18, cols: 2,
       items: divs.map(([x, d, q, r]) => ({ key: 'md', segs: [`${x} ÷ ${d} = `, B([qr(q, r), r ? `${q}R${r}` : String(q)], 3, 110, true)] })) },
