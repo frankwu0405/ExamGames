@@ -1,28 +1,9 @@
 <script>
-/* Finals hook (Dec 2026): each time the valley opens, a card makes the finals adventure the main thing to do.
-   The lesson islands and the Desert Gate themselves are in the valley world (the add-on script above). */
+/* Desert button (Dec 2026): one button next to the Map that opens the Desert King (./desert/). Nothing else is changed in the valley. */
 (function () {
-  function dsave() { try { return JSON.parse(localStorage.getItem('dinoDesert.v1') || 'null') || {}; } catch (e) { return {}; } }
-  function counts() { var d = dsave(), f = (d.freed || []).filter(function (k) { return ['brick', 'spike', 'bo', 'grandpa'].indexOf(k) < 0; }).length, h = (d.isles && d.isles.homes) || {}, l = 0;
-    for (var k in h) if (h[k] && h[k].st >= 3) l++; return { freed: f, lamps: l, started: !!d.prologue, intro: !!(d.isles && d.isles.introV) }; }
-  var shown = false;
-  function card() {
-    if (shown || sessionStorage.getItem('finalsCard')) return; try { if (window.__vIsles && window.__vIsles.state().busy) return; } catch (e) { } var row = document.querySelector('.hud-top .hud-row'); var c = counts(); if (!c.intro) return; // the first time, the add-on's island tour comes first
-    if (document.body.classList.contains('cinema-on') || !row || row.closest('.hidden') || document.querySelector('.overlay:not(.hidden), .dlg:not(.hidden), .tour')) return;
-    shown = true; sessionStorage.setItem('finalsCard', '1');
-    var B = 'border:3px solid #2b1d12;border-radius:16px;padding:12px 18px;font-size:20px;font-weight:700;text-decoration:none;box-shadow:0 4px 0 #2b1d12;display:block;margin:8px 0;cursor:pointer;width:100%;font-family:inherit;';
-    var w = document.createElement('div'); w.style.cssText = 'position:fixed;inset:0;z-index:9000;display:flex;align-items:center;justify-content:center;background:rgba(30,18,8,.6)';
-    w.innerHTML = '<div style="width:min(460px,92vw);background:#fff6df;border:4px solid #2b1d12;border-radius:22px;box-shadow:0 8px 0 rgba(43,29,18,.85);padding:20px 22px;text-align:center;font-family:Andika,system-ui,sans-serif;color:#2b1d12;transform:rotate(-.6deg)">'
-      + '<div style="font-size:15px;letter-spacing:.06em;text-transform:uppercase;color:#a4471f;font-weight:700">The finals adventure</div>'
-      + '<div style="font-family:\'Lilita One\',system-ui;font-size:30px;margin:6px 0 8px">The Desert King</div>'
-      + '<div style="font-size:18px;line-height:1.35">Dinos freed: <b>' + c.freed + ' / 27</b> · Lanterns lit: <b>' + c.lamps + ' / 27</b><br>Free dinos in the desert, then fix their homes on the lesson islands!</div>'
-      + '<a href="./desert/index.html" style="' + B + 'background:#e8642f;color:#fff">🏜️ Ride to the desert</a>'
-      + '<button type="button" data-go="1" style="' + B + 'background:#ffd34a;color:#2b1d12">🏝️ Go to the lesson islands</button>'
-      + '<button type="button" data-x="1" style="' + B + 'background:#fff6df;color:#2b1d12;font-size:17px">Stay here</button></div>';
-    w.querySelector('[data-x]').onclick = function () { w.remove(); };
-    w.querySelector('[data-go]').onclick = function () { w.remove(); try { window.__dvApp.valley.islands.goTo('story'); } catch (e) { } };
-    document.body.appendChild(w);
-  }
-  var tries = 0; var t = setInterval(function () { tries++; if (tries >= 3 && !shown) card(); if (tries > 180) clearInterval(t); }, 1000);
+  function add() { var row = document.querySelector('.hud-top .hud-row'); if (!row || row.querySelector('.desert-btn')) return;
+    var a = document.createElement('a'); a.href = './desert/index.html'; a.className = 'btn paper small desert-btn'; a.style.textDecoration = 'none'; a.style.color = 'inherit';
+    a.innerHTML = '<span style="font-size:22px">🏜️</span><span>Desert</span>'; row.insertBefore(a, row.firstChild); }
+  var n = 0, t = setInterval(function () { add(); if (++n > 120) clearInterval(t); }, 1000);
 })();
 </script>

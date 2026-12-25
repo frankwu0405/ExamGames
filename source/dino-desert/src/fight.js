@@ -335,7 +335,7 @@ export async function breakCage(cage, captives) {
   sound('grow'); await tween(.8, k => cage.open(eOut(k))); captives.forEach(c => { setMood(c, 'happy', 6); });
   for (const c of captives) { const out = ground(cage.front().clone().addScaledVector(rightOf(dirTo(ins, a)), (captives.indexOf(c) - (captives.length - 1) / 2) * 2.5)); face(c, out);
     play(c, 'jump', { speed: 1.2 }); glide(c, out, .9, 'walk'); }
-  await wait(1, true); captives.forEach(c => { face(c, a); c.look = a.B.head.getWorldPosition(V()); }); sound('pop', 1); say('Tops', 'They\'re free! Off home to the islands, little ones!', 2600);
+  await wait(1, true); captives.forEach(c => { face(c, a); c.look = a.B.head.getWorldPosition(V()); }); sound('pop', 1); say('Tops', 'They\'re free! Run home to the valley, little ones!', 2600);
   captives.forEach(c => { c.add.headPitch = .3; }); await tween(.6, k => captives.forEach(c => { c.add.headPitch = Math.sin(k * Math.PI * 4) * .3; }));
   // they run off south, toward the valley
   const home = X.HOME; captives.forEach(c => { face(c, home); c.base = 'run'; c.speed = 1.2; });

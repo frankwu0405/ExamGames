@@ -30,7 +30,7 @@ const NEXT_REGION = { badlands: 'quarry', quarry: 'dunes', dunes: 'forest', fore
 const meTag = h('div', { class: 'tag me hidden' }, h('small', {}, 'Your dino'), h('b', {}, 'Dash'), h('span', { class: 'st' }, ''), h('div', { class: 'pips' }, h('i'), h('i'), h('i')), h('small', {}, 'Growth'), h('div', { class: 'grow' }, h('i')));
 const foeTag = h('div', { class: 'tag foe hidden' }, h('small', {}, ''), h('b', {}, ''), h('div', { class: 'pips' }));
 const lagoonBtn = h('button', { onclick: () => toLagoon() }, 'Lesson Islands'), valleyBtn = h('button', { onclick: () => { if (busy || mode !== 'ride') return; save(); location.href = '../index.html'; } }, 'Valley');
-const freedEl = h('span', { class: 'freed' }, ''), swapBtn = h('button', { class: 'hidden', onclick: () => swapRide() }, 'Ride Brick'), hud = h('div', { class: 'hud hidden' }, freedEl, swapBtn, valleyBtn, lagoonBtn, h('button', { onclick: () => showMap() }, 'Map'));
+const freedEl = h('span', { class: 'freed' }, ''), swapBtn = h('button', { class: 'hidden', onclick: () => swapRide() }, 'Ride Brick'), hud = h('div', { class: 'hud hidden' }, freedEl, swapBtn, valleyBtn, h('button', { onclick: () => showMap() }, 'Map'));
 const knob = h('i'), stick = h('div', { class: 'stick hidden' }, knob), hint = h('div', { class: 'hint hidden' }, 'Drag here to ride');
 ui.append(meTag, foeTag, hud, stick, hint); mountQuestions(ui, sound);
 const setFreed = () => { freedEl.textContent = 'Freed ' + S.freed.filter(k => k !== 'brick').length + ' / 27'; };
@@ -197,10 +197,10 @@ async function runStop(id) {
   const n = nextStop(); lead();
   if (id === 'fort') { const nx = NEXT_REGION[REGION]; S.regions = [...new Set([...(S.regions || []), nx])]; save();
     await say('Tops', { badlands: 'The whole Badlands are free! The Iron Quarry is next. Brick can break their armour!', quarry: 'The Quarry is free, and Spike is with us! Next: the Dune Sea, where the flyers live.', dunes: 'Bo is with us! Now the Forest Kingdom… the King is close.', forest: 'Grumble is free! Only the Palace is left. Let\'s go get the King!' }[REGION], 4400);
-    await new Promise(res => { const c = h('div', { class: 'start' }, h('div', { class: 'card' }, h('div', { class: 'kick' }, REGION_NAME[REGION] + ' cleared!'), h('h1', {}, 'Next: ' + REGION_NAME[nx]), h('p', {}, 'Your freed dinos are going home to the lesson islands next to the valley. Fix their homes to light lanterns: each one is a spare leaf in fights!'),
-      h('button', { class: 'go', onclick: () => { save(); location.href = '?r=' + nx; } }, 'Ride on!'), h('button', { class: 'go', style: 'margin-left:8px;background:#ffd34a', onclick: () => { save(); location.href = '../index.html?go=story'; } }, 'Lesson Islands'), h('button', { class: 'go', style: 'margin-left:8px;background:#fff6df', onclick: () => { c.remove(); res(); } }, 'Stay here'))); document.body.append(c); }); }
+    await new Promise(res => { const c = h('div', { class: 'start' }, h('div', { class: 'card' }, h('div', { class: 'kick' }, REGION_NAME[REGION] + ' cleared!'), h('h1', {}, 'Next: ' + REGION_NAME[nx]), h('p', {}, 'Your freed dinos are on their way home to the valley.'),
+      h('button', { class: 'go', onclick: () => { save(); location.href = '?r=' + nx; } }, 'Ride on!'), h('button', { class: 'go', style: 'margin-left:8px;background:#fff6df', onclick: () => { c.remove(); res(); } }, 'Stay here'))); document.body.append(c); }); }
   else await say('Tops', n ? 'More smoke! ' + STOPS[n].name + ' is that way.' : 'Onward!', 3200);
-  if (id !== 'fort') say('Tops', 'The babies are going home to the lesson islands. Tap "Lesson Islands" to visit them and fix their homes!', 4200);
+  if (id !== 'fort') say('Tops', 'The babies are on their way home to the valley!', 4200);
   setTops('calm'); mode = 'ride'; freeShot(); setControls(true); busy = false;
 }
 const setTops = m => setMood(tops, m);
@@ -481,7 +481,7 @@ const RCONF = {
   dunes: { scar: { kind: 'pack', make: () => [0, 1, 2].map(makeSkyclaw), line: 'Skyclaws! They dive from the sky. Spike can swat them down!', title: 'Skyclaws' },
     canyon: { kind: 'storm', make: () => [makeDuneRaider()], line: 'A sandstorm! I can hardly see… a raider is coming!' },
     tower: { kind: 'pack', make: () => [0, 1, 2, 3].map(makeSkyclaw), line: 'More Skyclaws around the giant skeleton!', title: 'Skyclaw flock' },
-    fort: { kind: 'boss', make: () => [makeShriek(), makeSkyclaw(0), makeSkyclaw(1), makeSkyclaw(2)], line: 'QUEEN SHRIEK! She stole the eggs from Word Island!', say: 'SKREEEE! These eggs are MINE now! Fly away, little ranger, or I will carry you off!' } },
+    fort: { kind: 'boss', make: () => [makeShriek(), makeSkyclaw(0), makeSkyclaw(1), makeSkyclaw(2)], line: 'QUEEN SHRIEK! She stole the eggs from our valley!', say: 'SKREEEE! These eggs are MINE now! Fly away, little ranger, or I will carry you off!' } },
   forest: { scar: { kind: 'pack', make: () => [0, 1, 2].map(makeGuardRaptor), line: 'The King\'s raptor guards! Dash is great against packs!', title: 'Raptor guards' },
     canyon: { kind: 'duel', make: () => [makeLongneck()], line: 'A War Long-neck! It\'s a giant. Bo can push it over!' },
     tower: { kind: 'grandpa', make: () => [makeGuard()], line: 'A King\'s Guard! Black armour, gold trim. Brick, smash it!' },
@@ -575,8 +575,8 @@ async function kingFight() {
   S.freed.push('grandpa'); setFreed(); return true; }
 async function ending() { mode = 'scene'; setTops('happy'); await eat(me); cinema(true); await say('', 'And so the long walk home began: every dino, every family, all the way back to Dino Valley…', 5200, 'narr');
   S.palace = { done: true, t: Date.now() }; ST().fort = { done: true, t: Date.now() }; save(); cinema(false); smokeAt(null); setTrack([]);
-  await new Promise(res => { const c = h('div', { class: 'start' }, h('div', { class: 'card' }, h('div', { class: 'kick' }, 'The Desert King is beaten!'), h('h1', {}, 'Everyone is home!'), h('p', {}, 'The King\'s crown is yours, Ranger ' + (S.name || '') + '. The desert stays open for rides, and the lesson islands are waiting: fix every home and light all the lanterns!'),
-    h('button', { class: 'go', onclick: () => { location.href = '../index.html?go=story'; } }, 'Lesson Islands'), h('button', { class: 'go', style: 'margin-left:8px;background:#cfe8b0', onclick: () => { location.href = '../index.html'; } }, 'Dino Valley'), h('button', { class: 'go', style: 'margin-left:8px;background:#fff6df', onclick: () => { c.remove(); res(); } }, 'Keep riding'))); document.body.append(c); });
+  await new Promise(res => { const c = h('div', { class: 'start' }, h('div', { class: 'card' }, h('div', { class: 'kick' }, 'The Desert King is beaten!'), h('h1', {}, 'Everyone is home!'), h('p', {}, 'The King\'s crown is yours, Ranger ' + (S.name || '') + '. The desert stays open for rides.'),
+    h('button', { class: 'go', style: 'background:#cfe8b0', onclick: () => { location.href = '../index.html'; } }, 'Dino Valley'), h('button', { class: 'go', style: 'margin-left:8px;background:#fff6df', onclick: () => { c.remove(); res(); } }, 'Keep riding'))); document.body.append(c); });
   freeShot(); mode = 'ride'; setControls(true); }
 
 // ---------- the prologue at the smashed Trail Gate
