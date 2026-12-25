@@ -2,7 +2,7 @@
 // Needs three@0.169.0 and esbuild in a node_modules next to (or above) this folder.
 import { build } from 'esbuild';
 import { readFileSync, writeFileSync, mkdirSync } from 'fs';
-const glbs = { raptor: 'models/raptor.glb', trex: 'models/trex.glb', tri: 'models/tri.glb', ranger: 'models/ranger.glb', colormap: 'models/colormap.png' };
+const glbs = { raptor: 'models/raptor.glb', trex: 'models/trex.glb', trike: 'models/tri.glb', para: 'models/para.glb', stego: 'models/stego.glb', apato: 'models/apato.glb', ranger: 'models/ranger.glb', colormap: 'models/colormap.png' };
 writeFileSync('src/engine/glbs.js', 'export default ' + JSON.stringify(Object.fromEntries(Object.entries(glbs).map(([k, f]) => [k, readFileSync(f).toString('base64')]))) + ';\n');
 const r = await build({ entryPoints: ['src/main.js'], bundle: true, minify: !process.env.DEV, format: 'iife', write: false, target: 'es2019', legalComments: 'none', define: { __TEST__: process.env.TEST ? 'true' : 'false' }, nodePaths: process.env.NODE_PATH ? [process.env.NODE_PATH] : [] });
 const js = r.outputFiles[0].text.replace(/<\/script/gi, '<\\/script');

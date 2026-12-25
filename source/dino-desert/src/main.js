@@ -54,7 +54,7 @@ async function mapIntro() {
 }
 
 // Riding in a layer: the open ride area (strays, cages, the fort). Comes back to the map when you leave.
-async function ride(L) { hideMap(); leaveFight(); await runLayer(L, sv, { save: keep, onLeave: () => fade(async () => toMap()) }); }
+async function ride(L) { hideMap(); leaveFight(); await runLayer(L, sv, { save: keep, onLeave: () => fade(async () => toMap()), onNext: L2 => fade(async () => ride(L2)) }); }
 
 (async () => {
   const loading = h('div', { class: 'loading' }, h('b', {}, 'The Desert King'), h('span', {}, 'Loading…')); document.body.append(loading);

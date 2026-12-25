@@ -9,9 +9,10 @@ import { makeDino, updateDino, tickWaits, play, setMood, addArmour, addPaint, ad
 import { updateRider } from './engine/rider.js';
 import { FX } from './engine/fx.js';
 import { sound } from './engine/sound.js';
-import { V, lerp, clamp, ease, eOut, wrapA, angLerp, h, Q, S, newWorld, tween, wait, setShot, camP, camL, portraitK, ui, say, ban, flash, setLook, card, fade } from './engine/core.js';
+import { V, lerp, clamp, ease, eOut, eIn, slowmo, wrapA, angLerp, h, Q, S, newWorld, tween, wait, setShot, camP, camL, portraitK, ui, say, ban, flash, setLook, card, fade } from './engine/core.js';
 import { ask as askBox } from './qbox.js';
 import { makeDash } from './fight.js';
+import * as A from './army.js';
 import { LAYERS, polar, angleOf, at, reveal, ensureLayer, layerState, FREED_TOTAL } from './world.js';
 
 const AUTO = Q.has('auto');
@@ -28,6 +29,7 @@ const ground = p => (p.y = groundY(p.x, p.z), p);
 
 // ---------------- the layer's things
 let L, sv, opts, world, fx, me, rider, tops, rj, guards = [], strays = [], cages = [], puffs = [], runners = [];
+let innerDoor = null, team = [], captive = null, minions = [];
 let fortC, fortU, gateP, oasisP, bridge, arrow, alertTpl, mode = 'idle', controls = false, spd = 0, camYaw = 0, T0 = 0;
 let saveT = 0, dirty = false, nagT = 0, spawnT = 0, calmT = 0, spawned = 0, busy = false, oasisOn = false, leaving = false, myHp = 3, foe = null;
 
@@ -85,19 +87,20 @@ function wallArc(r, a0, a1, gaps = [], hgt = 13) {
   const step = Math.max(6, Math.round(1100 / r)); for (let a = a0; a <= a1 + .01; a += step) { if (gaps.some(([g, w]) => Math.abs(a - g) < w + 1.5)) continue; const p = P(a, r), y = groundY(p.x, p.z);
     const t = new THREE.CylinderGeometry(4.2, 4.8, hgt + 7, 8); t.translate(p.x, y + (hgt + 7) / 2 - 1, p.z); stone.push(t);
     const c = new THREE.ConeGeometry(5.2, 6, 8); c.translate(p.x, y + hgt + 9, p.z); roof.push(c); }
-  const w = new THREE.Mesh(mergeGeometries(unindex(stone)), std(0xa86a48)); w.castShadow = w.receiveShadow = true; world.add(w);
-  if (roof.length) world.add(new THREE.Mesh(mergeGeometries(unindex(roof)), std(0x8e2418)));
+  const w = new THREE.Mesh(mergeGeometries(unindex(stone)), std(TH().wall)); w.castShadow = w.receiveShadow = true; world.add(w);
+  if (roof.length) world.add(new THREE.Mesh(mergeGeometries(unindex(roof)), std(TH().roof)));
 }
 // a straight wall from p0 to p1 (the east end of the band)
 function wallLine(p0, p1, hgt = 13) { const d = p1.clone().sub(p0), l = d.length(), m = p0.clone().add(p1).multiplyScalar(.5);
-  const b = new THREE.Mesh(new THREE.BoxGeometry(4, hgt, l), std(0xa86a48)); b.position.set(m.x, groundY(m.x, m.z) + hgt / 2 - 1, m.z); b.rotation.y = yawOf(d); b.castShadow = true; world.add(b); }
+  const b = new THREE.Mesh(new THREE.BoxGeometry(4, hgt, l), std(TH().wall)); b.position.set(m.x, groundY(m.x, m.z) + hgt / 2 - 1, m.z); b.rotation.y = yawOf(d); b.castShadow = true; world.add(b); }
 
 function buildWalls() {
   wallArc(L.r1, 0, 180);
   wallArc(L.r0, 0, 180, [[L.fort, 2.4]], 15);
   wallLine(P(0, L.r0), P(0, L.r1));
   // the inner gate to the next layer (behind the fort), shut until the boss falls
-  const gp = P(L.fort, L.r0), door = new THREE.Mesh(new THREE.BoxGeometry(22, 14, 1.6), std(0x4a2c16)); door.position.set(gp.x, groundY(gp.x, gp.z) + 6, gp.z); door.rotation.y = Math.atan2(gp.x, gp.z) + Math.PI / 2; world.add(door);
+  const gp = P(L.fort, L.r0), door = new THREE.Mesh(new THREE.BoxGeometry(22, 14, 1.6), std(0x4a2c16)); door.geometry.translate(0, 7, 0); door.position.set(gp.x, groundY(gp.x, gp.z) - 1, gp.z); door.rotation.y = Math.atan2(gp.x, gp.z) + Math.PI / 2; world.add(door); innerDoor = door;
+  if (layerState(sv, L).boss) { door.rotation.x = -Math.PI / 2 + .08; }
   // far off, over the walls: the King's palace at the middle, and the next layers' cliffs
   const pal = new THREE.Group(), rock = std(0x7a4a32), gold = std(0xe2b23c, { metalness: .5, roughness: .4 });
   const base = new THREE.Mesh(new THREE.CylinderGeometry(34, 52, 70, 9), rock); base.position.y = 35; pal.add(base);
@@ -113,13 +116,13 @@ function buildWalls() {
 
 // Rattlejaw's fort: a walled yard in front of the inner gate, drawbridge facing out, banners, two guards at the door, the boss pacing inside
 function buildFort() {
-  fortC = ground(P(L.fort, L.r0 + 26)); fortU = P(L.fort, 1); const H = 16, S2 = 22, yaw = yawOf(fortU), wallM = std(0x8a5236), tex = bannerTex();
+  fortC = ground(P(L.fort, L.r0 + 26)); fortU = P(L.fort, 1); const H = 16, S2 = 22, yaw = yawOf(fortU), wallM = std(new THREE.Color(TH().wall).multiplyScalar(.82).getHex()), tex = bannerTex();
   const g = new THREE.Group(); g.position.copy(fortC); g.rotation.y = yaw; world.add(g);
   const box = (w, hh, d, x, z, m = wallM) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, hh, d), m); b.position.set(x, hh / 2 - 1, z); b.castShadow = b.receiveShadow = true; g.add(b); return b; };
   box(S2 * 2, H, 3, 0, -S2); box(3, H, S2 * 2, -S2, 0); box(3, H, S2 * 2, S2, 0); box(S2 - 6, H, 3, -(S2 + 6) / 2, S2); box(S2 - 6, H, 3, (S2 + 6) / 2, S2);
   box(16, 5, 3, 0, S2).position.y = H - 2.5; // over the door
   [[-S2, -S2], [S2, -S2], [-S2, S2], [S2, S2]].forEach(([x, z]) => { const t = new THREE.Mesh(new THREE.CylinderGeometry(5, 5.6, H + 9, 8), wallM); t.position.set(x, (H + 9) / 2 - 1, z); t.castShadow = true; g.add(t);
-    const c = new THREE.Mesh(new THREE.ConeGeometry(6.2, 7, 8), std(0x8e2418)); c.position.set(x, H + 11, z); g.add(c); });
+    const c = new THREE.Mesh(new THREE.ConeGeometry(6.2, 7, 8), std(TH().roof)); c.position.set(x, H + 11, z); g.add(c); });
   // spikes along the front, skulls over the door
   const spikeM = std(0x5a3a20); for (let i = -6; i <= 6; i++) { if (Math.abs(i) < 2) continue; const s = new THREE.Mesh(new THREE.ConeGeometry(.5, 4, 5), spikeM); s.position.set(i * 3, 1, S2 + 5); s.rotation.x = .6; g.add(s); }
   [-4, 4].forEach(x => { const s = new THREE.Mesh(new THREE.DodecahedronGeometry(1.2, 0), std(0xf2e6cc)); s.position.set(x, H + 1.4, S2 + 1.2); s.scale.set(1, .8, 1.3); g.add(s); });
@@ -131,13 +134,11 @@ function buildFort() {
   g.updateMatrixWorld(true); gateP = ground(g.localToWorld(V(0, 0, S2 + 10)));
   [[-S2, S2], [S2, S2]].forEach(([x, z]) => { const p = g.localToWorld(V(x, 0, z)); flag(p.x, p.z, H + 4, tex, 10); });
   // Rattlejaw: big, armoured, scarred, pacing in his yard
-  rj = makeDino('trex', { len: 14, tint: 0x9a3a22, eyes: { f: .5, u: .78, r: .15, iris: 0xffb020, glow: true, slit: true, lid: 0x3a1c12, brow: 0x2a120a, fwd: .25, white: 0xf0d8a8, sink: .55, flat: .55 } });
-  rj.slit = true; addArmour(rj, [.66, .55, .44]); addSpikes(rj, 0xf2e6cc, 9, 1.4); addScar(rj, -1); setMood(rj, 'fierce'); rj.name = L.boss;
+  rj = TH().boss(); rj.slit = true; setMood(rj, 'fierce'); rj.name = L.boss; rj.type = rj.type || TH().bossType; rj.hpMax = 3;
   rj.yard = [V(-10, 0, -10), V(10, 0, -10), V(10, 0, 6), V(-10, 0, 6)].map(q => ground(g.localToWorld(q))); rj.wi = 0;
   rj.root.position.copy(rj.yard[0]); world.add(rj.root);
   // two guards by the door
-  [-1, 1].forEach(sd => { const d = makeDino('raptor', { len: 6.4, colors: { Brown: 0x9a4a2a, LightBrown: 0xe0b070, Black: 0x2a1a10 }, eyes: { f: .42, u: .7, r: .2, iris: 0xff3a1e, glow: true, slit: true, lid: 0x5a2010, brow: 0x3a120a, fwd: .4, sink: .4 } });
-    d.slit = true; addArmour(d, [.6]); setMood(d, 'fierce'); d.root.position.copy(ground(g.localToWorld(V(sd * 9, 0, S2 + 7)))); d.root.rotation.y = yaw + sd * .35; world.add(d.root); guards.push(d); });
+  [-1, 1].forEach(sd => { const d = TH().guard(); d.slit = true; setMood(d, 'fierce'); d.root.position.copy(ground(g.localToWorld(V(sd * 9, 0, S2 + 7)))); d.root.rotation.y = yaw + sd * .35; world.add(d.root); guards.push(d); });
 }
 
 // the oasis by the entrance: a pool, palms, a tent
@@ -173,8 +174,46 @@ function buildCages() {
 
 // stones, cacti, bones, rock spires, a raider camp: things to ride past and steer by
 function buildDecor() {
-  const rockA = std(0xb86a3c), rockB = std(0x8c4a2c), cact = std(0x5f8f3a), bone = std(0xf2e6cc);
+  const [ra, rb] = TH().rocks, rockA = std(ra), rockB = std(rb);
   const clear = (x, z) => Math.hypot(x - fortC.x, z - fortC.z) > 42 && Math.hypot(x - oasisP.x, z - oasisP.z) > 24 && cages.every(c => Math.hypot(x - c.p.x, z - c.p.z) > 14);
+  const spot = (pad = 7) => { const a = 3 + rand() * 176, r = lerp(L.r0 + pad, L.r1 - pad, rand()); const p = P(a, r); return clear(p.x, p.z) ? p : null; };
+  const rock = p => { const sz = .8 + rand() * 2.6, m = new THREE.Mesh(new THREE.DodecahedronGeometry(sz, 0), rand() < .5 ? rockA : rockB); m.position.set(p.x, groundY(p.x, p.z) + sz * .25, p.z); m.rotation.set(rand(), rand() * 6, rand()); m.scale.y = .6 + rand() * .5; m.castShadow = true; world.add(m); };
+  const spire = (p, hh, w, m, top) => { const s2 = new THREE.Mesh(new THREE.CylinderGeometry(w * .5, w, hh, 7), m); s2.position.set(p.x, groundY(p.x, p.z) + hh / 2 - 1, p.z); s2.castShadow = true; world.add(s2); world.userData.solid.push({ p: V(p.x, 0, p.z), r: w + 2 }); if (top) { top.position.set(p.x, groundY(p.x, p.z) + hh - 1, p.z); world.add(top); } };
+  const D = TH().decor;
+  if (D === 'badlands') { BADLANDS(rockA, rockB, cact => cact, clear); return; }
+  if (D === 'quarry') {
+    const ore = std(0xb8642a, { metalness: .3 }), iron = std(0x3a3a3e, { metalness: .6, roughness: .5 }), wood = std(0x6b4426);
+    for (let i = 0; i < 90; i++) { const p = spot(); if (!p) continue; if (rand() < .7) rock(p); else { for (let k = 0; k < 4; k++) { const m = new THREE.Mesh(new THREE.DodecahedronGeometry(.6 + rand() * .7, 0), ore); m.position.set(p.x + (rand() - .5) * 2.5, groundY(p.x, p.z) + .4, p.z + (rand() - .5) * 2.5); world.add(m); } } }
+    // mine rails curving along the band, with carts
+    const rr = lerp(L.r0, L.r1, .35); for (let a = 8; a < 172; a += 2.2) { const p = P(a, rr); if (!clear(p.x, p.z)) continue; const t = new THREE.Mesh(new THREE.BoxGeometry(4, .25, .7), wood); t.position.set(p.x, groundY(p.x, p.z) + .15, p.z); t.rotation.y = Math.atan2(p.x, p.z); world.add(t);
+      if ((a | 0) % 26 === 0) { const c = new THREE.Mesh(new THREE.BoxGeometry(3, 2, 3.6), iron); c.position.set(p.x, groundY(p.x, p.z) + 1.4, p.z); c.rotation.y = Math.atan2(p.x, p.z) + Math.PI / 2; c.castShadow = true; world.add(c); } }
+    // cranes
+    for (let i = 0; i < 6; i++) { const p = spot(16); if (!p) continue; const g = new THREE.Group(); g.position.set(p.x, groundY(p.x, p.z), p.z); g.rotation.y = rand() * 6; const post = new THREE.Mesh(new THREE.BoxGeometry(1.2, 20, 1.2), wood); post.position.y = 10; g.add(post);
+      const arm = new THREE.Mesh(new THREE.BoxGeometry(14, 1, 1), wood); arm.position.set(5, 19.5, 0); g.add(arm); const rope = new THREE.Mesh(new THREE.CylinderGeometry(.08, .08, 8, 4), std(0xd8c8a0)); rope.position.set(11, 15.5, 0); g.add(rope);
+      const crate = new THREE.Mesh(new THREE.BoxGeometry(2.4, 2.4, 2.4), wood); crate.position.set(11, 10.5, 0); g.add(crate); g.traverse(o => { if (o.isMesh) o.castShadow = true; }); world.add(g); world.userData.solid.push({ p: V(p.x, 0, p.z), r: 3 }); }
+    for (let i = 0; i < 8; i++) { const p = spot(18); if (p) spire(p, 18 + rand() * 16, 5 + rand() * 3, i % 2 ? rockA : rockB); }
+    return; }
+  if (D === 'dunes') {
+    const sand = std(0xf2e0b4), bone = std(0xf2e6cc), nest = std(0x8a6a3a);
+    for (let i = 0; i < 40; i++) { const p = spot(10); if (!p) continue; const m = new THREE.Mesh(new THREE.SphereGeometry(6 + rand() * 6, 10, 6), sand); m.scale.set(1.6, .32, 1); m.position.set(p.x, groundY(p.x, p.z) - .8, p.z); m.rotation.y = rand() * 6; m.receiveShadow = true; world.add(m); }
+    for (let i = 0; i < 40; i++) { const p = spot(); if (p) rock(p); }
+    for (let i = 0; i < 9; i++) { const p = spot(18); if (!p) continue; const top = new THREE.Mesh(new THREE.TorusGeometry(2.6, .8, 6, 12), nest); top.rotation.x = Math.PI / 2; spire(p, 26 + rand() * 18, 3.5 + rand() * 1.5, i % 2 ? rockA : rockB, top); }
+    // a giant skeleton half in the sand
+    const sk = spot(20); if (sk) { const g = new THREE.Group(); g.position.set(sk.x, groundY(sk.x, sk.z), sk.z); g.rotation.y = rand() * 6; for (let j = 0; j < 9; j++) { const rib = new THREE.Mesh(new THREE.TorusGeometry(5 - Math.abs(j - 4) * .5, .45, 5, 14, Math.PI), bone); rib.position.set(j * 2.4 - 10, 0, 0); rib.rotation.y = Math.PI / 2; g.add(rib); }
+      const skull = new THREE.Mesh(new THREE.BoxGeometry(5, 3, 3.4), bone); skull.position.set(13, 1.5, 0); g.add(skull); world.add(g); world.userData.solid.push({ p: V(sk.x, 0, sk.z), r: 9 }); }
+    return; }
+  if (D === 'forest') {
+    const trunk = std(0x5a3a22), leaf = [std(0x3f7a2e), std(0x2f6a26), std(0x5a8a32)], fern = std(0x4f8f3a);
+    for (let i = 0; i < 70; i++) { const p = spot(); if (!p) continue; const hh = 12 + rand() * 16, g = new THREE.Group(); g.position.set(p.x, groundY(p.x, p.z), p.z);
+      const t = new THREE.Mesh(new THREE.CylinderGeometry(.7, 1.3, hh, 7), trunk); t.position.y = hh / 2; g.add(t);
+      for (let k = 0; k < 3; k++) { const c = new THREE.Mesh(new THREE.IcosahedronGeometry(4 + rand() * 3, 0), leaf[k % 3]); c.position.set((rand() - .5) * 4, hh + k * 2.4 - 2, (rand() - .5) * 4); g.add(c); }
+      g.traverse(o => { if (o.isMesh) o.castShadow = true; }); world.add(g); world.userData.solid.push({ p: V(p.x, 0, p.z), r: 2.4 }); }
+    for (let i = 0; i < 110; i++) { const p = spot(4); if (!p) continue; const g = new THREE.Group(); g.position.set(p.x, groundY(p.x, p.z), p.z); for (let k = 0; k < 5; k++) { const c = new THREE.Mesh(new THREE.ConeGeometry(.5, 2.6, 4), fern); c.position.y = 1; c.rotation.set(Math.cos(k * 1.3) * .8, 0, Math.sin(k * 1.3) * .8); g.add(c); } world.add(g); }
+    for (let i = 0; i < 30; i++) { const p = spot(); if (p) rock(p); }
+    return; }
+}
+function BADLANDS(rockA0, rockB0, _c, clear0) {
+  const rockA = rockA0, rockB = rockB0, cact = std(0x5f8f3a), bone = std(0xf2e6cc), clear = clear0;
   for (let i = 0; i < 110; i++) { const a = 3 + rand() * 176, r = lerp(L.r0 + 7, L.r1 - 7, rand()); const p = P(a, r); if (!clear(p.x, p.z)) continue; const k = rand();
     if (k < .45) { const s = .8 + rand() * 2.6, m = new THREE.Mesh(new THREE.DodecahedronGeometry(s, 0), rand() < .5 ? rockA : rockB); m.position.set(p.x, groundY(p.x, p.z) + s * .25, p.z); m.rotation.set(rand(), rand() * 6, rand()); m.scale.y = .6 + rand() * .5; m.castShadow = true; world.add(m); }
     else if (k < .75) { const H = 3 + rand() * 4, g = new THREE.Group(); g.position.set(p.x, groundY(p.x, p.z), p.z); const t = new THREE.Mesh(new THREE.CylinderGeometry(.45, .55, H, 7), cact); t.position.y = H / 2; g.add(t);
@@ -201,14 +240,42 @@ function puff(p, s = 2) {
   let q = puffs.find(x => x.life <= 0); if (!q) { if (puffs.length > 80) return; q = { s: new THREE.Sprite(new THREE.SpriteMaterial({ map: puffTex, transparent: true, depthWrite: false })), life: 0 }; puffs.push(q); world.add(q.s); }
   q.life = 1; q.size = s; q.s.visible = true; q.s.position.copy(p).add(V((Math.random() - .5) * 1.5, .8, (Math.random() - .5) * 1.5)); }
 
+// ---------------- each layer's own look, guards, boss and the friend you free (Frank's plan: one champion per layer)
+const raiderEyes = { f: .5, u: .78, r: .15, iris: 0xff3a1e, glow: true, slit: true, lid: 0x3a1c12, brow: 0x2a120a, fwd: .25, white: 0xf0d8a8, sink: .55, flat: .55 };
+const THEMES = {
+  1: { wall: 0xa86a48, roof: 0x8e2418, rocks: [0xb86a3c, 0x8c4a2c], decor: 'badlands', look: { top: 0x4f7fc2, mid: 0xd9b48e, hor: 0xf0b27a },
+    boss: () => A.makeRattlejaw(), bossType: 'pack', guard: () => A.makeRaptor(0),
+    phases: [{ k: 'duel', hp: 3, say: 'Rattlejaw! The pack leader. Answer right, and Dash bites!' }, { k: 'pack', n: 3, name: 'Pack raptor', make: i => A.makeRaptor(i), say: 'He whistled for his pack! One right answer for each raptor!' }, { k: 'duel', hp: 2, say: 'His mask cracked! He\'s really angry now. Finish him!' }],
+    frees: { id: 'brick', name: 'Brick', make: () => A.makeBrick(), beats: 'armour', line: 'Brick is chained to the King\'s wagon! Two right answers break the chain.', join: 'Brick snapped the chain! "Hmph. Thanks, kid. I\'m coming with you."' } },
+  2: { wall: 0x77706a, roof: 0x3a3a40, rocks: [0x8a7f78, 0x5f5852], decor: 'quarry', look: { top: 0x5a78a0, mid: 0xb8a898, hor: 0xd8b090 },
+    boss: () => A.makeIronBoss(), bossType: 'armour', guard: () => A.makeIronhide(6.6),
+    phases: [{ k: 'duel', hp: 3, say: 'Ironhide! His iron plate is too hard for little bites. Answer right!' }, { k: 'pack', n: 2, name: 'Helmet raptor', make: i => A.makeArmourRaptor(i), say: 'Helmet raptors! One right answer each!' }, { k: 'duel', hp: 2, say: 'His face plate fell off! He\'s scared. Now!' }],
+    frees: { id: 'spike', name: 'Spike', make: () => A.makeSpike(), beats: 'sky', line: 'Spike is chained to an ore cart! Two right answers break the chain.', join: 'Spike is free! "I was so scared… but I\'ll fight for you."' } },
+  3: { wall: 0xd8b880, roof: 0x7a4a8a, rocks: [0xe6d2a0, 0xc9b07a], decor: 'dunes', look: { top: 0x7aa0d0, mid: 0xf0dcb0, hor: 0xf6e2b8 },
+    boss: () => A.makeShriek(), bossType: 'sky', guard: () => A.makeSkyclaw(0),
+    phases: [{ k: 'duel', hp: 3, say: 'Queen Shriek dives from the sky! Answer right!' }, { k: 'pack', n: 3, name: 'Skyclaw', make: i => A.makeSkyclaw(i), say: 'Her Skyclaws! One right answer for each one!' }, { k: 'duel', hp: 2, say: 'Her wing is torn. She can\'t fly away now!' }],
+    frees: { id: 'bo', name: 'Bo', make: () => A.makeBo(), beats: 'giant', line: 'Bo is chained under the spire! Two right answers break the chain.', join: 'Bo lifted the chain with his neck! "Friends first. Let\'s go."' } },
+  4: { wall: 0x5a3e24, roof: 0x2f4a22, rocks: [0x6a6a5a, 0x4a4a3e], decor: 'forest', look: { top: 0x5a8ab0, mid: 0xb8d0a0, hor: 0xd8e0b0 },
+    boss: () => A.makeGrumble(), bossType: 'giant', guard: () => A.makeGuardRaptor(0), twist: 'collar',
+    phases: [{ k: 'pack', n: 3, name: 'Tower guard', make: i => A.makeGuardRaptor(i), say: 'Grumble the Tower! First knock the guards off his tower!' }, { k: 'duel', hp: 3, say: 'Now Grumble himself! He\'s HUGE. Answer right!' }, { k: 'duel', hp: 2, say: 'Look at that glowing collar on his neck… Break it!' }],
+    frees: { id: 'grandpa', name: 'Grandpa Bronto', make: () => A.makeGrandpa(), beats: null, line: 'Grandpa Bronto! He\'s chained to the King\'s statue! Two right answers break the chain.', join: 'Grandpa Bronto is free! "Thank you, little ranger. Now, the King…"' } },
+};
+const TH = () => THEMES[L.n] || THEMES[1];
+const KIND_SETS = {
+  1: [{ name: 'Sand raptor', type: 'pack', make: () => { const d = makeDino('raptor', { len: 5.8, colors: { Brown: 0xc98a4a, LightBrown: 0xf0d8a0, Black: 0x3a2412 }, eyes: { f: .42, u: .7, r: .2, iris: 0xff3a1e, glow: true, slit: true, lid: 0x6a3a1a, brow: 0x4a2010, fwd: .4, sink: .4 } }); d.slit = true; return d; } },
+    { name: 'Raider', type: null, make: () => { const d = makeDino('trex', { len: 7.6, tint: 0xd27a52, eyes: raiderEyes }); d.slit = true; addPaint(d, 0xe8dcc8); return d; } }],
+  2: [{ name: 'Ironhide brute', type: 'armour', make: () => A.makeIronhide(6.6) }, { name: 'Helmet raptor', type: 'armour', make: () => A.makeArmourRaptor(1) }],
+  3: [{ name: 'Skyclaw', type: 'sky', make: () => A.makeSkyclaw((Math.random() * 3) | 0) }, { name: 'Dune raider', type: null, make: () => A.makeDuneRaider() }],
+  4: [{ name: "King's Guard", type: 'giant', make: () => A.makeGuard(8) }, { name: 'Guard raptor', type: 'pack', make: () => A.makeGuardRaptor((Math.random() * 3) | 0) }],
+};
 // ---------------- strays: the King's guards out on the sand
-const KINDS = [
+const KINDS0 = [
   { name: 'Sand raptor', make: () => { const d = makeDino('raptor', { len: 5.8, colors: { Brown: 0xc98a4a, LightBrown: 0xf0d8a0, Black: 0x3a2412 }, eyes: { f: .42, u: .7, r: .2, iris: 0xff3a1e, glow: true, slit: true, lid: 0x6a3a1a, brow: 0x4a2010, fwd: .4, sink: .4 } }); d.slit = true; return d; } },
   { name: 'Raider', make: () => { const d = makeDino('trex', { len: 7.6, tint: 0xd27a52, eyes: { f: .5, u: .78, r: .15, iris: 0xff3a1e, glow: true, slit: true, lid: 0x3a1c12, brow: 0x2a120a, fwd: .25, white: 0xf0d8a8, sink: .55, flat: .55 } }); d.slit = true; addPaint(d, 0xe8dcc8); return d; } },
 ];
 function inBand(a, f) { return P(clamp(a, 4, 176), lerp(L.r0, L.r1, clamp(f, .12, .88))); }
 function spawnStray(near, charging) {
-  const k = KINDS[spawned++ % KINDS.length], d = k.make(); d.kindName = k.name; setMood(d, 'calm');
+  const ks = KIND_SETS[L.n] || KINDS0, k = ks[spawned++ % ks.length], d = k.make(); d.kindName = k.name; d.type = k.type || d.type || null; setMood(d, 'calm');
   const mp = me.root.position, ma = angleOf(mp.x, mp.z); let p;
   for (let t = 0; t < 20; t++) { const da = (rand() < .5 ? -1 : 1) * lerp(near ? 7 : 12, near ? 12 : 26, rand()); p = inBand(ma + da, rand()); if (p.distanceTo(flat(mp)) > (near ? 45 : 70) && p.distanceTo(flat(fortC)) > 42) break; }
   ground(p); d.root.position.copy(p); d.root.rotation.y = rand() * 6; world.add(d.root);
@@ -222,7 +289,7 @@ const alive = () => strays.filter(s => s.st !== 'dead' && s.st !== 'gone');
 // ---------------- the camera
 function rideCam() { const m = me.root.position, f = facing(me), back = V(Math.sin(camYaw), 0, Math.cos(camYaw)), k = portraitK();
   return { p: m.clone().addScaledVector(back, 15 * k).add(V(0, 7 * k, 0)), l: m.clone().addScaledVector(f, 3).add(V(0, 3.2, 0)) }; }
-function fightCam() { const m = me.root.position, fp = foe.root.position, d = flat(fp).sub(flat(m)).normalize(), r = rightOf(d), k = portraitK();
+function fightCam() { const m = me.root.position, fp = foe.root.position, d = flat(fp).sub(flat(m)).normalize(), r = rightOf(d), k = portraitK(); if (r.dot(flat(m).normalize()) > 0) r.negate(); // keep the camera on the side away from the outer wall
   const l = m.clone().lerp(fp, .5).add(V(0, foe.len * .3, 0)); const p0 = m.clone().addScaledVector(d, -me.len * 1.2).addScaledVector(r, me.len * 1.1).add(V(0, me.len * .85, 0));
   return { p: l.clone().add(p0.sub(l).multiplyScalar(k)), l }; }
 
@@ -254,7 +321,7 @@ function keepIn(p, pad) {
 function target() {
   const st = layerState(sv, L);
   if (st.beaten < L.strays.need) { let best = null, bd = 1e9; for (const s of alive()) { const d = s.d.root.position.distanceTo(me.root.position); if (d < bd) { bd = d; best = s; } } return best ? best.d.root.position : null; }
-  return st.boss ? null : gateP;
+  return st.boss && !(L.n === 4 && !sv.palace) ? null : gateP;
 }
 
 // ---------------- the strays every frame: wander, spot you, come to you
@@ -301,7 +368,7 @@ async function strayFight(s) {
   play(d, 'attack', { speed: .6 }); sound('roar', 1.2); S.shake = .6; ban('FIGHT!', '', 900); await wait(1, true);
   while (s.hp > 0 && myHp > 0) {
     const ok = await askBox({ unit: L.pool, hard: sv.hard });
-    if (ok) { s.hp--; setPips(foeTag, s.hp); await lunge(me, d, s.hp === 0); }
+    if (ok) { s.hp--; setPips(foeTag, s.hp); await lunge(me, d, s.hp === 0); if (s.hp > 0 && await teamHit(d)) { s.hp--; setPips(foeTag, s.hp); } }
     else { myHp--; setPips(meTag, myHp); await lunge(d, me, myHp === 0); if (myHp === 1) say(tops ? 'Tops' : 'Dash', 'One leaf left! Read it slowly.', 2600); }
   }
   meTag.classList.add('hidden'); foeTag.classList.add('hidden'); me.look = d.look = null;
@@ -314,7 +381,7 @@ async function strayFight(s) {
   setTimeout(() => { const y0 = d.root.position.y; tween(2, k => { d.root.position.y = y0 - k * 4; }).then(() => { world.remove(d.root); world.remove(s.alert); s.st = 'gone'; }); }, 2500);
   await wait(1.4, true);
   if (b === need) await bridgeDown();
-  else if (b < need) say(tops ? 'Tops' : 'Dash', b === need - 1 ? 'One more guard, and Rattlejaw has to open up!' : ['Good bite, Dash!', 'That\'s another one!', 'They\'re running scared!'][b % 3], 2600);
+  else if (b < need) say(tops ? 'Tops' : 'Dash', b === need - 1 ? `One more guard, and ${L.boss} has to open up!` : ['Good bite, Dash!', 'That\'s another one!', 'They\'re running scared!'][b % 3], 2600);
   mode = 'ride'; foe = null; setControls(true); hud.classList.remove('hidden'); busy = false; spawnT = 3; calmT = 5;
 }
 async function tired(s) {
@@ -327,7 +394,7 @@ async function tired(s) {
 
 // ---------------- 5 beaten: Rattlejaw's drawbridge comes down (seen from near the fort)
 async function bridgeDown() {
-  setControls(false); mode = 'scene'; say(tops ? 'Tops' : 'Dash', 'That\'s five! Look, Rattlejaw has to open his gate!', 3400);
+  setControls(false); mode = 'scene'; say(tops ? 'Tops' : 'Dash', `That's five! Look, ${L.boss} has to open the gate!`, 3400);
   const side = rightOf(fortU), cp = fortC.clone().addScaledVector(fortU, 62).addScaledVector(side, 26).add(V(0, 16, 0));
   setShot(cp, fortC.clone().addScaledVector(fortU, 18).add(V(0, 6, 0)), .6); await wait(1.2, true);
   sound('quake'); S.shake = .5; await tween(1.6, k => { bridge.rotation.x = Math.PI / 2 * eOut(k); }); sound('smash', .6); S.shake = .8;
@@ -352,20 +419,154 @@ async function openCage(c) {
   else { say(tops ? 'Tops' : 'Dash', 'The lock held. Ride away and come back to try again.', 3000); c.cool = 6; await wait(1, true); }
   S.shot = null; mode = 'ride'; setControls(true); busy = false;
 }
-async function atGate() {
-  busy = true; setControls(false); mode = 'scene'; spd = 0; me.base = 'idle'; hud.classList.add('hidden');
-  setShot(gateP.clone().addScaledVector(fortU, 16).addScaledVector(rightOf(fortU), 10).add(V(0, 7, 0)), rj.root.position.clone().add(V(0, 7, 0)), .5);
-  rj.look = me.B.head.getWorldPosition(V()); play(rj, 'attack', { speed: .45 }); sound('roar', .5); S.shake = 1; await wait(1.6, true); rj.look = null;
-  await card({ kick: `${L.boss}'s fort`, title: 'The boss fight is next', text: `This is where the fight with ${L.boss} will go. It's the next part to be built. Until then, keep riding the Badlands.`, go: 'Keep riding' });
-  me.root.position.copy(ground(gateP.clone().addScaledVector(fortU, 14))); me.root.rotation.y = yawOf(fortU); camYaw = me.root.rotation.y + Math.PI;
-  S.shot = null; mode = 'ride'; setControls(true); hud.classList.remove('hidden'); busy = false;
+// ---------------- the boss: three phases in front of his fort (duel, his pack, duel), then you free a friend and the gate behind the fort breaks
+const who = () => tops ? 'Tops' : 'Dash';
+const STAGES = ['Hatchling', 'Young', 'Adult', 'Titan'], SCALES = [1, 1.28, 1.5, 1.75];
+function growDash(k) { const d = sv.dash; d.growth = (d.growth || 0) + k; let up = false;
+  while (d.growth >= 1 && STAGES.indexOf(d.stage) < 3) { d.growth -= 1; d.stage = STAGES[STAGES.indexOf(d.stage) + 1]; up = true; }
+  if (STAGES.indexOf(d.stage) >= 3) d.growth = Math.min(d.growth, 1);
+  if (up) { const s0 = me.root.scale.x, s1 = SCALES[STAGES.indexOf(d.stage)]; tween(.8, q => me.root.scale.setScalar(lerp(s0, s1, eOut(q))), true); sound('grow'); ban('DASH IS GROWING!', d.stage, 1800); fx.ring(ground(me.root.position.clone()).add(V(0, .2, 0)), 0xffd34a); }
+  return up; }
+// a friend who beats this kind of enemy jumps in too: that hit counts twice
+function helper(t) { const ty = t && t.type; if (!ty) return null; if (ty === 'pack') return null; return team.find(f => f.beats === ty) || null; }
+async function teamHit(t) { const f = helper(t); if (!f) return false; const from = f.root.position.clone(); ban('SUPER HIT!', `${f.name} beats ${ty2word(t.type)}!`, 1100); await lunge(f, t, true); await glide(f, ground(from), .4, 'walk'); return true; }
+const ty2word = ty => ({ armour: 'armour', sky: 'flyers', giant: 'giants', pack: 'packs' })[ty] || 'them';
+async function duel(t, hp, tag) {
+  foe = t; foeName.textContent = tag || t.name; setPips(foeTag, hp, hp); foeTag.classList.remove('hidden'); meTag.classList.remove('hidden'); setPips(meTag, myHp);
+  while (hp > 0 && myHp > 0) { const ok = await askBox({ unit: L.pool, hard: sv.hard || t === rj && TH().hardBoss });
+    if (ok) { hp--; await lunge(me, t, hp === 0); if (hp > 0 && await teamHit(t)) hp--; setPips(foeTag, Math.max(0, hp)); }
+    else { myHp--; setPips(meTag, myHp); await lunge(t, me, myHp === 0); if (myHp === 1) say(who(), 'One leaf left! Read it slowly.', 2600); } }
+  return myHp > 0; }
+async function packPhase(ph) {
+  minions = []; const c = rj.root.position.clone();
+  for (let i = 0; i < ph.n; i++) { const d = ph.make(i); d.type = d.type || 'pack'; d.name = ph.name || (d.name && d.name !== 'Dash' ? d.name : 'Pack raptor'); const T = rightOf(fortU), p = ground(c.clone().addScaledVector(T, -4 - (i % 2) * 3).addScaledVector(fortU, (i - (ph.n - 1) / 2) * 5));
+    d.root.position.copy(p); d.root.rotation.y = yawOf(T); setMood(d, 'fierce'); world.add(d.root); minions.push(d); }
+  sound('roar', 1.2); await wait(.8, true);
+  for (const d of minions) { if (myHp <= 0) break; d.root.rotation.y = yawOf(flat(me.root.position).sub(flat(d.root.position))); await glide(d, ground(me.root.position.clone().addScaledVector(flat(d.root.position).sub(flat(me.root.position)).normalize(), 11)), .5);
+    const ok = await duel(d, 1, d.name); if (!ok) break; sound('pop'); fx.pop(d, 4, d.len * .25); d.gone = true; }
+  foe = rj; return myHp > 0; }
+async function bossLost() {
+  meTag.classList.add('hidden'); foeTag.classList.add('hidden'); ban('DASH IS TIRED', 'Rest at the oasis, then try again.', 1800); setMood(me, 'hurt', 3); play(rj, 'attack', { speed: .5 }); sound('roar', .8); await wait(1.8, true);
+  minions.forEach(d => { if (!d.gone) world.remove(d.root); }); minions = [];
+  await fade(async () => { rj.root.position.copy(rj.yard[0]); rj.fighting = false; me.root.position.copy(ground(oasisP.clone().add(V(0, 0, 14)))); camYaw = me.root.rotation.y + Math.PI; spd = 0; myHp = 3; foe = null; mode = 'ride'; S.shot = null; });
+  say(who(), `Dash rested and feels better. ${L.boss} is still waiting. We can do it!`, 3600); setControls(true); hud.classList.remove('hidden'); busy = false; }
+async function bossFight() {
+  busy = true; setControls(false); mode = 'scene'; spd = 0; me.base = 'idle'; hud.classList.add('hidden'); myHp = 3;
+  const T = rightOf(fortU), arena = ground(gateP.clone().addScaledVector(fortU, 1).addScaledVector(T, -6)); rj.fighting = true; // the band is narrow: fight along it, not out toward the wall
+  setShot(gateP.clone().addScaledVector(fortU, 5).addScaledVector(T, 30).add(V(0, 10, 0)), gateP.clone().add(V(0, 6, 0)), .5);
+  play(rj, 'attack', { speed: .45 }); sound('roar', .5); S.shake = 1; await wait(1.2, true);
+  rj.root.rotation.y = yawOf(fortU); await glide(rj, arena, 1.6, 'walk');
+  me.root.position.copy(ground(arena.clone().addScaledVector(T, 13 + rj.len * .3))); me.root.rotation.y = yawOf(T.clone().negate()); rj.root.rotation.y = yawOf(T);
+  team.forEach((f, i) => { f.root.position.copy(ground(me.root.position.clone().addScaledVector(T, 6 + i * 4).addScaledVector(fortU, i % 2 ? 4 : -4))); f.root.rotation.y = me.root.rotation.y; });
+  me.look = rj.B.head.getWorldPosition(V()); rj.look = me.B.head.getWorldPosition(V()); setMood(me, 'angry'); mode = 'fight'; foe = rj;
+  S.shot = null; ban(L.boss.toUpperCase(), rj.title || '', 1600); sound('roar', .6); await wait(1.4, true);
+  const ph = TH().phases;
+  for (let i = 0; i < ph.length; i++) { say(who(), ph[i].say, 3600); await wait(1.2, true);
+    if (i === ph.length - 1 && rj.mask) { rj.mask.visible = false; fx.ring(rj.B.head.getWorldPosition(V()), 0xf0e4c8, 4); sound('smash'); }
+    if (i === ph.length - 1 && rj.plates && rj.plates.length) { rj.plates.forEach(q => { if (q.parent && q.parent !== world) { world.attach(q); fx.flyPart(q, V(rand() * 6 - 3, 7, rand() * 6 - 3)); } }); sound('clang'); }
+    const ok = ph[i].k === 'pack' ? await packPhase(ph[i]) : await duel(rj, (sv.hard ? 1 : 0) + ph[i].hp, L.boss);
+    if (!ok) return bossLost();
+    if (i < ph.length - 1) { setMood(rj, 'angry'); play(rj, 'attack', { speed: .6 }); sound('roar', .9); await wait(1, true); } }
+  meTag.classList.add('hidden'); foeTag.classList.add('hidden'); me.look = rj.look = null;
+  if (TH().twist === 'collar') { // Grumble was a prisoner too: break the collar and he goes home
+    slowmo(.2, .8); flash(1); sound('smash'); S.shake = .8; if (rj.collar) { fx.ring(rj.collar.getWorldPosition(V()), 0x8affff, 8); rj.collar.visible = false; }
+    setMood(rj, 'happy'); await wait(1.2, true); say(who(), 'The collar is broken! Grumble was the King\'s prisoner too. Look, he\'s himself again!', 4200); await wait(2.4, true);
+    say('Grumble', 'Thank you, little ones. I\'m going home.', 3000); rj.root.rotation.y = yawOf(rightOf(fortU)); await glide(rj, ground(rj.root.position.clone().addScaledVector(rightOf(fortU), 70)), 4, 'walk'); world.remove(rj.root); rj.gone = true;
+    if (fx.bits.some(b => b.meat)) await eatMeat(.5);
+  } else {
+    ban('FINISH HIM!', '', 1000); await lunge(me, rj, true); slowmo(.15, .7); flash(.9); sound('pop'); sound('splat', 1.5); S.shake = .7; fx.pop(rj, 12, rj.len * .3); rj.gone = true; await wait(1.2, true);
+    await eatMeat(.9); }
+  ensureLayer(sv, L.n).bossBeaten = true; keepNow();
+  await freeFriend(); await gateBreaks();
 }
+async function eatMeat(k) { const meat = fx.bits.filter(b => b.meat); if (!meat.length) return; const c = V(); meat.forEach(b => c.add(b.m.position)); c.multiplyScalar(1 / meat.length); ground(c);
+  say(who(), 'Eat up, Dash! It makes you stronger!', 2600); me.root.rotation.y = yawOf(flat(c).sub(flat(me.root.position))); await glide(me, ground(c.clone().addScaledVector(flat(me.root.position).sub(flat(c)).normalize(), me.len * .6)), .6, 'walk');
+  setShot(c.clone().addScaledVector(rightOf(fortU), 12).addScaledVector(fortU, -3).add(V(0, 6, 0)), c.clone().add(V(0, 1.5, 0)), .4);
+  for (let i = 0; i < 2; i++) { const atk = play(me, 'attack', { speed: 1.5, at: .45 }); await atk.hit; sound('chomp'); S.shake = .25; await atk.end; }
+  sound('slurp'); await fx.suck(() => me.B.head.getWorldPosition(V()), 1.4, () => sound('gulp')); await wait(.4, true); growDash(k); keepNow(); await wait(1.6, true); S.shot = null; }
+async function freeFriend() {
+  const F = TH().frees; if (!F || (sv.freed || []).includes(F.id)) return;
+  const d = F.make(); setMood(d, 'scared'); const at0 = ground(fortC.clone().addScaledVector(fortU, -14).addScaledVector(rightOf(fortU), 8)); d.root.position.copy(at0); d.root.rotation.y = yawOf(fortU); world.add(d.root); captive = d;
+  const post = new THREE.Mesh(new THREE.CylinderGeometry(.5, .6, 5, 6), std(0x5a3a20)); post.position.copy(at0).addScaledVector(rightOf(fortU), -d.len * .5 - 2).add(V(0, 2.5, 0)); world.add(post);
+  const links = []; for (let i = 0; i < 4; i++) { const l = new THREE.Mesh(new THREE.TorusGeometry(.45, .12, 5, 10), std(0x3a3a3e, { metalness: .6 })); l.position.copy(post.position).lerp(d.B.neck.getWorldPosition(V()), (i + 1) / 5); l.rotation.y = i * 1.4; world.add(l); links.push(l); }
+  me.root.position.copy(ground(at0.clone().addScaledVector(fortU, 12))); me.root.rotation.y = yawOf(fortU.clone().negate()); mode = 'scene';
+  setShot(at0.clone().addScaledVector(fortU, 18).addScaledVector(rightOf(fortU), -10).add(V(0, 6, 0)), at0.clone().add(V(0, 2.5, 0)), .5); say(who(), F.line, 4200); await wait(2, true);
+  let got = 0; while (got < 2) { const ok = await askBox({ unit: L.pool, hard: sv.hard });
+    if (ok) { got++; play(me, 'attack', { speed: 1.2 }); sound('clang'); S.shake = .4; const l = links.pop(); if (l) { fx.ring(l.position, 0xffe08a, 3); world.remove(l); } if (got === 1) { const l2 = links.pop(); l2 && world.remove(l2); } }
+    else say(who(), 'The chain held. Try again!', 2200); }
+  links.forEach(l => world.remove(l)); setMood(d, 'happy'); play(d, 'jump'); sound('start'); ban('FREED!', F.name, 1800); await wait(1.2, true); say(F.name, F.join, 4200); await wait(2.6, true);
+  sv.freed = sv.freed || []; sv.freed.push(F.id); keepNow();
+  if (F.beats) { d.beats = F.beats; d.name = F.name; team.push(d); } else { d.root.rotation.y = yawOf(fortU); glide(d, ground(d.root.position.clone().addScaledVector(fortU, 80)), 6, 'walk').then(() => world.remove(d.root)); }
+  captive = null; }
+async function gateBreaks() {
+  const gp = innerDoor.position.clone(); setShot(gp.clone().addScaledVector(fortU, 62).addScaledVector(rightOf(fortU), 26).add(V(0, 48, 0)), gp.clone().add(V(0, 4, 0)), .6); // high up, over the fort, so the gate behind it shows await wait(1, true);
+  sound('quake'); S.shake = .6; await tween(.5, k => { innerDoor.rotation.z = Math.sin(k * Math.PI * 6) * .03; }); innerDoor.rotation.z = 0;
+  await tween(1.1, k => { innerDoor.rotation.x = (-Math.PI / 2 + .08) * eIn(k); }); sound('smash'); S.shake = 1; for (let i = 0; i < 10; i++) puff(gp.clone().add(V((rand() - .5) * 18, 0, (rand() - .5) * 6)), 5);
+  const st = ensureLayer(sv, L.n); st.boss = true; keepNow(); const nx = LAYERS[L.n];
+  if (!nx) { ban('THE GATE IS OPEN!', 'The Palace is behind it', 2000); await wait(2, true); S.shot = null; return kingFight(); } ban('THE GATE IS OPEN!', nx ? 'Next: ' + nx.name : 'Next: the Palace', 2200); await wait(2.2, true);
+  S.shot = null; mode = 'ride'; busy = false;
+  await card({ kick: `${L.boss} is beaten!`, title: nx ? `On to ${nx.name}` : 'On to the Palace', text: nx ? `The gate behind the fort is open. ${nx.name} is next, where ${nx.boss} rules.` : 'The last gate is open. The Desert King is waiting in his Palace.', go: nx ? 'Ride on!' : 'To the map',
+    extra: h('button', { class: 'go ghost', onclick: () => { document.querySelector('.start') && document.querySelector('.start').remove(); leave(); } }, 'Map') });
+  if (nx && opts.onNext) { keepNow(); stop(); opts.onNext(nx); } else leave(); }
+async function atGate() { if (layerState(sv, L).boss) { if (L.n === 4 && !sv.palace) return kingFight(); return; } if (rj.gone) return; return bossFight(); }
+// ---------------- the Desert King: out of the broken last gate. Four phases (one for each friend), then the Titan twist, a hard round 2 and the team charge
+let king = null;
+async function kingFight() {
+  busy = true; setControls(false); mode = 'scene'; spd = 0; me.base = 'idle'; hud.classList.add('hidden'); myHp = 3;
+  const T = rightOf(fortU), gp = ground(innerDoor.position.clone().addScaledVector(fortU, 4)), arena = ground(gateP.clone().addScaledVector(fortU, 1).addScaledVector(T, -8));
+  if (!king) { king = A.makeKingFighter(); world.add(king.root); } king.root.visible = true; king.gone = false; king.root.scale.setScalar(1); king.root.position.copy(gp); king.root.rotation.y = yawOf(fortU); setMood(king, 'proud'); rj = king; rj.fighting = true; rj.yard = [arena]; rj.wi = 0;
+  setShot(gp.clone().addScaledVector(fortU, 62).addScaledVector(T, 26).add(V(0, 40, 0)), gp.clone().add(V(0, 8, 0)), .6); sound('quake'); S.shake = .6; await wait(1.2, true);
+  play(king, 'attack', { speed: .4 }); sound('roar', .45); S.shake = 1.2; await wait(1.4, true);
+  say('The Desert King', 'So, little ranger. You came all the way to my Palace.', 3600); await wait(3.4, true);
+  say('The Desert King', 'Dinos should WORK for a king, not play! Now I will show you a REAL king!', 3800); await wait(3.6, true);
+  await glide(king, arena, 3, 'walk');
+  me.root.position.copy(ground(arena.clone().addScaledVector(T, 14 + king.len * .3))); me.root.rotation.y = yawOf(T.clone().negate()); king.root.rotation.y = yawOf(T);
+  team.forEach((f, i) => { f.root.position.copy(ground(me.root.position.clone().addScaledVector(T, 6 + i * 4).addScaledVector(fortU, i % 2 ? 4 : -4))); f.root.rotation.y = me.root.rotation.y; });
+  S.shot = null; mode = 'fight'; foe = king; ban('THE DESERT KING', 'The last fight', 1800); await wait(1.6, true);
+  const PH = [
+    { k: 'duel', hp: 3, type: 'armour', say: 'He put on his gold war plates! Brick, help us!' },
+    { k: 'pack', n: 3, name: 'Skyclaw', make: i => A.makeSkyclaw(i), say: 'He called his Skyclaws! Spike, swat them down!' },
+    { k: 'pack', n: 3, name: 'Guard raptor', make: i => A.makeGuardRaptor(i), say: 'His Guard is coming! Dash, you beat packs!' },
+    { k: 'duel', hp: 3, type: 'giant', say: 'He stood up to his full height! Bo, you beat giants!' }];
+  for (const ph of PH) { say(who(), ph.say, 3600); await wait(1.2, true); king.type = ph.type || null;
+    if (ph.type === 'giant') await tween(.8, q => king.root.scale.setScalar(lerp(1, 1.2, eOut(q))), true);
+    const ok = ph.k === 'pack' ? await packPhase(ph) : await duel(king, (sv.hard ? 1 : 0) + ph.hp, 'The Desert King'); if (!ok) return kingLost();
+    setMood(king, 'angry'); play(king, 'attack', { speed: .6 }); sound('roar', .8); await wait(.8, true); }
+  // the twist: he falls… then sucks up the meat of his beaten guards and grows into the Titan King (he only eats beaten ones)
+  meTag.classList.add('hidden'); foeTag.classList.add('hidden'); setMood(king, 'hurt', 2); play(king, 'death', { speed: .8, hold: true }); sound('smash'); S.shake = .7; await wait(1.6, true);
+  say(who(), 'We did it! He\'s down!', 2400); await wait(2, true);
+  play(king, 'idle'); setMood(king, 'fierce'); say('The Desert King', 'Not yet! My beaten guards will make me STRONGER!', 3600); await wait(1.2, true);
+  setShot(king.root.position.clone().addScaledVector(T, 24).addScaledVector(fortU, -6).add(V(0, 9, 0)), king.root.position.clone().add(V(0, 8, 0)), .5);
+  sound('slurp'); await fx.suck(() => king.B.head.getWorldPosition(V()), 2, () => sound('gulp'));
+  sound('grow'); flash(.8); await tween(1.4, q => king.root.scale.setScalar(lerp(1.2, 1.7, eOut(q))), true); play(king, 'attack', { speed: .4 }); sound('roar', .4); S.shake = 1.4;
+  ban('THE TITAN KING!', 'Round 2: hard questions', 2400); await wait(2.4, true); S.shot = null; king.type = null;
+  myHp = 3; say(who(), 'He\'s so big! Every question is harder now. Read slowly. We can do it together!', 4200); await wait(2, true);
+  foe = king; foeName.textContent = 'The Titan King'; let hp = 4; setPips(foeTag, hp, hp); foeTag.classList.remove('hidden'); meTag.classList.remove('hidden'); setPips(meTag, myHp);
+  while (hp > 0 && myHp > 0) { const ok = await askBox({ unit: 'all', hard: true });
+    if (ok) { hp--; setPips(foeTag, hp); await lunge(me, king, false); } else { myHp--; setPips(meTag, myHp); await lunge(king, me, myHp === 0); } }
+  if (myHp <= 0) return kingLost();
+  meTag.classList.add('hidden'); foeTag.classList.add('hidden');
+  // the team charge: everyone at once
+  ban('TEAM CHARGE!', team.map(f => f.name).concat('Dash').join(' + '), 1800); sound('roar', 1.2);
+  await Promise.all([lunge(me, king, true), ...team.map((f, i) => wait(.15 * (i + 1), true).then(() => lunge(f, king, true)))]);
+  slowmo(.15, 1); flash(1); sound('pop'); sound('splat', 1.6); S.shake = 1.2; fx.pop(king, 20, king.len * .35); king.gone = true; await wait(1.6, true);
+  await eatMeat(1); sv.palace = true; keepNow(); ban('THE DESERT KING IS BEATEN!', 'Everyone can go home', 2600); sound('start'); await wait(2.6, true);
+  busy = false; mode = 'ride';
+  await card({ kick: 'You did it!', title: 'Everyone is home!', text: `The Desert King is beaten, Ranger ${ranger0()}. All the dinos are free and on their way home to the valley. The desert stays open for rides.`, go: 'Back to the valley',
+    extra: h('button', { class: 'go ghost', onclick: () => { document.querySelector('.start') && document.querySelector('.start').remove(); setControls(true); hud.classList.remove('hidden'); } }, 'Keep riding') });
+  rideHome(); }
+const ranger0 = () => { try { return (JSON.parse(localStorage.getItem('dinoValley.v1')) || {}).name || ''; } catch { return ''; } };
+async function kingLost() {
+  meTag.classList.add('hidden'); foeTag.classList.add('hidden'); ban('DASH IS TIRED', 'Rest at the oasis, then try again.', 1800); play(king, 'attack', { speed: .5 }); sound('roar', .6); await wait(1.8, true);
+  minions.forEach(d => { if (!d.gone) world.remove(d.root); }); minions = [];
+  await fade(async () => { king.root.visible = false; king.root.scale.setScalar(1); rj.fighting = false; me.root.position.copy(ground(oasisP.clone().add(V(0, 0, 14)))); spd = 0; myHp = 3; foe = null; mode = 'ride'; S.shot = null; });
+  say(who(), 'Dash rested. The King is waiting at the gate. Let\'s try again!', 3600); setControls(true); hud.classList.remove('hidden'); busy = false; }
 function places(dt) {
   const mp = me.root.position, st = layerState(sv, L);
   const nearO = mp.distanceTo(oasisP) < 15; if (nearO && !oasisOn) { oasisBox.classList.remove('hidden'); keepNow(); } if (!nearO && oasisOn) oasisBox.classList.add('hidden'); oasisOn = nearO;
   for (const c of cages) { c.cool = Math.max(0, c.cool - dt); if (!c.open && !c.cool && mp.distanceTo(c.p) < 10) { openCage(c); return; } }
   nagT = Math.max(0, nagT - dt);
-  if (st.fortOpen && !st.boss && mp.distanceTo(gateP) < 9) { atGate(); return; }
+  if (st.fortOpen && ((!st.boss && !rj.gone) || (st.boss && L.n === 4 && !sv.palace)) && mp.distanceTo(gateP) < 9) { atGate(); return; }
   if (!st.fortOpen && mp.distanceTo(fortC) < 44 && !nagT) { nagT = 12; const left = L.strays.need - st.beaten; say(tops ? 'Tops' : 'Dash', `The drawbridge is up. Beat ${left} more guard${left === 1 ? '' : 's'} first!`, 3200); }
   if (mp.z > 6 && angleOf(mp.x, mp.z) > 150) leave(); // rode out of the open west end, back to the sand flats
 }
@@ -387,10 +588,16 @@ function update(dt, rdt) {
   if (riding) { spawnT -= dt; calmT = Math.max(0, calmT - dt); const n = alive().length; if (n < want && spawnT <= 0) { const charge = n === 0 || st.beaten >= 2; spawnStray(true, charge); spawnT = 6; if (charge && n <= 1) say(tops ? 'Tops' : 'Dash', 'Here comes another guard!', 2200); } }
   for (const s of strays) { if (s.st === 'gone') continue; if (riding && s.st !== 'dead') strayTick(s, dt); if (busy && !riding) { /* frozen while a fight or a scene plays */ }
     if (s.d.root.position.distanceTo(me.root.position) < 160) { updateDino(s.d, dt); tickWaits(s.d); } }
-  // Rattlejaw paces his yard; the door guards watch you
-  if (rj.root.position.distanceTo(me.root.position) < 220) { const t = rj.yard[rj.wi], d = flat(t).sub(flat(rj.root.position));
+  // friends you freed ride along behind Dash
+  team.forEach((f, i) => { if (f.busyHit) return; const back = facing(me).multiplyScalar(-(8 + i * 5)).addScaledVector(rightOf(facing(me)), (i % 2 ? 1 : -1) * 5), want = ground(me.root.position.clone().add(back)), d = flat(want).sub(flat(f.root.position)), l = d.length();
+    if (mode === 'ride' && l > 2) { f.root.rotation.y = angLerp(f.root.rotation.y, yawOf(d), Math.min(1, dt * 4)); f.root.position.addScaledVector(facing(f), Math.min(l * 2, 20) * dt); ground(f.root.position); f.base = l > 8 ? 'run' : 'walk'; } else if (mode === 'ride') f.base = 'idle';
+    if (l > 60) f.root.position.copy(want); updateDino(f, dt); tickWaits(f); });
+  A.flap(T0, [rj, ...strays.map(q => q.d), ...minions]);
+  // the boss paces his yard; the door guards watch you
+  if (!rj.gone && !rj.fighting && rj.root.position.distanceTo(me.root.position) < 220) { const t = rj.yard[rj.wi], d = flat(t).sub(flat(rj.root.position));
     if (d.length() < 1.5) rj.wi = (rj.wi + 1) % rj.yard.length; else if (mode !== 'scene') { rj.root.rotation.y = angLerp(rj.root.rotation.y, yawOf(d), Math.min(1, dt * 1.2)); rj.root.position.addScaledVector(facing(rj), 2.2 * dt); ground(rj.root.position); rj.base = 'walk'; }
     updateDino(rj, dt); tickWaits(rj); guards.forEach(g => { g.look = me.root.position.distanceTo(g.root.position) < 70 ? me.B.head.getWorldPosition(V()) : null; updateDino(g, dt); tickWaits(g); }); }
+  if (rj.fighting && !rj.gone) { updateDino(rj, dt); tickWaits(rj); } minions.forEach(d => { if (!d.gone) { updateDino(d, dt); tickWaits(d); } }); if (captive) updateDino(captive, dt);
   cages.forEach(c => { if (c.kids.length && c.p.distanceTo(me.root.position) < 120) c.kids.forEach(d => updateDino(d, dt)); }); runners.forEach(d => updateDino(d, dt));
   updateDino(me, dt); tickWaits(me); if (tops && tops.root.parent) { tops.look = foe ? foe.B.head.getWorldPosition(V()) : null; updateDino(tops, dt); }
   if (rider.mode === 'ride') rider.root.scale.setScalar(1 / me.root.scale.x);
@@ -407,14 +614,19 @@ function update(dt, rdt) {
 
 // ---------------- start a layer
 export async function runLayer(layer, save, o = {}) {
-  L = layer; sv = save; opts = o; leaving = false; busy = false; myHp = 3; spawned = 0; spawnT = 8; calmT = 0; strays = []; cages = []; guards = []; puffs = []; runners = []; foe = null; mode = 'idle'; T0 = 0; oasisOn = false;
+  L = layer; sv = save; opts = o; leaving = false; busy = false; myHp = 3; team = []; minions = []; captive = null; spawned = 0; spawnT = 8; calmT = 0; strays = []; cages = []; guards = []; puffs = []; runners = []; foe = null; mode = 'idle'; T0 = 0; oasisOn = false;
   world = newWorld(); world.userData.flags = []; world.userData.solid = []; S.groundY = groundY;
-  setLook({ top: 0x4f7fc2, mid: 0xd9b48e, hor: 0xf0b27a, fog: [140, 620], hemiC: [0xfff0d8, 0x9a5a3c, 1.3], sunC: [0xffd8a0, 2.7] });
+  setLook({ top: 0x4f7fc2, mid: 0xd9b48e, hor: 0xf0b27a, fog: [140, 620], hemiC: [0xfff0d8, 0x9a5a3c, 1.3], sunC: [0xffd8a0, 2.7], ...(THEMES[L.n] || THEMES[1]).look });
+  A.ARMY.scene = world;
   fx = new FX(world, groundY); fx.skin = 0x4a2418; alertTpl = makeAlertTex();
   buildGround(); buildWalls(); buildFort(); buildOasis(); buildCages(); buildDecor(); arrow = makeArrow();
-  ({ me, rider, tops } = makeDash(sv.dash.stage, (sv.freed || []).includes('tops'))); world.add(me.root);
+  if (layerState(sv, L).boss) { rj.gone = true; rj.root.visible = false; guards.forEach(g => g.root.visible = false); }
+  ({ me, rider, tops } = makeDash(sv.dash.stage, (sv.freed || []).includes('tops'))); world.add(me.root); me.root.scale.setScalar(SCALES[Math.max(0, STAGES.indexOf(sv.dash.stage))] || 1);
+  [['brick', A.makeBrick, 'armour', 'Brick'], ['spike', A.makeSpike, 'sky', 'Spike'], ['bo', A.makeBo, 'giant', 'Bo']].forEach(([id, mk, beats, nm]) => { if (!(sv.freed || []).includes(id)) return; const f = mk(); f.beats = beats; f.name = nm; setMood(f, 'happy'); world.add(f.root); team.push(f); });
   const pos = sv.pos && sv.pos.n === L.n ? sv.pos : { a: L.enter - 3, f: .5 }; me.root.position.copy(ground(inBand(pos.a, pos.f)));
   me.root.rotation.y = yawOf(flat(inBand(pos.a - 8, .5)).sub(flat(me.root.position))); camYaw = me.root.rotation.y + Math.PI; reveal(sv, L.n, pos.a);
+  team.forEach((f, i) => { f.root.position.copy(ground(me.root.position.clone().addScaledVector(facing(me), -8 - i * 5).addScaledVector(rightOf(facing(me)), (i % 2 ? 5 : -5)))); f.root.rotation.y = me.root.rotation.y; });
+  window.__layer = { king: () => kingFight(), toGate: () => { me.root.position.copy(ground(gateP.clone().addScaledVector(fortU, 14))); me.root.rotation.y = yawOf(fortU.clone().negate()); }, state: () => ({ mode, busy, myHp, foe: foe && foe.name, team: team.map(f => f.name) }), geo: () => { const r = v => v && [Math.round(v.x), Math.round(v.z), Math.round(Math.hypot(v.x, v.z)), Math.round(angleOf(v.x, v.z))]; return { r0: L.r0, r1: L.r1, fort: L.fort, fortC: r(fortC), gateP: r(gateP), me: r(me.root.position), rj: r(rj.root.position), cam: r(camP), fortU: [fortU.x.toFixed(2), fortU.z.toFixed(2)] }; } }; // for tests
   S.update = update; S.camFn = () => mode === 'ride' ? rideCam() : mode === 'fight' && foe ? fightCam() : null;
   { const m = me.root.position, f = facing(me); setShot(m.clone().addScaledVector(f, 9).addScaledVector(rightOf(f), 5).add(V(0, 3.5, 0)), m.clone().add(V(0, 2.8, 0)), 0); }
   // the first guards: one of them close by, so there's no hunting around

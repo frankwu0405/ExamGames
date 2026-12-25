@@ -9,23 +9,23 @@ import GLB from './glbs.js';
 const T = {};
 export async function loadModels() {
   const L = new GLTFLoader(); L.setMeshoptDecoder(MeshoptDecoder);
-  for (const k of ['raptor', 'trex', 'tri']) {
+  for (const k of ['raptor', 'trex', 'trike', 'para', 'stego', 'apato']) {
     const bin = Uint8Array.from(atob(GLB[k]), c => c.charCodeAt(0));
     const gl = await L.parseAsync(bin.buffer, '');
     const clips = {}; gl.animations.forEach(a => { const n = a.name.split('_').pop().toLowerCase(); clips[n] = a; });
     T[k] = { scene: gl.scene, clips };
   }
+  T.tri = T.trike; // the valley's Triceratops: the same model under its old name
 }
 
-// ---- the red inside: back faces (seen through a cut) are drawn as meat
+// ---- a cut shows the skin colour, just darker (no red insides)
 export const GORE = { meat: new THREE.Color(0x8e1a1f), dark: new THREE.Color(0x4a070c) };
 export function goreMat(m) {
   m.onBeforeCompile = (sh) => {
     sh.fragmentShader = sh.fragmentShader.replace('#include <dithering_fragment>', `#include <dithering_fragment>
-      if (!gl_FrontFacing) { float s = .55 + .45 * fract(sin(dot(floor(gl_FragCoord.xy / 3.), vec2(12.9898, 78.233))) * 43758.5453);
-        gl_FragColor.rgb = mix(vec3(.30, .02, .04), vec3(.75, .12, .14), s); }`);
+      if (!gl_FrontFacing) gl_FragColor.rgb *= .42;`);
   };
-  m.customProgramCacheKey = () => 'gore';
+  m.customProgramCacheKey = () => 'cut';
   return m;
 }
 
@@ -201,7 +201,7 @@ export function skinPoint(d, wp) {
     for (let i = 0; i < pa.count; i += step) { m.getVertexPosition(i, v); v.applyMatrix4(m.matrixWorld); const dd = v.distanceToSquared(wp); if (dd < bd) { bd = dd; best = v.clone(); let bi = 0, bw = 0; for (let q = 0; q < 4; q++) { const w = sw.getComponent(i, q); if (w > bw) { bw = w; bi = si.getComponent(i, q); } } bone = m.skeleton.bones[bi]; } } });
   return best && { p: best, bone };
 }
-// an open wound on the skin: a torn patch of red, dark at the middle, stuck to the bone under it
+// claw marks on the skin: three dark-red scratches side by side, stuck to the bone under them
 export function wound(d, worldP, size) {
   const sp = skinPoint(d, worldP); if (!sp) return; const n = sp.p.clone().sub(sp.bone.getWorldPosition(V())).normalize();
   const g = new THREE.Group(); const m1 = std(0x8c1c1c, { roughness: .45 }), m2 = std(0xd9897a, { roughness: .6 });
@@ -210,6 +210,8 @@ export function wound(d, worldP, size) {
   g.position.copy(sp.p).addScaledVector(n, size * .01); g.quaternion.setFromUnitVectors(V(0, 1, 0), n); g.rotateY(.5 + Math.random() * .6);
   d.root.parent.add(g); g.updateMatrixWorld(true); sp.bone.attach(g); d.gear.push(g); d.marks = (d.marks || []).concat(g); return g;
 }
+// scratches fade at the oasis
+export function healMarks(d) { (d.marks || []).forEach(m => m.parent && m.parent.remove(m)); d.marks = []; }
 
 // ---- a saddle on the back: blanket, leather seat with a horn, straps around the belly. Returns the seat (put the rider in it)
 export function addSaddle(d, at = .5) {
