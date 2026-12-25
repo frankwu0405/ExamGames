@@ -1004,6 +1004,11 @@ body.sheet-open #bubble{display:none!important}
 .gm-dot.tried{background:#f6b3b3}.gm-dot.once{background:#FFD23F}.gm-dot.proven{background:#3DDC97}
 .gm-key{display:flex;gap:16px;flex-wrap:wrap;margin-top:10px;color:#4A5280;font-weight:700;font-size:14px}
 
+/* figures in science questions (distance-time tables and graphs) */
+table.qfig{border-collapse:collapse;margin:10px auto 4px;font:600 17px/1.2 inherit;background:#fff;border-radius:10px;overflow:hidden}
+table.qfig th,table.qfig td{border:2px solid #c9cde4;padding:6px 10px;text-align:center}
+table.qfig th{background:#eef1ff;font-size:14px;text-align:left;max-width:150px}
+svg.qfig{display:block;margin:8px auto 0;max-width:320px;width:100%}
 </style></head>
 <body>
 <div id="space"></div><div id="labels"></div><div id="hud"></div>
@@ -7275,17 +7280,7 @@ function grammarKeys(pool) {
   for (let i = 0; i < 8 && out.size < 6; i++) out.add('gm:' + BANK_GRAMMAR.indexOf(GM.pick(items)));
   return [...out];
 }
-function grammarQ(key) {
-  const i = +String(key || '').split(':')[1], it = BANK_GRAMMAR[i]; if (!it) return null;
-  const v = GM.variant(it), esc2 = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;');
-  const ans = Array.isArray(v.a) ? v.a.join(' ') : v.k === 'gap' ? v.w : v.a;
-  const base = { sec: 'Grammar', key, kind: `${GM.TOPICS[it.tp]} · ${GM.RUNG_NAME[GM.rungOf(v.k)]}`, q: esc2(v.q).replace('___', '<span class="gap">&nbsp;</span>'),
-    label: (typeof it.q === 'string' ? it.q : '') + (ans ? ' → ' + ans : ''), why: v.why || v.hint, clue: v.hint, gm: { it, v } };
-  if (v.k === 'choice') return { ...base, o: shuffle(v.o.slice()), a: v.a };
-  if (v.k === 'tf') return { ...base, o: ['True', 'False'], a: v.a };
-  if (v.k === 'type') return { ...base, t: 'type', a: v.a, alts: [v.a, v.a.replace(/’/g, "'")] };
-  return { ...base, t: 'gq', v };
-}
+function grammarQ(key) { return bankQ(key); }
 /* the mastery board: every topic, and the ways he has proven it */
 function masteryBoard() {
   SFX.tap(); const close = () => wrap.remove(), D = GM.data();
@@ -7304,12 +7299,350 @@ function masteryBoard() {
   document.body.append(wrap);
 }
 /* =========================================================
+   FINALS BANK · Semester 1 English final exam review (B) and the
+   G4 Science Sem 1 reviewer (sent Dec 25). Shared by the home game
+   (planets Lexi, Fable, Dynamo) and the Underworld mix.
+   Items use the Underworld format: s (subject), tp (topic), k (format),
+   q, a, o, hint, fig, hard (the Hard Mode version).
+   Exam wording is kept as in the review sheets.
+   ========================================================= */
+const FIN_NAMES = {
+  v8: 'Lesson 8 clues', v9: 'Lesson 9 clues', v10: 'Lesson 10 clues', v11: 'Lesson 11 clues', v12: 'Lesson 12 clues', v13: 'Lesson 13 clues', v14: 'Lesson 14 clues', v15: 'Lesson 15 clues',
+  r8: 'Summer in the City', r9: 'Snake Hunt', r10: 'Maria Tallchief: A Life of Dance', r11: 'Strange Storms', r12: 'Earth on the Move', r13: 'In the Grip of Ice', r14: 'Busy Bees', r15: 'Where Have All the Frogs Gone?', rmix: 'All the stories',
+  forces: 'Forces and motion', energy: 'Energy',
+};
+/* put the right answer in a steady but mixed-up place among the wrong ones */
+const finMix = (a, wrong, seed) => { const o = wrong.slice(0, 3); o.splice(seed % (o.length + 1), 0, a); return o; };
+
+/* ---------- vocab: the quiz sentences, with the meaning clue in brackets (what the test gives) ---------- */
+const FIN_CUES = {
+  8: [['I have a super busy ___ (list of events) this Saturday.', 'schedule'],
+    ['I was so nervous that my sweaty hands ___ (spread) the ink in my writing book.', 'smeared'],
+    ['My parents are ___ (worried) that I might not pass fourth grade because I got 50% on my exam!', 'concerned'],
+    ["I didn't have money to buy a real Tesla, so I decided to make a ___ (mini version) of it instead.", 'model'],
+    ['Mr. Jay gained 10 kg at the Thanksgiving ___ (big meal) because he ate too much!', 'feast'],
+    ['The sunrise was ___ (beautiful), with bright colors filling the sky.', 'glorious'],
+    ['A ___ (line) of lightning lit up the dark sky during the storm.', 'streak'],
+    ["Be careful not to ___ (pull) on the dog's leash; it might hurt him.", 'yank'],
+    ["I accidentally spilled paint on my drawing, and now it's ___ (broken/damaged).", 'ruined'],
+    ['The artist spent hours working in her cozy ___ (work room).', 'studio']],
+  9: [['The student was NOT ___ (honest/real) when he said sorry to the teacher, because he was laughing when he said it.', 'genuine'],
+    ["The lunch looked so ___ (greasy) that I didn't want to eat it.", 'slimy'],
+    ["Mr. Enoc asked Ms. Kelly to ___ (say sorry) to him for saying that he's ugly.", 'apologize'],
+    ['When I did my science project, I had to use a book as a ___ (something to get information) to learn more about planets.', 'reference'],
+    ["The students didn't want to admit that it was their ___ (responsibility) for their bad test scores.", 'fault'],
+    ['May I ___ a pen, please? (use it, then give it back)', 'borrow'],
+    ['The students ___ (demanded/wanted) on having a big party after the big test.', 'insisted'],
+    ['Nathan is so scared of turtles that he ___ (passes out) at the mere sight of a turtle-shaped cloud.', 'faints'],
+    ['The teacher has ___ (evidence) that the student was naughty in class, because it was all recorded on camera!', 'proof'],
+    ['Beef noodles and stinky tofu are examples of ___ (from nearby area) food in Taiwan.', 'local']],
+  10: [['The ___ (sad and serious) song made everyone feel a sense of sadness, and some even cried.', 'mournful'],
+    ['The chef will ___ (travel) different countries to learn about many types of cooking and dishes.', 'tour'],
+    ['The ___ (not easily changed) donkey refused to move until it got an extra carrot as a reward.', 'stubborn'],
+    ['Despite facing a lot of challenges, the soccer team celebrated their ___ (win) with cheers and high-fives.', 'triumph'],
+    ['Scarlett asked her mom for ___ (allowed to do something) before inviting friends over for a sleepover.', 'permission'],
+    ['The workers had to ___ (pull or move) heavy boxes from the warehouse to the delivery trucks.', 'haul'],
+    ['Billy was nervous but excited about his ___ (first public performance) in the school play.', 'debut'],
+    ["Even though the puzzle was tricky, Elfine's teacher helped her to not feel ___ (without hope) and to keep trying.", 'discouraged'],
+    ['The 4th grader ___ (rises high above) the K-3 students.', 'towers'],
+    ['The river served as a natural ___ (boundary) between the two countries.', 'border']],
+  11: [['The black blizzard ___ (moved with great violence) through the town and broke many houses.', 'raged'],
+    ['The thermometer ___ (shows information) a temperature of 39°. I have a fever!', 'displays'],
+    ['The students did their homework ___ (quickly) so they could play with their friends as soon as possible.', 'rapidly'],
+    ['It takes the Earth 24 hours to ___ (spin) on its axis.', 'rotate'],
+    ['The ___ (spinning) wind turned into a dangerous tornado.', 'whirling'],
+    ['When water vapor ___ (changes from gas to liquid), liquid water is formed.', 'condenses'],
+    ["McDonald's is one of the biggest ___ (where something comes from) of fast food.", 'sources'],
+    ['Most people in Taiwan have ___ (had something happen to them) an earthquake at least once.', 'experienced'],
+    ['The weather app on my phone ___ (guesses what will happen) that there is a 70% chance of rain this afternoon.', 'predicts'],
+    ['In 100 years, Lih-Jen will be an ___ (old) school.', 'ancient']],
+  12: [['The ___ (big broken pieces) of the airplane was in the middle of the road, which caused a lot of traffic.', 'wreckage'],
+    ["The students ___ (shake) in that teacher's classroom because the air conditioner is set to 16°C.", 'tremble'],
+    ['Would you rather have a lot of ___ (things that belong to you), such as nice houses and cars, or a lot of friends and family members that care about you?', 'possessions'],
+    ['After the 9/21 earthquake in Taiwan, there was a lot of ___ (broken pieces of buildings) everywhere.', 'rubble'],
+    ['The poor man lived in a ___ (old apartment building).', 'tenement'],
+    ['During the haboob, there was a lot of ___ (small pieces of broken things) flying around.', 'debris'],
+    ['This table is made of ___ (wood).', 'timber'],
+    ['Lih-Jen ___ (built) a new science lab near the front of the school.', 'constructed'],
+    ['I ate a ___ (big, flat piece) of meat at the feast.', 'slab'],
+    ['I accidentally ___ (squeezed) an ant with my Journeys book.', 'crushed']],
+  13: [['The ___ (how hot or cold) of the water must be hot enough to cook instant noodles.', 'temperature'],
+    ['Most people were ___ (stuck) in their own countries during the COVID-19 pandemic.', 'stranded'],
+    ['The girl ___ (showed) sadness when she heard that her grandmother passed away.', 'displayed'],
+    ['The runner experienced ___ (a tired feeling) after running 100 km.', 'weariness'],
+    ["This winter is a ___ (more than usual) warm one. It's unusual that most people are still wearing shorts in December.", 'particularly'],
+    ["The ___ (person who discovers a new place) was arrested by the police because he took gold that wasn't his.", 'explorer'],
+    ['The children ___ (crowded together) because they were cold.', 'huddled'],
+    ['After an earthquake has stopped, you must be ___ (paying attention) for aftershocks.', 'alert'],
+    ["He couldn't walk through the door because his school bag was too ___ (big and difficult to carry).", 'bulky'],
+    ['The students felt very shy when the ___ (someone who takes photos) took pictures of them.', 'photographer']],
+  14: [['Working together is handy when a group has to ___ (move from A to B) a big object.', 'transport'],
+    ['Squirrels keep food in ___ (a place where you store something) to eat in winter.', 'storage'],
+    ['Beekeepers only take ___ (extra, more than enough) honey from the beehive, so that bees still have enough honey to eat.', 'excess'],
+    ['During the winter, honey becomes ___ (not enough) because there are no flowers for bees.', 'scarce'],
+    ['Ants communicate ___ (facts) to other ants by making clicking sounds.', 'information'],
+    ['Both ants and bees are ___ (live and work together) insects that live in large groups.', 'social'],
+    ['Bees make honey by taking the excess water from ___ (sweet liquid in flowers).', 'nectar'],
+    ['There are ___ (1000s) of bees living in one beehive.', 'thousands'],
+    ['The ___ (male bees) choose a baby female bee to become the queen.', 'drones'],
+    ['The total ___ (the total amount of something that is made) of honey in one beehive is about 1 kilogram per year.', 'production']],
+  15: [['Frogs and turtles are ___ (living things) that live in wetlands.', 'organisms'],
+    ["Santa never leaves a ___ (small amount of something) behind him, so nobody can prove if he's real or not.", 'trace'],
+    ['The brother and sister ___ (look alike) each other because they have the same parents.', 'resemble'],
+    ["The 921 earthquake ___ (made a difference to) a lot of people's lives in Taiwan, as buildings were ruined and lives were lost.", 'affected'],
+    ['The ___ (energy that travels through space as rays or waves) from the sun causes us to get sunburnt.', 'radiation'],
+    ['Playing with slime is ___ (not allowed) at school. You will get in trouble if the teacher catches you playing with it.', 'banned'],
+    ['There is a ___ (many different kinds) of ice-cream flavors at the store, such as chocolate, strawberry and vanilla.', 'variety'],
+    ['After the student broke the class rule 3 times, the teacher sent him ___ (with nothing in between) to the principal.', 'directly'],
+    ['The desert, rainforest, ocean, and grassland are examples of ___ (places where animals and plants live).', 'habitats'],
+    ['There are many different ___ (groups of living organisms) of frogs, such as the wood frog and the bullfrog.', 'species']],
+};
+const BANK_VCUE = Object.entries(FIN_CUES).flatMap(([L, list]) => list.map(([q, a], i) => ({
+  s: 'Vocab', tp: 'v' + L, L: +L, k: 'choice', q, a, o: finMix(a, [list[(i + 3) % 10][1], list[(i + 6) % 10][1]], i + +L),
+  hard: { k: 'type', q: q + ' Type the word.', a, say: a } })));
+
+/* ---------- reading: the Journeys stories, Lessons 8–15 (review questions and model answers) ---------- */
+const RC = (tp, q, a, wrong, hard, extra = {}) => ({ s: 'Reading', tp, k: 'choice', q, a, o: finMix(a, wrong, q.length), hard, ...extra });
+const BANK_READ = [
+  RC('r8', 'Summer in the City: What does Joy usually do during the summer vacation?', 'She goes swimming and sailing at the beach.', ['She paints pictures in the city.', 'She visits her grandmother on a farm.'],
+    { k: 'tf', q: 'Summer in the City: Joy usually spends her summer vacation in the city.', a: 'False', hint: 'She usually goes to the beach.' }),
+  RC('r8', 'Summer in the City: What does Joy do with her cousin Celia in the city?', 'They go to the Youth Center and paint a mural.', ['They go sailing on the river.', 'They study for a big exam.'],
+    { k: 'match', q: 'Summer in the City: match the parts.', pairs: [['Joy usually', 'swims and sails at the beach'], ['Joy and Celia', 'paint a mural'], ['They paint at the', 'Youth Center']] }),
+  RC('r8', 'Summer in the City: Why was Joy concerned about spending the summer with Celia?', "She didn't think summer in the city would be fun.", ["She was scared of Celia's dog.", "She didn't like painting."],
+    { k: 'choice', q: 'Summer in the City: Joy was "concerned". That means she was…', a: 'worried', o: ['excited', 'worried', 'bored'] }),
+  RC('r9', 'Snake Hunt: How does Rita feel about snakes at first?', 'She thinks snakes are slimy.', ['She thinks snakes are cute.', 'She wants a snake as a pet.'],
+    { k: 'tf', q: 'Snake Hunt: At first, Rita thinks snakes are cute.', a: 'False', hint: 'At first she thinks they are slimy.' }),
+  RC('r9', 'Snake Hunt: Why does Rita apologize to the garter snake?', 'She misjudged it. She thought it was slimy, but it was pretty cute.', ['She stepped on its tail.', 'She let it out of the tank.'],
+    { k: 'order', q: "Snake Hunt: put Rita's feelings in order.", a: ['She thinks the snake is slimy.', 'She sees it is pretty cute.', 'She says sorry to the snake.'] }),
+  RC('r9', 'Snake Hunt: How does the snake escape?', 'The screen covering the tank was knocked off.', ['Rita let it go in the garden.', 'It broke the glass of the tank.'],
+    { k: 'type', q: 'Snake Hunt: The snake escaped after the ___ covering the tank had been knocked off. Type the word.', a: 'screen', say: 'screen' }),
+  RC('r10', 'Maria Tallchief: What did Maria have to do before she could make her debut as a dancer?', 'She had to finish school first.', ['She had to move to another country.', 'She had to win a contest.'],
+    { k: 'tf', q: 'Maria Tallchief: Maria made her debut before she finished school.', a: 'False', hint: 'She had to finish school first.' }),
+  RC('r10', 'Maria Tallchief: What did Maria do after she stopped performing on stage?', 'She became a dance teacher.', ['She became a singer.', 'She became a doctor.'],
+    { k: 'type', q: 'Maria Tallchief: After she stopped performing, Maria became a dance ___. Type the word.', a: 'teacher', say: 'teacher' }),
+  RC('r10', "Maria Tallchief: What was Maria Tallchief's greatest triumph?", 'She taught many young dancers.', ['She danced in a movie.', 'She built a theater.'],
+    { k: 'choice', q: 'Maria Tallchief: A "triumph" is…', a: 'a great win or success', o: ['a sad song', 'a great win or success', 'a first show'] }),
+  RC('r11', 'Strange Storms: Which kind of storm begins when the temperature cools suddenly and air is forced downwards?', 'a haboob', ['a simoon', 'a tornado'],
+    { k: 'type', q: 'Strange Storms: A storm that begins when the temperature cools suddenly and air is forced downwards is a ___. Type it.', a: 'haboob', say: 'haboob' }),
+  RC('r11', "Strange Storms: What does the word 'simoon' mean?", 'poison wind', ['black blizzard', 'spinning rain'],
+    { k: 'match', q: 'Strange Storms: match each storm word.', pairs: [['haboob', 'cool air forced downwards'], ['simoon', 'poison wind'], ['black blizzard', 'the Dust Bowl']] }),
+  RC('r11', 'Strange Storms: What kind of storms happened in the Dust Bowl?', 'black blizzards', ['snow storms', 'haboobs'],
+    { k: 'type', q: 'Strange Storms: In the Dust Bowl there were black ___. Type the word.', a: 'blizzards', say: 'blizzards' }),
+  RC('r12', "Earth on the Move: What has happened to Earth's crust over time?", 'Cracks have divided it into seven big sections called plates.', ['It has melted into lava.', 'It has joined into one big piece.'],
+    { k: 'num', q: "Earth on the Move: Cracks have divided the Earth's crust into how many big plates?", a: '7' }),
+  RC('r12', 'Earth on the Move: What should you do when there is an earthquake?', 'Drop, cover and hold on.', ['Run outside fast.', 'Stand by the window.'],
+    { k: 'order', q: 'Earth on the Move: put the earthquake steps in order.', a: ['Drop!', 'Cover!', 'Hold on!'] }),
+  RC('r12', 'Earth on the Move: Why do scientists study past earthquakes?', 'It can tell us where an earthquake may happen.', ['To make earthquakes stop.', 'To find gold under the ground.'],
+    { k: 'tf', q: 'Earth on the Move: Studying past earthquakes can tell us where an earthquake may happen.', a: 'True' }),
+  RC('r13', "In the Grip of Ice: What was Frank Hurley's job on the Endurance?", 'He was the photographer.', ['He was the captain.', 'He was the cook.'],
+    { k: 'type', q: "In the Grip of Ice: Frank Hurley was the Endurance's ___. Type the word.", a: 'photographer', say: 'photographer' }),
+  RC('r13', 'In the Grip of Ice: What caused the ship to get stuck?', "Ice formed around the ship and it couldn't move.", ['It hit a big rock.', 'The wind stopped blowing.'],
+    { k: 'tf', q: 'In the Grip of Ice: The Endurance got stuck because ice formed around it.', a: 'True' }),
+  RC('r13', "In the Grip of Ice: What caused Shackleton's crew to become stranded?", 'Their ship sank.', ['They got lost in a forest.', 'A storm blew them home.'],
+    { k: 'order', q: 'In the Grip of Ice: put what happened in order.', a: ['Ice formed around the ship.', 'The ship got stuck.', 'The ship sank.', 'The crew was stranded.'] }),
+  RC('r14', 'Busy Bees: How do bees make honey?', 'They make it from nectar they collect from flowers.', ['They make it from river water.', 'They make it from tree leaves.'],
+    { k: 'type', q: 'Busy Bees: Bees make honey from ___, which they collect from flowers. Type the word.', a: 'nectar', say: 'nectar' }),
+  RC('r14', 'Busy Bees: What is the job of the worker bees?', 'They make honey and feed all the bees.', ['They lay all the eggs.', 'They choose the queen.'],
+    { k: 'match', q: 'Busy Bees: match each bee to its job.', pairs: [['worker bees', 'make honey and feed the bees'], ['the queen bee', 'lays eggs'], ['drones', 'male bees']] }),
+  RC('r14', "Busy Bees: What is the queen bee's job?", 'She lays eggs.', ['She makes honey.', 'She guards the door.'],
+    { k: 'tf', q: 'Busy Bees: The queen bee makes all the honey.', a: 'False', hint: 'The queen lays eggs. Worker bees make the honey.' }),
+  RC('r15', 'Where Have All the Frogs Gone? How does Carlos know which frogs are in the pond?', 'He listens to their croaks.', ['He counts their eggs.', 'He catches them in a net.'],
+    { k: 'tf', q: 'Where Have All the Frogs Gone? Carlos knows which frogs are in the pond by listening to their croaks.', a: 'True' }),
+  RC('r15', 'Where Have All the Frogs Gone? Which two species of frogs does Carlos find in the pond?', 'bullfrogs and wood frogs', ['tree frogs and toads', 'wood frogs and turtles'],
+    { k: 'type', q: 'Where Have All the Frogs Gone? Carlos finds bullfrogs and ___ frogs. Type the word.', a: 'wood', say: 'wood' }),
+  RC('r15', 'Where Have All the Frogs Gone? Where do most frogs live?', 'in wetlands', ['in deserts', 'in the ocean'],
+    { k: 'type', q: 'Where Have All the Frogs Gone? Most frogs live in ___. Type the word.', a: 'wetlands', say: 'wetlands' }),
+  { s: 'Reading', tp: 'rmix', k: 'match', q: 'Match each story to what happens in it.', pairs: [['Snake Hunt', 'a snake escapes'], ['In the Grip of Ice', 'a ship is stuck in ice'], ['Busy Bees', 'honey from nectar']],
+    hard: { k: 'match', q: 'Match each story to what happens in it.', pairs: [['Summer in the City', 'painting a mural'], ['Strange Storms', 'haboobs and black blizzards'], ['Where Have All the Frogs Gone?', 'listening for croaks']] } },
+  { s: 'Reading', tp: 'rmix', k: 'match', q: 'Match each story to what happens in it.', pairs: [['Maria Tallchief', 'a dancer who becomes a teacher'], ['Earth on the Move', 'drop, cover, hold on'], ['Summer in the City', 'Joy and her cousin Celia']],
+    hard: { k: 'match', q: 'Match each story to what happens in it.', pairs: [['Busy Bees', 'the queen lays eggs'], ['In the Grip of Ice', 'Frank Hurley, photographer'], ['Snake Hunt', 'a garter snake']] } },
+];
+
+/* ---------- science: Energy, and the extra Forces and Motion items from the Sem 1 reviewer ---------- */
+const SC = (tp, sub, q, a, wrong, hard, extra = {}) => ({ s: 'Science', tp, sub, k: 'choice', q, a, o: finMix(a, wrong, q.length), hard, ...extra });
+const TF = (tp, sub, q, a, hard, hint) => ({ s: 'Science', tp, sub, k: 'tf', q, a, hint, hard });
+const BANK_ENERGY = [
+  SC('energy', 'kinds', 'Food, batteries and fuels store ______ energy.', 'chemical potential', ['light', 'sound', 'kinetic'],
+    { k: 'choice', q: 'Which one stores chemical potential energy?', a: 'a battery', o: ['a whisper', 'a battery', 'a shadow'] }),
+  SC('energy', 'kinds', 'A stretched rubber band has ______ energy.', 'elastic potential', ['heat', 'sound', 'light'],
+    { k: 'type', q: 'A stretched rubber band has ______ potential energy. Type the missing word.', a: 'elastic', say: 'elastic' }),
+  SC('energy', 'kinds', 'Oil, coal and gas are examples of ______.', 'fuels', ['metals', 'foods', 'tools'],
+    { k: 'type', q: 'Oil, coal and gas are examples of ______. Type the word.', a: 'fuels', say: 'fuels' }),
+  SC('energy', 'kinds', 'The main source of light and heat energy on Earth is the ______.', 'sun', ['moon', 'wind', 'water'],
+    { k: 'tf', q: 'The moon is the main source of light and heat energy on Earth.', a: 'False', hint: 'It is the sun.' }),
+  SC('energy', 'kinds', 'A moving object has ______ energy.', 'kinetic', ['potential', 'chemical', 'elastic'],
+    { k: 'type', q: 'A moving object has ______ energy. Type the word.', a: 'kinetic', say: 'kinetic' }),
+  SC('energy', 'kinds', 'A police siren uses ______ energy to warn people.', 'sound', ['light', 'heat', 'electrical'],
+    { k: 'match', q: 'Match each thing to the energy it uses.', pairs: [['police siren', 'sound energy'], ['camera', 'light energy'], ['torch', 'electrical energy']] }),
+  SC('energy', 'kinds', 'A camera needs ______ to take a photo.', 'light', ['sound', 'wind', 'heat'],
+    { k: 'choice', q: 'Which one ALSO uses light energy?', a: 'a traffic light', o: ['a whisper', 'a stretched rubber band', 'a traffic light'] }),
+  SC('energy', 'kinds', 'Rubbing your hands together makes them ______.', 'warm', ['cold', 'wet', 'heavy'],
+    { k: 'tf', q: 'Rubbing your hands together makes them cold.', a: 'False', hint: 'Rubbing makes heat.' }),
+  SC('energy', 'kinds', 'A torch gets its electrical energy from ______.', 'batteries', ['a wall socket', 'wind', 'the sun'],
+    { k: 'type', q: 'A torch gets its electrical energy from ______. Type the word.', a: 'batteries', say: 'batteries' }),
+  SC('energy', 'kinds', 'In hospitals, doctors use ______ to see inside the body.', 'ultrasound', ['light', 'heat', 'friction'],
+    { k: 'type', q: 'In hospitals, doctors use ______ to see inside the body. Type the word.', a: 'ultrasound', say: 'ultrasound' }),
+  TF('energy', 'life', 'Fuels can be burnt in power stations to make electricity.', 'True',
+    { k: 'choice', q: 'What can be burnt in power stations to make electricity?', a: 'fuels', o: ['sand', 'fuels', 'ice'] }),
+  TF('energy', 'life', 'Our bodies use food energy only to keep us cold.', 'False',
+    { k: 'choice', q: 'Our bodies use food energy to…', a: 'move, grow and keep warm', o: ['keep us cold', 'move, grow and keep warm', 'make sound only'] }, 'Food energy keeps us warm and lets us move.'),
+  TF('energy', 'life', 'A clock uses energy from wind to work.', 'False',
+    { k: 'choice', q: 'Where does a clock get its energy?', a: 'from batteries (electrical energy)', o: ['from the wind', 'from batteries (electrical energy)', 'from rubbing hands'] }, 'A clock uses electrical energy.'),
+  TF('energy', 'life', 'An electric iron must be cold to iron clothes.', 'False',
+    { k: 'choice', q: 'An electric iron changes electrical energy into…', a: 'heat energy', o: ['sound energy', 'heat energy', 'light energy'] }, 'It must be hot.'),
+  TF('energy', 'life', 'Switching off lights saves electrical energy.', 'True',
+    { k: 'choice', q: 'Which one saves electrical energy?', a: 'switching off the lights', o: ['leaving the TV on', 'switching off the lights', 'opening the fridge for a long time'] }),
+  TF('energy', 'life', 'Sound energy can be loud like thunder or soft like a whisper.', 'True',
+    { k: 'match', q: 'Match each sound.', pairs: [['thunder', 'loud'], ['a whisper', 'soft'], ['a siren', 'a warning']] }),
+  TF('energy', 'life', 'A traffic light uses heat energy to tell us when to cross.', 'False',
+    { k: 'type', q: 'A traffic light uses ______ energy to tell us when to cross. Type the word.', a: 'light', say: 'light' }, 'It uses light energy.'),
+  TF('energy', 'life', 'Watermills use moving water to make electricity.', 'True',
+    { k: 'choice', q: 'Moving water has ______ energy.', a: 'kinetic', o: ['elastic', 'kinetic', 'chemical'] }),
+  SC('energy', 'life', 'Which is a way we use light energy, besides helping us see?', 'taking photos with a camera', ['hearing a siren', 'stretching a rubber band'],
+    { k: 'choice', q: 'Which one is another way we use light energy?', a: 'traffic lights telling us when to cross', o: ['a drum', 'traffic lights telling us when to cross', 'a rubber band'] }),
+  SC('energy', 'life', 'Which activity on land uses kinetic energy?', 'riding a bicycle', ['sleeping', 'reading quietly'],
+    { k: 'tf', q: 'Running uses kinetic energy.', a: 'True' }),
+];
+const BANK_FORCES_X = [
+  SC('forces', 'motion', 'Car X travels 60 km in 1 hour. Car Y travels 40 km in 2 hours. Which car is faster?', 'Car X', ['Car Y', 'both are the same', 'we cannot tell'],
+    { k: 'num', q: 'Car Y travels 40 km in 2 hours. What is its speed in km per hour?', a: '20', hint: 'How far does it go in 1 hour?' }),
+  SC('forces', 'motion', 'A car moves 5 metres every 2 seconds. How far does it move in 10 seconds?', '25 m', ['15 m', '20 m', '30 m'],
+    { k: 'num', q: 'A car moves 5 metres every 2 seconds. How far does it move in 14 seconds? (metres)', a: '35', hint: 'Count in 2 seconds: 5, 10, 15…' }),
+  SC('forces', 'motion', 'On a distance-time graph, what is on the vertical axis?', 'distance', ['time', 'speed', 'mass'],
+    { k: 'type', q: 'On a distance-time graph, ______ is on the vertical axis. Type the word.', a: 'distance', say: 'distance' }),
+  SC('forces', 'push', 'An object that is not moving is at ______.', 'rest', ['speed', 'friction', 'motion'],
+    { k: 'tf', q: 'An object at rest is moving slowly.', a: 'False', hint: 'At rest means not moving at all.' }),
+  SC('forces', 'push', 'A round ball rolls easily. A flat box is hard to push. Why?', 'the box has more friction', ['the box is lighter', 'the ball has no mass', 'the box is round'],
+    { k: 'tf', q: 'A box is harder to push than a ball because the box has more friction.', a: 'True' }),
+  SC('forces', 'push', 'Mass is how much ______ is in an object.', 'matter', ['speed', 'force', 'time'],
+    { k: 'type', q: 'Mass is how much ______ is in an object. Type the word.', a: 'matter', say: 'matter' }),
+  TF('forces', 'push', 'Direction is the way an object moves, like left or right.', 'True',
+    { k: 'tf', q: 'A heavier object is easier to move.', a: 'False', hint: 'A heavier object is harder to move.' }),
+  SC('forces', 'push', '______ tells us how fast something moves.', 'Speed', ['Mass', 'Distance', 'Shape'],
+    { k: 'type', q: '______ tells us how fast something moves. Type the word.', a: 'speed', say: 'speed' }),
+  SC('forces', 'push', 'The ______ of an object tells us how heavy it is.', 'mass', ['speed', 'shape', 'graph'],
+    { k: 'type', q: 'The ______ of an object tells us how heavy it is. Type the word.', a: 'mass', say: 'mass' }),
+  SC('forces', 'motion', 'We can measure ______ with a ruler or tape.', 'distance', ['time', 'mass', 'speed'],
+    { k: 'type', q: 'We can measure ______ with a ruler or tape. Type the word.', a: 'distance', say: 'distance' }),
+  { s: 'Science', tp: 'forces', sub: 'motion', k: 'num', fig: 'walk', q: 'The graph shows how far a boy walked from his house. At 10 minutes, how far is the boy from his house? (metres)', a: '200',
+    hard: { k: 'num', fig: 'walk', q: 'At 20 minutes, how far is the boy from his house? (metres)', a: '300' } },
+  { s: 'Science', tp: 'forces', sub: 'motion', k: 'choice', fig: 'walk', q: 'Between 10 and 15 minutes, the distance stays the same. What is the boy doing?', a: 'He has stopped.', o: ['He is walking fast.', 'He has stopped.', 'He is walking home.'],
+    hard: { k: 'tf', q: 'A flat line on a distance-time graph means the object is not moving.', a: 'True' } },
+  { s: 'Science', tp: 'forces', sub: 'motion', k: 'num', fig: 'walk', q: 'How far did the boy walk from 15 minutes to 20 minutes? (metres)', a: '100',
+    hard: { k: 'num', fig: 'walk', q: 'How far did the boy walk in the first 10 minutes? (metres)', a: '200' } },
+];
+const FIG_FIN = {
+  walk: '<table class="qfig"><tr><th>Time (min)</th><td>0</td><td>5</td><td>10</td><td>15</td><td>20</td></tr><tr><th>Distance from home (m)</th><td>0</td><td>100</td><td>200</td><td>200</td><td>300</td></tr></table>',
+};
+/* everything new goes into the Underworld mix too */
+const BANK_FINALS = [...BANK_VCUE, ...BANK_READ, ...BANK_ENERGY, ...BANK_FORCES_X];
+/* Forces and Motion (Unit 16): the same questions the Underworld uses, for Planet Dynamo at home */
+const BANK_FORCES=[
+ /* 16.1 forces and moving objects */
+ {s:'Science',tp:'forces',sub:'push',k:'choice',q:'A force is a push or a ___.',a:'pull',o:['pull','speed','magnet'],hard:{k:'tiles',q:'A force is a push or a ___. Spell it.',a:'pull'}},
+ {s:'Science',tp:'forces',sub:'push',k:'tf',q:'A toy car on a table starts moving by itself, with no force.',a:'False',hint:'Something has to push or pull it.',hard:{k:'choice',q:'A toy car on a table is not moving. What do we say it is?',a:'at rest',o:['at rest','at speed','attracted']}},
+ {s:'Science',tp:'forces',sub:'push',k:'choice',q:'A rolling toy car slows down and stops. Which force stops it?',a:'friction',o:['friction','magnetic force','speed'],hard:{k:'type',q:'The force that slows a rolling car down is called ___. Type it.',a:'friction',say:'friction'}},
+ {s:'Science',tp:'forces',sub:'push',k:'tf',q:'On a very smooth surface, a moving toy car keeps going at the same speed in a straight line.',a:'True',hint:'Smooth means almost no opposing force.',hard:{k:'choice',q:'Why does the toy car keep going on a very smooth surface?',a:'No opposing force acts on it',o:['No opposing force acts on it','It is very heavy','A magnet pulls it']}},
+ {s:'Science',tp:'forces',sub:'push',k:'choice',q:'Which one needs the MOST force to push?',a:'a lorry',o:['a car','a lorry','a bicycle'],hint:'Heavier things need more force.',hard:{k:'choice',q:'A man pushes a car, then a lorry. Why does the lorry need more force?',a:'It has more mass',o:['It has more mass','It is a different colour','It has more wheels']}},
+ {s:'Science',tp:'forces',sub:'push',k:'choice',q:'A ball and a box have the same size and mass. Which is easier to push?',a:'the ball',o:['the ball','the box','both the same'],hint:'Think about the shape.',hard:{k:'choice',q:'Why is a car without wheels hard to move?',a:'Its shape drags on the ground',o:['Its shape drags on the ground','It loses its mass','It becomes magnetic']}},
+ {s:'Science',tp:'forces',sub:'push',k:'choice',q:'A box is pushed with MORE force. What happens?',a:'It goes faster and farther',o:['It goes faster and farther','It goes slower','It does not move'],hard:{k:'order',q:'Put these pushes in order, from the box going the shortest distance to the longest.',a:['a gentle tap','a push with one hand','a push with both hands']}},
+ {s:'Science',tp:'forces',sub:'push',k:'match',q:'Match what changes how easily something moves.',pairs:[['mass','how heavy it is'],['shape','box or ball'],['strength of force','how hard you push']],hard:{k:'match',q:'Match each word to its meaning.',pairs:[['friction','an opposing force'],['motion','movement'],['at rest','not moving']]}},
+ /* 16.3 measuring motion */
+ {s:'Science',tp:'forces',sub:'measure',k:'choice',q:'Which tool measures a very SHORT distance, like a pencil?',a:'a ruler',o:['a ruler','an odometer','a speedometer'],hard:{k:'order',q:'Put the tools in order, from the shortest distance to the longest.',a:['ruler','measuring tape','odometer']}},
+ {s:'Science',tp:'forces',sub:'measure',k:'choice',q:'Which device in a car measures how FAR it has gone?',a:'odometer',o:['odometer','speedometer','spring balance'],hard:{k:'type',q:'The device in a car that measures distance is the ___. Type it.',a:'odometer',say:'odometer'}},
+ {s:'Science',tp:'forces',sub:'measure',k:'choice',q:'Which device measures how FAST a car is going?',a:'speedometer',o:['speedometer','odometer','ruler'],hard:{k:'tiles',q:'Spell the device that measures speed.',a:'speedometer',x:'ar'}},
+ {s:'Science',tp:'forces',sub:'measure',k:'num',q:'A car travels 50 km in 1 hour. What is its speed in km per hour?',a:'50',hint:'Distance in 1 hour = the speed.',hard:{k:'num',q:'A car travels 100 km in 2 hours at the same speed. What is its speed in km per hour?',a:'50',hint:'How far does it go in 1 hour?'}},
+ {s:'Science',tp:'forces',sub:'measure',k:'order',q:'Put them in order from slowest to fastest.',a:['sprinter','cheetah','race car'],hard:{k:'order',q:'Put them in order from slowest to fastest.',a:['sprinter','cheetah','race car','aircraft']}},
+ {s:'Science',tp:'forces',sub:'measure',k:'tf',q:'Long distances, like between two cities, are measured in centimetres.',a:'False',hint:'Long distances use kilometres.',hard:{k:'choice',q:'What unit do we use for the distance between two cities?',a:'kilometres',o:['centimetres','kilometres','newtons']}},
+ /* 16.4 distance-time graph */
+ {s:'Science',tp:'forces',sub:'graph',k:'num',fig:'tbl',q:'The car moves 5 m every 2 seconds. How far has it gone after 6 seconds?',a:'15',hint:'2 s → 5 m, 4 s → 10 m, 6 s → ?',hard:{k:'num',fig:'tbl',q:'The car keeps the same speed. How far has it gone after 12 seconds?',a:'30',hint:'Every 2 seconds adds 5 m.'}},
+ {s:'Science',tp:'forces',sub:'graph',k:'choice',fig:'graph',q:'On this graph, how far has the car gone after 8 seconds?',a:'20 m',o:['8 m','15 m','20 m'],hard:{k:'num',fig:'graph',q:'Read the graph. How far has the car gone after 4 seconds? (metres)',a:'10'}},
+ {s:'Science',tp:'forces',sub:'graph',k:'choice',q:'On a distance-time graph, TIME goes on the ___ axis.',a:'horizontal',o:['horizontal','vertical','magnetic'],hard:{k:'choice',q:'On a distance-time graph, where is the starting point (the house)?',a:'zero on the vertical axis',o:['zero on the vertical axis','the top of the graph','12 on the time axis']}},
+ /* 16.5 measuring forces and direction */
+ {s:'Science',tp:'forces',sub:'push',k:'choice',q:'Which tool measures a force?',a:'a spring balance',o:['a spring balance','a ruler','an odometer'],hard:{k:'type',q:'A force is measured with a spring ___. Type the missing word.',a:'balance',say:'balance'}},
+ {s:'Science',tp:'forces',sub:'push',k:'choice',q:'What is the unit of force?',a:'newton',o:['newton','metre','hour'],hard:{k:'type',q:'The unit of force is the ___. Type it.',a:'newton',say:'newton'}},
+ {s:'Science',tp:'forces',sub:'push',k:'choice',q:'A box at rest starts moving to the RIGHT. Which way does the force act?',a:'to the right',o:['to the right','to the left','no force'],hard:{k:'choice',q:'A box moving to the RIGHT slows down. Which way does the force act?',a:'to the left',o:['to the right','to the left','straight up']}},
+ /* 16.6 magnetic force */
+ {s:'Science',tp:'forces',sub:'magnet',k:'tf',q:'A magnet can pull a paper clip without touching it.',a:'True',hint:'Magnetic force acts at a distance.',hard:{k:'choice',q:'A magnet is moved closer to the paper clips. The magnetic force on them gets…',a:'stronger',o:['stronger','weaker','the same']}},
+ {s:'Science',tp:'forces',sub:'magnet',k:'choice',q:'Which one is attracted by a magnet?',a:'a steel paper clip',o:['a steel paper clip','a piece of paper','a plastic cup'],hard:{k:'match',q:'Is it magnetic? Match each one.',pairs:[['iron nail','magnetic'],['wooden ruler','non-magnetic'],['copper coin','non-magnetic ']]}},
+ {s:'Science',tp:'forces',sub:'magnet',k:'tf',q:'Wood is a magnetic material.',a:'False',hint:'Only some metals, like iron and steel.',hard:{k:'tiles',q:'Iron and steel are ___ materials. Spell it.',a:'magnetic',x:'ns'}},
+ {s:'Science',tp:'forces',sub:'magnet',k:'choice',q:'North pole meets South pole. They…',a:'attract',o:['attract','repel','do nothing'],hint:'Unlike poles pull together.',hard:{k:'type',q:'Unlike poles ___ each other. Type the word.',a:'attract',say:'attract'}},
+ {s:'Science',tp:'forces',sub:'magnet',k:'choice',q:'North pole meets North pole. They…',a:'repel',o:['attract','repel','melt'],hint:'Like poles push apart.',hard:{k:'type',q:'Like poles ___ each other. Type the word.',a:'repel',say:'repel'}},
+ {s:'Science',tp:'forces',sub:'magnet',k:'match',q:'Match each tool to what it measures.',pairs:[['spring balance','force'],['speedometer','speed'],['odometer','distance']],hard:{k:'match',q:'Match each word to its meaning.',pairs:[['attracted','pulled towards'],['repel','push away'],['magnet','exerts magnetic force']]}}];
+const FIG_SCI={tbl:'<table class="qfig"><tr><th>Time (s)</th><td>2</td><td>4</td><td>6</td><td>8</td></tr><tr><th>Distance (m)</th><td>5</td><td>10</td><td>15</td><td>20</td></tr></table>',
+ graph:'<svg class="qfig" viewBox="0 0 230 120" aria-label="distance-time graph"><path d="M30 100H220M30 100V8" stroke="#b3a3a7" fill="none"/>'+[0,5,10,15,20].map((d,i)=>`<text x="24" y="${103-i*22}" text-anchor="end" font-size="10" fill="#b3a3a7">${d}</text>`).join('')+[2,4,6,8,10,12].map((s,i)=>`<text x="${30+(i+1)*30}" y="113" text-anchor="middle" font-size="10" fill="#b3a3a7">${s}</text>`).join('')+[1,2,3,4].map(i=>`<circle cx="${30+i*30}" cy="${100-i*22}" r="4" fill="#7affe0"/><path d="M${30+i*30} 100V${100-i*22}H30" stroke="#7affe055" stroke-dasharray="3 3" fill="none"/>`).join('')+'<text x="220" y="94" text-anchor="end" font-size="10" fill="#b3a3a7">time (s)</text><text x="34" y="12" font-size="10" fill="#b3a3a7">distance (m)</text></svg>'};
+Object.assign(FIG_SCI, FIG_FIN);
+/* =========================================================
+   FINALS · the home planets ask from the shared question banks.
+   Lexi (English: vocab + grammar), Fable (reading), Dynamo (science).
+   Every answer is recorded by GM, so weak spots come back more often.
+   ========================================================= */
+const FQB = { gm: BANK_GRAMMAR, vq: BANK_VCUE, rd: BANK_READ, sc: [...BANK_FORCES, ...BANK_ENERGY, ...BANK_FORCES_X] };
+GM.register(BANK_VCUE); GM.register(BANK_READ); GM.register(FQB.sc);
+const sampleN = (arr, n) => shuffle(arr.slice()).slice(0, n);
+/* a few picks at a time, weighted toward what he gets wrong and what he has not proven yet */
+function bankKeys(pre, filter = () => true, n = 6) {
+  const B = FQB[pre], items = B.filter(filter), out = new Set(); if (!items.length) return [];
+  for (let i = 0; i < n * 3 && out.size < Math.min(n, items.length); i++) { const it = GM.pick(items); if (it) out.add(pre + ':' + B.indexOf(it)); }
+  return [...out];
+}
+function bankQ(key) {
+  const [pre, n] = String(key || '').split(':'), it = FQB[pre] && FQB[pre][+n]; if (!it) return null;
+  const v = GM.variant(it), esc2 = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  const ans = Array.isArray(v.a) ? v.a.join(' ') : v.k === 'gap' ? v.w : v.a, topic = GM.TOPICS[it.tp] || FIN_NAMES[it.tp] || it.s;
+  const fig = v.fig && typeof FIG_SCI !== 'undefined' && FIG_SCI[v.fig] ? FIG_SCI[v.fig] : '';
+  const base = { sec: it.s === 'Vocab' ? 'Vocabulary' : it.s, key, kind: `${topic} · ${GM.RUNG_NAME[GM.rungOf(v.k)]}`, q: esc2(v.q).replace(/_{3,}/, '<span class="gap">&nbsp;</span>') + fig,
+    label: (typeof v.q === 'string' ? v.q : '') + (ans ? ' → ' + ans : ''), why: v.why || v.hint, clue: v.hint, gm: { it, v } };
+  if (v.k === 'choice') return { ...base, o: shuffle(v.o.slice()), a: v.a };
+  if (v.k === 'tf') return { ...base, o: ['True', 'False'], a: v.a };
+  if (v.k === 'type' || v.k === 'num' || v.k === 'tiles') return { ...base, t: 'type', a: v.a, alts: [v.a, String(v.a).replace(/’/g, "'")] };
+  return { ...base, t: 'gq', v };
+}
+
+/* ---------- Lexi, the English planet: vocab lessons and grammar units take turns building it ---------- */
+const EN_POOL = { l8: { L: [8, 9] }, u6: { G: ['u6', 'u7'] }, l10: { L: [10, 11] }, u8: { G: ['u8'] }, l12: { L: [12, 13] }, u9: { G: ['u9'] }, homes: { L: [14, 15], G: ['u10'] } };
+function englishKeys(pool) {
+  if (pool === 'flight') return [...sampleN(wordKeys('all', ['mn', 'fit']), 6), ...bankKeys('vq', () => true, 3), ...bankKeys('gm', it => it.k === 'choice', 3)];
+  if (pool === 'all') return [...sampleN(wordKeys('all'), 5), ...bankKeys('vq', () => true, 3), ...grammarKeys()];
+  const P = EN_POOL[pool] || EN_POOL.homes, k = [];
+  if (P.L) k.push(...sampleN(P.L.flatMap(L => wordKeys(L)), 5), ...bankKeys('vq', it => P.L.includes(it.L), 3));
+  if (P.G) P.G.forEach(g => k.push(...grammarKeys(g)));
+  return k;
+}
+const englishQ = k => String(k).startsWith('w:') ? wordQ(k) : bankQ(k);
+
+/* ---------- Fable, the reading planet: two stories per building ---------- */
+const RD_POOL = { s89: ['r8', 'r9'], s1011: ['r10', 'r11'], s1213: ['r12', 'r13'], s1415: ['r14', 'r15'] };
+function readingKeys(pool) {
+  if (pool === 'flight') return bankKeys('rd', it => it.k === 'choice', 6);
+  const t = RD_POOL[pool]; return bankKeys('rd', it => !t || t.includes(it.tp), 6);
+}
+
+/* ---------- Dynamo, the science planet: forces and energy ---------- */
+const SC_POOL = { push: ['push', 'magnet'], motion: ['measure', 'graph', 'motion'], kinds: ['kinds'], life: ['life'] };
+function scienceKeys(pool) {
+  if (pool === 'flight') return bankKeys('sc', it => it.k === 'choice' || it.k === 'tf', 6);
+  const t = SC_POOL[pool]; return bankKeys('sc', it => !t || t.includes(it.sub), 6);
+}
+
+/* Lexi and Syntax became one English planet: carry over anything already built on Syntax */
+function mergeEnglish() {
+  if (!S.colony || !S.colony.syntax || S.colony.syntax.merged) return;
+  const sy = S.colony.syntax, lx = colonyOf('lexi'), map = { u6: 'u6', u7: 'u6', u8: 'u8', u9: 'u9', homes: 'homes' };
+  for (const [from, to] of Object.entries(map)) {
+    if (sy.built && sy.built[from]) lx.built[to] = lx.built[to] || sy.built[from];
+    if (sy.stage && sy.stage[from]) lx.stage[to] = Math.max(lx.stage[to] || 0, sy.stage[from]);
+  }
+  lx.residents = Math.max(lx.residents || 0, sy.residents || 0); lx.visits = (lx.visits || 0) + (sy.visits || 0);
+  sy.merged = 1; save();
+}
+/* =========================================================
    WORDS · Journeys vocabulary & spelling, semester 2 (Lessons 8–15).
    Definitions and example sentences are exactly as on the class sheets.
    a = the word as it appears in the example sentence.
    Only lessons up to WORDS_NOW are used; raise it as class moves on.
    ========================================================= */
-const WORDS_NOW = 11;
+const WORDS_NOW = 15;
 const WORDS = [
  // Lesson 8
  {w:'glorious',L:8,pos:'adj',def:'Very beautiful; magnificent',ex:'We saw a glorious sunset.'},
@@ -7875,22 +8208,55 @@ const COLONY = (() => {
         ground: [0x3f9e78, 0x7cc790, 0xc8dc8c, 0x7a8898, 0xe8dcae], water: 0x4aa8e0, mist: 0xffffff, home: 0xb8a8ff,
         deco: ['n_tree_pine', 'n_tree_oak', 'n_tree_fat', 'n_bush_large', 'n_mushroom_red', 'k_rocks_smallA', 'k_rock_largeA', 'n_flower_red'] },
     },
-    /* Planet Lexi: English vocabulary. Each lesson builds one part of the colony. */
+    /* Planet Lexi: English. A page from a school notebook. Vocab lessons and grammar units take turns building the colony. */
     lexi: {
-      lake: [-22, -14, 8.5],
+      lake: [22, -14, 8.5],
       builds: [
-        { id: 'l8', type: 'pad', L: 8, name: 'Landing Pad', ic: '🛬', cost: 10, pool: 8, at: [-3, 9], says: 'Lesson 8 words built a glorious landing pad!' },
-        { id: 'l9', type: 'habitat', L: 9, name: 'Habitat Dome', ic: '⛺', cost: 15, pool: 9, at: [15, -3], says: 'Lesson 9 words: a genuine home dome!' },
-        { id: 'l10', type: 'power', L: 10, name: 'Power Tower', ic: '⚡', cost: 15, pool: 10, at: [-9, -6], says: 'Lesson 10 words: the tower towers over the colony!' },
-        { id: 'l11', type: 'library', L: 11, name: 'Word Library', ic: '📚', cost: 20, pool: 11, at: [9, -19], says: 'Lesson 11 words: a reference library full of books!' },
-        { id: 'homes', type: 'homes', L: 11, name: 'Homes', ic: '🏡', cost: 20, pool: 'all', at: [-7, -23], says: 'Homes are ready. Time to call the residents!' },
+        { id: 'l8', type: 'pad', name: 'Landing Pad', ic: '🛬', cost: 10, pool: 'l8', at: [3, 9], says: 'Lessons 8 and 9 built a glorious landing pad!' },
+        { id: 'u6', type: 'habitat', name: 'Habitat Dome', ic: '⛺', cost: 15, pool: 'u6', at: [-15, -3], says: 'Units 6 and 7: everyone’s dome is ready!' },
+        { id: 'l10', type: 'power', name: 'Power Tower', ic: '⚡', cost: 15, pool: 'l10', at: [9, -6], says: 'Lessons 10 and 11: the tower towers over the page!' },
+        { id: 'u8', type: 'water', name: 'Ink Works', ic: '🖋️', cost: 15, pool: 'u8', at: [-9, -19], says: 'Unit 8: this ink is ours!' },
+        { id: 'l12', type: 'greenhouse', name: 'Word Garden', ic: '🌱', cost: 20, pool: 'l12', at: [7, -23], says: 'Lessons 12 and 13: constructed from timber, not rubble!' },
+        { id: 'u9', type: 'library', name: 'Sentence Library', ic: '📚', cost: 20, pool: 'u9', at: [14, 20], says: 'Unit 9: Open the doors! Let’s go in!' },
+        { id: 'homes', type: 'homes', name: 'Homes', ic: '🏡', cost: 25, pool: 'homes', at: [-16, 17], says: 'Lessons 14 and 15 and Unit 10: the residents are moving in right now!' },
       ],
-      crystals: [[24, 12], [-22, 14], [30, -14], [-30, 4], [4, -33], [-33, -28], [20, 26], [-14, 28]],
-      stones: [[26, 2], [-26, -2], [0, -13]], stoneName: 'Word Stone',
-      keys: pool => wordKeys(pool), q: k => wordQ(k), flightPool: 'all', flightKinds: ['mn', 'fit'],
-      look: { sky: ['1.,.84,.70', '.40,.30,.66', '.98,.80,.72'], fog: 0xf0c9b4, hemi: [0xffe6d6, 0x6a4a72, .7], sun: [0xffd2a6, 1.4, [-40, 38, 30]],
-        ground: [0xc8775a, 0xe3a774, 0xf4d8a8, 0x8e6a92, 0xf7e4c4], water: 0x4b3fb8, mist: 0xffe0d0, home: 0x9fd4ff,
-        deco: ['k_rock_largeA', 'k_rocks_smallA', 'n_mushroom_red', 'n_bush_large', 'n_tree_fat', 'k_rock_largeA', 'n_flower_red', 'k_rocks_smallA'], letters: true },
+      crystals: [[-26, 6], [24, 10], [-30, -14], [31, 2], [-4, -33], [33, -28], [-22, 28], [2, 30]],
+      stones: [[-26, -8], [26, -2], [0, -12]], stoneName: 'Sentence Stone',
+      keys: pool => englishKeys(pool), q: k => englishQ(k), flightPool: 'flight', name: 'LEXI',
+      look: { sky: ['1.,.97,.90', '.52,.68,.93', '.99,.95,.88'], fog: 0xf3ecdd, hemi: [0xfffaf0, 0x8a8fb6, .78], sun: [0xfff0d6, 1.3, [34, 52, 18]],
+        ground: [0xf7f0dc, 0xfbf7ea, 0xefe6cc, 0xe4dac0, 0x2a2f5c], water: 0x2a3a9a, mist: 0xffffff, home: 0xffd2a0, deco: [], paper: true },
+    },
+    /* Planet Fable: reading. A storybook land at dusk; every Journeys story has a landmark. Two stories build each part. */
+    fable: {
+      lake: [-21, 15, 9],
+      builds: [
+        { id: 's89', type: 'pad', name: 'Landing Pad', ic: '🛬', cost: 10, pool: 's89', at: [3, 9], says: 'Summer in the City and Snake Hunt built the landing pad!' },
+        { id: 's1011', type: 'library', name: 'Story Library', ic: '📚', cost: 15, pool: 's1011', at: [-14, -5], says: 'Maria Tallchief and Strange Storms: the library is open!' },
+        { id: 's1213', type: 'habitat', name: 'Habitat Dome', ic: '⛺', cost: 15, pool: 's1213', at: [12, -8], says: 'Earth on the Move and In the Grip of Ice: a safe, warm dome!' },
+        { id: 's1415', type: 'greenhouse', name: 'Greenhouse', ic: '🌱', cost: 20, pool: 's1415', at: [-6, -22], says: 'Busy Bees and the frogs: flowers for bees, a home for frogs!' },
+        { id: 'homes', type: 'homes', name: 'Homes', ic: '🏡', cost: 20, pool: 'all', at: [14, -25], says: 'Every story is told. Time to call the residents!' },
+      ],
+      crystals: [[27, 9], [-31, -10], [31, -12], [-4, -35], [-28, -28], [22, 26], [-4, 29], [33, -31]],
+      stones: [[25, -1], [-26, 0], [1, -13]], stoneName: 'Story Stone',
+      keys: pool => readingKeys(pool), q: k => bankQ(k), flightPool: 'flight',
+      look: { sky: ['1.,.80,.58', '.20,.18,.46', '.98,.66,.52'], fog: 0xb898b8, hemi: [0xffd8b8, 0x3a2a5a, .72], sun: [0xffb070, 1.45, [-44, 26, 30]],
+        ground: [0x4f7a3a, 0x8aa04a, 0xe0a24a, 0x7a5a8a, 0xe8c890], water: 0x1f6a7a, mist: 0xe8b8c8, home: 0x9fd4ff, deco: [], story: true, amp: 3.2 },
+    },
+    /* Planet Dynamo: science. A sunny canyon full of machines: forces push and pull, energy turns the wheels. */
+    dynamo: {
+      lake: [-20, -16, 9],
+      builds: [
+        { id: 'push', type: 'pad', name: 'Landing Pad', ic: '🛬', cost: 10, pool: 'push', at: [3, 9], says: 'A push or a pull: forces built the landing pad!' },
+        { id: 'motion', type: 'habitat', name: 'Motion Lab', ic: '⏱️', cost: 15, pool: 'motion', at: [-14, 4], says: 'Speed, distance and time: the Motion Lab is measuring!' },
+        { id: 'kinds', type: 'power', name: 'Power Tower', ic: '⚡', cost: 15, pool: 'kinds', at: [16, -2], says: 'Kinetic, elastic, chemical: the tower is full of energy!' },
+        { id: 'life', type: 'water', name: 'Water Mill', ic: '💧', cost: 20, pool: 'life', at: [-2, -14], says: 'Moving water makes electricity for the colony!' },
+        { id: 'homes', type: 'homes', name: 'Homes', ic: '🏡', cost: 20, pool: 'all', at: [13, -23], says: 'Lights on, wheels turning. Time to call the residents!' },
+      ],
+      crystals: [[-26, 17], [25, 14], [31, -12], [-33, -1], [2, -35], [29, -29], [-12, 29], [14, 29]],
+      stones: [[23, 6], [-9, -27], [-10, 19]], stoneName: 'Data Stone',
+      keys: pool => scienceKeys(pool), q: k => bankQ(k), flightPool: 'flight',
+      look: { sky: ['.98,.94,.74', '.18,.52,.86', '1.,.90,.70'], fog: 0xf0d6a8, hemi: [0xfff2d8, 0x8a4a3a, .7], sun: [0xfff2d0, 1.55, [26, 64, -20]],
+        ground: [0xd8844a, 0xe8b070, 0xf4dcae, 0x9a4a32, 0xe8d0a0], water: 0x2ac0c8, mist: 0xfff0d8, home: 0xb8a8ff, deco: [], canyon: true, amp: 4.2 },
     },
     /* Planet Syntax: grammar. Each unit of the book builds one part of the colony; sentences hold the colony together. */
     syntax: {
@@ -7917,7 +8283,7 @@ const COLONY = (() => {
     mixed: k => /^sci:/.test(k),
   };
   /* Planet Syntax, the notebook world: punctuation sculptures, giant pencils, erasers, crumpled paper, ink splats, paper planes */
-  function notebookWorld(scene, deco, floaters, hgt, free, r, lake) {
+  function notebookWorld(scene, deco, floaters, hgt, free, r, lake, NAME = 'LEXI') {
     const M = (c, o = {}) => new T.MeshStandardMaterial(Object.assign({ color: c, roughness: .45 }, o));
     const ink = M(0x1f2a66, { roughness: .22, metalness: .25 }), red = M(0xd8403a, { roughness: .35 }), gold = M(0xf2b632, { roughness: .4, metalness: .2 });
     const paper = M(0xfbf8ee, { roughness: .9, flatShading: true }), pink = M(0xff9fb2, { roughness: .8 }), wood = M(0xf0c48a, { roughness: .8 }), lead = M(0x2b2b33, { roughness: .5 }), steel = M(0xc4cad6, { roughness: .3, metalness: .7 });
@@ -7960,7 +8326,146 @@ const COLONY = (() => {
     { const pos = [], idx = []; for (let k = 0; k <= 120; k++) { const z = -110 + k * 1.85, x = -36; [-.35, .35].forEach(o => pos.push(x + o, Math.max(hgt(x + o, z - .9), hgt(x + o, z + .9), hgt(x + o, z)) + .12, z)); if (k) { const a = (k - 1) * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); } }
       const mg = new T.BufferGeometry(); mg.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); mg.setIndex(idx); mg.computeVertexNormals(); const ml = new T.Mesh(mg, new T.MeshBasicMaterial({ color: 0xe0605a, side: T.DoubleSide, transparent: true, opacity: .8 })); scene.add(ml); }
     // the planet's name, typed in keycaps by the landing pad
-    'SYNTAX'.split('').forEach((ch, i) => { const b = letterBlock(ch, [0xfbf8ee, 0xffd23f, 0xfbf8ee, 0xff9fb2, 0xfbf8ee, 0x9fd4ff][i], 1.9); const x = -9 + i * 2.2, z = 16; b.position.set(x, hgt(x, z) + .7, z); b.rotation.y = .1 * (i - 2.5); b.castShadow = true; deco.add(b); });
+    NAME.split('').forEach((ch, i) => { const b = letterBlock(ch, [0xfbf8ee, 0xffd23f, 0xfbf8ee, 0xff9fb2, 0xfbf8ee, 0x9fd4ff][i % 6], 1.9); const x = -4 - NAME.length * 1.1 + i * 2.2, z = 16; b.position.set(x, hgt(x, z) + .7, z); b.rotation.y = .1 * (i - 2.5); b.castShadow = true; deco.add(b); });
+  }
+  /* shared bits for the hand-built worlds */
+  function kitOf(scene, deco, hgt, free, r) {
+    const M = (c, o = {}) => new T.MeshStandardMaterial(Object.assign({ color: c, roughness: .6 }, o));
+    const shadow = o => { o.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } }); return o; };
+    const put = (o, x, z, lift = 0, live) => { o.position.set(x, hgt(x, z) + lift, z); shadow(o); (live ? scene : deco).add(o); return o; };
+    const spot = (pad, rmin, rmax, tries = 300) => { for (let n = 0; n < tries; n++) { const a = r() * 6.283, rr = rmin + r() * (rmax - rmin), x = Math.cos(a) * rr, z = Math.sin(a) * rr; if (free(x, z, pad)) return [x, z]; } return null; };
+    const box = (w, h, d, m) => new T.Mesh(new T.BoxGeometry(w, h, d), m), cyl = (a, b, h, m, n = 16) => new T.Mesh(new T.CylinderGeometry(a, b, h, n), m), ball = (rad, m, n = 16) => new T.Mesh(new T.SphereGeometry(rad, n, Math.max(8, n * .7 | 0)), m);
+    return { M, put, spot, box, cyl, ball };
+  }
+  function nameBlocks(deco, hgt, word, cols, z = 15) { word.split('').forEach((ch, i) => { const b = letterBlock(ch, cols[i % cols.length], 1.9); const x = -4 - word.length * 1.1 + i * 2.2; b.position.set(x, hgt(x, z) + .7, z); b.rotation.y = .1 * (i - word.length / 2); b.castShadow = true; deco.add(b); }); }
+
+  /* Planet Fable: a storybook land at dusk. Giant open books, towers of books, fireflies,
+     and a landmark for every Journeys story he read (Lessons 8–15). */
+  function storyWorld(scene, deco, floaters, hgt, free, r, lake) {
+    const { M, put, spot, box, cyl, ball } = kitOf(scene, deco, hgt, free, r);
+    const covers = [0xb8323a, 0x2a3f8a, 0x2f6a46, 0x6a2f7a, 0xd88a2a, 0x1f6a7a].map(c => M(c, { roughness: .55 })), pages = M(0xfff4dc, { roughness: .9 }), gold = M(0xf2c04a, { roughness: .35, metalness: .4 });
+    // giant open books, standing like tents
+    for (let i = 0; i < 7; i++) { const p = spot(6, 18, 50); if (!p) continue; const g = new T.Group(), w = 6 + r() * 3, d = 4.5 + r() * 2, ang = .55 + r() * .25, cv = covers[i % covers.length];
+      [-1, 1].forEach(sg => { const half = new T.Group(); half.rotation.z = sg * ang; g.add(half);
+        const c = box(w * .5, .3, d, cv); c.position.set(sg * w * .25, 0, 0); half.add(c);
+        const pg = box(w * .5 - .3, .45, d - .4, pages); pg.position.set(sg * (w * .25 - .1), -.36, 0); half.add(pg); });
+      g.children.forEach(hf => hf.position.y = Math.cos(ang) * w * .5 * .98); const rib = box(.5, .5, d + .1, gold); rib.position.y = Math.cos(ang) * w * .5 + .1; g.add(rib);
+      g.rotation.y = r() * 6; put(g, p[0], p[1], -.2); }
+    // towers of stacked books
+    for (let i = 0; i < 6; i++) { const p = spot(4, 16, 50); if (!p) continue; const g = new T.Group(); let y = 0; const n = 3 + (r() * 5 | 0);
+      for (let k = 0; k < n; k++) { const w = 3 + r() * 1.6, h = .6 + r() * .5, d = 2.2 + r() * .8, b = box(w, h, d, covers[(i + k) % covers.length]); b.position.y = y + h / 2; b.rotation.y = (r() - .5) * .6; g.add(b);
+        const pg = box(w - .25, h * .8, d + .02, pages); pg.position.copy(b.position); pg.position.x += .14; pg.rotation.y = b.rotation.y; g.add(pg); y += h; }
+      put(g, p[0], p[1]); }
+    // L8 Summer in the City: Joy's sailboat on the lake
+    { const g = new T.Group(), hull = cyl(.9, .5, 4.4, M(0xf4f0e6), 8); hull.rotation.z = Math.PI / 2; hull.scale.set(1, 1, .55); hull.position.y = .3; g.add(hull);
+      const mast = cyl(.08, .1, 5, M(0x7a5a3a)); mast.position.y = 2.8; g.add(mast);
+      const sh = new T.Shape(); sh.moveTo(0, 0); sh.lineTo(0, 4.2); sh.lineTo(2.6, 0); sh.lineTo(0, 0); const sail = new T.Mesh(new T.ShapeGeometry(sh), M(0xffe2a8, { side: T.DoubleSide })); sail.position.set(.1, .7, 0); g.add(sail);
+      const x = lake[0] + 2.5, z = lake[1] - 2; g.position.set(x, -.3, z); scene.add(g); floaters.push({ fn: t => { g.position.y = -.3 + Math.sin(t * 1.3) * .12; g.rotation.z = Math.sin(t * 1.1) * .06; g.rotation.y = .4 + Math.sin(t * .2) * .2; } }); }
+    // L15 Where Have All the Frogs Gone?: lily pads and frogs on the lake
+    for (let i = 0; i < 7; i++) { const a = r() * 6.283, rr = 2 + r() * (lake[2] - 3), x = lake[0] + Math.cos(a) * rr, z = lake[1] + Math.sin(a) * rr; if (Math.hypot(x - lake[0] - 2.5, z - lake[1] + 2) < 3) continue;
+      const pad = new T.Mesh(new T.CircleGeometry(.9 + r() * .5, 18, .3, 5.9), M(0x4f9a3a, { side: T.DoubleSide })); pad.rotation.x = -Math.PI / 2; pad.rotation.z = r() * 6; pad.position.set(x, -.28, z); scene.add(pad);
+      if (i % 2 === 0) { const f = new T.Group(), sk = M(i % 4 ? 0x5fae3a : 0x8a7a3a); const body = ball(.42, sk, 12); body.scale.set(1, .7, 1.2); body.position.y = .3; f.add(body);
+        [-1, 1].forEach(sg => { const e = ball(.13, M(0xffffff), 8); e.position.set(sg * .2, .58, .28); f.add(e); const pu = ball(.06, M(0x111111), 6); pu.position.set(sg * .2, .6, .39); f.add(pu); });
+        f.position.set(x, -.28, z); f.rotation.y = r() * 6; scene.add(f); const ph = r() * 6; floaters.push({ fn: t => { const hop = Math.max(0, Math.sin(t * 1.7 + ph)); f.position.y = -.28 + hop * hop * .35; } }); } }
+    // L9 Snake Hunt: the glass tank, its screen knocked off, the garter snake curled outside
+    { const p = spot(5, 16, 34); if (p) { const g = new T.Group(), glass = new T.MeshPhysicalMaterial({ color: 0xcff4ff, transparent: true, opacity: .25, roughness: .05, depthWrite: false });
+      const t = box(4, 2.4, 2.6, glass); t.position.y = 1.4; g.add(t); const base = box(4.2, .3, 2.8, M(0x5a3a2a)); base.position.y = .15; g.add(base);
+      const scr = box(4, .08, 2.6, M(0x9aa0a8, { metalness: .5, wireframe: false, transparent: true, opacity: .8 })); scr.position.set(2.6, .9, 0); scr.rotation.z = -1.1; g.add(scr);
+      const sn = M(0x3f7a3a, { roughness: .4 }); for (let k = 0; k < 3; k++) { const ring = new T.Mesh(new T.TorusGeometry(.9 - k * .22, .18, 8, 24), sn); ring.rotation.x = Math.PI / 2; ring.position.set(-3.4, .2 + k * .3, 1); g.add(ring); }
+      const head = ball(.24, sn, 10); head.scale.set(1, .8, 1.4); head.position.set(-3.4, 1.15, 1.5); g.add(head); const stripe = new T.Mesh(new T.TorusGeometry(.9, .06, 6, 24), M(0xf2d24a)); stripe.rotation.x = Math.PI / 2; stripe.position.set(-3.4, .38, 1); g.add(stripe);
+      g.rotation.y = r() * 6; put(g, p[0], p[1]); } }
+    // L10 Maria Tallchief: a music box with a dancer turning on top
+    { const p = spot(5, 16, 40); if (p) { const g = new T.Group(), bx = box(3, 1.6, 2.2, M(0xe88ab0, { roughness: .4 })); bx.position.y = .8; g.add(bx);
+      const lid = box(3, .2, 2.2, M(0xe88ab0)); lid.position.set(0, 2.3, -1.3); lid.rotation.x = -1.2; g.add(lid); const trim = box(3.1, .12, 2.3, gold); trim.position.y = 1.62; g.add(trim);
+      put(g, p[0], p[1]); const dz = new T.Group(); const tutu = new T.Mesh(new T.ConeGeometry(.75, .5, 16, 1, true), M(0xfff0f6, { side: T.DoubleSide })); tutu.position.y = .45; dz.add(tutu);
+      const body = cyl(.12, .16, .9, M(0xffffff)); body.position.y = .9; dz.add(body); const hd = ball(.17, M(0xf2c8a8), 10); hd.position.y = 1.45; dz.add(hd); const leg = cyl(.05, .04, .6, M(0xf2c8a8)); leg.position.y = .1; dz.add(leg);
+      const arm = cyl(.035, .035, 1, M(0xf2c8a8)); arm.rotation.z = Math.PI / 2; arm.position.y = 1.15; dz.add(arm);
+      dz.position.set(p[0], hgt(p[0], p[1]) + 1.7, p[1]); scene.add(dz); floaters.push({ fn: (t, dt) => { dz.rotation.y += dt * 1.6; } }); } }
+    // L11 Strange Storms: a haboob, a whirl of dust
+    { const p = spot(6, 22, 44); if (p) { const g = new T.Group(), dust = new T.MeshStandardMaterial({ color: 0xc89a5a, transparent: true, opacity: .42, roughness: 1, depthWrite: false, side: T.DoubleSide });
+      for (let k = 0; k < 6; k++) { const ring = new T.Mesh(new T.TorusGeometry(.8 + k * .55, .35 + k * .08, 8, 22), dust); ring.rotation.x = Math.PI / 2; ring.position.set(Math.sin(k) * .4, .6 + k * 1.3, Math.cos(k) * .4); g.add(ring); }
+      g.position.set(p[0], hgt(p[0], p[1]), p[1]); scene.add(g); floaters.push({ fn: (t, dt) => { g.rotation.y += dt * 2.4; g.children.forEach((c, k) => { c.position.x = Math.sin(t * 2 + k) * .5; }); } }); } }
+    // L12 Earth on the Move: the crust split into plates, glowing between the cracks
+    { const p = spot(7, 18, 44); if (p) { const g = new T.Group(), lava = new T.Mesh(new T.CircleGeometry(4.6, 20), new T.MeshStandardMaterial({ color: 0x331008, emissive: 0xff5a1a, emissiveIntensity: 1.2 })); lava.rotation.x = -Math.PI / 2; lava.position.y = .05; g.add(lava);
+      for (let k = 0; k < 5; k++) { const a = k / 5 * 6.283, sl = cyl(1.9, 2.1, .6, M([0x8a6a4a, 0x7a5a3a, 0x9a7a52][k % 3], { flatShading: true, roughness: .9 }), 5); sl.position.set(Math.cos(a) * 2.3, .3 + (k % 2) * .25, Math.sin(a) * 2.3); sl.rotation.set((r() - .5) * .25, r() * 3, (r() - .5) * .25); g.add(sl); }
+      put(g, p[0], p[1]); } }
+    // L13 In the Grip of Ice: the Endurance, stuck in an ice floe
+    { const p = spot(7, 20, 46); if (p) { const g = new T.Group(), ice = M(0xe8f6ff, { roughness: .25, flatShading: true }), ice2 = M(0xa8d8f0, { roughness: .2, flatShading: true });
+      const floe = new T.Mesh(new T.CylinderGeometry(4.8, 5.2, .6, 9), ice); floe.position.y = .3; g.add(floe);
+      const ship = new T.Group(); const hull = box(5, 1.3, 1.6, M(0x3a2a22)); hull.position.y = .9; ship.add(hull); const deck = box(4.6, .15, 1.4, M(0xb08a5a)); deck.position.y = 1.6; ship.add(deck);
+      [-1.6, 0, 1.6].forEach((x, k) => { const m = cyl(.07, .09, 4.2 - k * .3, M(0x5a4030)); m.position.set(x, 3.6, 0); ship.add(m); const yard = cyl(.04, .04, 1.6, M(0x5a4030)); yard.rotation.x = Math.PI / 2; yard.position.set(x, 4.4 - k * .2, 0); ship.add(yard); });
+      ship.rotation.z = .16; ship.rotation.x = -.08; ship.position.y = .2; g.add(ship);
+      for (let k = 0; k < 9; k++) { const sh = new T.Mesh(new T.ConeGeometry(.35 + r() * .4, 1 + r() * 1.8, 5), k % 2 ? ice : ice2); const a = r() * 6.283, rr = 2.6 + r() * 2; sh.position.set(Math.cos(a) * rr, .9, Math.sin(a) * rr); sh.rotation.set((r() - .5) * .6, r() * 3, (r() - .5) * .6); g.add(sh); }
+      g.rotation.y = r() * 6; put(g, p[0], p[1], .1); } }
+    // L14 Busy Bees: a straw beehive on a post, bees buzzing round it
+    { const p = spot(5, 16, 40); if (p) { const g = new T.Group(), straw = M(0xe0a83a, { roughness: .85 }); const post = cyl(.18, .22, 2.2, M(0x6a4a2a)); post.position.y = 1.1; g.add(post);
+      const shelf = cyl(1.5, 1.5, .2, M(0x6a4a2a), 10); shelf.position.y = 2.3; g.add(shelf);
+      for (let k = 0; k < 5; k++) { const ring = new T.Mesh(new T.TorusGeometry(1.2 - k * .2, .3, 8, 20), straw); ring.rotation.x = Math.PI / 2; ring.position.y = 2.6 + k * .42; g.add(ring); }
+      const door = new T.Mesh(new T.CircleGeometry(.28, 12), M(0x2a1a0a)); door.position.set(0, 2.75, 1.42); g.add(door);
+      const flower = M(0xff7ab0); for (let k = 0; k < 8; k++) { const fl = ball(.28, k % 2 ? flower : M(0xfff07a), 8); const a = k / 8 * 6.283; fl.position.set(Math.cos(a) * 2.6, .5, Math.sin(a) * 2.6); g.add(fl); const st = cyl(.04, .04, .5, M(0x3f8a3a)); st.position.set(Math.cos(a) * 2.6, .25, Math.sin(a) * 2.6); g.add(st); }
+      put(g, p[0], p[1]); const by = hgt(p[0], p[1]) + 3.4, bm = M(0xffd02a, { emissive: 0x332200 });
+      for (let k = 0; k < 9; k++) { const b = ball(.13, bm, 8); b.scale.set(1.3, 1, 1); scene.add(b); const R = 1.6 + r() * 1.6, sp = (r() < .5 ? -1 : 1) * (1.6 + r() * 1.4), ph = r() * 6, h0 = r() * 2 - 1;
+        floaters.push({ fn: t => { const a = t * sp + ph; b.position.set(p[0] + Math.cos(a) * R, by + h0 + Math.sin(t * 3 + ph) * .4, p[1] + Math.sin(a) * R); } }); } } }
+    // fireflies and floating lanterns over the meadow
+    for (let i = 0; i < 26; i++) { const a = r() * 6.283, rr = 8 + r() * 42, x = Math.cos(a) * rr, z = Math.sin(a) * rr, y0 = hgt(x, z) + 1.5 + r() * 5, sp = RU.sprite(i % 3 ? 0xfff2a0 : 0xffb070, i % 3 ? 1.2 : 2.2, .8); sp.position.set(x, y0, z); scene.add(sp); const ph = r() * 6;
+      floaters.push({ fn: t => { sp.position.y = y0 + Math.sin(t * .9 + ph) * .7; sp.position.x = x + Math.sin(t * .4 + ph) * .8; sp.material.opacity = .45 + .4 * Math.sin(t * 2.2 + ph * 3); } }); }
+    nameBlocks(deco, hgt, 'FABLE', [0xffd23f, 0xff8a6a, 0xfff4dc, 0x9fd4ff, 0xc9a8ff]);
+  }
+
+  /* Planet Dynamo: a sunny canyon of machines. Wind turbines and a water mill turn,
+     a ball rolls down a ramp, a giant battery, a slingshot, solar panels and a speedometer. */
+  function dynamoWorld(scene, deco, floaters, hgt, free, r, lake) {
+    const { M, put, spot, box, cyl, ball } = kitOf(scene, deco, hgt, free, r);
+    const white = M(0xf4f2ee, { roughness: .4 }), steel = M(0x9aa3b0, { metalness: .6, roughness: .35 }), dark = M(0x2a2f3a, { roughness: .5 });
+    // wind turbines on the high ground
+    const highs = []; for (let n = 0; n < 500 && highs.length < 5; n++) { const a = r() * 6.283, rr = 24 + r() * 26, x = Math.cos(a) * rr, z = Math.sin(a) * rr; if (!free(x, z, 5) || hgt(x, z) < 1.2 || highs.some(q => Math.hypot(q[0] - x, q[1] - z) < 14)) continue; highs.push([x, z]); }
+    highs.forEach(([x, z], i) => { const g = new T.Group(), H = 13 + r() * 4; const tw = cyl(.32, .6, H, white); tw.position.y = H / 2; g.add(tw);
+      const nac = box(1.2, 1, 2.4, white); nac.position.y = H + .3; g.add(nac); g.rotation.y = .6; put(g, x, z);
+      const hub = new T.Group(); hub.position.set(x + Math.sin(.6) * 1.3, hgt(x, z) + H + .3, z + Math.cos(.6) * 1.3); hub.rotation.y = .6; scene.add(hub); const cap = ball(.35, white, 10); hub.add(cap);
+      const spin = new T.Group(); hub.add(spin); for (let k = 0; k < 3; k++) { const bl = box(.5, 6.4, .12, white); bl.position.y = 3.2; const arm = new T.Group(); arm.rotation.z = k / 3 * 6.283; arm.add(bl); spin.add(arm); }
+      hub.traverse(m => { if (m.isMesh) m.castShadow = true; }); const sp = 1.2 + r() * .6; floaters.push({ fn: (t, dt) => { spin.rotation.z += dt * sp; } }); });
+    // the water mill at the edge of the river
+    { const a = -.6, x = lake[0] + Math.cos(a) * (lake[2] + .6), z = lake[1] + Math.sin(a) * (lake[2] + .6), g = new T.Group(); const house = box(3.6, 3, 3, M(0xc8603a)); house.position.set(2.4, 1.5, 0); g.add(house);
+      const roof = new T.Mesh(new T.ConeGeometry(3, 1.6, 4), M(0x6a3a2a)); roof.rotation.y = Math.PI / 4; roof.position.set(2.4, 3.8, 0); g.add(roof); g.rotation.y = -a; put(g, x, z);
+      const wheel = new T.Group(), wood = M(0x7a5232); const rim = new T.Mesh(new T.TorusGeometry(2.2, .14, 8, 28), wood); wheel.add(rim);
+      for (let k = 0; k < 10; k++) { const pd = box(.2, .9, 1.1, wood); const an = k / 10 * 6.283; pd.position.set(Math.cos(an) * 2.2, Math.sin(an) * 2.2, 0); pd.rotation.z = an; wheel.add(pd); const sp = box(.1, 2.2, .1, wood); sp.position.set(Math.cos(an) * 1.1, Math.sin(an) * 1.1, 0); sp.rotation.z = an + Math.PI / 2; wheel.add(sp); }
+      const hold = new T.Group(); hold.position.set(x - Math.cos(a) * .4, .9, z - Math.sin(a) * .4); hold.rotation.y = -a + Math.PI / 2; scene.add(hold); hold.add(wheel); wheel.traverse(m => { if (m.isMesh) m.castShadow = true; });
+      floaters.push({ fn: (t, dt) => { wheel.rotation.z -= dt * .9; } }); }
+    // a ramp with a ball that rolls down, again and again (a push, a slope, friction slowing it)
+    { const p = spot(7, 16, 40); if (p) { const g = new T.Group(), L = 9, tilt = .26; const ramp = box(L, .35, 1.6, M(0xf2c04a)); ramp.rotation.z = tilt; ramp.position.y = Math.sin(tilt) * L / 2 + .3; g.add(ramp);
+      const lip1 = box(L, .4, .12, M(0x3a6ac8)); lip1.position.set(0, ramp.position.y + .3, .8); lip1.rotation.z = tilt; g.add(lip1); const lip2 = lip1.clone(); lip2.position.z = -.8; g.add(lip2);
+      const leg = cyl(.12, .12, Math.sin(tilt) * L + .5, steel); leg.position.set(L / 2 * Math.cos(tilt) - .3, (Math.sin(tilt) * L + .5) / 2, 0); g.add(leg);
+      const run = box(8, .1, 1.6, M(0xe8e0cc)); run.position.set(-L / 2 * Math.cos(tilt) - 4, .1, 0); g.add(run);
+      for (let k = 0; k < 5; k++) { const mk = box(.08, .12, 1.7, dark); mk.position.set(-L / 2 * Math.cos(tilt) - 1 - k * 1.6, .14, 0); g.add(mk); }
+      const rot = r() * 6; g.rotation.y = rot; put(g, p[0], p[1]); const bl = ball(.5, M(0xe8423a, { roughness: .3 }), 16); scene.add(bl); bl.castShadow = true;
+      const top = new T.Vector3(L / 2 * Math.cos(tilt) - .5, Math.sin(tilt) * L + .9, 0), bot = new T.Vector3(-L / 2 * Math.cos(tilt), .85, 0), end = new T.Vector3(-L / 2 * Math.cos(tilt) - 7.2, .6, 0), loc = new T.Vector3(), base = new T.Vector3(p[0], hgt(p[0], p[1]), p[1]);
+      floaters.push({ fn: t => { const u = (t % 6) / 6; if (u < .45) loc.lerpVectors(top, bot, (u / .45) ** 2); else if (u < .85) { const k = (u - .45) / .4; loc.lerpVectors(bot, end, 1 - (1 - k) ** 2); } else loc.copy(end);
+        loc.y = Math.max(loc.y, .6); bl.position.copy(loc).applyAxisAngle(new T.Vector3(0, 1, 0), rot).add(base); bl.rotation.z = -u * 18; } }); } }
+    // a giant battery: chemical potential energy
+    { const p = spot(5, 14, 40); if (p) { const g = new T.Group(); const body = cyl(1.4, 1.4, 4.2, M(0x23262e, { roughness: .35 }), 24); body.position.y = 2.1; g.add(body);
+      const top = cyl(1.42, 1.42, 1.4, M(0xd8872a, { metalness: .5, roughness: .3 }), 24); top.position.y = 4.9; g.add(top); const nub = cyl(.45, .45, .5, steel, 16); nub.position.y = 5.85; g.add(nub);
+      const plus = box(.9, .2, .06, M(0xffffff)); plus.position.set(0, 3.4, 1.43); g.add(plus); const plus2 = box(.2, .9, .06, M(0xffffff)); plus2.position.set(0, 3.4, 1.43); g.add(plus2);
+      g.rotation.y = r() * 6; put(g, p[0], p[1]); } }
+    // a slingshot pulled back: elastic potential energy
+    { const p = spot(5, 14, 40); if (p) { const g = new T.Group(), wood = M(0x8a5a32); const stem = cyl(.28, .34, 3, wood); stem.position.y = 1.5; g.add(stem);
+      [-1, 1].forEach(sg => { const arm = cyl(.22, .26, 2.6, wood); arm.position.set(sg * .7, 3.9, 0); arm.rotation.z = -sg * .38; g.add(arm); });
+      const stone = ball(.42, M(0x8a8a92, { flatShading: true }), 7); stone.position.set(0, 3.9, -2.4); g.add(stone);
+      [-1, 1].forEach(sg => { const a = new T.Vector3(sg * 1.2, 5, 0), b = stone.position, mid = a.clone().add(b).multiplyScalar(.5), len = a.distanceTo(b); const band = cyl(.07, .07, len, M(0xd8423a), 6); band.position.copy(mid); band.lookAt(b); band.rotateX(Math.PI / 2); g.add(band); });
+      g.rotation.y = r() * 6; put(g, p[0], p[1]); } }
+    // rows of solar panels: light from the sun
+    { const p = spot(8, 18, 44); if (p) { const g = new T.Group(), pan = M(0x1f3a8a, { metalness: .6, roughness: .2, emissive: 0x0a1440, emissiveIntensity: .4 });
+      for (let k = 0; k < 8; k++) { const x = (k % 4) * 2.6 - 3.9, z = (k / 4 | 0) * 3 - 1.5; const st = cyl(.08, .08, 1.2, steel); st.position.set(x, .6, z); g.add(st); const pl = box(2.2, .1, 1.6, pan); pl.position.set(x, 1.25, z); pl.rotation.x = -.5; g.add(pl); }
+      g.rotation.y = r() * 6; put(g, p[0], p[1]); } }
+    // a giant speedometer, its needle swinging
+    { const p = spot(5, 14, 36); if (p) { const g = new T.Group(); const post = cyl(.2, .25, 2.6, steel); post.position.y = 1.3; g.add(post);
+      const dial = cyl(2, 2, .3, M(0xfdfaf0), 32); dial.rotation.x = Math.PI / 2; dial.position.y = 4.4; g.add(dial); const rim = new T.Mesh(new T.TorusGeometry(2, .18, 8, 32), M(0x3a6ac8)); rim.position.y = 4.4; g.add(rim);
+      for (let k = 0; k <= 8; k++) { const an = Math.PI * 1.15 - k / 8 * Math.PI * 1.3, tk = box(.08, .4, .05, k > 6 ? M(0xe8423a) : dark); tk.position.set(Math.cos(an) * 1.6, 4.4 + Math.sin(an) * 1.6, .18); tk.rotation.z = an - Math.PI / 2; g.add(tk); }
+      const ang = r() * 6; g.rotation.y = ang; put(g, p[0], p[1]); const nd = new T.Group(); nd.position.set(p[0], hgt(p[0], p[1]) + 4.4, p[1]); nd.rotation.y = ang; scene.add(nd);
+      const needle = box(.1, 1.5, .05, M(0xe8423a)); needle.position.set(0, .75, .22); const piv = new T.Group(); piv.add(needle); nd.add(piv); const hubc = cyl(.18, .18, .2, dark); hubc.rotation.x = Math.PI / 2; hubc.position.z = .22; nd.add(hubc);
+      floaters.push({ fn: t => { piv.rotation.z = .9 - (Math.sin(t * .7) * .5 + .5) * 1.9; } }); } }
+    // boulders and tumbled rocks along the canyon
+    for (let i = 0; i < 18; i++) { const p = spot(3, 12, 52, 60); if (!p) continue; const s = .6 + r() * 1.4, b = new T.Mesh(new T.DodecahedronGeometry(s, 0), M([0xb8603a, 0xd8904a, 0x8a4a32][i % 3], { flatShading: true, roughness: .95 })); b.rotation.set(r() * 3, r() * 3, r() * 3); put(b, p[0], p[1], s * .4); }
+    nameBlocks(deco, hgt, 'DYNAMO', [0xffd23f, 0x2ac0c8, 0xfff4dc, 0xe8423a, 0x9fd4ff, 0xf0a860]);
   }
   const def = id => DEFS[id];
   const avail = D => D.builds.filter(b => !b.L || b.L <= WORDS_NOW);
@@ -7981,7 +8486,7 @@ const COLONY = (() => {
 
   /* ---------- scenery ---------- */
   function buildWorld(id) {
-    const D = def(id), Lk = D.look, scene = new T.Scene(), N = makeNoise(id === 'nimbus' ? 31 : 57);
+    const D = def(id), Lk = D.look, scene = new T.Scene(), N = makeNoise({ nimbus: 31, fable: 83, dynamo: 19 }[id] || 57);
     // soft sky: a vertical gradient dome, painted once
     const skyM = new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, fog: false, vertexShader: 'varying vec3 vp;void main(){vp=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
       fragmentShader: `varying vec3 vp;void main(){float y=vp.y;vec3 c=mix(vec3(${Lk.sky[0]}),vec3(${Lk.sky[1]}),smoothstep(0.,.75,y));c=mix(vec3(${Lk.sky[2]}),c,smoothstep(-.2,.05,y));gl_FragColor=vec4(c,1.);}` });
@@ -7990,9 +8495,10 @@ const COLONY = (() => {
     scene.add(new T.HemisphereLight(...Lk.hemi));
     const sun = new T.DirectionalLight(Lk.sun[0], Lk.sun[1]); sun.position.set(...Lk.sun[2]); sun.castShadow = QUAL.level >= 1; sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left: -48, right: 48, top: 48, bottom: -48, near: 5, far: 160 }); sun.shadow.bias = -.0008; sun.shadow.autoUpdate = false; sun.shadow.needsUpdate = true; scene.add(sun);
     // ground: rolling mossy plain with a lake, falling away into mist at the edges
-    const lake = D.lake, hgt = (x, z) => { const r = Math.hypot(x, z), dl = Math.hypot(x - lake[0], z - lake[1]); let y = (N.fbm(x * .04 + 2, z * .04, 3) - .45) * 2.2 + Math.max(0, r - AREA) * .5 + Math.max(0, r - AREA - 10) * 1.4; if (Lk.paper) { const u = y / .75, f = u - Math.floor(u); y = .75 * (Math.floor(u) + RU.smooth(.78, 1, f)); } if (dl < lake[2] + 3) y = lerp(-1.2, y, RU.smooth(lake[2] - 1, lake[2] + 3, dl)); return y; };
+    const lake = D.lake, hgt = (x, z) => { const r = Math.hypot(x, z), dl = Math.hypot(x - lake[0], z - lake[1]); let y = (N.fbm(x * .04 + 2, z * .04, 3) - .45) * (Lk.amp || 2.2) + Math.max(0, r - AREA) * .5 + Math.max(0, r - AREA - 10) * 1.4; if (Lk.paper) { const u = y / .75, f = u - Math.floor(u); y = .75 * (Math.floor(u) + RU.smooth(.78, 1, f)); } if (dl < lake[2] + 3) y = lerp(-1.2, y, RU.smooth(lake[2] - 1, lake[2] + 3, dl)); return y; };
     const g = new T.PlaneGeometry(240, 240, 120, 120); g.rotateX(-Math.PI / 2); const p = g.attributes.position, col = new Float32Array(p.count * 3), c = new T.Color(), [cA, cB, cC, cR, cS] = Lk.ground.map(x => new T.Color(x));
-    for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), y = hgt(x, z); p.setY(i, y); const n = N.fbm(x * .09, z * .09 + 5, 3); c.copy(cA).lerp(cB, n).lerp(cC, Math.max(0, n - .6) * 2); if (y > 3) c.lerp(cR, clamp((y - 3) / 10, 0, .8)); if (Lk.paper) { const lv = Math.floor((y + 3) / .75); c.copy(lv % 2 ? cA : cB).lerp(cC, N.fbm(x * .05, z * .05, 2) * .45); if (y < -.6) c.lerp(cR, .5); const dl2 = Math.hypot(x - lake[0], z - lake[1]); if (dl2 < lake[2] + 2.5) c.lerp(cS, RU.smooth(lake[2] + 2.5, lake[2] - .5, dl2) * .85); } else if (Math.hypot(x - lake[0], z - lake[1]) < lake[2] + 1.5) c.lerp(cS, .7); col.set([c.r, c.g, c.b], i * 3); }
+    for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), y = hgt(x, z); p.setY(i, y); const n = N.fbm(x * .09, z * .09 + 5, 3); c.copy(cA).lerp(cB, n).lerp(cC, Math.max(0, n - .6) * 2); if (y > 3) c.lerp(cR, clamp((y - 3) / 10, 0, .8)); if (Lk.canyon) { const BN = [cA, cB, cC, cB, cR], u2 = (y + 4) / 1.1 + N.fbm(x * .03, z * .03, 2) * .8, lv = Math.floor(u2), f2 = RU.smooth(.55, 1, u2 - lv); c.copy(BN[((lv % 5) + 5) % 5]).lerp(BN[(((lv + 1) % 5) + 5) % 5], f2).lerp(cB, N.fbm(x * .07, z * .07, 2) * .3); const dl3 = Math.hypot(x - lake[0], z - lake[1]); if (dl3 < lake[2] + 3.5) c.lerp(cS, RU.smooth(lake[2] + 3.5, lake[2], dl3)); }
+      if (Lk.paper) { const lv = Math.floor((y + 3) / .75); c.copy(lv % 2 ? cA : cB).lerp(cC, N.fbm(x * .05, z * .05, 2) * .45); if (y < -.6) c.lerp(cR, .5); const dl2 = Math.hypot(x - lake[0], z - lake[1]); if (dl2 < lake[2] + 2.5) c.lerp(cS, RU.smooth(lake[2] + 2.5, lake[2] - .5, dl2) * .85); } else if (Math.hypot(x - lake[0], z - lake[1]) < lake[2] + 1.5) c.lerp(cS, .7); col.set([c.r, c.g, c.b], i * 3); }
     g.setAttribute('color', new T.BufferAttribute(col, 3)); g.computeVertexNormals();
     let gmap = null;
     if (Lk.paper) { const cv = document.createElement('canvas'); cv.width = cv.height = 256; const x2 = cv.getContext('2d'); x2.fillStyle = '#ffffff'; x2.fillRect(0, 0, 256, 256);
@@ -8003,7 +8509,7 @@ const COLONY = (() => {
     const water = new T.Mesh(new T.CircleGeometry(lake[2] + 1, 40), new T.MeshStandardMaterial({ color: Lk.water, roughness: Lk.paper ? .12 : .08, metalness: Lk.paper ? 0 : .15, transparent: true, opacity: Lk.paper ? .97 : .88 })); water.rotation.x = -Math.PI / 2; water.position.set(lake[0], -.35, lake[1]); scene.add(water);
     // decoration: trees, bushes and rocks from the kit, merged into a few meshes
     const deco = new T.Group(); scene.add(deco); const r = RU.rng(7);
-    const free = (x, z, pad = 6) => avail(D).every(b => Math.hypot(x - b.at[0], z - b.at[1]) > pad + 3) && Math.hypot(x - lake[0], z - lake[1]) > lake[2] + 3 && Math.hypot(x - 4, z - 13) > 6 && [...D.crystals, ...D.stones].every(q => Math.hypot(x - q[0], z - q[1]) > 3.5);
+    const free = (x, z, pad = 6) => avail(D).every(b => Math.hypot(x - b.at[0], z - b.at[1]) > pad + 3) && Math.hypot(x - lake[0], z - lake[1]) > lake[2] + 3 && Math.hypot(x - 4, z - 13) > 6 && Math.hypot(x + 5, z - 15) > 9 && [...D.crystals, ...D.stones].every(q => Math.hypot(x - q[0], z - q[1]) > 3.5);
     for (let i = 0, n = 0; Lk.deco.length && i < 46 && n < 600; n++) { const a = r() * 6.283, rr = 12 + r() * (AREA + 8), x = Math.cos(a) * rr, z = Math.sin(a) * rr; if (!free(x, z)) continue;
       const k = Lk.deco[i % Lk.deco.length], s = k.includes('tree') ? 2.4 + r() * 2.2 : k.includes('rock_large') ? 2 + r() * 2 : .8 + r() * .8;
       const m = ASSET.get(k, { size: s }); m.position.set(x, hgt(x, z) - .05, z); m.rotation.y = r() * 6; deco.add(m); i++; }
@@ -8016,7 +8522,9 @@ const COLONY = (() => {
         if (fl) { scene.add(b); floaters.push({ b, y: b.position.y, ph: r() * 6 }); } else deco.add(b); i++; }
       // the planet's name spelled in blocks by the landing pad
       'LEXI'.split('').forEach((ch, i) => { const b = letterBlock(ch, [0xffd23f, 0xff8fb8, 0x7affc8, 0x9fd4ff][i], 2.2); const x = -13 + i * 2.5, z = 15; b.position.set(x, hgt(x, z) + .8, z); b.rotation.y = .15 * (i - 1.5); b.castShadow = true; deco.add(b); }); }
-    if (Lk.paper) notebookWorld(scene, deco, floaters, hgt, free, r, lake);
+    if (Lk.paper) notebookWorld(scene, deco, floaters, hgt, free, r, lake, D.name);
+    if (Lk.story) storyWorld(scene, deco, floaters, hgt, free, r, lake);
+    if (Lk.canyon) dynamoWorld(scene, deco, floaters, hgt, free, r, lake);
     bakeStatic(deco);
     // mist puffs drifting over the plain
     const mist = []; for (let i = 0; i < 10; i++) { const a = i / 10 * 6.283 + r(), rr = 95 + r() * 30, sp = RU.sprite(Lk.mist, 50 + r() * 30, .55); sp.material.blending = T.NormalBlending; sp.position.set(Math.cos(a) * rr, 14 + r() * 14, Math.sin(a) * rr); scene.add(sp); mist.push(sp); }
@@ -8310,7 +8818,7 @@ const COLONY = (() => {
       if (s.pop > 0) { s.pop = Math.max(0, s.pop - dt * 2.5); s.M.g.scale.setScalar(1 + Math.sin(s.pop * Math.PI) * .1); }
       if (s.bp.g.visible) { const isNext = nextBuild(C.id) === s.b; s.bp.beam.visible = isNext; s.bp.beam.position.y = 8.5 + Math.sin(t * 3) * .4; s.bp.beam.rotation.y += dt * 2; s.bp.ring.material.opacity = isNext ? .6 + .3 * Math.sin(t * 4) : .25; s.bp.ghost.material.opacity = isNext ? .35 : .12; s.bp.ghost.rotation.y += dt * .2; }
       if (s.M.u.drop) s.M.u.drop.position.y = 9 + Math.sin(t * 3) * .2; if (s.M.u.blades && C.c.built[s.b.id]) s.M.u.blades.rotation.z -= dt * 2.4; if (s.M.u.spin) s.M.u.spin.rotation.y += dt * 2; if (s.M.u.book) s.M.u.book.position.y = 7.3 + Math.sin(t * 2) * .25; }
-    for (const f of W.floaters) { if (f.orbit) { f.a += dt * f.sp; f.b.position.set(Math.cos(f.a) * f.R + f.cx, f.y + Math.sin(t * .7 + f.ph) * 1.2, Math.sin(f.a) * f.R + f.cz); f.b.rotation.set(0, -f.a - (f.sp > 0 ? 0 : Math.PI), Math.sin(t + f.ph) * .25 - .3 * Math.sign(f.sp)); continue; } f.b.position.y = f.y + Math.sin(t * .8 + f.ph) * .6; f.b.rotation.y += dt * .15; }
+    for (const f of W.floaters) { if (f.fn) { f.fn(t, dt); continue; } if (f.orbit) { f.a += dt * f.sp; f.b.position.set(Math.cos(f.a) * f.R + f.cx, f.y + Math.sin(t * .7 + f.ph) * 1.2, Math.sin(f.a) * f.R + f.cz); f.b.rotation.set(0, -f.a - (f.sp > 0 ? 0 : Math.PI), Math.sin(t + f.ph) * .25 - .3 * Math.sign(f.sp)); continue; } f.b.position.y = f.y + Math.sin(t * .8 + f.ph) * .6; f.b.rotation.y += dt * .15; }
     for (const q of C.crystals) if (!q.taken) q.halo.material.opacity = .3 + .2 * Math.sin(t * 3 + q.x);
     for (const q of C.stones) if (!q.done) q.screen.material.emissiveIntensity = 1.2 + Math.sin(t * 4 + q.z) * .5;
     W.mist.forEach((m, i) => { m.position.x += Math.sin(t * .05 + i) * dt * .8; });
@@ -8344,8 +8852,9 @@ const COLONY = (() => {
    hoverbike shed he flies to new planets and builds colonies there.
    ========================================================= */
 const PLANETS = [
-  { id: 'lexi', name: 'Lexi', ic: '📖', subIc: '📚', subject: 'Vocabulary', get topic() { return `Lessons 8–${WORDS_NOW}`; }, col: ['#ffe2c4', '#f0a070', '#8a4fb8'], spots: 'rgba(90,50,140,.4)', own: true, bands: ['#fff3e0', '#ffd0a8', '#a070d0'] },
-  { id: 'syntax', name: 'Syntax', ic: '🧩', subIc: '✏️', subject: 'Grammar', topic: 'Units 6–10', col: ['#d8fff1', '#5fc9b4', '#2f5f9e'], spots: 'rgba(30,70,120,.35)', own: true, bands: ['#eafff7', '#9fe6d2', '#4a7fc0'] },
+  { id: 'lexi', name: 'Lexi', ic: '📖', subIc: '✏️', subject: 'English', topic: 'Vocab L8–15 · Grammar U6–10', col: ['#fffaf0', '#f3e3b8', '#3f5fb8'], spots: 'rgba(60,90,190,.35)', own: true, bands: ['#fffaf0', '#f0e2c0', '#7f9fe0'] },
+  { id: 'fable', name: 'Fable', ic: '📕', subIc: '📖', subject: 'Reading', topic: 'Journeys stories L8–15', col: ['#ffd9a8', '#c8743e', '#3a2a6a'], spots: 'rgba(60,30,90,.4)', own: true, bands: ['#ffe8c8', '#e0905a', '#6a4aa0'] },
+  { id: 'dynamo', name: 'Dynamo', ic: '⚙️', subIc: '🔬', subject: 'Science', topic: 'Forces & energy', col: ['#fff0b8', '#e8913a', '#8a3a24'], spots: 'rgba(40,150,170,.45)', own: true, bands: ['#fff4cc', '#f0a860', '#b8502c'] },
   { id: 'nimbus', name: 'Nimbus', ic: '☁️', subIc: '🔬', subject: 'Science', topic: 'Air & water', col: ['#cfeeff', '#7fc4f0', '#3f86c9'], ring: false, old: true },
 ];
 /* old-review planets stay on the map only once he has been there */
@@ -8405,20 +8914,20 @@ const HOME = (() => {
     return cv;
   }
   function openTrip() {
-    if (STORY_BUSY || CUR || document.querySelector('.trip-menu')) return; audioInit(); SFX.tap();
+    if (STORY_BUSY || CUR || document.querySelector('.trip-menu')) return; audioInit(); SFX.tap(); mergeEnglish();
     const el = h('div', { class: 'trip-menu' }), close = () => el.remove();
     const cards = h('div', { class: 'tm-cards' });
     for (const p of planetsShown()) {
       const c = colonyOf(p.id), n = typeof COLONY !== 'undefined' ? COLONY.builtCount(p.id) : 0, tot = COLONY.total(p.id);
       cards.append(h('div', { class: 'tm-card' }, planetArt(p), h('b', {}, p.ic + ' ' + p.name), h('span', { class: 'tm-sub' }, `${p.subIc} ${p.subject} · ${p.topic}`),
         h('span', { class: 'tm-prog' }, h('i', { style: { width: (n / tot * 100) + '%' } })), h('small', {}, `🏗️ ${n} of ${tot} buildings` + (c.residents ? ` · 👩‍🚀 ${c.residents}` : '')),
-        p.id === 'syntax' ? h('button', { class: 'btn tm-board', onclick: () => masteryBoard() }, '📋 Mastery board') : null,
+        p.id === 'lexi' ? h('button', { class: 'btn tm-board', onclick: () => masteryBoard() }, '📋 Grammar board') : null,
         h('button', { class: 'btn orange tm-go', onclick: () => { close(); TRAVEL.start(p.id); } }, 'Fly! 🏍')));
     }
     { const uw = UW.progress(); cards.append(h('div', { class: 'tm-card uw' }, h('div', { class: 'pl-art uw-art', html: UW.art() }), h('b', {}, '🌑 The Underworld'), h('span', { class: 'tm-sub' }, '⚔️ The Glitch’s side of our planet'),
         h('span', { class: 'tm-prog' }, h('i', { style: { width: (uw.n / uw.tot * 100) + '%' } })), h('small', {}, uw.n ? `🏴 ${uw.n} of ${uw.tot} places won back` : 'Win back the land, stop by stop'),
         h('button', { class: 'btn red tm-go', onclick: () => { close(); UW.go(); } }, 'Go! 🏍'))); }
-    cards.append(h('div', { class: 'tm-card soon' }, h('div', { class: 'pl-art q' }, '?'), h('b', {}, 'More planets'), h('small', {}, 'Coming with new lessons')));
+    cards.append(h('div', { class: 'tm-card soon' }, h('div', { class: 'pl-art q' }, '?'), h('b', {}, '🔢 Math planet'), h('small', {}, 'Coming soon with the math review')));
     el.append(h('div', { class: 'tm-head' }, h('h2', {}, '🏍 Where to?'), h('div', { class: 'chip gem' }, '💎 ', S.gems || 0), h('button', { class: 'rm-x', 'aria-label': 'Close', onclick: () => { SFX.tap(); close(); } }, '✕')), cards, garage());
     document.body.append(el);
   }
