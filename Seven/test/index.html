@@ -8961,6 +8961,7 @@ const HOME = (() => {
     { const uw = UW.progress(); cards.append(h('div', { class: 'tm-card uw' }, h('div', { class: 'pl-art uw-art', html: UW.art() }), h('b', {}, '🌑 The Underworld'), h('span', { class: 'tm-sub' }, '⚔️ The Glitch’s side of our planet'),
         h('span', { class: 'tm-prog' }, h('i', { style: { width: (uw.n / uw.tot * 100) + '%' } })), h('small', {}, uw.n ? `🏴 ${uw.n} of ${uw.tot} places won back` : 'Win back the land, stop by stop'),
         h('button', { class: 'btn red tm-go', onclick: () => { close(); UW.go(); } }, 'Go! 🏍'))); }
+    cards.append(MOCK.card(close));
     cards.append(h('div', { class: 'tm-card soon' }, h('div', { class: 'pl-art q' }, '?'), h('b', {}, '🔢 Math planet'), h('small', {}, 'Coming soon with the math review')));
     el.append(h('div', { class: 'tm-head' }, h('h2', {}, '🏍 Where to?'), h('div', { class: 'chip gem' }, '💎 ', S.gems || 0), h('button', { class: 'rm-x', 'aria-label': 'Close', onclick: () => { SFX.tap(); close(); } }, '✕')), cards, garage());
     document.body.append(el);
@@ -9154,6 +9155,480 @@ function moreToggle(on) { const p = $('#morePop'); if (!p) return; p.classList.t
     h('button', { class: 'btn orange', style: { fontSize: '28px' }, onclick: go }, S.name ? 'Continue mission' : 'Start mission'));
   document.body.append(tc);
   setTimeout(() => { if (!matchMedia('(pointer:coarse)').matches) nameIn.focus(); }, 300);
+})();
+</script>
+<script>
+/* =========================================================
+   STAR ACADEMY · mock finals, laid out like the school's papers.
+   Every paper is put together fresh: different passage, items, numbers
+   and order. Typed answers are marked the way a teacher would
+   (key words, small spelling slips get half marks), out of 100.
+   ========================================================= */
+const MOCK = (() => {
+  const KEY = SAVE_KEY + '_mock';
+  const load = () => { try { return JSON.parse(localStorage.getItem(KEY) || 'null') || {}; } catch (e) { return {}; } };
+  const store = d => { try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) {} };
+  const rnd = a => a[Math.floor(Math.random() * a.length)];
+  const take = (a, n) => shuffle(a).slice(0, n);
+  const half = x => Math.round(x * 2) / 2;
+  const escH = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const blankHTML = q => escH(q).replace(/_{3,}/, '<span class="mx-gap">____</span>');
+
+  /* ---------- marking helpers ---------- */
+  const clean = s => String(s || '').toLowerCase().replace(/[’‘`´]/g, "'").replace(/[“”]/g, '"').replace(/\s+/g, ' ').trim();
+  const bare = s => clean(s).replace(/[.!?,;:"]/g, '').replace(/\s+/g, ' ').trim();
+  function lev(a, b) {
+    const m = a.length, n = b.length, d = Array.from({ length: m + 1 }, (_, i) => [i, ...Array(n).fill(0)]);
+    for (let j = 1; j <= n; j++) d[0][j] = j;
+    for (let i = 1; i <= m; i++) for (let j = 1; j <= n; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    return d[m][n];
+  }
+  const CONTR = [["isn't", 'is not'], ["aren't", 'are not'], ["i'm", 'i am'], ["he's", 'he is'], ["she's", 'she is'], ["it's", 'it is'], ["we're", 'we are'], ["they're", 'they are'], ["you're", 'you are'], ["don't", 'do not'], ["doesn't", 'does not'], ["can't", 'can not'], ['cannot', 'can not']];
+  const expand = s => { let t = ' ' + bare(s) + ' '; for (const [a, b] of CONTR) t = t.split(' ' + a + ' ').join(' ' + b + ' '); return t.trim(); };
+  const formatOK = s => { const t = String(s || '').trim(); return /^[A-Z"“]/.test(t) && /[.!?]["”]?$/.test(t); };
+  const wordsIn = s => bare(s).split(' ').filter(Boolean);
+  /* one word: right = full marks, one small slip in a longer word = half */
+  function markWord(ans, a, pts, alts = []) {
+    const got = bare(ans); if (!got) return { pts: 0, note: '' };
+    const ok = [a, ...alts].map(bare);
+    if (ok.includes(got)) return { pts, ok: true };
+    if (ok.some(x => x.length >= 5 && lev(got, x) === 1)) return { pts: half(pts / 2), note: 'Check the spelling' };
+    return { pts: 0 };
+  }
+  /* full-sentence answer: the key ideas of the model answer, plus a capital letter and an end mark */
+  const hit = (got, g) => g.some(k => got.some(w => w === k || (k.length > 4 && w.startsWith(k.slice(0, 5))) || (k.includes(' ') && got.join(' ').includes(k))));
+  function markIdeas(ans, groups, pts, model) {
+    const t = String(ans || '').trim(); if (!t) return { pts: 0 };
+    const got = wordsIn(t), n = groups.filter(g => hit(got, g)).length, r = n / groups.length;
+    let p = r >= .75 ? pts : r >= .5 ? half(pts * .66) : r > 0 ? half(pts * .33) : 0;
+    const notes = [];
+    if (p > 0 && !formatOK(t)) { p = Math.max(0, p - .5); notes.push('Start with a capital letter and end with a full stop'); }
+    if (p > 0 && got.length < 4) { p = Math.max(0, p - .5); notes.push('Answer in a full sentence'); }
+    if (r < .75) notes.unshift('Key ideas: ' + n + ' of ' + groups.length);
+    return { pts: p, ok: p === pts, note: notes.join(' · ') };
+  }
+  const ideasOf = a => keyWords(a).map(w => [w]);
+
+  /* ---------- English content ---------- */
+  const PASSAGES = [
+    { title: 'The Lost Kite', text: [
+      'Ben and his little sister Mia went to the beach on a windy Sunday. Ben brought his new red kite. Mia brought a bucket and a small shovel.',
+      'First, Ben ran along the sand and the kite rose high into the sky. Mia clapped and cheered. Then a strong gust of wind yanked the string out of Ben’s hands. The kite flew away over the sand dunes.',
+      'Ben felt discouraged. “It’s gone,” he said. Mia did not give up. She took his hand, and they walked along the beach together. After a long search, they found the kite stuck in a tall tree near a café. The owner of the café brought a ladder and helped them get it down.',
+      'To say thank you, Ben and Mia bought two glasses of lemonade from the café. They sat in the shade and watched the waves until sunset.'],
+      qs: [['Who went to the beach?', 'Ben and his sister Mia', ['Ben and his friend Tom', 'Mia and her mom', 'Ben and his dad']],
+        ['What was the weather like?', 'windy', ['rainy', 'snowy', 'foggy']],
+        ['What did Mia bring?', 'a bucket and a small shovel', ['a red kite', 'a ball and a towel', 'a book and a hat']],
+        ['What happened to the kite?', 'The wind pulled the string away.', ['Mia let go of it.', 'It broke in the sand.', 'A dog ran off with it.']],
+        ['How did Ben feel when the kite flew away?', 'discouraged', ['excited', 'proud', 'sleepy']],
+        ['In the story, “discouraged” means…', 'without hope', ['very happy', 'very hungry', 'very fast']],
+        ['Where did they find the kite?', 'in a tall tree near a café', ['in the sea', 'on the roof of a car', 'under a boat']],
+        ['Who helped them get the kite down?', 'the café owner', ['a lifeguard', 'their mom', 'a police officer']],
+        ['What did they buy to say thank you?', 'two glasses of lemonade', ['two ice creams', 'a new kite', 'some sandwiches']],
+        ['What did they do at the end of the day?', 'They watched the waves until sunset.', ['They flew home in a plane.', 'They went swimming.', 'They played soccer.']]] },
+    { title: 'Grandpa’s Garden', text: [
+      'Every spring, Lily helps her grandpa in his garden. Grandpa grows tomatoes, carrots and sunflowers.',
+      'This year, Lily had a problem. Something was eating the carrot leaves at night. Lily wanted proof, so she put a small camera near the carrots.',
+      'The next morning, they looked at the video together. They saw a family of rabbits! The baby rabbits were tiny and fluffy, and the mother rabbit kept looking around to stay alert.',
+      'Lily did not want to hurt the rabbits. Grandpa had an idea. They built a low fence around the carrots, and they planted a small patch of clover far away for the rabbits to eat.',
+      'A week later, the carrots were growing tall again, and the rabbits were happy in their clover patch. Lily wrote in her diary: “Everyone in the garden has enough food now.”'],
+      qs: [['When does Lily help her grandpa?', 'every spring', ['every winter', 'every night', 'every Sunday']],
+        ['Which plant is NOT in Grandpa’s garden?', 'potatoes', ['tomatoes', 'carrots', 'sunflowers']],
+        ['What was Lily’s problem?', 'Something was eating the carrot leaves.', ['The sunflowers were too tall.', 'There was no water.', 'Grandpa was sick.']],
+        ['Why did Lily put a camera near the carrots?', 'She wanted proof.', ['She wanted pictures of flowers.', 'She wanted to watch birds.', 'Grandpa wanted a movie.']],
+        ['What did they see in the video?', 'a family of rabbits', ['a cat', 'some birds', 'a fox']],
+        ['What was the mother rabbit doing?', 'looking around to stay alert', ['sleeping in the sun', 'digging a deep hole', 'eating the sunflowers']],
+        ['What did Lily and Grandpa build?', 'a low fence', ['a big house', 'a small pond', 'a tall wall']],
+        ['Why did they plant clover far away?', 'for the rabbits to eat', ['to sell it at the market', 'to make tea', 'to make the garden pretty']],
+        ['How were the carrots a week later?', 'growing tall again', ['all gone', 'brown and dry', 'eaten by rabbits']],
+        ['Where did Lily write about the rabbits?', 'in her diary', ['in a letter', 'on the wall', 'on her phone']]] },
+    { title: 'The Robot Contest', text: [
+      'Kevin’s class entered a robot contest. Each team had to build a robot that could carry a cup of water across a table without spilling it.',
+      'Kevin’s team was Kevin, Amy and Jason. Amy was good at drawing plans. Jason was good at building. Kevin wrote the computer code.',
+      'On the first try, their robot moved too rapidly, and the water splashed everywhere. Everyone laughed, but the team did not give up. Kevin changed the code so the robot moved slowly. Jason made the wheels wider, so the robot would not shake.',
+      'On contest day, their robot rolled across the table slowly and carefully. Not one drop of water spilled! The judges gave them second place. The winning team’s robot could also turn left and right.',
+      'Kevin smiled and said, “Next year, our robot will learn to turn too!”'],
+      qs: [['What did the robots have to carry?', 'a cup of water', ['a ball', 'a book', 'a pencil']],
+        ['How many people were on Kevin’s team?', 'three', ['two', 'four', 'five']],
+        ['What was Amy good at?', 'drawing plans', ['building', 'writing code', 'running']],
+        ['What did Kevin do for the team?', 'He wrote the computer code.', ['He drew the plans.', 'He made the wheels.', 'He painted the robot.']],
+        ['What happened on the first try?', 'The robot moved too fast and the water splashed.', ['The robot did not move at all.', 'The cup broke on the floor.', 'The robot fell off the table.']],
+        ['In the story, “rapidly” means…', 'quickly', ['slowly', 'quietly', 'sadly']],
+        ['Why did Jason make the wheels wider?', 'so the robot would not shake', ['so the robot would look nice', 'so the robot could fly', 'so the robot could swim']],
+        ['What place did Kevin’s team get?', 'second place', ['first place', 'third place', 'last place']],
+        ['What could the winning robot do?', 'turn left and right', ['talk', 'jump', 'dance']],
+        ['How does Kevin feel at the end?', 'hopeful about next year', ['angry at the judges', 'bored', 'scared']]] },
+    { title: 'Snow Day', text: [
+      'One winter morning, Sara woke up and looked out of the window. Everything was white! Snow covered the roads, the cars and the trees. The radio said the roads were impassable, so school was closed for the day.',
+      'Sara and her brother Leo put on thick coats, gloves and boots. They went outside and built a big snowman. Leo gave it a carrot nose, and Sara gave it her old scarf.',
+      'Then their neighbor, Mr. Wu, came out with a shovel. He is eighty years old, and his driveway was full of snow. Sara and Leo helped him clear it. It took a long time, and they were very tired.',
+      'To thank them, Mr. Wu invited them inside for hot chocolate. He told them about the biggest snowstorm he ever saw when he was a boy.',
+      'That night, Sara said, “This was the best snow day ever!”'],
+      qs: [['What season is it in the story?', 'winter', ['summer', 'spring', 'fall']],
+        ['Why was school closed?', 'The roads were blocked by snow.', ['It was a holiday.', 'The teacher was sick.', 'The school had no power.']],
+        ['In the story, “impassable” means…', 'blocked, so you cannot go through', ['very pretty', 'very wide', 'easy to cross']],
+        ['What did Sara and Leo build?', 'a snowman', ['a snow castle', 'a sled', 'an igloo']],
+        ['What did Leo give the snowman?', 'a carrot nose', ['a hat', 'a scarf', 'two buttons']],
+        ['Who is Mr. Wu?', 'their neighbor', ['their teacher', 'their grandpa', 'a bus driver']],
+        ['How old is Mr. Wu?', 'eighty', ['eight', 'eighteen', 'sixty']],
+        ['How did Sara and Leo help Mr. Wu?', 'They cleared his driveway.', ['They cooked his lunch.', 'They fixed his car.', 'They walked his dog.']],
+        ['What did Mr. Wu give them?', 'hot chocolate', ['cookies', 'money', 'a sled']],
+        ['What did Mr. Wu tell them about?', 'the biggest snowstorm he ever saw', ['his garden', 'his old car', 'his trip to the beach']]] },
+  ];
+  const SENT_WORDS = ['feast', 'information', 'slimy', 'possession', 'borrow', 'ban', 'stubborn', 'mournful', 'rotate', 'tower', 'huddle', 'scarce'];
+  const IMPER = { order: ['Sit down now.', 'Put your phone away.', 'Clean your room right now.', 'Line up at the door.'],
+    warning: ['Watch out! The floor is wet!', 'Be careful! That pan is hot!', 'Stop! A car is coming!', 'Don’t touch that wire!'],
+    advice: ['Drink more water on hot days.', 'Go to bed early before a big test.', 'Take an umbrella. It might rain.', 'Wear a jacket. It’s cold outside.'],
+    instructions: ['Mix the flour and the eggs.', 'Press the green button, then wait.', 'Cut the paper in half.', 'Turn right at the bank.'],
+    offer: ['Have a cookie.', 'Take a seat, please.', 'Have some juice.', 'Try a piece of cake.'] };
+  const OBJP = [['I see (Ben) every day.', 'him'], ['Please give the book to (Amy).', 'her'], ['We visited (Grandma and Grandpa) on Sunday.', 'them'], ['Can you help (my sister and me)?', 'us'],
+    ['She kicked (the ball) very far.', 'it'], ['The teacher called (the boys) to the front.', 'them'], ['I made a card for (Mom).', 'her'], ['Dad drove (my friends and me) to the park.', 'us'],
+    ['Lucy waved to (Mr. Lee).', 'him'], ['I can’t find (my keys).', 'them'], ['The dog chased (the cat).', 'it'], ['Uncle Tim called (Leo and me) last night.', 'us']];
+  const POSS = { I: ['my', 'mine'], you: ['your', 'yours'], he: ['his', 'his'], she: ['her', 'hers'], we: ['our', 'ours'], they: ['their', 'theirs'] };
+  const THINGS = ['bag', 'pencil', 'kite', 'ball', 'bike', 'room', 'cap', 'lunch box'];
+  const WHOSE_S = ['dog', 'clock', 'bike', 'hat', 'kite', 'bag'], WHOSE_P = ['pencils', 'books', 'shoes', 'toys', 'socks', 'crayons'];
+  const OWNERS = [['Jane', "Jane's"], ['Tom', "Tom's"], ['Lisa', "Lisa's"], ['the teacher', "the teacher's"], ['the boys', "the boys'"], ['the girls', "the girls'"], ['the cats', "the cats'"], ['the children', "the children's"], ['Jay and Ray', "Jay and Ray's"], ['Amy and Ben', "Amy and Ben's"]];
+  const PROG = { subj: [['she', 'is'], ['he', 'is'], ['they', 'are'], ['we', 'are'], ['Tom and Ben', 'are'], ['the cat', 'is'], ['the girl', 'is'], ['you', 'are']],
+    vp: [['open', 'opening', 'the gift'], ['write', 'writing', 'a letter'], ['run', 'running', 'home'], ['swim', 'swimming', 'in the pool'], ['make', 'making', 'a cake'], ['play', 'playing', 'soccer'],
+      ['mix', 'mixing', 'the paint'], ['tie', 'tying', 'the ribbon'], ['sit', 'sitting', 'on the bench'], ['read', 'reading', 'a comic'], ['cut', 'cutting', 'the paper'], ['ride', 'riding', 'a bike'], ['dance', 'dancing', 'at the party'], ['begin', 'beginning', 'the test'], ['lie', 'lying', 'on the sofa']] };
+  const ESSAYS = [['A Time I Did Not Give Up', 'Write about a time something was hard, what you did and how you felt at the end.'],
+    ['An Animal I Would Like to Study', 'Choose an animal (like bees, ants or frogs). Tell where it lives, what it does and why it interests you.'],
+    ['My Dream Invention', 'Describe a machine you would invent, how it works and how it would help people.'],
+    ['The Best Place to Visit in Taiwan', 'Choose a place. Tell what you can see and do there and why people should visit.'],
+    ['My Favorite Holiday', 'Tell what you do on this holiday, who you spend it with and why you love it.']];
+  const cap1 = s => s.charAt(0).toUpperCase() + s.slice(1);
+
+  function genEnglish() {
+    const P = rnd(PASSAGES), RD = BANK_READ.filter(it => it.k === 'choice'), used = new Set();
+    const tfs = take(BANK_READ.filter(it => it.hard && it.hard.k === 'tf'), 1);
+    tfs.forEach(it => used.add(it.tp + it.q));
+    const sents = take(RD.filter(it => /^[A-Z]/.test(it.a) && it.a.split(' ').length >= 4 && !used.has(it.tp + it.q)), 3); sents.forEach(it => used.add(it.tp + it.q));
+    const mcs = take(RD.filter(it => !used.has(it.tp + it.q) && !sents.some(s => s.tp === it.tp && s.a === it.a)), 3);
+    const cues = shuffle(Object.entries(FIN_CUES).flatMap(([L, ls]) => take(ls, 2).map(([q, a]) => ({ q, a })))).slice(0, 9);
+    const gramWords = take(BANK_GRAMMAR.filter(it => ['some-any', 'compounds'].includes(it.tp) && it.k === 'choice' && !/\s/.test(it.a)), 10);
+    const whose = take(OWNERS, 5).map(([o, os]) => { const pl = Math.random() < .5, t = rnd(pl ? WHOSE_P : WHOSE_S);
+      return { t: 'whose', pts: 1, q: `(${t} / ${o})`, a: pl ? `Whose ${t} are these? They're ${os} ${t}.` : `Whose ${t} is this? It's ${os} ${t}.`, pl, thing: t, os }; });
+    const poss = take(Object.keys(POSS), 5).map(p => { const t = rnd(THINGS), pron = Math.random() < .5;
+      return { t: 'word', pts: 1, q: pron ? `The ${t} is ___ . (${p})` : `This is ___ ${t}. (${p})`, a: POSS[p][pron ? 1 : 0] }; });
+    const imp = take(Object.entries(IMPER).flatMap(([k, l]) => l.map(s => [s, k])), 5).map(([s, k]) => ({ t: 'mc', pts: 1, q: `“${s}”`, a: k, o: Object.keys(IMPER), fixed: true }));
+    const objp = take(OBJP, 5).map(([s, a]) => ({ t: 'word', pts: 1, q: s, a }));
+    const prog = take(PROG.vp, 5).map(([b, ing, obj], i) => { const [sj, be] = rnd(PROG.subj), mode = ['+', '-', '?', '?', '-'][i];
+      const neg = be === 'is' ? "isn't" : "aren't", a = mode === '+' ? `${cap1(sj)} ${be} ${ing} ${obj}.` : mode === '-' ? `${cap1(sj)} ${neg} ${ing} ${obj}.` : `${cap1(be)} ${sj} ${ing} ${obj}?`;
+      return { t: 'prog', pts: 2, q: `(${sj} / ${mode === '-' ? 'not ' : ''}${b} / ${obj}${mode === '?' ? '?' : ''})`, a, ing, be: mode === '-' ? be + ' not' : be }; });
+    const ess = rnd(ESSAYS);
+    return { subject: 'English', title: 'Grade 4 English Mock Final', parts: [
+      { name: 'Part A: Reading Comprehension (20%)', secs: [
+        { title: 'A. Read the story and choose the correct answer.', passage: P, items: P.qs.map(([q, a, w]) => ({ t: 'mc', pts: 1, q, a, o: shuffle([a, ...w]) })) },
+        { title: 'B. Answer the questions about your Journeys stories.', items: [
+          ...tfs.map(it => ({ t: 'tf', pts: 1, q: it.hard.q, a: it.hard.a })),
+          ...mcs.map(it => ({ t: 'mc', pts: 1, q: it.q, a: it.a, o: shuffle(it.o.slice()) })),
+          ...sents.map(it => ({ t: 'ideas', pts: 2, q: it.q + ' (Answer in a complete sentence.)', a: it.a, groups: ideasOf(it.a) }))] }] },
+      { name: 'Part B: Vocabulary (15%)', secs: [
+        { title: 'A. Write the correct word in each sentence. The meaning is in brackets.', bank: shuffle(cues.map(c => c.a)), items: cues.map(c => ({ t: 'word', pts: 1, q: c.q, a: c.a })) },
+        { title: 'B. Choose THREE of these words and write your own sentence with each one.', bank: take(SENT_WORDS, 5), items: [0, 1, 2].map(() => ({ t: 'own', pts: 2, q: '' })) }] },
+      { name: 'Part C: Grammar (40%)', secs: [
+        { title: 'Part 1: some / any / no / every… Write the missing word.', items: gramWords.map(it => ({ t: 'word', pts: 1, q: it.q, a: it.a })) },
+        { title: 'Part 2: Whose…? Write the question and the answer.', example: '(cat / Mia) → Whose cat is this? It’s Mia’s cat.', items: whose },
+        { title: 'Part 3: Possessive adjectives and pronouns. Write the correct word for the person in brackets.', items: poss },
+        { title: 'Part 4: Imperatives. What kind of imperative is it? Choose order, warning, advice, instructions or offer.', items: imp },
+        { title: 'Part 5: Object pronouns. Write the object pronoun for the words in brackets.', example: 'I like (Tom) → him', items: objp },
+        { title: 'Part 6: Present progressive. Write the sentence.', example: '(she / not run / home) → She isn’t running home.', items: prog }] },
+      { name: 'Part D: Writing (25%)', secs: [
+        { title: 'Write a 3–4 paragraph essay. Each paragraph must have at least 5 complete sentences.', essay: { title: ess[0], tip: ess[1] }, items: [{ t: 'essay', pts: 25 }] }] }] };
+  }
+
+  /* ---------- Science content ---------- */
+  const CLOZE = [
+    { bank: ['push', 'pull', 'move', 'direction', 'spring balance', 'newton', 'friction', 'magnetic', 'repel', 'attract'], either: [[0, 1]],
+      text: 'A force is a [1] or a [2]. Forces can make things start to [3], stop, or change [4]. We measure forces with a [5], and the unit of force is the [6]. When a ball rolls on the grass, [7] slows it down. A magnet can pull a paper clip without touching it. This is [8] force. When two north poles meet, they [9]. A north pole and a south pole [10].' },
+    { bank: ['speed', 'speedometer', 'odometer', 'distance', 'stopwatch', 'horizontal', 'vertical', 'rest', 'mass', 'friction'],
+      text: '[1] tells us how fast something moves. A car’s [2] shows how fast it is going, and its [3] shows how far it has travelled. We can measure a short [4] with a ruler or a tape measure. Time can be measured with a [5]. On a distance-time graph, time goes on the [6] axis and distance goes on the [7] axis. An object that is not moving is at [8]. [9] tells us how much matter is in an object. A flat box is harder to push than a ball because there is more [10].' },
+    { bank: ['sun', 'chemical', 'elastic', 'kinetic', 'sound', 'electrical', 'fuels', 'warm', 'watermill', 'off'],
+      text: 'Energy makes things happen. The [1] is the main source of light and heat on Earth. Food, batteries and fuels store [2] potential energy. A stretched rubber band has [3] potential energy. A moving car has [4] energy. A police siren uses [5] energy to warn people. A torch gets [6] energy from its batteries. Oil, coal and gas are [7]. When you rub your hands together, they get [8]. Moving water can turn a [9] to make electricity. We save energy when we switch [10] the lights.' }];
+  const IDENT = [['A tool that measures a force', 'spring balance'], ['It shows how fast a car is going', 'speedometer'], ['It shows how far a car has travelled', 'odometer'], ['The unit of force', 'newton'],
+    ['A force that slows moving things down', 'friction'], ['How much matter is in an object', 'mass'], ['How fast something moves', 'speed'], ['The force between a magnet and an iron nail', 'magnetic force']];
+  const EN_DEF = [['The energy a moving object has', 'kinetic'], ['The energy stored in food, batteries and fuels', 'chemical'], ['The energy we hear', 'sound'], ['The energy we see', 'light'],
+    ['The energy that makes a torch or a TV work', 'electrical'], ['The energy stored in a stretched rubber band', 'elastic'], ['The energy that makes things hot', 'heat']];
+  const EXPLAIN = [
+    () => ({ q: 'A round ball rolls easily, but a flat box is hard to push. Why?', a: 'The box is harder to push because there is more friction, and the ball can roll.', groups: [['friction'], ['roll', 'rolls', 'round']] }),
+    () => ({ q: 'Name TWO ways we use light energy, besides helping us see.', a: 'We use light energy for cameras and solar panels.', list: ['camera', 'cameras', 'solar', 'traffic', 'plant', 'plants', 'torch', 'lamp', 'screen', 'photo', 'photos', 'lighthouse', 'laser'], need: 2 }),
+    () => { const a = rnd([60, 80, 90]), b = rnd([2, 3]), c = a - 10 * rnd([1, 2]) ; return { q: `Car X travels ${a} km in 1 hour. Car Y travels ${c} km in ${b} hours. Which car is faster? Explain.`, a: `Car X is faster, because it travels ${a} km in one hour and Car Y travels only ${Math.round(c / b)} km in one hour.`, groups: [['car x', 'x'], ['faster'], ['hour', 'km']] }; },
+    () => ({ q: 'What happens when the north pole of one magnet meets the north pole of another magnet? Why?', a: 'They repel and push apart, because like poles repel.', groups: [['repel', 'push', 'apart'], ['like', 'same']] }),
+    () => ({ q: 'A rubber band is stretched and then let go. What energy does it have when it is stretched, and what does it change into?', a: 'It has elastic potential energy, and it changes into kinetic energy when it moves.', groups: [['elastic'], ['kinetic', 'moving', 'movement']] }),
+    () => ({ q: 'Give one activity on land that uses kinetic energy. Say why.', a: 'Running uses kinetic energy because my body is moving.', groups: [['running', 'run', 'cycling', 'riding', 'walking', 'walk', 'skating', 'jumping', 'jump', 'soccer', 'dancing', 'bike'], ['moving', 'move', 'moves', 'motion']] }),
+    () => ({ q: 'Why should we switch off the lights when we leave a room?', a: 'We should switch off the lights to save electrical energy.', groups: [['save', 'saves', 'saving'], ['energy', 'electricity', 'electrical']] }),
+    () => ({ q: 'How can a watermill make electricity?', a: 'Moving water turns the wheel of the watermill, and this makes electricity.', groups: [['moving', 'flowing', 'running'], ['water'], ['turn', 'turns', 'spin', 'spins']] }),
+    () => { const d = rnd([3, 4, 5, 6]), t = 2, T = rnd([8, 10, 12]); return { q: `A toy car moves ${d} m every ${t} seconds. How far does it go in ${T} seconds? Show how you know.`, a: `It goes ${d * T / t} m, because ${T} seconds is ${T / t} times ${t} seconds, and ${T / t} × ${d} m = ${d * T / t} m.`, groups: [[String(d * T / t)], ['m', 'metres', 'meters']] }; },
+    () => ({ q: 'What does a spring balance measure, and what is the unit?', a: 'A spring balance measures force, and the unit is the newton.', groups: [['force'], ['newton', 'newtons']] })];
+  function walkTable() {
+    const step = rnd([50, 100, 150]), stop = rnd([1, 2, 3]), d = [0]; for (let i = 1; i <= 4; i++) d.push(d[i - 1] + (i === stop + 1 ? 0 : step));
+    const t = [0, 5, 10, 15, 20], who = rnd(['a boy', 'a girl', 'Amy', 'Leo']);
+    const qn = rnd([1, 2, 3]);
+    return { who, t, d, items: [
+      { t: 'num', pts: 2, q: `How far from home was ${who} at ${t[qn]} minutes? (metres)`, a: String(d[qn]) },
+      { t: 'mc', pts: 2, q: `Between ${t[stop]} and ${t[stop + 1]} minutes, the line is flat. What was ${who} doing?`, a: 'resting (not moving)', o: shuffle(['resting (not moving)', 'running very fast', 'walking back home']) },
+      { t: 'num', pts: 2, q: `How far did ${who} walk from ${t[3]} to ${t[4]} minutes? (metres)`, a: String(d[4] - d[3]) },
+      { t: 'num', pts: 2, q: `How far did ${who} walk in all 20 minutes? (metres)`, a: String(d[4]) },
+      { t: 'mc', pts: 2, q: 'On this graph, what goes on the horizontal axis?', a: 'time', o: shuffle(['time', 'distance', 'speed']) }] };
+  }
+  function genScience() {
+    const C = rnd(CLOZE), order = shuffle(C.bank.map((w, i) => ({ w, i })));
+    const forcesBank = [...BANK_FORCES, ...BANK_FORCES_X];
+    const mc = take(forcesBank.filter(it => it.k === 'choice' && !it.fig), 5);
+    const tfPool = [...forcesBank.filter(it => it.k === 'tf').map(it => ({ q: it.q, a: it.a })), ...forcesBank.filter(it => it.hard && it.hard.k === 'tf').map(it => ({ q: it.hard.q, a: it.hard.a }))];
+    const W = walkTable(), id = take(IDENT, 4);
+    const enMc = take(BANK_ENERGY.filter(it => it.k === 'choice'), 5), enTf = take(BANK_ENERGY.filter(it => it.k === 'tf'), 6), enDef = take(EN_DEF, 3);
+    return { subject: 'Science', title: 'Grade 4 Science Mock Final', parts: [
+      { name: 'A. Forces, Motion and Energy: fill in the blanks (2 points each)', secs: [
+        { title: 'Use the words in the word bank.', bank: order.map(o => o.w), cloze: C.text, items: C.bank.map((w, i) => ({ t: 'word', pts: 2, n: i + 1, a: w, either: (C.either || []).find(p => p.includes(i)) })) }] },
+      { name: 'B. Reading a distance-time graph and naming things (2 points each)', secs: [
+        { title: `The graph shows how far ${W.who} walked from home.`, graph: W, items: W.items },
+        { title: 'Write the word being described. Use the word bank.', bank: shuffle(id.map(x => x[1])), items: id.map(([q, a]) => ({ t: 'word', pts: 2, q: q + ': ___', a })) }] },
+      { name: 'C. Forces and Motion: choose the correct answer (2 points each)', secs: [{ title: 'Choose the correct answer.', items: mc.map(it => ({ t: 'mc', pts: 2, q: it.q, a: it.a, o: shuffle(it.o.slice()) })) }] },
+      { name: 'D. Check (✓) the box if the statement is true. Cross (✗) it if it is false. (3 points each)', secs: [{ title: '', boxes: true, items: take(tfPool, 5).map(x => ({ t: 'tf', pts: 3, q: x.q, a: x.a, box: true })) }] },
+      { name: 'E. Energy', secs: [
+        { title: 'Choose the correct answer. (2 points each)', items: enMc.map(it => ({ t: 'mc', pts: 2, q: it.q, a: it.a, o: shuffle(it.o.slice()) })) },
+        { title: 'Write TRUE or FALSE. (1 point each)', items: enTf.map(it => ({ t: 'tf', pts: 1, q: it.q, a: it.a })) },
+        { title: 'Write the kind of energy being described. (2 points each)', bank: shuffle(enDef.map(x => x[1])), items: enDef.map(([q, a]) => ({ t: 'word', pts: 2, q: q + ': ___ energy', a })) }] },
+      { name: 'F. Answer in complete sentences (3 points each)', secs: [{ title: '', items: take(EXPLAIN, 5).map(f => { const x = f(); return { t: x.list ? 'list' : 'ideas', pts: 3, ...x }; }) }] }] };
+  }
+
+  /* ---------- marking ---------- */
+  function markEssay(text, title) {
+    const t = String(text || '').trim(), paras = t.split(/\n\s*\n|\n/).map(s => s.trim()).filter(p => p.length > 0);
+    const sents = t.split(/(?<=[.!?])\s+/).filter(s => wordsIn(s).length >= 3), words = wordsIn(t), n = words.length;
+    if (n < 15) return { rub: { Content: 0, Organization: 0, 'Grammar & Vocabulary': 0, Creativity: 0, Format: 0 }, pts: 0 };
+    const sPer = paras.map(p => p.split(/(?<=[.!?])\s+/).filter(s => wordsIn(s).length >= 3).length);
+    const vocab = new Set(WORDS.flatMap(v => [v.w, v.a].map(x => x.toLowerCase()))), used = [...new Set(words.filter(w => vocab.has(w)))];
+    const capOK = sents.filter(s => /^[A-Z"“]/.test(s.trim())).length / Math.max(1, sents.length), endOK = /[.!?]["”]?$/.test(t);
+    const lowI = (t.match(/\bi\b/g) || []).length, topic = keyWords(title).filter(k => words.some(w => w.startsWith(k.slice(0, 4)))).length;
+    const variety = new Set(words).size / n;
+    const rub = {
+      Content: Math.min(5, (n >= 180 ? 3 : n >= 120 ? 2 : n >= 60 ? 1 : 0) + (topic ? 1 : 0) + (/\b(because|for example|so)\b/i.test(t) ? 1 : 0)),
+      Organization: Math.min(5, (paras.length >= 3 && paras.length <= 5 ? 3 : paras.length === 2 ? 1.5 : 0) + 2 * (sPer.filter(c => c >= 5).length / Math.max(3, paras.length))),
+      'Grammar & Vocabulary': Math.min(5, 2.5 * capOK + (used.length >= 3 ? 1.5 : used.length ? .75 : 0) + (lowI ? 0 : 1)),
+      Creativity: Math.min(5, (/\?|!/.test(paras[0] || '') ? 1.5 : 0) + (variety > .55 ? 2 : variety > .45 ? 1.5 : 1) + (used.length >= 2 ? 1.5 : .5)),
+      Format: Math.min(5, (paras.length >= 3 ? 2 : 1) + (capOK >= .9 ? 1.5 : capOK >= .6 ? 1 : 0) + (endOK ? 1.5 : 0)) };
+    for (const k in rub) rub[k] = half(rub[k]);
+    return { rub, pts: Object.values(rub).reduce((a, b) => a + b, 0), used };
+  }
+  function markProg(ans, it) {
+    const t = String(ans || '').trim(); if (!t) return { pts: 0 };
+    const got = expand(t), want = expand(it.a);
+    if (got === want) { const p = formatOK(t) && (it.a.endsWith('?') ? /\?$/.test(t) : true) ? 2 : 1.5; return { pts: p, ok: p === 2, note: p < 2 ? 'Capital letter and end mark' : '' }; }
+    const ing = got.split(' ').includes(it.ing), be = got.includes(it.be.split(' ')[0]) && (!it.be.includes('not') || got.includes(' not '));
+    return { pts: ing && be ? 1 : ing ? .5 : 0, note: ing ? (be ? 'Check the word order' : 'Check am / is / are') : 'Check the -ing form' };
+  }
+  function markWhose(ans, it) {
+    const got = expand(ans), q = expand(it.a.split('?')[0] + '?'), a = expand(it.a.split('?')[1]);
+    const qAlt = q.replace(' this', ' that').replace(' these', ' those');
+    let p = 0; if (got.includes(q) || got.includes(qAlt)) p += .5; if (got.includes(a)) p += .5;
+    return { pts: p, ok: p === 1, note: p < 1 ? (got.includes(expand(it.os)) ? 'Check the question or the answer' : 'Check the ’s') : '' };
+  }
+  function markOwn(ans, bank, usedW) {
+    const t = String(ans || '').trim(); if (!t) return { pts: 0 };
+    const got = wordsIn(t), w = bank.find(b => !usedW.has(b) && got.some(g => g.startsWith(b.slice(0, Math.max(4, b.length - 2))) || g === b));
+    if (!w) return { pts: 0, note: 'Use one of the words in the box' };
+    usedW.add(w); let p = 1; const notes = [];
+    if (got.length >= 6) p += .5; else notes.push('Write a longer sentence');
+    if (formatOK(t)) p += .5; else notes.push('Capital letter and full stop');
+    return { pts: p, ok: p === 2, note: notes.join(' · '), word: w };
+  }
+  function mark(paper, ans) {
+    let total = 0; const res = {};
+    paper.parts.forEach((P, pi) => P.secs.forEach((S, si) => { const usedW = new Set();
+      S.items.forEach((it, ii) => { const k = `${pi}.${si}.${ii}`, a = ans[k]; let r;
+        if (it.t === 'mc' || it.t === 'tf') r = { pts: clean(a) === clean(it.a) ? it.pts : 0 };
+        else if (it.t === 'word') r = markWord(a, it.a, it.pts);
+        else if (it.t === 'num') r = { pts: bare(a).replace(/[^0-9.]/g, '') === it.a ? it.pts : 0 };
+        else if (it.t === 'ideas') r = markIdeas(a, it.groups, it.pts);
+        else if (it.t === 'list') { const t = String(a || '').trim(), got = wordsIn(t), n = new Set(it.list.filter(x => got.includes(x)).map(x => x.replace(/s$/, ''))).size;
+          let p = n >= it.need ? it.pts : n ? half(it.pts / 2) : 0; if (p && !formatOK(t)) p -= .5; r = { pts: Math.max(0, p), note: n < it.need ? 'Name two uses' : '' }; }
+        else if (it.t === 'whose') r = markWhose(a, it);
+        else if (it.t === 'prog') r = markProg(a, it);
+        else if (it.t === 'own') r = markOwn(a, S.bank, usedW);
+        else if (it.t === 'essay') { const e = markEssay(a, S.essay.title); r = { pts: e.pts, rub: e.rub, est: true }; }
+        r.ok = r.ok || r.pts === it.pts; res[k] = r; total += r.pts; }); }));
+    // the "either order" blanks (push / pull): both right in either order
+    paper.parts.forEach((P, pi) => P.secs.forEach((S, si) => S.items.forEach((it, ii) => { if (!it.either) return; const [i, j] = it.either; if (ii !== i) return;
+      const ki = `${pi}.${si}.${i}`, kj = `${pi}.${si}.${j}`, a = bare(ans[ki]), b = bare(ans[kj]), A = bare(S.items[i].a), B = bare(S.items[j].a);
+      if (a === B && b === A) { total += it.pts - res[ki].pts + S.items[j].pts - res[kj].pts; res[ki] = { pts: it.pts, ok: true }; res[kj] = { pts: S.items[j].pts, ok: true }; } })));
+    return { res, total: half(total) };
+  }
+  const secPts = (S, res, pi, si) => S.items.reduce((t, it, ii) => t + (res ? res[`${pi}.${si}.${ii}`].pts : it.pts), 0);
+  const RANKS = [[100, 'Commander', '🏅'], [90, 'Captain', '🥇'], [80, 'Navigator', '🥈'], [70, 'Pilot', '🥉'], [60, 'Cadet', '🎖️'], [0, 'Trainee', '🔰']];
+  const rankOf = s => RANKS.find(r => s >= r[0]);
+
+  /* ---------- the paper on screen ---------- */
+  let css = false;
+  function addCss() {
+    if (css) return; css = true;
+    document.head.append(h('style', {}, `
+.mx{position:fixed;inset:0;z-index:300;background:#2a2f4a;overflow:auto;-webkit-overflow-scrolling:touch;font-family:Georgia,'Times New Roman',serif;color:#1d1d24}
+.mx-top{position:sticky;top:0;z-index:2;display:flex;gap:10px;align-items:center;padding:10px 14px;background:#1b1f36;color:#fff;font-family:var(--display)}
+.mx-top b{flex:1;font-size:18px}.mx-top button{font:600 16px var(--display);border:0;border-radius:12px;padding:10px 16px;background:#ff8a3d;color:#fff}
+.mx-top button.q{background:#ffffff22}
+.mx-paper{max-width:900px;margin:18px auto 80px;background:#fffef8;border-radius:6px;box-shadow:0 10px 40px #0006;padding:28px 34px;line-height:1.55;font-size:19px}
+.mx-head{text-align:center;font:700 22px var(--display);letter-spacing:.5px}.mx-head small{display:block;font:500 15px var(--display);color:#666}
+.mx-tbl{width:100%;border-collapse:collapse;margin:12px 0 6px;font:500 15px var(--display)}.mx-tbl td,.mx-tbl th{border:1.5px solid #333;padding:6px;text-align:center}
+.mx-score{color:#d22;font:700 30px var(--display)}
+.mx-part{font:700 20px var(--display);margin:26px 0 4px;text-decoration:underline}
+.mx-sec{margin:14px 0 6px;font-weight:700}.mx-pts{float:right;font:600 16px var(--display);color:#d22}
+.mx-ex{font-style:italic;color:#555;margin:2px 0 8px}
+.mx-bank{border:1.5px solid #333;padding:6px 12px;margin:8px 0 12px;display:flex;flex-wrap:wrap;gap:6px 20px;justify-content:center;font-weight:600}
+.mx-pass{border:2px solid #333;padding:12px 18px;margin:8px 0 14px;background:#fff}.mx-pass h4{margin:0 0 6px;font:700 20px var(--display);text-align:center}.mx-pass p{margin:6px 0;text-indent:1.5em}
+.mx-q{margin:12px 0;position:relative}.mx-n{font-weight:700;margin-right:6px}
+.mx-gap{letter-spacing:2px}
+.mx input[type=text]{font:inherit;font-size:19px;border:0;border-bottom:2px solid #555;background:#fffbe8;padding:2px 6px;min-width:170px;max-width:100%;color:#1a3aa8}
+.mx input.wide{width:100%;margin-top:4px}
+.mx textarea{display:block;width:100%;font:inherit;font-size:19px;line-height:1.6;border:1.5px solid #999;border-radius:4px;background:#fffbe8 repeating-linear-gradient(transparent 0 29px,#ccd 29px 30px);padding:4px 8px;color:#1a3aa8;margin-top:4px}
+.mx-opts{display:flex;flex-wrap:wrap;gap:8px 12px;margin-top:6px}
+.mx-opts button{font:inherit;font-size:18px;border:2px solid #bbb;border-radius:20px;background:#fff;padding:6px 14px;color:#222}
+.mx-opts button.on{border-color:#1a3aa8;background:#e3eaff;color:#1a3aa8;font-weight:700}
+.mx-mark{font:700 16px var(--display);margin-left:8px}.mx-mark.ok{color:#18a058}.mx-mark.no{color:#d22}
+.mx-fix{color:#d22;font-family:var(--display);font-size:16px;display:block;margin-top:2px}
+.mx-note{color:#b85c00;font-family:var(--display);font-size:15px;display:block}
+.mx-cloze{line-height:2.4}.mx-cloze input{min-width:140px}
+.mx-graph{display:flex;flex-wrap:wrap;gap:16px;align-items:center;margin:6px 0}
+.mx-rub{width:100%;border-collapse:collapse;font:500 14px var(--display);margin:8px 0}.mx-rub td,.mx-rub th{border:1.5px solid #333;padding:5px;text-align:center}
+.mx-big{font:700 18px var(--display);background:#ff8a3d;color:#fff;border:0;border-radius:14px;padding:14px 26px;display:block;margin:28px auto 0}
+.mx-res{text-align:center;font-family:var(--display);margin:10px 0}.mx-res .r{font-size:46px}
+.mx-hist{width:100%;border-collapse:collapse;font:500 16px var(--display);margin-top:10px}.mx-hist td,.mx-hist th{border-bottom:1px solid #ddd;padding:8px;text-align:left}
+.mx-hist button{font:600 14px var(--display);border:0;border-radius:10px;padding:6px 10px;background:#e3eaff;color:#1a3aa8}
+.tm-card.acad{border-color:#ffd23f}.acad-art{width:160px;height:160px;border-radius:50%;display:grid;place-items:center;font-size:84px;background:radial-gradient(circle at 35% 30%,#fff6c8,#ffb52e 60%,#b86a00)}
+@media(max-width:700px){.mx-paper{padding:18px 14px;font-size:17px}}`));
+  }
+  const today = () => new Date().toISOString().slice(0, 10);
+  function open(paper, ans, done, onExit) {
+    addCss(); document.querySelector('.mx')?.remove();
+    const root = h('div', { class: 'mx' }), D = load();
+    const result = done ? mark(paper, ans) : null;
+    const saveDraft = () => { if (done) return; const d = load(); d.draft = { paper, ans, at: Date.now() }; store(d); };
+    let nQ = 0;
+    const input = (k, cls) => { const i = h('input', { type: 'text', class: cls || '', autocomplete: 'off', autocapitalize: 'off', autocorrect: 'off', spellcheck: 'false', value: ans[k] || '' });
+      if (done) i.disabled = true; i.addEventListener('input', () => { ans[k] = i.value; saveDraft(); }); return i; };
+    const area = (k, rows) => { const t = h('textarea', { rows: rows || 2, autocapitalize: 'off', autocorrect: 'off', spellcheck: 'false' }); t.value = ans[k] || '';
+      if (done) t.disabled = true; t.addEventListener('input', () => { ans[k] = t.value; saveDraft(); }); return t; };
+    const opts = (k, list) => { const box = h('div', { class: 'mx-opts' });
+      const draw = () => { box.innerHTML = ''; list.forEach((o, i) => box.append(h('button', { type: 'button', class: ans[k] === o ? 'on' : '', disabled: done ? 'disabled' : null, onclick: () => { ans[k] = o; SFX.tap(); saveDraft(); draw(); } }, `${'abcde'[i]}. ${o}`))); };
+      draw(); return box; };
+    const markTag = (k, it) => { if (!done) return null; const r = result.res[k];
+      return h('span', { class: 'mx-mark ' + (r.ok ? 'ok' : 'no') }, (r.ok ? '✓ ' : r.pts ? '◐ ' : '✗ ') + `${r.pts}/${it.pts}` + (r.est ? ' (estimate)' : '')); };
+    const fixTag = (k, it) => { if (!done) return null; const r = result.res[k], out = [];
+      if (!r.ok && it.a && it.t !== 'own') out.push(h('span', { class: 'mx-fix' }, (it.t === 'ideas' || it.t === 'list' ? 'Model answer: ' : 'Answer: ') + it.a));
+      if (r.note) out.push(h('span', { class: 'mx-note' }, r.note)); return out; };
+    const paperEl = h('div', { class: 'mx-paper' });
+    const when = new Date(paper.made || Date.now());
+    paperEl.append(h('div', { class: 'mx-head' }, '★ STAR ACADEMY ★', h('small', {}, `${paper.title} · Version ${paper.code}`)),
+      h('table', { class: 'mx-tbl' }, h('tr', {}, h('th', {}, 'Cadet'), h('td', {}, S.name || 'Cadet'), h('th', {}, 'Date'), h('td', {}, when.toDateString()), h('th', {}, 'Score'),
+        h('td', { class: 'mx-score' }, done ? `${result.total}` : ''))));
+    paper.parts.forEach((P, pi) => {
+      const pmax = P.secs.reduce((t, S, si) => t + secPts(S, null), 0), pgot = done ? P.secs.reduce((t, S, si) => t + secPts(S, result.res, pi, si), 0) : null;
+      paperEl.append(h('div', { class: 'mx-part' }, P.name, h('span', { class: 'mx-pts' }, done ? `[ ${half(pgot)} / ${pmax} ]` : `[ ___ / ${pmax} ]`)));
+      P.secs.forEach((Sx, si) => {
+        const smax = secPts(Sx, null);
+        if (Sx.title) paperEl.append(h('div', { class: 'mx-sec' }, Sx.title, P.secs.length > 1 ? h('span', { class: 'mx-pts' }, done ? `${half(secPts(Sx, result.res, pi, si))}/${smax}` : `/${smax}`) : null));
+        if (Sx.example) paperEl.append(h('div', { class: 'mx-ex' }, 'Example: ' + Sx.example));
+        if (Sx.bank) paperEl.append(h('div', { class: 'mx-bank' }, Sx.bank.map(w => h('span', {}, w))));
+        if (Sx.passage) paperEl.append(h('div', { class: 'mx-pass' }, h('h4', {}, Sx.passage.title), Sx.passage.text.map(t => h('p', {}, t))));
+        if (Sx.graph) { const G = Sx.graph, W = 300, H = 170, mx = Math.max(...G.d) || 1;
+          const pts = G.t.map((t, i) => `${40 + i * 60},${150 - G.d[i] / mx * 120}`).join(' ');
+          paperEl.append(h('div', { class: 'mx-graph' },
+            h('table', { class: 'mx-tbl', style: { width: 'auto' } }, h('tr', {}, h('th', {}, 'Time (min)'), G.t.map(t => h('td', {}, t))), h('tr', {}, h('th', {}, 'Distance (m)'), G.d.map(d => h('td', {}, d)))),
+            h('div', { html: `<svg viewBox="0 0 ${W + 30} ${H + 20}" width="${W + 30}" height="${H + 20}" style="max-width:100%"><path d="M40 150H${W + 20}M40 150V15" stroke="#333" fill="none"/><polyline points="${pts}" fill="none" stroke="#1a3aa8" stroke-width="3"/>${G.t.map((t, i) => `<text x="${40 + i * 60}" y="168" font-size="12" text-anchor="middle">${t}</text><circle cx="${40 + i * 60}" cy="${150 - G.d[i] / mx * 120}" r="4" fill="#d22"/>`).join('')}<text x="${W - 10}" y="185" font-size="12">time (min)</text><text x="4" y="12" font-size="12">distance (m)</text></svg>` })));
+        }
+        if (Sx.cloze) { const p = h('p', { class: 'mx-cloze' }); let rest = Sx.cloze;
+          Sx.items.forEach((it, ii) => { const k = `${pi}.${si}.${ii}`, [pre, post] = rest.split(`[${it.n}]`); p.append(pre, h('b', {}, `(${it.n}) `), input(k), markTag(k, it)); if (done && !result.res[k].ok) p.append(h('span', { class: 'mx-fix', style: { display: 'inline' } }, ' ' + it.a + ' ')); rest = post; });
+          p.append(rest); paperEl.append(p); return; }
+        Sx.items.forEach((it, ii) => {
+          const k = `${pi}.${si}.${ii}`, q = h('div', { class: 'mx-q' }); nQ++;
+          const num = h('span', { class: 'mx-n' }, `${ii + 1}.`);
+          if (it.t === 'mc') q.append(num, it.q, markTag(k, it), opts(k, it.o));
+          else if (it.t === 'tf') q.append(num, it.q, markTag(k, it), opts(k, ['True', 'False']));
+          else if (it.t === 'word' || it.t === 'num') { const parts = String(it.q).split(/_{3,}/);
+            if (parts.length > 1) q.append(num, parts[0], input(k), parts[1], markTag(k, it)); else q.append(num, it.q, ' ', input(k), markTag(k, it)); }
+          else if (it.t === 'whose' || it.t === 'prog') q.append(num, it.q, markTag(k, it), input(k, 'wide'));
+          else if (it.t === 'ideas' || it.t === 'list') q.append(num, it.q, markTag(k, it), area(k, 2));
+          else if (it.t === 'own') q.append(num, markTag(k, it), area(k, 2));
+          else if (it.t === 'essay') {
+            q.append(h('div', { class: 'mx-bank', style: { display: 'block', textAlign: 'left', fontWeight: 400 } },
+              h('b', {}, 'Title: ' + Sx.essay.title), h('br'), Sx.essay.tip, h('br'), '• Introduction: hook, details, thesis  • Body (1–2 paragraphs): topic sentence, details, ending sentence  • Conclusion: concluding sentence, details, ending thought', h('br'), 'Leave an empty line between paragraphs. Check your spelling and grammar!'));
+            const rub = done ? result.res[k].rub : null;
+            q.append(h('table', { class: 'mx-rub' }, h('tr', {}, ['Content', 'Organization', 'Grammar & Vocabulary', 'Creativity', 'Format'].map(c => h('th', {}, c))),
+              h('tr', {}, ['Content', 'Organization', 'Grammar & Vocabulary', 'Creativity', 'Format'].map(c => h('td', { style: { color: '#d22', fontWeight: 700 } }, rub ? `${rub[c]}/5` : '/5')))), area(k, 14));
+            if (done) q.append(h('span', { class: 'mx-note' }, `Writing score: ${result.res[k].pts}/25. This part is an estimate from the computer; your teacher can mark it on the Academy page.`));
+          }
+          const f = fixTag(k, it); if (f) q.append(...f);
+          paperEl.append(q);
+        });
+      });
+    });
+    const top = h('div', { class: 'mx-top' }, h('b', {}, done ? `🎓 ${paper.subject} · ${result.total}/100` : `🎓 ${paper.subject} mock exam`));
+    if (!done) {
+      top.append(h('button', { class: 'q', onclick: () => { root.remove(); onExit && onExit(); } }, 'Save & leave'));
+      paperEl.append(h('button', { class: 'mx-big', onclick: () => handIn(paper, ans, root, onExit) }, '📝 Hand in my paper'));
+    } else {
+      const r = rankOf(result.total);
+      paperEl.insertBefore(h('div', { class: 'mx-res' }, h('div', { class: 'r' }, r[2]), h('div', {}, `${result.total} / 100 · ${r[1]} level`)), paperEl.children[2]);
+      top.append(h('button', { onclick: () => { root.remove(); onExit && onExit(); } }, 'Close'));
+    }
+    root.append(top, paperEl); document.body.append(root); root.scrollTop = 0;
+    return root;
+  }
+  function handIn(paper, ans, root, onExit) {
+    const total = paper.parts.reduce((t, P) => t + P.secs.reduce((u, S) => u + S.items.length, 0), 0);
+    const empty = paper.parts.reduce((t, P, pi) => t + P.secs.reduce((u, S, si) => u + S.items.filter((it, ii) => !String(ans[`${pi}.${si}.${ii}`] || '').trim()).length, 0), 0);
+    if (empty && !confirm(`${empty} of ${total} answers are still empty. Hand in anyway?`)) return;
+    const res = mark(paper, ans), D = load(), first = !(D.paidDay && D.paidDay[paper.subject] === today());
+    D.hist = D.hist || []; D.hist.unshift({ id: paper.code, subject: paper.subject, score: res.total, at: Date.now(), paper, ans });
+    D.hist = D.hist.slice(0, 20); D.best = D.best || {}; D.best[paper.subject] = Math.max(D.best[paper.subject] || 0, res.total);
+    delete D.draft; if (first) { D.paidDay = D.paidDay || {}; D.paidDay[paper.subject] = today(); }
+    store(D);
+    const gems = first ? Math.round(res.total / 4) : 0; if (gems) addGems(gems);
+    root.remove(); open(paper, ans, true, onExit);
+    SFX.win && SFX.win(); if (res.total >= 80) confetti(80);
+    const r = rankOf(res.total);
+    setTimeout(() => bolt(`${res.total} out of 100! That's ${r[1]} level.` + (gems ? ` +${gems} 💎 for today's exam.` : '') + (res.total >= 90 ? ' The Academy is proud of you!' : ' Look at the red marks, then try a new paper.'), { ms: 7000 }), 600);
+  }
+  function make(kind) { const p = kind === 'Science' ? genScience() : genEnglish(); p.code = Math.random().toString(36).slice(2, 6).toUpperCase(); p.made = Date.now(); return p; }
+
+  /* ---------- the Academy page ---------- */
+  function academy() {
+    addCss(); document.querySelector('.mx')?.remove();
+    const D = load(), root = h('div', { class: 'mx' }), pg = h('div', { class: 'mx-paper', style: { fontFamily: 'var(--display)' } });
+    const close = () => root.remove(), reopen = () => academy();
+    const best = s => D.best && D.best[s] != null ? `${D.best[s]} · ${rankOf(D.best[s])[2]} ${rankOf(D.best[s])[1]}` : 'not taken yet';
+    pg.append(h('div', { class: 'mx-head' }, '★ STAR ACADEMY ★', h('small', {}, 'Before the big mission, every cadet sits the Academy test.')),
+      h('p', {}, 'Each paper is like the real final, and it is different every time. Score 60 for Cadet, 70 Pilot, 80 Navigator, 90 Captain and 100 Commander. Your first paper each day in a subject earns crystals.'));
+    if (D.draft) pg.append(h('button', { class: 'mx-big', style: { background: '#18a058' }, onclick: () => { root.remove(); open(D.draft.paper, D.draft.ans, false, reopen); } }, `▶ Continue my ${D.draft.paper.subject} paper`));
+    const row = (s, ic, ok) => h('div', { style: { display: 'flex', alignItems: 'center', gap: '12px', margin: '14px 0', padding: '12px', border: '2px solid #ddd', borderRadius: '14px' } },
+      h('div', { style: { fontSize: '40px' } }, ic), h('div', { style: { flex: 1 } }, h('b', { style: { fontSize: '20px' } }, s), h('br'), h('small', {}, ok ? 'Best: ' + best(s) : 'Coming when the math review arrives')),
+      ok ? h('button', { class: 'btn orange', onclick: () => { if (D.draft && !confirm('Start a new paper? Your unfinished paper will be lost.')) return; const d = load(); delete d.draft; store(d); root.remove(); open(make(s), {}, false, reopen); } }, 'Start ✏️') : null);
+    pg.append(row('English', '📖', true), row('Science', '🔬', true), row('Math', '🔢', false));
+    if (D.hist && D.hist.length) {
+      pg.append(h('h3', {}, 'My papers'), h('table', { class: 'mx-hist' }, h('tr', {}, h('th', {}, 'Date'), h('th', {}, 'Subject'), h('th', {}, 'Score'), h('th', {}, '')),
+        D.hist.map((x, i) => h('tr', {}, h('td', {}, new Date(x.at).toLocaleDateString()), h('td', {}, x.subject), h('td', {}, h('b', {}, x.score + (x.teacher ? ' ✍️' : ''))),
+          h('td', {}, h('button', { onclick: () => { root.remove(); open(x.paper, x.ans, true, reopen); } }, 'See paper'), ' ',
+            x.subject === 'English' ? h('button', { onclick: () => teacherMark(i) }, 'Teacher: writing') : null)))));
+    }
+    root.append(h('div', { class: 'mx-top' }, h('b', {}, '🎓 Star Academy'), h('button', { onclick: close }, 'Close')), pg);
+    document.body.append(root);
+  }
+  /* the teacher can replace the computer's writing estimate with a real mark */
+  function teacherMark(i) {
+    const D = load(), x = D.hist[i]; if (!x) return;
+    const v = prompt('Teacher: writing score out of 25 for this paper (the computer guessed one):'); if (v == null) return;
+    const n = Math.max(0, Math.min(25, half(parseFloat(v)))); if (isNaN(n)) return;
+    const res = mark(x.paper, x.ans), k = Object.keys(res.res).find(k => res.res[k].est);
+    x.score = half(res.total - res.res[k].pts + n); x.teacher = n; D.best[x.subject] = Math.max(...D.hist.filter(h2 => h2.subject === x.subject).map(h2 => h2.score)); store(D); academy();
+  }
+  function card(closeMenu) {
+    const D = load(), b = Object.values(D.best || {});
+    return h('div', { class: 'tm-card acad' }, h('div', { class: 'acad-art' }, '🎓'), h('b', {}, '🎓 Star Academy'), h('span', { class: 'tm-sub' }, '📝 Mock finals · out of 100'),
+      h('small', {}, b.length ? `Best: ${Math.max(...b)} · ${rankOf(Math.max(...b))[1]}` : 'Earn your Captain wings'),
+      h('button', { class: 'btn orange tm-go', onclick: () => { closeMenu(); academy(); } }, 'Go! 🎓'));
+  }
+  return { card, academy, make, mark, markEssay, open };
 })();
 </script>
 </body></html>
