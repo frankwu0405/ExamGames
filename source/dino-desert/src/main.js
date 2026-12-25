@@ -532,8 +532,8 @@ async function bossFight(C, foes) { const boss = foes[0], minions = foes.slice(1
   boss.eyes.forEach(e => e.look.children.forEach(c => c.material && c.material.emissive && c.material.emissive.setHex(0x000000))); setMood(boss, 'happy', 30); await wait(1, true);
   await say('Grumble the Tower', 'Huh? Where… am I? Thank you, little ranger. I want to go home too.', 4200); ban('GRUMBLE IS FREE!', 'He was a prisoner too', 2200);
   face(boss, OASIS); boss.base = 'walk'; const from = boss.root.position.clone(); tween(8, k => { boss.root.position.copy(from).addScaledVector(dirTo(from, OASIS), k * 60); ground(boss.root.position); }).then(() => { boss.root.visible = false; }); boss.alive = false; await wait(2, true); return true; }
-async function grandpaScene() { const st = STOPS.tower; const g = makeGrandpa(); const sp = st.statue ? st.statue.position.clone().add(V(10, 0, 8)) : st.c.clone().add(V(-12, 0, 0)); g.root.position.copy(ground(sp)); scene.add(g.root); live.add(g); setMood(g, 'hurt', 30); g.base = 'walk'; g.speed = .4;
-  setShot(sp.clone().add(V(16, 9, 22)), sp.clone().add(V(0, 5, 0)), .8); setTops('scared'); await say('Tops', 'GRANDPA BRONTO! They make him pull the King\'s statue!', 3600);
+async function grandpaScene() { const st = STOPS.tower; const g = makeGrandpa(); const sp = st.c.clone().add(V(-14, 0, -2)); g.root.position.copy(ground(sp)); g.root.rotation.y = Math.PI / 2; scene.add(g.root); live.add(g); setMood(g, 'hurt', 30); g.base = 'walk'; g.speed = .4;
+  const vd = dirTo(me, sp); setShot(me.root.position.clone().addScaledVector(vd, -6).addScaledVector(rightOf(vd), 8).add(V(0, 7, 0)), sp.clone().add(V(0, 6, 0)), .8); setTops('scared'); await say('Tops', 'GRANDPA BRONTO! They make him pull the King\'s statue!', 3600);
   face(g, me); g.base = 'idle'; await say('Grandpa Bronto', 'Little ones… you came so far. Free the others first. I will wait for you at the Palace.', 4800);
   await say('Tops', 'We\'ll come back for you, Grandpa. I promise!', 3000); face(g, st.statue ? st.statue.position : st.c); g.base = 'walk'; tween(6, k => { g.root.position.x -= .05; ground(g.root.position); }).then(() => { g.root.visible = false; live.delete(g); }); }
 async function regionIntro() { mode = 'scene'; cinema(true); const p = me.root.position; setShot(p.clone().add(V(-30, 30, 40)), STOPS.scar.c.clone().add(V(0, 5, 0)), 0); setShot(p.clone().add(V(-12, 10, 16)), STOPS.scar.c.clone().add(V(0, 5, 0)), 4);
@@ -620,6 +620,7 @@ async function title() {
   let done; const p = new Promise(r => done = r);
   async function go() { const n = inpEl.value.trim(); if (!n) { inpEl.focus(); return; } sound('start'); el.remove(); await sync(n); S.name = n; save(); done(); }
   if (AUTO) setTimeout(() => { if (!inpEl.value) inpEl.value = 'Test'; go(); }, 300);
+  else if (Q.has('r') && S.name) setTimeout(() => go(), 50); // travelling between regions: no title screen
   return p;
 }
 

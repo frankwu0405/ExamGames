@@ -1,5 +1,7 @@
 # The Desert King and Glow Lagoon (source)
 
+**Live:** Dino Valley (`Lemon/index.html`) links to both pages (Trail Gate and Glow Lagoon buttons, plus a finals card each time the valley opens; see `valley-hook.html`). The desert has five regions on one page (`?r=badlands|quarry|dunes|forest|palace`); `_region.cjs <region>` plays one region by itself.
+
 Dino Valley's finals arc, as two pages that share one save:
 - `Lemon/desert/index.html`: **The Desert King**. Ride out, fight the King's army (one hit = one question), free the caged dino families.
 - `Lemon/isles/index.html`: **Glow Lagoon**. The freed families live on four subject islands, and every home is one lesson.
