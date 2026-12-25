@@ -12,7 +12,7 @@ const O = new THREE.Vector3(0, 90, -150);            // the house floats in the 
 const RT = 6.2, FH = 5.4, WH = 4.7, NSEG = 20;       // tower radius, floor pitch, wall height, wall pieces per floor
 const SHED = { c: [-10.9, 0], hw: 4.4, hd: 3.1, wh: 3.9 };
 const DOOR = [-5.6, SHED.c[1]];                      // the arch between the shed and the tower
-let hooks = { openOops() { }, openSeaChart() { }, openKeys() { }, busy: () => false };
+let hooks = { openOops() { }, openSeaChart() { }, openKeys() { }, openLamp() { }, busy: () => false };
 const deg = d => d * Math.PI / 180;
 
 // ---------------------------------------------------------------- the rooms (data)
@@ -172,10 +172,19 @@ function oopsShelf(parent) {   // a fixed bookshelf: tap it to open the Oops boo
   for (let r = 0; r < 3; r++) { b.box(2.8, 0.1, 0.6, 0xC58A5B, 0, 0.6 + r * 1.0, 0.32); for (let i = 0; i < 9; i++) b.box(0.22, 0.7, 0.5, i % 4 === 1 ? 0xEF5B4C : cols[(i + r * 2) % 6], -1.15 + i * 0.29, 1.0 + r * 1.0 - 0.3, 0.34, { rz: i === 6 && r === 1 ? 0.25 : 0, line: 0.02 }); }
   b.box(0.4, 0.5, 0.15, 0xFFF4D6, 1.0, 3.7, 0.2); b.box(0.12, 0.25, 0.17, 0xEF5B4C, 1.0, 3.7, 0.25, { line: 0 }); tapBox(g, 3.2, 3.6, 1.2, 0, 1.8, 0.3, () => hooks.openOops()); return g;
 }
-function lampFix(parent) {      // the big lamp in the top room: tap it to step out on the balcony
+// the big lamp in the top room: dark until she passes the practice test there (tap it to take the test)
+let lampGlass = null, lampLight = null;
+function lampFix(parent) {
   const g = new THREE.Group(); parent.add(g); const b = T.builder(g); b.group = g;
-  b.cyl(0.9, 1.1, 0.5, 0x55595F, 0, 0.25, 0); b.cyl(0.35, 0.45, 1.8, 0x8D8D99, 0, 1.4, 0); b.cyl(0.9, 0.9, 1.5, 0xFFF3B0, 0, 3.0, 0, { seg: 12, line: 0.04 }); b.cone(1.1, 0.9, 0xEF5B4C, 0, 4.15, 0, { seg: 12 });
-  const pt = new THREE.PointLight(0xFFE9A8, 6, 9); pt.position.set(0, 3, 0); g.add(pt); return g;
+  b.cyl(0.9, 1.1, 0.5, 0x55595F, 0, 0.25, 0); b.cyl(0.35, 0.45, 1.8, 0x8D8D99, 0, 1.4, 0); lampGlass = b.cyl(0.9, 0.9, 1.5, 0xFFF3B0, 0, 3.0, 0, { seg: 12, line: 0.04 }); b.cone(1.1, 0.9, 0xEF5B4C, 0, 4.15, 0, { seg: 12 });
+  lampLight = new THREE.PointLight(0xFFE9A8, 6, 9); lampLight.position.set(0, 3, 0); g.add(lampLight);
+  tapBox(g, 2.4, 4.6, 2.4, 0, 2.3, 0, () => hooks.openLamp()); lampState(); return g;
+}
+export function lampState() {
+  if (!lampGlass) return; const lit = !!(S.lamp && S.lamp.lit);
+  lampGlass.material = lampGlass.material.clone(); lampGlass.material.color.setHex(lit ? 0xFFF3B0 : 0x8E8A9E);
+  if (lit) { lampGlass.material.emissive = new THREE.Color(0xFFD86A); lampGlass.material.emissiveIntensity = 0.6; } else if (lampGlass.material.emissive) lampGlass.material.emissive.setHex(0);
+  lampLight.intensity = lit ? 9 : 0;
 }
 function balconyDoor(parent, psi) {
   const [g, b] = wallFix(parent, psi, RT - 0.3); b.box(1.8, 3.3, 0.2, 0xFFFDF4, 0, 1.65, 0.1); b.box(1.4, 2.9, 0.22, 0x6FB8E8, 0, 1.5, 0.12, { line: 0.02 }); b.ball(0.1, 0xFFC94A, 0.5, 1.5, 0.3, { line: 0 });
@@ -392,7 +401,7 @@ export async function enter() {
   if (inHome || hooks.busy()) return; const P = T.places.storm; if (!P || P.disp < 0.9) { pip('Fix the Lighthouse first, then it can be your home!', { hold: 3000 }); return; }
   await WALK.setOn(false); sfx('whoosh'); wire(); const c = T.controls;
   saved = { pos: T.camera.position.clone(), tgt: c.target.clone(), min: c.minDistance, max: c.maxDistance, pmin: c.minPolarAngle, pmax: c.maxPolarAngle };
-  await fade(() => { inHome = true; if (!SH) buildHouse(); refreshLocks(); keyBoardKeys(); labelsVisible(false); setTapBlock(true); document.body.classList.add('home-in'); c.enabled = true; c.enablePan = false; c.minDistance = 10; c.maxDistance = 96; c.minPolarAngle = 0.55; c.maxPolarAngle = 1.45; overview = false; focus = floorOf(av.y); applyVis(); focusCam(true); ui.refresh(); });
+  await fade(() => { inHome = true; if (!SH) buildHouse(); refreshLocks(); keyBoardKeys(); lampState(); labelsVisible(false); setTapBlock(true); document.body.classList.add('home-in'); c.enabled = true; c.enablePan = false; c.minDistance = 10; c.maxDistance = 96; c.minPolarAngle = 0.55; c.maxPolarAngle = 1.45; overview = false; focus = floorOf(av.y); applyVis(); focusCam(true); ui.refresh(); });
   if (!S.story.homeIntro2) { S.story.homeIntro2 = 1; save(); pip('Welcome home! Drag the empty space to turn the house. Tap the floor to walk, and tap the stairs to climb!', { hold: 6500 }); }
 }
 export async function leave() {

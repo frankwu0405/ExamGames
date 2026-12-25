@@ -14,6 +14,7 @@ import * as RAIL from './rail.js';
 import * as GS from './gramisle.js';
 import * as NI from './natureisle.js';
 import * as NU from './numberisle.js';
+import * as LR from './lamproom.js';
 import { LESSONS, letterHTML, letterText } from './lessons.js';
 import * as G from './guide.js';
 
@@ -69,7 +70,7 @@ function cloudForProgress() { if (S.story.finale) F.cloudGone(); else F.cloudSiz
 function syncTown(animate = false) {
   for (const a of Object.keys(PLACE_NAMES)) setProgress(a, progressOf(a), animate);
   setWords(masteredTownWords(), false); setDecor(S.decor); refreshLabels();
-  lighthouseOn(ST.finaleUnlocked() || !!S.story.finale); trainRunning(progressOf('train') > 0); cloudForProgress();
+  lighthouseOn(ST.finaleUnlocked() || !!S.story.finale || LR.lampLit()); trainRunning(progressOf('train') > 0); cloudForProgress(); LR.boothShown(RAIL.isOpen());
 }
 const decorCounts = () => S.decor.reduce((m, k) => (m[k] = (m[k] || 0) + 1, m), {});
 const syncPeople = (animate = false) => F.syncFolk(S.story.finale ? () => 1 : progressOf, { animate, bridge: progressOf('bridge') });
@@ -82,7 +83,7 @@ export async function boot() {
   const fromCave = new URLSearchParams(location.search).get('from') === 'cave'; const curtain = fromCave ? cloudsCovered() : null;
   try { await Promise.race([Promise.all([document.fonts.load('40px Chewy'), document.fonts.load('bold 20px Andika')]), wait(1500)]); } catch (e) { }
   townEl = h('div', { id: 'town' }); document.body.append(townEl);
-  initTown(townEl, { onPick: id => WALK.isOn() ? WALK.toPlace(id) : openArea(id), onWordTap: tapWord, onPerson: id => { if (!busy && !current) ST.tapPerson(id); }, onCave: goCave }); WBR.syncBridge(); setWorldOpen(WBR.bridgeDone('word')); ['grammar', 'nature', 'number'].forEach(k => isleShown(k, WBR.bridgeDone('word'))); /* the outer islands appear once Word Island is reached */ WI.syncWordIsle(WBR.bridgeDone('word')); RAIL.sync(); GS.sync(); NI.sync(); NU.sync();
+  initTown(townEl, { onPick: id => WALK.isOn() ? WALK.toPlace(id) : openArea(id), onWordTap: tapWord, onPerson: id => { if (!busy && !current) ST.tapPerson(id); }, onCave: goCave }); WBR.syncBridge(); setWorldOpen(WBR.bridgeDone('word')); ['grammar', 'nature', 'number'].forEach(k => isleShown(k, WBR.bridgeDone('word'))); /* the outer islands appear once Word Island is reached */ WI.syncWordIsle(WBR.bridgeDone('word')); RAIL.sync(); GS.sync(); NI.sync(); NU.sync(); LR.buildBooth(() => { if (!busy && !current && RAIL.isOpen()) openTicket(); }); LR.boothShown(RAIL.isOpen());
   try { const l = document.createElement('link'); l.rel = 'prefetch'; l.href = 'cave.html'; document.head.append(l); } catch (e) { }
   T.onPersonProxy = id => { if (!busy && !current) ST.tapPerson(id); };
   F.initFolk({}); ST.setPipFace(PIP_SVG.replace('class="pip-svg"', ''));
@@ -212,7 +213,7 @@ function buildHud() {
       dockBtn('👁', 'Look', toggleSigns, 'eye-btn')),
     h('div', { class: 'hud-bottom' }, 'Tap a place to play!'));
   // from the house: step out properly first, and come back inside after the Oops Book
-  HOME.initHome(hud, { busy: () => busy || !!current, openOops: async () => { await HOME.leave(); backHome = true; openOops(); }, openSeaChart: async () => { await HOME.leave(); openSeaChart(); }, openKeys: () => openKeys() });
+  HOME.initHome(hud, { busy: () => busy || !!current, openOops: async () => { await HOME.leave(); backHome = true; openOops(); }, openSeaChart: async () => { await HOME.leave(); openSeaChart(); }, openKeys: () => openKeys(), openLamp: async () => { await HOME.leave(); backHome = true; openLamp(); } });
   ST.missionBanner(hud); setTimeout(() => { refreshOops(); refreshReadBtn(); }, 0); setInterval(refreshOops, 2500);
   return hud;
 }
@@ -344,7 +345,7 @@ function openScreen(A, dark = false) {
 
 // ---------------------------------------------------------------- shared round engine
 // ask(i, host) must resolve to true (right first time) or false.
-export async function playRound(ui, { n, ask, again }) {
+export async function playRound(ui, { n, ask, again, quiet }) {
   ui.clear();
   const dots = h('div', { class: 'progress-dots' }, ...Array.from({ length: n }, () => h('i')));
   const host = h('div', { class: 'qhost' });
@@ -361,7 +362,8 @@ export async function playRound(ui, { n, ask, again }) {
   if (current) { RAIL.roundDone(current.id, starsFor(right, n), shelfOn()); GS.roundDone(current.id, starsFor(right, n)); NI.roundDone(current.id, starsFor(right, n)); NU.roundDone(current.id, starsFor(right, n)); }
   // finals practice at a mainland station also builds its unfinished building
   if (current && !shelfOn() && right && FIN_AREAS().includes(current.id)) { const k = 'fin_' + current.id; S.bricks[k] = (S.bricks[k] || 0) + right; save(); }
-  await results(ui, right, n, again);
+  // quiet: the activity showed its own result screen, so go back to its start
+  if (quiet) ui.home(); else await results(ui, right, n, again);
 }
 const starsFor = (right, n) => { const r = right / n; return r >= 0.9 ? 3 : r >= 0.6 ? 2 : 1; };
 let curCard = null;
@@ -478,6 +480,9 @@ function refreshOops() { const un = WI.unreadLetters(), m = Math.min(6, dueCount
  const n = (S.oops || []).length; document.querySelectorAll('.oops-count').forEach(e => e.textContent = String(n)); document.querySelectorAll('.oops-btn').forEach(b => b.classList.toggle('has', n > 0)); }
 const OOPS = { id: 'oops', title: 'Oops Book — Try again!', bg: 'linear-gradient(#FFF4DC 0 70%, #FFE0C9 70%)', enter: ui => oopsMenu(ui) };
 function openOops() { if (current || busy) return; audioInit(); sfx('whoosh'); hush(); snapshot(); openScreen(OOPS); }
+// the finals review screens: the practice test in the Lamp room, and the daily ticket at Central Station
+function openLamp() { if (current || busy) return; if (HOME.keysHeld() < 4) { pip('The Lamp room needs all four island keys!', { hold: 3000 }); return; } audioInit(); sfx('whoosh'); hush(); S.lastArea = 'lamp'; openScreen(LR.LAMP, true); }
+function openTicket() { if (current || busy) return; audioInit(); sfx('whoosh'); hush(); S.lastArea = 'ticket'; openScreen(LR.TICKET); }
 function oopsMenu(ui) {
   ui.clear(); const list = S.oops || [];
   if (!list.length) {
@@ -528,6 +533,8 @@ function nextStep() {
   if (!RAIL.l2Open()) return GS.streetOpen() ? { txt: `🏠 Grammar homes ${GS.streetLine().replace(' homes', '')} → 🔑`, go: 'gstreet' } : { txt: `🌉 Grammar Isle ${WBR.bridgeMarks('grammar')}/${WB_N} → 🔑`, go: 'gbridge' };
   if (!NI.lineOpen()) return { txt: `🌱 Nature places ${NI.placesLine()} → 🔑`, go: 'nstreet' };
   if (!NU.lineOpen()) return { txt: `🔢 Number places ${NU.placesLine()} → 🔑`, go: 'ustreet' };
+  if (!LR.lampLit()) return { txt: '💡 Lamp room: light the lamp', go: 'lamp' };
+  if (!LR.ticketDone()) return { txt: '🎟 Today’s ticket', go: 'ticket' };
   return null;   // every line runs: the chip goes back to the islands' own goals
 }
 function goStep(go) {
@@ -535,6 +542,17 @@ function goStep(go) {
   else if (go === 'gbridge') window.dispatchEvent(new CustomEvent('bridge', { detail: 'grammar' }));
   else if (go === 'nstreet') window.dispatchEvent(new CustomEvent('nstreet', { detail: null }));
   else if (go === 'ustreet') window.dispatchEvent(new CustomEvent('ustreet', { detail: null }));
+  else if (go === 'lamp') openLamp();
+  else if (go === 'ticket') openTicket();
+}
+// the two finals review screens, as rows with a Go button (in the chapter panel)
+function reviewTable(done) {
+  const four = HOME.keysHeld() >= 4, L = S.lamp || {};
+  const row = (ic, title, line, go, ok, cls = '') => h('div', { class: 'rail-job' + cls }, h('span', { class: 'rail-ic' }, ic), h('div', { class: 'rail-txt' }, h('b', {}, title), h('small', {}, line)),
+    ok ? h('button', { class: 'btn small green', onclick: async e => { const ov = e.target.closest('.overlay'); if (ov) ov.remove(); await done(); goStep(go); } }, 'Go') : '');
+  return h('div', {}, h('h3', { style: { margin: '12px 0 6px' } }, '📝 Finals review'),
+    row(LR.lampLit() ? '💡' : four ? '🕯' : '🔒', 'Lamp room · practice test', !four ? 'Opens with all four island keys.' : L.runs ? `Best ${L.best}/${LR.N}` + (LR.lampLit() ? ' · the lamp is lit ✓' : ` · ${LR.GOAL} lights the lamp`) : `${LR.N} questions, like the real test. ${LR.GOAL} lights the lamp.`, 'lamp', four, LR.lampLit() ? ' done' : ''),
+    row('🎟', 'Daily ticket · Central Station', LR.ticketDone() ? 'Used today ✓ · a new one comes tomorrow' : `10 quick questions you need most · +${LR.TICKET_BONUS} coins`, 'ticket', RAIL.isOpen(), LR.ticketDone() ? ' done' : ''));
 }
 // the four island keys: which she has, and how to get the others
 function keysTable(done) {
@@ -551,7 +569,7 @@ function chapterPanel() {
   const rows = WBR.BRIDGE_ORDER.map(k => h('tr', {}, h('td', {}, WBR.isleName(k)), h('td', {}, WBR.bridgeDone(k) ? h('b', { style: { color: '#2A6E40' } }, '🌉 open') : `🌉 ${WBR.bridgeMarks(k)}/${WB_N} planks`), h('td', {}, k === 'word' ? `🔨 ${b.built}/${b.total} built` : '')));
   return h('div', {}, RAIL.checklist(a => WALK.isOn() ? WALK.toPlace(a) : openArea(a)) || '', h('h3', { style: { margin: '0 0 6px' } }, 'Chapter 2 · Connect the islands'),
     h('ol', { class: 'mission-steps' }, h('li', {}, 'Bring the train to every island before Exam Day.'), h('li', {}, 'Practise at the stations to finish the last buildings in town.'), h('li', {}, 'Practise with Builder Bob to build homes for new friends.')),
-    keysTable(() => {}),
+    keysTable(() => {}), reviewTable(() => {}),
     h('table', { class: 'report' }, ...rows), h('p', { style: { margin: '10px 0 0', opacity: .75 } }, '✓ Chapter 1: you saved Pebble Town!' + (S.story.town100 ? ' 🏅' : '')));
 }
 // the key board in the Lighthouse: the four island keys and where the missing ones come from
@@ -610,4 +628,4 @@ window.addEventListener('workshop', e => { if (busy || current) return; sfx('pop
   WI.syncWordIsle(true); busy = true; WI.openWorkshop(HOOKS, e.detail).finally(() => { busy = false; if (WALK.isOn()) WALK.recenter(); }); });
 
 // test tools: station progress and opening/leaving a station
-T.progressOf = progressOf; T.openArea = a => openArea(a); T.leaveArea = () => leaveArea(); T.addFin = (a, n) => { S.bricks['fin_' + a] = (S.bricks['fin_' + a] || 0) + n; save(); };
+T.progressOf = progressOf; T.openArea = a => openArea(a); T.leaveArea = () => leaveArea(); T.openLamp = () => openLamp(); T.openTicket = () => openTicket(); T.addFin = (a, n) => { S.bricks['fin_' + a] = (S.bricks['fin_' + a] || 0) + n; save(); };

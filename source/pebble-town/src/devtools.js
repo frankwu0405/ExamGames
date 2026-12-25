@@ -37,6 +37,8 @@ const ACTIONS = [
   ['🌱 Nature Isle: finish every place', () => devAllPlaces()],
   ['🔢 Number Isle: one good round at the next place', () => devNum()],
   ['🔢 Number Isle: finish every place', () => devAllNum()],
+  ['💡 Lamp room: light / unlight the lamp', () => { S.lamp = S.lamp || { runs: 0, best: 0 }; S.lamp.lit = S.lamp.lit ? 0 : 1; save(); }],
+  ['🎟 Ticket: give a new ticket today', () => { if (S.ticket) S.ticket.day = ''; save(); }],
 ];
 
 export function devBox(close) {
