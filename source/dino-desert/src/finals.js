@@ -263,7 +263,12 @@ const STORY = [
   const facts = it => it.vs.filter(v => v.k === 'tf' && v.a === 'True').map(v => v.q);
   Object.values(byLesson).forEach(list => list.forEach((it, i) => {
     const t = it.vs.find(v => v.k === 'type'), c = t && it.vs.find(v => v.k === 'choice' && /\?$/.test(v.q) && v.a.toLowerCase().includes(t.a.toLowerCase())), mine = facts(it);
-    if (!t || !c || !mine.length || !mine.some(f => f.toLowerCase().includes(t.a.toLowerCase()))) return;
+    if (!t || !c || !mine.length || /\b(never|not)\b/.test(c.a)) return;
+    // the card must hold the answer: one of its facts has the answer and most of the question's own words
+    const STOP = ['what', 'where', 'which', 'when', 'were', 'does', 'that', 'with', 'from', 'have', 'they', 'their', 'there', 'this', 'into', 'many', 'much', 'made', 'make', 'could', 'the', 'and', 'was', 'did', 'his', 'her', 'who', 'how', 'are', 'for', 'you', 'can', 'its', 'him', 'she'];
+    const qw = c.q.toLowerCase().match(/[a-z]{3,}/g).filter(w => !STOP.includes(w) && !c.a.toLowerCase().includes(w)).map(w => w.slice(0, 4));
+    const holds = f => { const fl = f.toLowerCase(); return fl.includes(t.a.toLowerCase()) && qw.filter(w => fl.includes(w)).length >= (qw.length <= 3 ? qw.length : Math.ceil(qw.length * .75)); };
+    if (!mine.some(holds)) return;
     const near = [list[i - 1], list[i + 1]].filter(Boolean).map(x => facts(x)[0]).filter(Boolean);
     it.vs.push({ k: 'type', passage: [near[0], ...mine, near[1]].filter(Boolean).join(' '), q: c.q + ' Find it on the card and type it.', a: t.a, alt: [c.a, ...(t.alt || [])], key: t.a, long: true });
   })); }
