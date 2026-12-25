@@ -16,8 +16,8 @@ The plan is in the Claude project doc "Dino Valley finals arc: The Desert King" 
 |---|---|---|---|
 | Story Island | Reading, Lessons 9–14 | `L9`–`L14` | Red Badlands (built) |
 | Science Island | Ch. 3 Food and Nutrients, Ch. 6 Animals | `sci1`–`sci6` | Iron Quarry |
-| Word Island | the highlighted words of Lessons 9–14 | `W9`–`W14` | Dune Sea |
-| Number Island | maths | misty: "coming soon" | Forest Kingdom |
+| Word Island | all S1E2 review vocab (6 word nests) and grammar (3 homes) | `W1`–`W6`, `G1`–`G3` | Dune Sea |
+| Number Island | maths: multiplying and dividing 2-digit numbers (questions made fresh every time) | `N1`–`N6` | Forest Kingdom |
 
 **How a home grows:**
 - Each home has three rounds of 8 questions. Six right answers win the star.

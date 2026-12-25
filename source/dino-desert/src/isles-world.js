@@ -22,13 +22,13 @@ scene.add(sky);
 { const s = new THREE.Mesh(new THREE.CircleGeometry(30, 32), new THREE.MeshBasicMaterial({ color: 0xffd9a0, fog: false })); s.position.set(-420, 40, -380); s.lookAt(0, 0, 0); scene.add(s); }
 
 // ---------- layout
-export const HUB = V(0, 0, 0), HUB_R = 21, ISLE_R = 40;
+export const HUB = V(0, 0, 0), HUB_R = 21, ISLE_R = 40, ISLE_RS = [40, 40, 48, 40], HOME_N = [6, 6, 9, 6];
 const DIRS = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, z]) => V(x, 0, z).normalize());
 export const ISLES = DIRS.map(d => d.clone().multiplyScalar(118)); // story, science, word, number
 const seedEdge = [1.3, 2.7, 4.1, 5.6, 0];
-const edgeR = (i, a) => (i < 4 ? ISLE_R : HUB_R) * (1 + .07 * Math.sin(3 * a + seedEdge[i]) + .05 * Math.sin(5 * a + seedEdge[i] * 2) + .03 * Math.sin(9 * a));
+const edgeR = (i, a) => (i < 4 ? ISLE_RS[i] : HUB_R) * (1 + .07 * Math.sin(3 * a + seedEdge[i]) + .05 * Math.sin(5 * a + seedEdge[i] * 2) + .03 * Math.sin(9 * a));
 const CENTRES = [...ISLES, HUB];
-export const BRIDGES = ISLES.map((c, i) => { const d = c.clone().normalize(); return { a: d.clone().multiplyScalar(HUB_R - 5), b: c.clone().addScaledVector(d, -(ISLE_R - 6)), i }; });
+export const BRIDGES = ISLES.map((c, i) => { const d = c.clone().normalize(); return { a: d.clone().multiplyScalar(HUB_R - 5), b: c.clone().addScaledVector(d, -(ISLE_RS[i] - 6)), i }; });
 export const DOCK = { a: V(0, 0, HUB_R - 4), b: V(0, 0, HUB_R + 22) }; // the pier to Dino Valley (south)
 const noise = (x, z) => Math.sin(x * .09) * Math.cos(z * .08) * .5 + Math.sin(x * .21 + z * .17) * .25;
 function landH(x, z) { let best = -3;
@@ -39,9 +39,9 @@ const segK = (x, z, a, b) => { const ax = b.x - a.x, az = b.z - a.z, l = ax * ax
 function bridgeH(x, z) { for (const br of [...BRIDGES, DOCK]) { const [t, d] = segK(x, z, br.a, br.b); if (d < 3.4) return 1.55 + Math.sin(t * Math.PI) * (br === DOCK ? .2 : 1.4); } return null; }
 export const groundY = (x, z) => { const l = landH(x, z), b = bridgeH(x, z); return b != null ? Math.max(b, l) : Math.max(l, -3); };
 export const walkable = (x, z) => landH(x, z) > .5 || bridgeH(x, z) != null;
-export const isleAt = p => { let bi = -1, bd = 1e9; ISLES.forEach((c, i) => { const d = Math.hypot(p.x - c.x, p.z - c.z); if (d < bd) { bd = d; bi = i; } }); return bd < ISLE_R + 6 ? bi : -1; };
+export const isleAt = p => { let bi = -1, bd = 1e9; ISLES.forEach((c, i) => { const d = Math.hypot(p.x - c.x, p.z - c.z); if (d < bd) { bd = d; bi = i; } }); return bi >= 0 && bd < ISLE_RS[bi] + 6 ? bi : -1; };
 // where the six homes are on island i: a ring around the middle, leaving the bridge end clear. yaw faces the middle
-export function homeSpots(i) { const c = ISLES[i], toHub = Math.atan2(-c.z, -c.x); return [52, 104, 156, 204, 256, 308].map(o => { const a = toHub + o * Math.PI / 180; const p = V(c.x + Math.cos(a) * 25, 0, c.z + Math.sin(a) * 25); p.y = groundY(p.x, p.z); return { p, yaw: Math.atan2(c.x - p.x, c.z - p.z), a }; }); }
+export function homeSpots(i) { const c = ISLES[i], toHub = Math.atan2(-c.z, -c.x), n = HOME_N[i], rr = ISLE_RS[i] - 15; return Array.from({ length: n }, (_, k) => 52 + k * 256 / (n - 1)).map(o => { const a = toHub + o * Math.PI / 180; const p = V(c.x + Math.cos(a) * rr, 0, c.z + Math.sin(a) * rr); p.y = groundY(p.x, p.z); return { p, yaw: Math.atan2(c.x - p.x, c.z - p.z), a }; }); }
 
 // ---------- ground and water
 const std = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: .9, flatShading: true, ...o });
@@ -77,7 +77,7 @@ function trees(list) { const trunkG = new THREE.CylinderGeometry(.35, .5, 1, 6);
     for (let k = 0; k < 2; k++) { q.setFromEuler(new THREE.Euler(rand(), rand() * 6, rand())); m4.compose(V(x + (k ? .6 : -.4) * s, y + s * (3 + k * 1.3), z + (k ? -.4 : .3) * s), q, V(s * (2.1 - k * .5), s * (1.8 - k * .4), s * (2.1 - k * .5))); tp.setMatrixAt(i * 2 + k, m4); tp.setColorAt(i * 2 + k, c.set(col).offsetHSL(0, 0, (rand() - .5) * .08)); } q.identity(); });
   [tr, tp].forEach(m => { m.castShadow = true; m.receiveShadow = true; scene.add(m); }); }
 const TREECOL = [[0x6fae4a, 0xe8a03a, 0x9cc24a], [0x5aa060, 0x7fc070, 0xc8d860], [0xd88ab0, 0x9cc070, 0xe8b8d0], [0x8a9a8a, 0x7a8a7a]];
-{ const list = []; ISLES.forEach((c, i) => { for (let k = 0; k < 26; k++) { const a = rand() * Math.PI * 2, r = 30 + rand() * 9; const x = c.x + Math.cos(a) * r, z = c.z + Math.sin(a) * r;
+{ const list = []; ISLES.forEach((c, i) => { for (let k = 0; k < 26; k++) { const a = rand() * Math.PI * 2, r = ISLE_RS[i] - 10 + rand() * 9; const x = c.x + Math.cos(a) * r, z = c.z + Math.sin(a) * r;
     if (landH(x, z) < 1 || BRIDGES.some(b => segK(x, z, b.a, b.b)[1] < 8) || homeSpots(i).some(sp => Math.hypot(sp.p.x - x, sp.p.z - z) < 12)) continue; list.push([x, z, .8 + rand() * .7, TREECOL[i][k % TREECOL[i].length]]); } });
   for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2 + .4, x = Math.cos(a) * 16, z = Math.sin(a) * 16; if (BRIDGES.some(b => segK(x, z, b.a, b.b)[1] < 6) || segK(x, z, DOCK.a, DOCK.b)[1] < 6) continue; list.push([x, z, .9, 0x7fb860]); }
   trees(list); }
@@ -101,7 +101,7 @@ export function signBoard(p, yaw, lines, o = {}) { const g = new THREE.Group(); 
   g.setText = (ln, oo) => { const t2 = textTex(ln, { ...o, ...oo }); board.material[4].map.dispose(); board.material[4].map = t2; board.material[4].needsUpdate = true; };
   return add(g); }
 export function floatName(p, text, sub, color = '#fff6e0') { const tex = textTex(sub ? [text, sub] : [text], { w: 1024, h: 256, bg: null, fg: color, size: 120 }); const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, fog: false })); s.scale.set(28, 7, 1); s.position.copy(p); scene.add(s); return s; }
-const NAMES = [['Story Island', 'Reading'], ['Science Island', 'Science'], ['Word Island', 'Words'], ['Number Island', 'Maths · coming soon']];
+const NAMES = [['Story Island', 'Reading'], ['Science Island', 'Science'], ['Word Island', 'Words and Grammar'], ['Number Island', 'Maths']];
 export const nameSprites = ISLES.map((c, i) => floatName(c.clone().add(V(0, 26, 0)), NAMES[i][0], NAMES[i][1]));
 
 // ---------- landmarks in the middle of each island, and Lantern Rock on the hub
@@ -137,7 +137,7 @@ export function lantern(p, lit = true) { const g = new THREE.Group(); g.position
 export const mist = []; { const c = ISLES[3], y = groundY(c.x, c.z); const g = new THREE.Group(); g.position.set(c.x, y, c.z);
   for (let i = 1; i <= 5; i++) { const p = new THREE.Mesh(new THREE.BoxGeometry(1.6, i * 1.4, 1.6), stone); p.position.set((i - 3) * 2.2, i * .7, 0); g.add(p); } add(g);
   const mm = new THREE.MeshLambertMaterial({ color: 0xe8e0f0, transparent: true, opacity: .55, depthWrite: false });
-  for (let i = 0; i < 16; i++) { const s = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 6), mm); const a = rand() * 6.28, r = rand() * 36; s.position.set(c.x + Math.cos(a) * r, 3 + rand() * 6, c.z + Math.sin(a) * r); s.scale.set(10 + rand() * 8, 4 + rand() * 3, 10 + rand() * 8); scene.add(s); mist.push(s); } }
+  for (let i = 0; i < 0; i++) { const s = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 6), mm); const a = rand() * 6.28, r = rand() * 36; s.position.set(c.x + Math.cos(a) * r, 3 + rand() * 6, c.z + Math.sin(a) * r); s.scale.set(10 + rand() * 8, 4 + rand() * 3, 10 + rand() * 8); scene.add(s); mist.push(s); } }
 // the hub: Lantern Rock with the big lamp, and two signposts
 export const bigLamp = (() => { const g = new THREE.Group(); const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(4, 0), stone2); rock.scale.set(1, 1.4, 1); rock.position.y = 3.4; g.add(rock);
   const post = new THREE.Mesh(new THREE.CylinderGeometry(.25, .3, 4, 6), wood2); post.position.y = 9; g.add(post); const lamp = new THREE.Mesh(new THREE.OctahedronGeometry(1.1, 0), glowM(0xffc860)); lamp.scale.y = 1.4; lamp.position.y = 11.8; g.add(lamp);

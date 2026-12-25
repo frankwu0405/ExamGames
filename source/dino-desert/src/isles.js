@@ -11,7 +11,7 @@ import { sound } from './sound.js';
 import { ask, mountQuestions, bindStats } from './questions.js';
 import { byTp, WORDS } from './bank.js';
 import { S, save, sync, valleyName } from './save.js';
-import { SPECIES, ISLANDS, TITLES, CAGE, placeOf, assignFamilies, makeFamilyDino } from './families.js';
+import { SPECIES, ISLANDS, HOMES, TITLES, CAGE, placeOf, assignFamilies, makeFamilyDino } from './families.js';
 import { makeHome, placeFamily, actHome } from './homes.js';
 import { X, applyStage } from './fight.js';
 
@@ -31,7 +31,7 @@ const knob = h('i'), stick = h('div', { class: 'stick hidden' }, knob), hint = h
 const strip = h('div', { class: 'strip hidden' });
 ui.append(hud, placeEl, actBtn, stick, hint, strip); mountQuestions(ui, sound);
 const lanterns = () => Object.values(S.isles.homes).filter(r => r.st >= 3).length;
-const setLamps = () => { const n = lanterns(); lampEl.textContent = 'Lanterns ' + n + ' / 18'; setGlow(Math.min(1, n / 18)); bigLamp.halo.scale.setScalar(8 + n * .5); };
+const setLamps = () => { const n = lanterns(); lampEl.textContent = 'Lanterns ' + n + ' / ' + HOMES.length; setGlow(Math.min(1, n / HOMES.length)); bigLamp.halo.scale.setScalar(8 + n * .5); };
 
 // ---------- input (same as the desert: a stick on the left, drag elsewhere to turn the camera)
 const inp = { x: 0, y: 0, keys: {}, stickId: null, dragId: null, dragX: 0, dragging: 0 }; let camYaw = Math.PI, controls = false, mode = 'title';
@@ -63,7 +63,7 @@ function build() {
 function buildHomes() {
   ISLANDS.forEach((isl, i) => { const spots = homeSpots(i);
     if (isl.soon) { spots.forEach((s, k) => { const p = s.p.clone(); signBoard(p, s.yaw, ['Maths ' + (k + 1), 'Coming soon!'], { size: 54, bg: '#e0dcef', border: '#6a6a8a' }); }); return; }
-    isl.homes.forEach((tp, k) => { const fam = S.fam[tp]; const hm = makeHome({ tp, spot: spots[k], sp: fam.sp, words: tp.startsWith('W') ? WORDS[tp].map(w => w[0]) : null }); hm.isl = i; hm.show(rec(tp).st); homes[tp] = hm; }); });
+    isl.homes.forEach((tp, k) => { const fam = S.fam[tp]; const hm = makeHome({ tp, spot: spots[k], sp: fam.sp, words: WORDS[tp] ? WORDS[tp].map(w => w[0]) : null }); hm.isl = i; hm.show(rec(tp).st); homes[tp] = hm; }); });
 }
 const freed = tp => S.freed.includes(CAGE[tp]);
 function familyFor(tp) { const sp = S.fam[tp].sp; const p = makeFamilyDino(sp), b = makeFamilyDino(sp, true); [p, b].forEach(d => { scene.add(d.root); live.add(d); setMood(d, 'happy'); }); return [p, b]; }
@@ -94,7 +94,6 @@ let near = null;
 function findNear() { const p = me.root.position; let best = null, bd = 9;
   for (const tp in homes) { const hm = homes[tp]; const d = Math.min(flat(p).distanceTo(flat(hm.front)), flat(p).distanceTo(flat(hm.g.position)) - 2); if (d < bd) { bd = d; best = { kind: 'home', hm }; } }
   [['desert', SIGNS.desert, 'Ride to the desert'], ['valley', SIGNS.valley, 'Back to Dino Valley']].forEach(([k, sp, label]) => { const d = flat(p).distanceTo(flat(sp)); if (d < 8 && d < bd) { bd = d; best = { kind: k, label }; } });
-  if (isleAt(p) === 3 && !best) best = { kind: 'number', label: 'Number Island' };
   return best; }
 function actLabel(n) { if (!n) return ''; if (n.kind !== 'home') return n.kind === 'number' ? 'Coming soon' : n.label; const r = rec(n.hm.tp); return r.st >= 3 ? 'Practise · ★★★' : ['Clear the mess', 'Build the den', 'Make it theirs'][r.st] + ' · ' + '★'.repeat(r.st) + '☆'.repeat(3 - r.st); }
 function updAct() { const n = busy ? null : findNear(); near = n; actBtn.classList.toggle('hidden', !n || !controls); if (n) actBtn.textContent = actLabel(n);
@@ -156,7 +155,7 @@ function openMap() { if (busy) return; setControls(false);
     ...(isl.soon ? [h('p', {}, 'The maths lessons are on their way. The mist will lift when they arrive!')] : isl.homes.map(tp => { const r = rec(tp), fam = S.fam[tp], sp = SPECIES[fam.sp];
       const status = freed(tp) ? (r.st >= 1 ? 'living here' : 'in a tent') : 'caged at ' + placeOf(CAGE[tp]);
       return h('button', { class: 'hrow', onclick: () => { close(); goHome(tp); } }, h('span', { class: 'st' }, '★'.repeat(r.st) + '☆'.repeat(3 - r.st)), h('b', {}, TITLES[tp]), h('small', {}, sp.name + ' family · ' + status)); }))));
-  wrap.append(h('div', { class: 'ihead' }, h('h1', {}, 'Glow Lagoon'), h('span', {}, 'Lanterns ' + lanterns() + ' / 18 · each one is a spare leaf in the desert'), h('button', { class: 'go', onclick: close }, 'Close')), h('div', { class: 'igrid' }, ...cards));
+  wrap.append(h('div', { class: 'ihead' }, h('h1', {}, 'Glow Lagoon'), h('span', {}, 'Lanterns ' + lanterns() + ' / ' + HOMES.length + ' · each one is a spare leaf in the desert'), h('button', { class: 'go', onclick: close }, 'Close')), h('div', { class: 'igrid' }, ...cards));
   document.body.append(wrap); }
 function goHome(tp) { const hm = homes[tp]; flash(1, '#fff3d8'); me.root.position.copy(ground(hm.front.clone().addScaledVector(dirTo(hm.g.position, hm.front), 4))); me.root.rotation.y = yawOf(flat(hm.g.position).sub(flat(me.root.position))); camYaw = me.root.rotation.y + Math.PI; sound('whoosh'); }
 

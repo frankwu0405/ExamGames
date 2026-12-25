@@ -29,19 +29,20 @@ export const isPlantEater = sp => !!PLANT[SPECIES[sp].model] || sp === 'theri';
 export const ISLANDS = [
   { id: 'story', name: 'Story Island', subject: 'Reading', region: 'The Red Badlands', homes: ['L9', 'L10', 'L11', 'L12', 'L13', 'L14'] },
   { id: 'science', name: 'Science Island', subject: 'Science', region: 'The Iron Quarry', homes: ['sci1', 'sci2', 'sci3', 'sci4', 'sci5', 'sci6'] },
-  { id: 'word', name: 'Word Island', subject: 'Words', region: 'The Dune Sea', homes: ['W9', 'W10', 'W11', 'W12', 'W13', 'W14'] },
-  { id: 'number', name: 'Number Island', subject: 'Maths', region: 'The Forest Kingdom', homes: ['N1', 'N2', 'N3', 'N4', 'N5', 'N6'], soon: true },
+  { id: 'word', name: 'Word Island', subject: 'Words and Grammar', region: 'The Dune Sea', homes: ['W1', 'W2', 'W3', 'W4', 'W5', 'W6', 'G1', 'G2', 'G3'] },
+  { id: 'number', name: 'Number Island', subject: 'Maths', region: 'The Forest Kingdom', homes: ['N1', 'N2', 'N3', 'N4', 'N5', 'N6'] },
 ];
 export const HOMES = ISLANDS.flatMap(i => i.homes);
 export const TITLES = {
   L9: 'Puppets Around the World', L10: 'Aleck\'s Big Ideas', L11: 'Sports, Exactly', L12: 'Anansi\'s Bad Hair Day', L13: 'Little Mud-Face', L14: 'Dogs That Help',
   sci1: 'Food and Nutrients', sci2: 'Our Teeth', sci3: 'Healthy Teeth and Water', sci4: 'Animal Homes and Sizes', sci5: 'Who Eats What?', sci6: 'Moving and Caring',
-  W9: 'Words of Lesson 9', W10: 'Words of Lesson 10', W11: 'Words of Lesson 11', W12: 'Words of Lesson 12', W13: 'Words of Lesson 13', W14: 'Words of Lesson 14',
-  N1: 'Maths 1', N2: 'Maths 2', N3: 'Maths 3', N4: 'Maths 4', N5: 'Maths 5', N6: 'Maths 6',
+  W1: 'Word Nest 1', W2: 'Word Nest 2', W3: 'Word Nest 3', W4: 'Word Nest 4', W5: 'Word Nest 5', W6: 'Word Nest 6',
+  G1: 'A, An, The', G2: 'How Much? How Many?', G3: 'How Often? -ing Words',
+  N1: 'Times Tens', N2: 'Bigger Times', N3: 'Times Stories', N4: 'Fair Shares', N5: 'Leftovers (R)', N6: 'Sharing Stories',
 };
 // which cage holds which family
 export const CAGE = { L9: 'scar0', L10: 'canyon0', L11: 'canyon1', L12: 'tower0', L13: 'tower1', L14: 'fort0' };
-['sci', 'W', 'N'].forEach((p, k) => { for (let i = 0; i < 6; i++) CAGE[(p === 'sci' ? 'sci' : p) + (p === 'sci' ? i + 1 : p === 'W' ? i + 9 : i + 1)] = ['quarry', 'dune', 'forest'][k] + i; });
+[['sci1', 'sci2', 'sci3', 'sci4', 'sci5', 'sci6'], ['W1', 'W2', 'W3', 'W4', 'W5', 'W6', 'G1', 'G2', 'G3'], ['N1', 'N2', 'N3', 'N4', 'N5', 'N6']].forEach((hs, k) => hs.forEach((h, i) => { CAGE[h] = ['quarry', 'dune', 'forest'][k] + i; }));
 export const CAGE_PLACE = { scar0: 'Scar\'s Camp', canyon0: 'Raptor Canyon', canyon1: 'Raptor Canyon', tower0: 'the Watchtower', tower1: 'the Watchtower', fort0: 'Fort Rattlejaw' };
 export const placeOf = cage => CAGE_PLACE[cage] || (cage.startsWith('quarry') ? 'the Iron Quarry' : cage.startsWith('dune') ? 'the Dune Sea' : 'the Forest Kingdom');
 export const homeOfCage = cage => Object.keys(CAGE).find(h => CAGE[h] === cage);

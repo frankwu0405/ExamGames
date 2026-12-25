@@ -8,7 +8,7 @@ export const BANK = FINALS;
 // ---------- picking. Stats live in the save (S.q).
 let S = null, since = 0; const soon = [], recent = [];
 export function bindStats(save) { S = save; S.q = S.q || { it: {}, due: [] }; }
-const idOf = it => it.id || (it.id = it.vs ? it.tp + ':' + it.vs[0].q : it.s + ':' + it.q);
+const idOf = it => it.id || (it.id = it.gen ? it.tp + ':' + it.name : it.vs ? it.tp + ':' + it.vs[0].q : it.s + ':' + it.q);
 function weight(it) { const r = S.q.it[idOf(it)] || { r: 0, w: 0 }; let w = 1; w *= 1 + Math.min(4, r.w * 1.5) / (1 + r.r * .5); if (S.q.due.includes(idOf(it))) w *= 3; if (r.r >= 3 && !r.w) w *= .4; return w; }
 function pick(pool) {
   since++; const back = soon.find(x => x.at <= since && pool.includes(x.it)); if (back) { soon.splice(soon.indexOf(back), 1); return back.it; }
@@ -28,6 +28,7 @@ export function hideQuestion() { panel.classList.add('hide'); }
 const EASY = ['choice', 'tf', 'match'], NOCH = ['type', 'tiles', 'num', 'order'];
 const any = a => a[(Math.random() * a.length) | 0];
 function version(it, level) {
+  if (it.gen) return { s: it.s, ...it.gen(level === 'easy' ? 'easy' : 'hard') };
   if (!it.vs) return level !== 'easy' && it.hard ? { s: it.s, ...it.hard } : it;
   let p = level === 'easy' ? it.vs.filter(v => EASY.includes(v.k)) : level === 'nochoice' ? it.vs.filter(v => NOCH.includes(v.k)) : it.vs.filter(v => v.k !== 'tf' && v.k !== 'choice');
   if (!p.length) p = level === 'easy' ? it.vs : it.vs.filter(v => v.k !== 'tf'); if (!p.length) p = it.vs;
@@ -51,9 +52,9 @@ export function ask({ hard = .3, level = null, title = '', pool = BANK } = {}) {
     } else if (v.k === 'num') {
       const out = h('div', { class: 'num' }, v.unit ? h('span', { class: 'unit' }, v.unit) : null, h('span', { class: 'val' }, ''));
       const val = out.querySelector('.val'); const pad = h('div', { class: 'pad' }); body.append(out, pad);
-      const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', v.unit ? '.' : '', '0', '⌫'];
+      const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', v.unit ? '.' : v.rem ? 'R' : '', '0', '⌫'];
       keys.forEach(k => pad.append(k ? B(k, 'key', () => { if (k === '⌫') val.textContent = val.textContent.slice(0, -1); else if (val.textContent.length < 7) val.textContent += k; }) : h('i')));
-      pad.append(B('OK', 'key go', () => { if (!val.textContent) return; finish(norm(val.textContent) === norm(v.a), (v.unit || '') + v.a); }));
+      pad.append(B('OK', 'key go', () => { if (!val.textContent) return; finish(norm(val.textContent).replace(/\s/g, '') === norm(v.a).replace(/\s/g, ''), (v.unit || '') + v.a); }));
       window.__type = t => { val.textContent = t; };
     } else if (v.k === 'type') {
       const inp = h('input', { class: 'typein', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', 'aria-label': 'Type the answer' });

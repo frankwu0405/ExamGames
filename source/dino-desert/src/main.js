@@ -29,7 +29,7 @@ const lagoonBtn = h('button', { onclick: () => toLagoon() }, 'Glow Lagoon');
 const freedEl = h('span', { class: 'freed' }, ''), swapBtn = h('button', { class: 'hidden', onclick: () => swapRide() }, 'Ride Brick'), hud = h('div', { class: 'hud hidden' }, freedEl, swapBtn, lagoonBtn, h('button', { onclick: () => showMap() }, 'Map'));
 const knob = h('i'), stick = h('div', { class: 'stick hidden' }, knob), hint = h('div', { class: 'hint hidden' }, 'Drag here to ride');
 ui.append(meTag, foeTag, hud, stick, hint); mountQuestions(ui, sound);
-const setFreed = () => { freedEl.textContent = 'Freed ' + S.freed.filter(k => k !== 'brick').length + ' / 24'; };
+const setFreed = () => { freedEl.textContent = 'Freed ' + S.freed.filter(k => k !== 'brick').length + ' / 27'; };
 function toLagoon() { if (busy || mode !== 'ride') return; save(); flash(1, '#000'); setTimeout(() => location.href = '../isles/index.html', 250); }
 // each stop asks one or two reading lessons; the fort asks all six
 const POOLS = { scar: ['L9', 'L10'], canyon: ['L11', 'L12'], tower: ['L13', 'L14'] };

@@ -238,47 +238,92 @@ const STORY = [
     mt('Caring for a dog: match each one.', [['run', 'outside two times a day'], ['doctor', 'shots to stay healthy'], ['clean', 'brush and bath'], ['food', 'healthy food and water']]),
     tf('A dog needs healthy food and plenty of water.', true), tf('A dog never needs to see a doctor.', false),
     nm('Take your dog outside at least how many times a day?', 2)),
+
+  // ---- from the S1E2 review's comprehension answers
+  L9(ch('What can people learn from puppet shows?', 'history, news and lessons', ['history, news and lessons', 'how to drive', 'how to cook stew']), ch('How do people make Bunraku puppets move smoothly?', 'Three people work together.', ['Three people work together.', 'They use batteries.', 'One person pulls strings.']),
+    ty('Puppet shows can teach you history, news and a ___. (l…)', 'lesson', ['lessons'])),
+  L11(ch('Why did people start to use cameras at races?', 'It can be very hard to see who wins a close race.', ['It can be very hard to see who wins a close race.', 'The runners wanted pictures.', 'The fans were bored.']),
+    ch('Which came first: the stopwatch or instant replay?', 'the stopwatch', ['the stopwatch', 'instant replay']), tf('Instant replay came before the stopwatch.', false)),
+  L11(ch('What happens after a false start?', 'The athletes go back to the starting line and start over.', ['The athletes go back to the starting line and start over.', 'The fastest runner wins.', 'The race ends.']),
+    tf('After a false start, the runners start the race again.', true), ty('After a false start, the athletes go back to the starting ___.', 'line')),
+  L10(ch('Why was Aleck curious about sound?', 'He wanted to help deaf people, like his mom, hear.', ['He wanted to help deaf people, like his mom, hear.', 'He wanted to be a singer.', 'He liked loud music.']),
+    ch('What do you call the machine that sends messages through a wire?', 'a telephone', ['a telephone', 'a stopwatch', 'a metal detector']), ch('What job did Aleck do in the United States?', 'teacher', ['teacher', 'puppet maker', 'farmer']),
+    ty('In the United States, Aleck was a ___.', 'teacher')),
+  L12(ch('What is Anansi like?', 'lazy and full of excuses', ['lazy and full of excuses', 'kind and hard-working', 'brave and honest']), ch('Why did Anansi say it was "Hat-Shaking Day"?', 'He didn\'t want his wife to know the hot stew was in his hat.', ['He didn\'t want his wife to know the hot stew was in his hat.', 'It was a real holiday.', 'He wanted to dance.']),
+    ty('Anansi was lazy and full of ___. (e…)', 'excuses')),
+  L13(ch('How is Little Mud-Face different from her sisters?', 'She is honest, and they are not.', ['She is honest, and they are not.', 'She is older.', 'She is meaner.']), ch('How is Strong Wind different from the others?', 'Most people cannot see him.', ['Most people cannot see him.', 'He is a giant.', 'He cannot talk.']),
+    ty('Little Mud-Face was ___, and her sisters were not. (h…)', 'honest')),
+  L14(ch('Why must a dog go to school before it can be a helper dog?', 'There is a lot to learn.', ['There is a lot to learn.', 'It needs to make friends.', 'It must learn to read.']), ch('How are a helper dog and its owner partners?', 'They take care of and help each other.', ['They take care of and help each other.', 'They race each other.', 'They live in different houses.']),
+    tf('A helper dog and its owner take care of each other.', true)),
 ];
 
 // ======================= WORD ISLAND (the highlighted words of Lessons 9–14) =======================
 // each word: what it means, and at least three sentences of its own (___ marks the word)
 export const WORDS = {
-  W9: [['familiar', 'well known; you have seen it before', ['This song sounds ___. I have heard it many times.', 'Grandma\'s house is ___ to me. I go there every week.', 'Dash knows this trail well. It is ___ to him.', 'I saw a ___ face in the crowd. It was my teacher!']],
-    ['jerky', 'stopping and starting suddenly, not smooth', ['The old bus made ___ stops, and we bumped our heads.', 'The robot walked with ___ steps: stop, go, stop, go.', 'Bunraku puppets never make ___ moves. They move smoothly.', 'The baby dino\'s first steps were ___ and wobbly.']],
-    ['vacant', 'empty; nobody is there', ['The seats were ___ because nobody came.', 'The nest was ___. The eggs had already hatched.', 'No one lives in that ___ house.', 'The stage was ___ until the puppets came out.']],
-    ['applause', 'clapping to show you like something', ['When the show ended, there was loud ___.', 'The hero won, and the fans gave ___.', 'Lemon bowed when he heard the ___.', 'The ___ was so loud that I covered my ears.']]],
-  W10: [['invention', 'something new that someone makes for the first time', ['The telephone was Aleck\'s most famous ___.', 'My ___ is a hat that keeps the rain off and plays music.', 'The light bulb was a great ___.', 'Tom helped Aleck build his new ___.']],
+  W1: [['familiar', 'well known; you have seen it before', ['This song sounds ___. I have heard it many times.', 'Grandma\'s house is ___ to me. I go there every week.', 'Dash knows this trail well. It is ___ to him.', 'I saw a ___ face in the crowd. It was my teacher!']],
+    ['jerky', 'stopping and starting suddenly, not smooth', ['The old bus made ___ stops, and we bumped our heads.', 'The robot walked with ___ steps: stop, go, stop, go.', 'Bunraku puppets never make ___ moves. They move smoothly.']],
+    ['vacant', 'empty; nobody is there', ['The seats were ___ because nobody came.', 'The nest was ___. The eggs had already hatched.', 'No one lives in that ___ house.']],
+    ['applause', 'clapping to show you like something', ['When the show ended, there was loud ___.', 'The hero won, and the fans gave ___.', 'Lemon bowed when he heard the ___.']],
+    ['shadow', 'a dark shape made when something blocks the light', ['The puppet made a big ___ on the screen.', 'My ___ follows me when I walk in the sun.', 'We sat in the cool ___ of the tree.']],
+    ['hollow', 'empty inside', ['The skunk sleeps in that ___ log.', 'Long ago, hand puppets in China were made of ___ wood.', 'The drum is loud because it is ___ inside.']],
+    ['strange', 'weird; not normal', ['The cat made a ___ noise when the dog barked.', 'What is that ___ smell?', 'A purple dino with five horns? How ___!']]],
+  W2: [['invention', 'something new that someone makes for the first time', ['The telephone was Aleck\'s most famous ___.', 'My ___ is a hat that keeps the rain off and plays music.', 'The light bulb was a great ___.']],
     ['genius', 'a very, very smart person', ['Aleck was a ___ who had many big ideas.', 'You solved that puzzle so fast! You are a ___!', 'Only a ___ could build a machine that talks.']],
     ['laboratory', 'a room where scientists do tests', ['Aleck and Tom worked late in their ___.', 'The scientist wore goggles in her ___.', 'The ___ was full of wires, tubes and tools.']],
-    ['experiment', 'a test to find something out', ['We did an ___ to see if a plant grows in the dark.', 'During one ___, Aleck spilled something on his clothes.', 'Let\'s do an ___ to find out which ball bounces highest.']]],
-  W11: [['fraction', 'a small part of something', ['A ___ of a second is a tiny bit of time.', 'Only a ___ of the cake was left.', 'She won the race by a ___ of a second.']],
-    ['improve', 'to make something better', ['Practice will help you ___ your reading.', 'People wanted to ___ the cameras, so they made them faster.', 'Dash runs every day to ___ his speed.']],
-    ['athletes', 'people who play sports', ['The ___ ran around the track.', 'The ___ trained every day for the big race.', 'Soccer players and swimmers are ___.']],
-    ['compete', 'to try to win against others', ['Ten runners will ___ in the race.', 'Referees do not want to ___ with machines.', 'The two teams will ___ for the cup.']]],
-  W12: [['hollered', 'shouted loudly', ['"When do we eat?" Anansi ___.', 'Mom ___ my name from across the park.', 'The coach ___, "Run faster!"']],
+    ['experiment', 'a test to find something out', ['We did an ___ to see if a plant grows in the dark.', 'During one ___, Aleck spilled something on his clothes.', 'Let\'s do an ___ to find out which ball bounces highest.']],
+    ['deaf', 'not able to hear', ['The old woman is ___, so she can\'t hear us calling.', 'Aleck\'s mother was ___.', 'Some ___ people talk with their hands.']],
+    ['advice', 'an idea from someone about what you should do', ['My teacher gave me good ___: read the question twice.', 'Grandpa\'s ___ was to drink lots of water.', 'Ask a grown-up for ___ if you are not sure what to do.']],
+    ['footsteps', 'the sounds or marks your feet make when you walk', ['I heard loud ___ in the hall.', 'We followed the dino\'s ___ in the sand.', 'Walk softly so nobody hears your ___.']]],
+  W3: [['fraction', 'a small part of something', ['A ___ of a second is a tiny bit of time.', 'Only a ___ of the cake was left.', 'She won the race by a ___ of a second.']],
+    ['improved', 'got better', ['Her score ___ from 75% to 90%.', 'People ___ the cameras, so they took faster photos.', 'My reading ___ because I practised every day.']],
+    ['athletes', 'people who are good at or trained in sports', ['My parents were ___ when they were young.', 'The ___ ran around the track.', 'Soccer players and swimmers are ___.']],
+    ['compete', 'to try to win', ['Ten runners will ___ in the race.', 'Referees do not want to ___ with machines.', 'The two teams will ___ for the cup.']],
+    ['replay', 'a showing of something that happened before', ['We watched the ___ of the goal in slow motion.', 'The instant ___ showed it was a home run.', 'Let\'s watch the ___ to see who crossed the line first.']],
+    ['instant', 'happening right away, right now', ['In an ___, the lights came on.', '___ noodles are ready very fast.', 'The sad dino felt better the ___ his friend came.']],
+    ['linked', 'connected or joined', ['The cameras are ___ to a computer.', 'We ___ arms and walked together.', 'The two islands are ___ by a bridge.']],
+    ['insists', 'says strongly that something must happen', ['Mr. Patrick ___ that we wear our masks in class.', 'Mom ___ that I brush my teeth every night.', 'The coach ___ that we warm up before we play.']],
+    ['umpire', 'the person who makes the calls in a baseball or tennis game', ['The ___ shouted, "Strike three!"', 'The ___ said the ball was a foul.', 'In tennis, the ___ sits in a tall chair.']]],
+  W4: [['hollered', 'shouted loudly', ['The old man ___ at the kids to get off his lawn.', '"When do we eat?" Anansi ___.', 'The coach ___, "Run faster!"']],
     ['scowled', 'made an angry face', ['Anansi\'s wife ___ when she saw him being lazy.', 'The grumpy dino ___ at the rain.', 'He ___ because he lost the game.']],
-    ['risky', 'not safe; something bad might happen', ['Slurping hot stew from the pot was ___.', 'Climbing that tall tree is ___.', 'Crossing a busy road without looking is ___.']],
-    ['tugged', 'pulled hard', ['Anansi ___ his hat down over his head.', 'The puppy ___ on the rope.', 'I ___ the door, but it would not open.']]],
-  W13: [['rugged', 'rough and rocky', ['Little Mud-Face walked over the ___ land.', 'The ___ hills were full of sharp rocks.', 'Brick\'s feet are tough enough for ___ ground.']],
-    ['steep', 'going up sharply; hard to climb', ['The hill was so ___ that she had to climb slowly.', 'We zoomed down the ___ slide.', 'Dash ran up the ___ cliff.']],
-    ['mist', 'a thin cloud near the ground or water', ['The lake was covered in ___, so it was hard to see.', 'In the morning, ___ floated over the river.', 'The ___ made everything look grey and soft.']],
-    ['fondly', 'in a kind, loving way', ['Strong Wind looked at Rainbow Star ___.', 'Grandpa smiled ___ at the baby dinos.', 'She talks ___ about her best friend.']]],
-  W14: [['partners', 'a team that works together and helps each other', ['The dog and its owner live as ___.', 'We were ___ in the science project.', 'Dash and Lemon are ___ on every ride.']],
-    ['ability', 'being able to do something', ['Some people do not have the ___ to hear.', 'Birds have the ___ to fly.', 'Dogs have an amazing ___ to smell.']],
+    ['risky', 'not safe; something bad might happen', ['Buying a new house right now is a ___ move.', 'Slurping hot stew from the pot was ___.', 'Climbing that tall tree is ___.']],
+    ['tugged', 'pulled hard', ['Anansi ___ his hat down over his head.', 'The puppy ___ on the rope.', 'I ___ the door, but it would not open.']],
+    ['simmering', 'cooking slowly and bubbling gently', ['The beans are in the ___ pot.', 'The bean stew was ___ on the fire.', 'Soup is ___ on the stove for dinner.']],
+    ['scurried', 'moved fast with short, quick steps', ['The mouse ___ under the bed.', 'Anansi ___ home when he smelled the stew.', 'The baby dinos ___ back to their mom.']],
+    ['suspiciously', 'in a way that shows you do not trust someone', ['Anansi\'s wife looked at him ___.', 'The cat sniffed the new food ___.', 'The guard watched the raiders ___.']],
+    ['lounge', 'to sit or lie back in a lazy, relaxed way', ['Anansi liked to ___ in the shade all day.', 'On Sundays, we ___ on the sofa.', 'The lions ___ in the sun after lunch.']],
+    ['ashamed', 'feeling bad about something you did', ['He was ___ of his exam score.', 'Anansi was ___ and hid in the tall grass.', 'I felt ___ after I was rude to my friend.']],
+    ['punished', 'made to have a bad result for doing something wrong', ['He was ___ because he broke the rules.', 'The puppy was ___ for chewing the shoes.', 'If you cheat in the game, you will be ___.']]],
+  W5: [['rugged', 'rough and rocky', ['It is very dangerous to go on that ___ road.', 'Little Mud-Face walked over the ___ land.', 'Brick\'s feet are tough enough for ___ ground.']],
+    ['steep', 'going up sharply; hard to climb', ['They are learning how to climb up that ___ wall.', 'The hill was so ___ that she climbed slowly.', 'We zoomed down the ___ slide.']],
+    ['mist', 'a cloud near the ground, like fog but not so thick', ['The lake was covered in ___, so it was hard to see.', 'In the morning, ___ floated over the river.', 'The ___ made everything look grey and soft.']],
+    ['fondly', 'with love or liking', ['Strong Wind looked at Rainbow Star ___.', 'Grandpa smiled ___ at the baby dinos.', 'She talks ___ about her best friend.']],
+    ['tribe', 'a group of families who live together and share the same ways', ['Everyone in the ___ came to the feast.', 'The ___ lived beside the lake.', 'Long ago, the ___ told this story around the fire.']],
+    ['bowstring', 'the string on a bow that shoots arrows', ['Strong Wind\'s ___ was made from a rainbow.', 'Pull back the ___ to shoot the arrow.', 'The ___ snapped, so he made a new one.']],
+    ['wigwam', 'a round home made of poles covered with bark or skins', ['The ___ of the tribe is very cozy and comfortable.', 'Smoke came out of the top of the ___.', 'The family slept inside their ___.']],
+    ['canoe', 'a narrow boat that you paddle', ['We paddled the ___ down the river.', 'Strong Wind came home in his ___.', 'Sit still, or the ___ will tip over!']]],
+  W6: [['partners', 'a team that works together and helps each other', ['The teacher said we can choose our ___ for this class.', 'The dog and its owner live as ___.', 'Dash and Lemon are ___ on every ride.']],
+    ['ability', 'something you can do', ['Some people do not have the ___ to hear.', 'Birds have the ___ to fly.', 'Dogs have an amazing ___ to smell.']],
     ['lying', 'resting flat (lying down)', ['The dog was ___ on the rug.', 'The cat is ___ in the sun.', 'A baby dino was ___ in the nest, fast asleep.']],
-    ['loyal', 'always on your side; a true friend', ['Helper dogs are heroes and ___ friends.', 'A ___ friend never leaves you.', 'Tops stays with Dash. He is very ___.']]],
+    ['loyal', 'always on your side; a true friend', ['A ___ friend is honest and supportive.', 'Helper dogs are heroes and ___ friends.', 'Tops stays with Dash. He is very ___.']],
+    ['wheelchair', 'something you use when you can\'t walk', ['A helper dog can push a ___.', 'My grandpa uses a ___ to get around.', 'The ramp helps people in a ___ get inside.']],
+    ['nudged', 'pushed gently', ['He ___ my arm, so I looked at him.', 'The hearing dog ___ its owner when the doorbell rang.', 'Tops ___ Dash to wake him up.']],
+    ['grown-ups', 'adults', ['My teachers and parents are ___.', 'Ask the ___ before you cross the road.', 'The ___ talked while the kids played.']]],
 };
+// the review's weekly sentences: put the words in order (and the key word in the gap)
+const WEEKLY = [['W1', 'The skunk sleeps in that hollow log.', 'hollow'], ['W6', 'He was my partner for the science project.', 'partner'], ['W4', 'The old man hollered at the kids to get off his lawn.', 'hollered'],
+  ['W4', 'The harvest was good this year because of all the rain.', 'harvest'], ['W1', 'The cat made a strange noise when the dog barked.', 'strange'], ['W3', 'My parents were athletes when they were young.', 'athletes'],
+  ['W5', 'We paddled the canoe down the river.', 'canoe'], ['W6', 'I am a loyal fan of the Taiwan baseball team.', 'loyal']];
 const pickX = (w, n = 2) => { const al = 'aeiourstnlcdmpbgh'.split('').filter(c => !w.includes(c)); return al.sort(() => Math.random() - .5).slice(0, n).join(''); };
 const WORD = [];
 for (const tp in WORDS) {
   const set = WORDS[tp], words = set.map(w => w[0]);
   set.forEach(([w, mean, sents], i) => {
-    const others = words.filter(x => x !== w);
+    const others = words.filter(x => x !== w).sort(() => Math.random() - .5).slice(0, 3);
     // what it means: several ways
     WORD.push({ s: 'Words', tp, word: w, vs: [
-      ch(`What does "${w}" mean?`, mean, [mean, ...set.filter(x => x[0] !== w).slice(0, 2).map(x => x[1])]),
+      ch(`What does "${w}" mean?`, mean, [mean, ...set.filter(x => x[0] !== w).sort(() => Math.random() - .5).slice(0, 2).map(x => x[1])]),
       ch(`Which word means "${mean}"?`, w, [w, ...others]),
-      mt('Match each word to what it means.', set.map(x => [x[0], x[1]])),
+      mt('Match each word to what it means.', [[w, mean], ...set.filter(x => x[0] !== w).slice(0, 3).map(x => [x[0], x[1]])]),
       ty(`Type the word that means "${mean}". (${w[0]}…)`, w),
       tl(`Spell the word that means "${mean}".`, w, pickX(w)),
     ] });
@@ -287,10 +332,13 @@ for (const tp in WORDS) {
       ch(s0, w, [w, ...others]),
       ty(s0 + ' (Type the missing word.)', w),
       tl(s0 + ' (Spell the missing word.)', w, pickX(w)),
-      j === 0 ? mt('Match each sentence to its missing word.', set.map(x => [x[2][0], x[0]])) : ch(s0, w, [w, ...others]),
+      j === 0 ? mt('Match each sentence to its missing word.', [[s0, w], ...set.filter(x => x[0] !== w).slice(0, 3).map(x => [x[2][0], x[0]])]) : ch(s0, w, [w, ...others]),
     ] }));
   });
 }
+
+WEEKLY.forEach(([tp, sent, key]) => { const words = sent.replace(/\.$/, '').split(' '); words[words.length - 1] += '.'; const gap = sent.replace(new RegExp('\\b' + key + '\\b'), '___');
+  WORD.push({ s: 'Words', tp, vs: [or('Put the words in order to make the sentence.', words), or('Make the sentence.', words), ch(gap, key, [key, ...['vacant', 'jerky', 'fondly'].filter(x => x !== key)]), ty(gap + ' (Type the missing word.)', key)] }); });
 
 // ======================= SCIENCE ISLAND (Ch. 3 Food and Nutrients, Ch. 6 Animals) =======================
 const S1 = Sc('sci1'), S2 = Sc('sci2'), S3 = Sc('sci3'), S4 = Sc('sci4'), S5 = Sc('sci5'), S6 = Sc('sci6');
@@ -433,6 +481,92 @@ const SCIENCE = [
     tf('We should love and look after animals.', true), ty('We should ___ for animals. (c…)', 'care')),
 ];
 
-export const FINALS = [...STORY, ...WORD, ...SCIENCE];
+// ======================= WORD ISLAND: the grammar homes (S1E2 review) =======================
+const G = tp => (...vs) => ({ s: 'Grammar', tp, vs });
+const G1 = G('G1'), G2 = G('G2'), G3 = G('G3');
+const COUNT = ['pig', 'apple', 'children', 'watches', 'pen', 'dogs', 'cat', 'elephant', 'people', 'egg', 'umbrella', 'table', 'books', 'flowers', 'tomatoes', 'spoons', 'monkeys', 'pencils', 'plates', 'birds'];
+const NONCOUNT = ['water', 'juice', 'milk', 'coffee', 'rice', 'bread', 'sugar', 'salt', 'jam', 'meat', 'snow', 'cheese', 'butter', 'flour', 'ice cream'];
+const GRAMMAR = [
+  // ---- G1: count and noncount nouns, a / an / the
+  ...COUNT.slice(0, 12).map((n, i) => G1(ch(`Is "${n}" a count noun or a noncount noun?`, 'count noun', ['count noun', 'noncount noun']), tf(`"${n}" is a count noun. You can count it.`, true), ch(`Which one is a COUNT noun?`, n, [n, NONCOUNT[i % NONCOUNT.length], NONCOUNT[(i + 5) % NONCOUNT.length]]))),
+  ...NONCOUNT.slice(0, 10).map((n, i) => G1(ch(`Is "${n}" a count noun or a noncount noun?`, 'noncount noun', ['count noun', 'noncount noun']), tf(`"${n}" is a count noun.`, false), ch(`Which one is a NONCOUNT noun?`, n, [n, COUNT[i], COUNT[i + 8]]))),
+  G1(mt('Count or noncount?', [['apple', 'count'], ['water', 'noncount'], ['children', 'count '], ['milk', 'noncount ']].map(([a, b]) => [a, b])), mt('Count or noncount?', [['juice', 'noncount'], ['pen', 'count'], ['coffee', 'noncount '], ['people', 'count ']])),
+  ...[['apple', 'an'], ['elephant', 'an'], ['egg', 'an'], ['umbrella', 'an'], ['orange T-shirt', 'an'], ['owl', 'an'], ['ice cream', 'an'], ['pig', 'a'], ['pen', 'a'], ['cat', 'a'], ['table', 'a'], ['hotdog', 'a'], ['truck', 'a'], ['movie', 'a'], ['bird', 'a'], ['dino', 'a']].map(([n, art]) =>
+    G1(ch(`Which word goes in the gap?  ___ ${n}`, art, ['a', 'an', 'the']), ty(`Type "a" or "an":  ___ ${n}`, art), tf(`We say "${art === 'a' ? 'an' : 'a'} ${n}".`, false))),
+  G1(ch('Why do we say "an apple"?', 'apple starts with a vowel sound (a, e, i, o, u)', ['apple starts with a vowel sound (a, e, i, o, u)', 'apple is red', 'apple is a big word']), tf('We use "an" before words that start with a, e, i, o, u.', true)),
+  ...[['There is ___ elephant. The elephant is under a tree.', 'an'], ['There is an elephant. ___ elephant is under a tree.', 'The'], ['There is a hotdog. The hotdog is on ___ white plate.', 'a'], ['There is a truck. ___ truck is next to the street.', 'The'],
+    ['He has ___ orange T-shirt. The T-shirt is in his closet.', 'an'], ['She watched a movie. ___ movie was funny.', 'The'], ['He saw ___ bird. The bird sat on a branch.', 'a'], ['He saw a bird. ___ bird sat on a branch.', 'The']].map(([q, a]) =>
+    G1(ch(q, a, ['a', 'an', a === 'The' ? 'The' : 'the']), ty(q + ' (Type a, an or the.)', a, [a.toLowerCase()]))),
+  G1(ch('We use "the" when…', 'we already know which one', ['we already know which one', 'it is the first time we say it', 'the word starts with a vowel']), tf('"There is a dog. The dog is brown." The second time we say "the".', true)),
+  ...[['child', 'children'], ['person', 'people'], ['watch', 'watches'], ['dog', 'dogs'], ['tomato', 'tomatoes'], ['box', 'boxes']].map(([a, b]) => G1(ch(`One ${a}, two…`, b, [...new Set([b, a + 's', a + 'es', a])].slice(0, 3)), ty(`One ${a}, two ___.`, b), tl(`Spell the plural of "${a}".`, b, 'se'))),
+
+  // ---- G2: is / are, many / much / a lot of, some / any, How much / How many
+  ...[['There ___ a lot of people in the shop.', 'are'], ['There ___ a lot of juice on the table.', 'is'], ['There ___ many books in my room.', 'are'], ['There ___ many mountains in Taiwan.', 'are'], ['There ___ so much snow in England.', 'is'],
+    ['There ___ not many plates in the sink.', 'are'], ['There ___ not much water in the tank.', 'is'], ['There ___ too much jam on my toast.', 'is'], ['There ___ so many birds in this tree.', 'are'], ['There ___ not much meat in this dish.', 'is']].map(([q, a]) =>
+    G2(ch(q, a, ['is', 'are']), ty(q + ' (Type is or are.)', a))),
+  ...[['There are ___ people in the shop.', 'many'], ['There is so ___ snow in England.', 'much'], ['There are not ___ plates in the sink.', 'many'], ['There is not ___ water in the tank.', 'much'], ['There is too ___ jam on my toast.', 'much'],
+    ['There are so ___ birds in this tree.', 'many'], ['There is not ___ meat in this dish.', 'much'], ['I ate too ___ bread this morning.', 'much'], ['There are too ___ cars on the road.', 'many']].map(([q, a]) =>
+    G2(ch(q, a, ['many', 'much']), ty(q + ' (Type many or much.)', a), ch(q.replace('___', '___ (count or noncount?)'), a === 'many' ? 'many, because you can count them' : 'much, because you can\'t count it', ['many, because you can count them', 'much, because you can\'t count it']))),
+  G2(ch('Which can go with BOTH count and noncount nouns?', 'a lot of', ['a lot of', 'many', 'much']), tf('We can say "a lot of juice" and "a lot of books".', true), mt('Which word goes with it?', [['books', 'many'], ['juice', 'much'], ['apples', 'many '], ['rice', 'much ']])),
+  ...[['There is much children in the classroom.', 'There are many children in the classroom.'], ['I ate too many bread this morning.', 'I ate too much bread this morning.'], ['There aren\'t many sugar in the jar.', 'There isn\'t much sugar in the jar.'],
+    ['There isn\'t many butter.', 'There isn\'t much butter.'], ['There is many pencils on the table.', 'There are many pencils on the table.'], ['He buys so many cheese.', 'He buys so much cheese.'], ['She adds too many sugar to her coffee.', 'She adds too much sugar to her coffee.'], ['I use many milk to make pudding.', 'I use a lot of milk to make pudding.']].map(([bad, good]) =>
+    G2(ch(`Fix the mistake: "${bad}"`, good, [good, bad, bad.replace(/many|much/, m => m === 'many' ? 'a many' : 'a much')]), tf(`"${bad}" is correct.`, false), or('Put the correct sentence in order.', good.replace(/\.$/, '').split(' ').map((w, i, a) => i === a.length - 1 ? w + '.' : w)))),
+  ...[['___ there any students in the class?', 'Are', 'Yes, there are some.'], ['___ there any meat in the fridge?', 'Is', 'No, there isn\'t any.'], ['___ there any books on the shelf?', 'Are', 'No, there aren\'t any.'], ['___ there any salt?', 'Is', 'Yes, there is some.'], ['___ there any monkeys?', 'Are', 'Yes, there are some.']].map(([q, a, ans]) =>
+    G2(ch(q, a, ['Is', 'Are']), ty(q + ' (Type Is or Are.)', a, [a.toLowerCase()]), ch(q.replace('___', a) + ' Pick the answer that fits.', ans, [ans, ans.includes('are') ? ans.replace(/are/g, 'is').replace('aren\'t', 'isn\'t') : ans.replace(/is/g, 'are').replace('isn\'t', 'aren\'t')]))),
+  ...[['How ___ rice is on the plate?', 'much'], ['How ___ lions are in the zoo?', 'many'], ['How ___ flowers are on the table?', 'many'], ['How ___ jam is there?', 'much'], ['How ___ people are there?', 'many'], ['How ___ bread is there?', 'much'], ['How ___ apples are there?', 'many'], ['How ___ meat is there?', 'much']].map(([q, a]) =>
+    G2(ch(q, a, ['much', 'many']), ty(q + ' (Type much or many.)', a))),
+  ...[['There is some coffee.', 'There isn\'t any coffee.'], ['There are some tomatoes.', 'There aren\'t any tomatoes.'], ['There is some ice cream.', 'There isn\'t any ice cream.'], ['There are some cakes.', 'There aren\'t any cakes.']].map(([pos, neg]) =>
+    G2(ch(`Make it NEGATIVE: "${pos}"`, neg, [neg, neg.replace('any', 'some'), neg.includes('isn\'t') ? neg.replace('isn\'t', 'aren\'t') : neg.replace('aren\'t', 'isn\'t')]), or(`Make it NEGATIVE: "${pos}"`, neg.replace(/\.$/, '').split(' ').map((w, i, a) => i === a.length - 1 ? w + '.' : w)))),
+  G2(ch('We use "some" in…', 'positive sentences', ['positive sentences', 'negative sentences', 'every question']), ch('We use "any" in…', 'negatives and questions', ['negatives and questions', 'positive sentences only', 'names']), tf('"There aren\'t some cakes" is correct.', false)),
+
+  // ---- G3: always / usually / often / sometimes / never, and -ing words
+  G3(mt('Match each word to how often.', [['always', '100%'], ['usually', '90%'], ['often', '70%'], ['sometimes', '50%'], ['never', '0%']]), or('From 100% down to 0%.', ['always', 'usually', 'often', 'sometimes', 'never'])),
+  ...[['I ___ help my mom cook dinner. (some days)', 'sometimes'], ['We ___ eat sandwiches for lunch. (every day)', 'always'], ['He ___ drinks coffee. (not at any time)', 'never'], ['They ___ play soccer after school. (many days)', 'often'], ['She ___ goes swimming after school. (most days)', 'usually']].map(([q, a]) =>
+    G3(ch(q, a, ['always', 'usually', 'often', 'sometimes', 'never'].filter(x => x !== a).slice(0, 2).concat(a)), ty(q, a), tl(q + ' (Spell it.)', a, 'ek'))),
+  ...[['always', '100%'], ['never', '0%'], ['sometimes', '50%'], ['usually', '90%'], ['often', '70%']].map(([w, pc]) => G3(ch(`"${w}" means about…`, pc, ['100%', '90%', '70%', '50%', '0%'].filter(x => x !== pc).slice(0, 2).concat(pc)), ch(`Which word means about ${pc} of the time?`, w, ['always', 'usually', 'often', 'sometimes', 'never'].filter(x => x !== w).slice(0, 2).concat(w)))),
+  ...[['He / always / milk. / drinks', ['He', 'always', 'drinks', 'milk.']], ['She / goes / usually / swimming.', ['She', 'usually', 'goes', 'swimming.']], ['I / help / sometimes / my mom.', ['I', 'sometimes', 'help', 'my mom.']], ['They / never / late. / are', ['They', 'are', 'never', 'late.']]].map(([q, a]) =>
+    G3(or('Put the words in order.', a), ch('Where does the "how often" word go?', a.join(' '), [a.join(' '), [a[0], a[2], a[1], a[3]].join(' ')]))),
+  G3(ch('Pick the right one.', 'He always drinks coffee.', ['He always drinks coffee.', 'He always drink coffee.', 'He drinks always coffee.']), ch('Pick the right one.', 'She never eats meat.', ['She never eats meat.', 'She never eat meat.', 'Never she eats meat.']), tf('"He always drink milk" is correct.', false)),
+  ...[['write', 'writing'], ['sing', 'singing'], ['swim', 'swimming'], ['cry', 'crying'], ['dance', 'dancing'], ['walk', 'walking'], ['have', 'having'], ['play', 'playing'], ['ride', 'riding'], ['eat', 'eating'], ['read', 'reading'], ['hit', 'hitting'], ['buy', 'buying'], ['do', 'doing'], ['sit', 'sitting'], ['go', 'going'], ['run', 'running'], ['make', 'making']].map(([v, ing]) => {
+    const wrong = ing.endsWith(v + 'ing') ? (v.endsWith('e') ? v + 'ing' : v + v.slice(-1) + 'ing') : ing.includes(v.slice(-1) + v.slice(-1)) ? v + 'ing' : v + 'eing';
+    return G3(ch(`Add -ing: ${v}`, ing, [ing, wrong === ing ? v + v.slice(-1) + 'ing' : wrong]), ty(`Write the -ing form of "${v}".`, ing), tl(`Spell the -ing form of "${v}".`, ing, 'e')); }),
+  G3(ch('ride → riding. What happens to the "e"?', 'It goes away.', ['It goes away.', 'It stays.', 'It doubles.']), ch('swim → swimming. What happens to the "m"?', 'It doubles.', ['It doubles.', 'It goes away.', 'It stays the same.']), tf('sit → siting', false)),
+];
+
+// ======================= NUMBER ISLAND (maths: multiplying and dividing 2-digit numbers) =======================
+// these make a fresh question every time: { gen: level => version }
+const ri = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const mix = (ans, wrongs) => { const o = [String(ans)]; wrongs.forEach(w => { w = String(w); if (!o.includes(w) && w !== '0') o.push(w); }); return o.slice(0, 3); };
+function mulPair(big) { for (;;) { const n = big ? ri(5, 9) : ri(2, 4), t = ri(2, 9), o = ri(0, 9); if (o * n < 10 && t * n >= 10) return [t * 10 + o, n]; } }
+function mulQ(level, big) { const [a, n] = mulPair(big), p = a * n, t = Math.floor(a / 10), o = a % 10; const r = Math.random();
+  if (level === 'easy') return r < .7 ? ch(`${a} × ${n} = ?`, String(p), mix(p, [(t * n % 10) * 10 + o * n, p + 10, p - 10])) : ch(`${a} × ${n}: first multiply the ones. ${o} × ${n} = ?`, String(o * n), mix(o * n, [o * n + 1, o + n, t * n]));
+  if (r < .25) return nm(`Multiply the tens: ${t} tens × ${n} = how many tens?`, t * n);
+  return nm(`${a} × ${n} = ?`, p); }
+const NAMES = ['Dash', 'Brick', 'Tops', 'Grandpa Bronto', 'the baby raptors'];
+const THINGS = [['nest', 'nests', 'eggs'], ['basket', 'baskets', 'apples'], ['box', 'boxes', 'crayons'], ['bag', 'bags', 'leaves'], ['row', 'rows', 'chairs'], ['shelf', 'shelves', 'books']];
+function mulWord(level) { const [a, n] = mulPair(Math.random() < .5), [one, ones, many] = THINGS[ri(0, THINGS.length - 1)], p = a * n;
+  const q = `There are ${n} ${ones}. Each ${one} has ${a} ${many}. How many ${many} are there?`; return level === 'easy' ? ch(q, String(p), mix(p, [a + n, p + 10, p - n])) : nm(q, p); }
+function divPair(rem) { for (;;) { const d = ri(2, 9), q = ri(10, 49), r = rem ? ri(1, d - 1) : 0, x = q * d + r; if (x >= 20 && x <= 99) return [x, d, q, r]; } }
+const qr = (q, r) => r ? q + 'R' + r : String(q);
+function divQ(level, rem) { const [x, d, q, r] = divPair(rem); const ans = qr(q, r), R0 = Math.random();
+  if (level === 'easy') return R0 < .7 ? ch(`${x} ÷ ${d} = ?`, ans, mix(ans, [qr(q + 1, r), qr(q, (r + 1) % d || 1), qr(q - 1, r)])) : ch(`${x} ÷ ${d}: first divide the tens. ${Math.floor(x / 10)} tens ÷ ${d} = ?`, String(Math.floor(Math.floor(x / 10) / d)), mix(Math.floor(Math.floor(x / 10) / d), [Math.floor(x / 10), d, Math.floor(Math.floor(x / 10) / d) + 1]));
+  if (rem && R0 < .25) return nm(`${x} ÷ ${d} = ${q} R ?  What is the remainder?`, r);
+  if (rem && R0 < .4) return nm(`Check it: ${q} × ${d} + ${r} = ?`, x);
+  return { ...nm(`${x} ÷ ${d} = ?${rem ? ' (Use R for the remainder.)' : ''}`, ans), rem: true }; }
+function divWord(level) { const rem = Math.random() < .6, [x, d, q, r] = divPair(rem), [one, ones, many] = THINGS[ri(0, THINGS.length - 1)];
+  const base = `${x} ${many} are shared equally into ${d} ${ones}.`;
+  if (level === 'easy') return ch(base + ' How many go in each ' + one + (rem ? ', and how many are left over?' : '?'), rem ? `${q} each, ${r} left over` : String(q), rem ? [`${q} each, ${r} left over`, `${q + 1} each, ${r} left over`, `${q} each, ${r + 1} left over`] : mix(q, [q + 1, q - 1, x - d]));
+  return Math.random() < .5 || !rem ? nm(base + ' How many go in each ' + one + '?', q) : nm(base + ' How many are left over?', r); }
+const N = (tp, name, gen) => ({ s: 'Maths', tp, name, gen });
+const MATHS = [
+  N('N1', 'mul', l => mulQ(l, false)), N('N1', 'mul2', l => mulQ(l, false)), N('N1', 'mulsteps', l => { const [a, n] = mulPair(false); return l === 'easy' ? ch(`${a} × ${n}. Which do you multiply first?`, 'the ones', ['the ones', 'the tens']) : nm(`${a} × ${n} = ?`, a * n); }),
+  N('N2', 'mulbig', l => mulQ(l, true)), N('N2', 'mulbig2', l => mulQ(l, true)), N('N2', 'mulfact', l => { const a = ri(2, 9), b = ri(2, 9); return l === 'easy' ? ch(`${a} × ${b} = ?`, String(a * b), mix(a * b, [a * b + a, a * b - b, a + b])) : nm(`${a} × ${b} = ?`, a * b); }),
+  N('N3', 'mulword', mulWord), N('N3', 'mulword2', mulWord), N('N3', 'mulmix', l => mulQ(l, Math.random() < .5)),
+  N('N4', 'div', l => divQ(l, false)), N('N4', 'div2', l => divQ(l, false)), N('N4', 'divfact', l => { const d = ri(2, 9), q = ri(2, 9); return l === 'easy' ? ch(`${d * q} ÷ ${d} = ?`, String(q), mix(q, [q + 1, q - 1, d])) : nm(`${d * q} ÷ ${d} = ?`, q); }),
+  N('N5', 'divrem', l => divQ(l, true)), N('N5', 'divrem2', l => divQ(l, true)), N('N5', 'remrule', l => { const d = ri(3, 9); return l === 'easy' ? ch(`When you divide by ${d}, the remainder must be…`, `less than ${d}`, [`less than ${d}`, `more than ${d}`, `exactly ${d}`]) : nm(`Dividing by ${d}: what is the biggest remainder you can have?`, d - 1); }),
+  N('N6', 'divword', divWord), N('N6', 'divword2', divWord), N('N6', 'mixed', l => Math.random() < .5 ? mulWord(l) : divWord(l)),
+];
+
+export const FINALS = [...STORY, ...WORD, ...GRAMMAR, ...SCIENCE, ...MATHS];
 export const byTp = tp => FINALS.filter(it => it.tp === tp);
 export const bySubject = s => FINALS.filter(it => it.s === s);
