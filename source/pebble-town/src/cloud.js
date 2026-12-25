@@ -29,6 +29,8 @@ export function mergeSaves(win, other) { const o = JSON.parse(JSON.stringify(win
   if (other.gs) { const g = o.gs = o.gs || { h: {}, pend: [] }; g.h = g.h || {}; for (const [k, v] of Object.entries(other.gs.h || {})) if (!(g.h[k] >= v)) g.h[k] = v; g.pend = [...new Set([...(g.pend || []), ...(other.gs.pend || [])])]; }
   if (other.ni) { const g = o.ni = o.ni || { h: {}, pend: [] }; g.h = g.h || {}; for (const [k, v] of Object.entries(other.ni.h || {})) if (!(g.h[k] >= v)) g.h[k] = v; g.pend = [...new Set([...(g.pend || []), ...(other.ni.pend || [])])]; if (other.ni.open) g.open = other.ni.open; }
   if (other.nu) { const g = o.nu = o.nu || { h: {}, pend: [] }; g.h = g.h || {}; for (const [k, v] of Object.entries(other.nu.h || {})) if (!(g.h[k] >= v)) g.h[k] = v; g.pend = [...new Set([...(g.pend || []), ...(other.nu.pend || [])])]; if (other.nu.open) g.open = other.nu.open; }
+  // festival things she bought never disappear
+  if (other.fest) o.fest = [...new Set([...(o.fest || []), ...other.fest])];
   // the practice test and the daily ticket: the best score, a lit lamp and a used ticket never go backwards
   if (other.lamp) { const L = o.lamp = o.lamp || { runs: 0, best: 0, lit: 0 }; L.runs = Math.max(L.runs || 0, other.lamp.runs || 0); L.best = Math.max(L.best || 0, other.lamp.best || 0); if (other.lamp.lit) L.lit = 1; if ((other.lamp.at || 0) > (L.at || 0)) { L.last = other.lamp.last; L.at = other.lamp.at; } }
   if (other.ticket) { const t = o.ticket = o.ticket || { day: '', days: 0 }; t.days = Math.max(t.days || 0, other.ticket.days || 0); if ((other.ticket.day || '') > (t.day || '')) t.day = other.ticket.day; }

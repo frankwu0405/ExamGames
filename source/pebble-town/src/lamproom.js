@@ -28,7 +28,8 @@ export const LAMP = {
       h('ol', { class: 'lamp-parts' }, ...parts),
       h('div', { class: 'sub' }, `Get ${GOAL} right to light the lamp.`),
       L.runs ? h('div', { class: 'lamp-best' }, `Your best: ${L.best} / ${N}` + (L.last ? ` · last time ${TEST_PARTS.map(([k, name]) => `${name} ${L.last[k] || 0}/${L.last[k + 'N'] || 0}`).join(', ')}` : '')) : null,
-      h('button', { class: 'btn red', onclick: () => runTest(ui) }, L.runs ? 'Take the test again' : 'Start the test')));
+      h('div', { class: 'lamp-btns' }, h('button', { class: 'btn red', onclick: () => runTest(ui) }, L.runs ? 'Take the test again' : 'Start the test'),
+        L.lit ? h('button', { class: 'btn paper', onclick: () => { L.fest = 1; save(); ui.leave(); } }, '🎆 Watch the festival') : null)));
     pip(L.lit ? 'You lit the lamp! Practise again any time.' : 'Take your time. Read each question twice!');
   },
 };
@@ -51,14 +52,16 @@ function runTest(ui) {
 }
 async function finishTest(got) {
   const L = lamp(), right = got.en + got.ma + got.sci, first = !L.lit && right >= GOAL;
-  L.runs++; L.best = Math.max(L.best, right); L.last = got; L.at = Date.now(); if (right >= GOAL) L.lit = 1; save();
+  L.runs++; L.best = Math.max(L.best, right); L.last = got; L.at = Date.now(); if (right >= GOAL) L.lit = 1;
+  // lighting the lamp for the first time starts the Exam Day festival as soon as she leaves this room
+  if (first) L.fest = 1; save();
   await new Promise(res => {
     const rows = TEST_PARTS.map(([k, name]) => h('div', { class: 'lamp-row' + (got[k] === got[k + 'N'] ? ' full' : '') }, h('b', {}, name), h('span', {}, `${got[k]} / ${got[k + 'N']}`)));
     const ov = h('div', { class: 'overlay' }, h('div', { class: 'panel', style: { textAlign: 'center' } },
       h('div', { class: 'lamp-big' + (right >= GOAL ? ' lit' : '') }, h('i')),
       h('h2', {}, right >= GOAL ? (first ? 'You lit the lamp!' : 'The lamp shines bright!') : `${right} right. You need ${GOAL}.`),
       h('div', { class: 'lamp-rows' }, ...rows),
-      h('p', {}, right >= GOAL ? 'You are ready for Exam Day!' : 'The parts with fewer right answers are the ones to practise.'),
+      h('p', {}, right >= GOAL ? (first ? 'You are ready for Exam Day! Leave the room to see the festival.' : 'You are ready for Exam Day!') : 'The parts with fewer right answers are the ones to practise.'),
       h('button', { class: 'btn green', onclick: () => { ov.remove(); res(); } }, 'OK')));
     document.body.append(ov);
     if (right >= GOAL) { sfx('fanfare'); confetti(innerWidth / 2, innerHeight / 3, 90); if (first) giveCoins(20); }
@@ -77,6 +80,8 @@ export const TICKET = {
       h('div', { class: 'sub' }, done ? 'A new ticket comes tomorrow. You can still ride again for practice.' : `Finish it for a bonus of ${TICKET_BONUS} coins!`),
       t.days ? h('div', { class: 'lamp-best' }, `Tickets used: ${t.days} ${t.days === 1 ? 'day' : 'days'}`) : null,
       h('button', { class: 'btn ' + (done ? 'paper' : 'green'), onclick: () => runTicket(ui) }, done ? 'Ride again' : 'Use my ticket')));
+    // the residents' letters can be read again from here (the dock's Today button opens this screen)
+    const more = TICKET.extra && TICKET.extra(ui); if (more) ui.stage.append(more);
     pip(done ? 'See you tomorrow for a new ticket!' : 'Ten questions a day keep the exam away!');
   },
 };

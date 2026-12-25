@@ -84,6 +84,29 @@ ITEMS.push(
   { k: 'toothPlush', gift: 1, name: 'Dr. Lee’s tooth friend', price: 0, w: 0.35, d: 0.3, mk: b => { b.box(0.6, 0.55, 0.45, 0xFFFFFF, 0, 0.55, 0, { line: 0.02 }); [-0.16, 0.16].forEach(x => b.box(0.2, 0.32, 0.4, 0xFFFFFF, x, 0.16, 0, { line: 0.02 }));
     [-0.12, 0.12].forEach(x => b.ball(0.05, 0x2E2A4F, x, 0.62, 0.23, { line: 0 })); b.box(0.16, 0.04, 0.02, 0xEF5B4C, 0, 0.5, 0.235, { line: 0 }); } },
 );
+// themed sets for the tower rooms (pricier: coins come easily in the finals). Sold once that room is open.
+ITEMS.push(
+  { k: 'easel', room: 'craft', name: 'Painting easel', price: 30, w: 0.6, d: 0.5, mk: b => { [-0.35, 0.35].forEach(x => b.box(0.08, 2.2, 0.08, 0x9B6240, x, 1.1, 0.1, { rz: -x * 0.25, line: 0.02 })); b.box(0.08, 2.0, 0.08, 0x9B6240, 0, 1.0, -0.45, { rx: -0.3, line: 0.02 }); b.box(0.9, 0.06, 0.18, 0x9B6240, 0, 0.75, 0.2);
+    b.box(1.1, 0.85, 0.06, 0xFFFDF4, 0, 1.35, 0.22, { line: 0.02 }); b.ball(0.18, 0xFFC94A, 0.25, 1.55, 0.27, { line: 0 }); b.box(0.7, 0.2, 0.07, 0x5DBA6B, -0.05, 1.08, 0.26, { line: 0 }); b.box(0.25, 0.3, 0.07, 0xEF5B4C, -0.25, 1.35, 0.26, { line: 0 }); } },
+  { k: 'craftTable', room: 'craft', name: 'Craft table', price: 40, w: 1.1, d: 0.6, mk: b => { b.box(2.2, 0.14, 1.2, 0xC58A5B, 0, 0.95, 0); [[-0.95, -0.45], [0.95, -0.45], [-0.95, 0.45], [0.95, 0.45]].forEach(([x, z]) => leg(b, x, z, 0.9));
+    b.cyl(0.2, 0.2, 0.25, 0x4FB3D9, -0.7, 1.15, -0.2, { seg: 10 }); [0xEF5B4C, 0xFFC94A, 0x5DBA6B].forEach((c, i) => b.box(0.04, 0.35, 0.04, c, -0.75 + i * 0.06, 1.4, -0.2, { line: 0 }));
+    b.box(0.7, 0.03, 0.5, 0xF49AA4, 0.2, 1.04, 0.1, { line: 0.02 }); b.ball(0.15, 0xB58CE0, 0.75, 1.15, 0.2); b.box(0.3, 0.18, 0.3, 0xFFC94A, 0.6, 1.12, -0.25); } },
+  { k: 'planter', room: 'greenhouse', name: 'Veggie planter', price: 30, w: 1.0, d: 0.45, mk: b => { b.box(2.0, 0.6, 0.9, 0x9B6240, 0, 0.3, 0); b.box(1.85, 0.08, 0.75, 0x6B4A33, 0, 0.62, 0, { line: 0 });
+    for (let i = 0; i < 4; i++) { const x = -0.7 + i * 0.47; b.ball(0.2, 0x5DBA6B, x, 0.85, 0, { line: 0.02 }); if (i % 2) b.ball(0.1, 0xEF5B4C, x + 0.1, 0.95, 0.12, { line: 0 }); else b.cone(0.08, 0.3, 0xF0A04B, x, 0.6, 0.2, { rx: 2.4, line: 0 }); } } },
+  { k: 'palm', room: 'greenhouse', name: 'Big palm', price: 40, w: 0.5, d: 0.5, mk: b => { b.cyl(0.42, 0.32, 0.6, 0xC2513F, 0, 0.3, 0); b.cyl(0.1, 0.13, 1.8, 0x9B6240, 0, 1.4, 0, { seg: 8 });
+    for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; b.box(1.1, 0.06, 0.3, 0x3E9B5C, Math.cos(a) * 0.5, 2.25, Math.sin(a) * 0.5, { ry: -a, rz: -0.35, line: 0.02 }); } } },
+  { k: 'flowerShelf', room: 'greenhouse', name: 'Flower shelf', price: 45, w: 1.0, d: 0.4, mk: b => { for (let r = 0; r < 3; r++) b.box(2.0, 0.1, 0.7, 0xFFFDF4, 0, 0.4 + r * 0.6, 0); [-0.95, 0.95].forEach(x => b.box(0.08, 1.7, 0.7, 0xFFFDF4, x, 0.85, 0, { line: 0.02 }));
+    const cols = [0xEF5B4C, 0xFFC94A, 0xF49AA4, 0xB58CE0]; for (let r = 0; r < 3; r++) for (let i = 0; i < 3; i++) { const x = -0.6 + i * 0.6, y = 0.45 + r * 0.6; b.cyl(0.13, 0.1, 0.2, 0xC2513F, x, y + 0.1, 0, { seg: 8, line: 0 }); b.ball(0.13, cols[(r + i) % 4], x, y + 0.32, 0, { line: 0.01 }); } } },
+  { k: 'grandClock', room: 'clock', name: 'Grandfather clock', price: 50, w: 0.5, d: 0.4, mk: b => { b.box(0.9, 2.6, 0.6, 0x7A4A2B, 0, 1.3, 0); b.box(1.0, 0.25, 0.7, 0x5E3A22, 0, 2.7, 0);
+    b.cyl(0.35, 0.35, 0.06, 0xFFFDF4, 0, 2.1, 0.31, { rx: Math.PI / 2, seg: 18, line: 0.02 }); b.box(0.04, 0.25, 0.03, 0x2E2A4F, 0, 2.17, 0.35, { line: 0 }); b.box(0.18, 0.04, 0.03, 0x2E2A4F, 0.07, 2.1, 0.35, { line: 0 });
+    b.box(0.5, 1.0, 0.04, 0xBFE6F5, 0, 1.1, 0.31, { line: 0.02 }); b.cyl(0.13, 0.13, 0.04, 0xFFC94A, 0, 0.8, 0.33, { rx: Math.PI / 2, seg: 12, line: 0 }); b.box(0.03, 0.5, 0.03, 0xFFC94A, 0, 1.1, 0.33, { line: 0 }); } },
+  { k: 'telescope', room: 'clock', name: 'Star telescope', price: 60, w: 0.6, d: 0.6, mk: b => { [0, 2.1, 4.2].forEach(a => b.box(0.07, 1.3, 0.07, 0x55595F, Math.cos(a) * 0.3, 0.6, Math.sin(a) * 0.3, { rx: Math.sin(a) * 0.35, rz: -Math.cos(a) * 0.35, line: 0.01 }));
+    b.cyl(0.16, 0.22, 1.6, 0x4FB3D9, 0, 1.55, 0.1, { rx: -0.9, seg: 12 }); b.cyl(0.23, 0.23, 0.12, 0xFFC94A, 0, 1.98, -0.48, { rx: -0.9, seg: 12, line: 0.02 }); } },
+  { k: 'rugStar', room: 'lamp', name: 'Star rug', price: 35, w: 1.6, d: 1.6, mk: b => { b.cyl(1.6, 1.6, 0.07, 0x3B3F78, 0, 0.035, 0, { seg: 28 }); for (let i = 0; i < 9; i++) { const a = i * 2.4, r = 0.3 + (i % 3) * 0.4; b.ball(0.1, 0xFFE07A, Math.cos(a) * r, 0.08, Math.sin(a) * r, { line: 0 }); } b.cyl(0.35, 0.35, 0.08, 0xFFC94A, 0, 0.04, 0, { seg: 5, line: 0.02 }); } },
+  { k: 'beanbag', room: 'lamp', name: 'Comfy beanbag', price: 40, w: 0.7, d: 0.7, mk: b => { b.ball(0.75, 0xF49AA4, 0, 0.45, 0, { line: 0.03 }); b.ball(0.55, 0xF7B3BB, 0, 0.75, -0.25, { line: 0.02 }); } },
+  { k: 'trophyCase', room: 'lamp', name: 'Trophy case', price: 80, w: 1.0, d: 0.4, mk: b => { b.box(2.0, 2.4, 0.8, 0x9B6240, 0, 1.2, 0); b.box(1.8, 2.1, 0.05, 0xBFE6F5, 0, 1.25, 0.41, { line: 0.02 });
+    for (let r = 0; r < 2; r++) { b.box(1.8, 0.06, 0.6, 0xC58A5B, 0, 0.75 + r * 0.8, 0.05, { line: 0 }); [-0.55, 0, 0.55].forEach((x, i) => { b.cyl(0.1, 0.06, 0.25, 0xFFC94A, x, 0.92 + r * 0.8, 0.05, { seg: 8, line: 0 }); b.ball(0.13, i === 1 ? 0xFFC94A : 0xE0E0E8, x, 1.12 + r * 0.8, 0.05, { line: 0 }); }); } } },
+);
 export function giveGift(k) { if (!ITEMS.some(i => i.k === k)) return; H().bag.push(k); touch(); if (ui) ui.refresh(); }
 const ITEM = Object.fromEntries(ITEMS.map(i => [i.k, i]));
 const buildItem = k => { const g = new THREE.Group(); const b = T.builder(g); b.group = g; ITEM[k].mk(b); return g; };
@@ -274,7 +297,7 @@ function setFocus(f, instant) { focus = f; applyVis(); focusCam(instant); }
 function toggleOverview() { overview = !overview; applyVis(); focusCam(false); sfx('pop'); }
 function refreshLocks() {
   for (const R of ROOMS) { const open = R.unlock();
-    if (open && !roomG[R.id]) { const g = new THREE.Group(); g.position.set(R.c[0], roomY(R), R.c[1]); SH.add(g); roomG[R.id] = g; for (const it of itemsOf(R.id)) { const [x, z] = clampFx(it, it.x, it.z, R); it.x = x; it.z = z; addItem(it, false, R); } }
+    if (open && !roomG[R.id]) { const g = new THREE.Group(); g.position.set(R.c[0], roomY(R), R.c[1]); SH.add(g); roomG[R.id] = g; for (const it of itemsOf(R.id)) { if (!ITEM[it.k]) continue; const [x, z] = clampFx(it, it.x, it.z, R); it.x = x; it.z = z; addItem(it, false, R); } }
     if (R.f >= 1 && !open) { let el = lockChips[R.id]; if (!el) { el = lockChips[R.id] = h('div', { class: 'home-lock', onclick: () => { sfx('bad'); pip(R.hint, { hold: 3000 }); } }, h('span', {}, '🔒'), h('b', {}, R.name)); document.body.append(el); } }
     else if (lockChips[R.id]) { lockChips[R.id].remove(); delete lockChips[R.id]; } }
   applyVis();
@@ -417,18 +440,24 @@ export function roomLook(on) {   // for the mirror: close up on her
 
 // ---------------------------------------------------------------- the buttons and the furniture shop
 const coinsRefresh = () => document.querySelectorAll('.coin-count').forEach(e => e.textContent = String(S.coins));
+export const openFurniture = () => openShop();
 function openShop() {
   sfx('pop'); const hh = H(), list = h('div', { class: 'shop-list' }), imgs = [], here = itemsOf(curRoom().id);
   const place = (k, fromBag) => {
     if (here.length >= 26) { sfx('bad'); pip('This room is full! Put something in the bag first.', { hold: 2600 }); return; }
     const it = { id: hh.seq++, k, x: 0, z: 1.8 + (here.length % 3) * 0.2, r: 0 }; [it.x, it.z] = clampFx(it, (Math.random() - 0.5) * 3, 1.6 + Math.random()); here.push(it); touch(); const p = addItem(it, true); select(p); ov.remove(); };
-  if (hh.bag.length) { const bag = h('div', { class: 'shop-list' }); hh.bag.forEach((k, i) => { const img = h('img', { class: 'shop-pic', alt: ITEM[k].name }); imgs.push([img, k]);
+  if (hh.bag.some(k => ITEM[k])) { const bag = h('div', { class: 'shop-list' }); hh.bag.forEach((k, i) => { if (!ITEM[k]) return; const img = h('img', { class: 'shop-pic', alt: ITEM[k].name }); imgs.push([img, k]);
     bag.append(h('div', { class: 'shop-item' }, img, h('b', {}, ITEM[k].name), h('button', { class: 'btn small green', onclick: () => { hh.bag.splice(i, 1); place(k, true); } }, 'Put in room'))); });
     var bagBlock = [h('h3', { style: { margin: '4px 0 8px' } }, '🎒 In your bag'), bag, h('h3', { style: { margin: '16px 0 8px' } }, '🛍 Shop')]; }
-  for (const d of ITEMS.filter(x => !x.gift).sort((x, y) => x.price - y.price)) {
-    const can = S.coins >= d.price, img = h('img', { class: 'shop-pic', alt: d.name }); imgs.push([img, d.k]);
-    list.append(h('div', { class: 'shop-item' }, img, h('b', {}, d.name),
-      h('button', { class: 'btn small ' + (can ? 'green' : 'paper'), disabled: can ? null : '', onclick: () => { S.coins -= d.price; coinsRefresh(); sfx('coin'); place(d.k); } }, h('i', { class: 'coin' }), String(d.price))));
+  const sets = [[null, '🛋 For every room'], ['lamp', '💡 Lamp room set'], ['clock', '🕰 Clock room set'], ['greenhouse', '🌿 Greenhouse set'], ['craft', '🎨 Craft room set']];
+  for (const [rid, title] of sets) {
+    const open = !rid || ROOM[rid].unlock(), sec = h('div', { class: 'shop-list' });
+    for (const d of ITEMS.filter(x => !x.gift && (x.room || null) === rid).sort((x, y) => x.price - y.price)) {
+      const can = open && S.coins >= d.price, img = h('img', { class: 'shop-pic', alt: d.name }); imgs.push([img, d.k]);
+      sec.append(h('div', { class: 'shop-item' + (open ? '' : ' full') }, img, h('b', {}, d.name), open ? '' : h('small', {}, `🔒 ${ROOM[rid].name} key`),
+        h('button', { class: 'btn small ' + (can ? 'green' : 'paper'), disabled: can ? null : '', onclick: () => { S.coins -= d.price; coinsRefresh(); sfx('coin'); place(d.k); } }, h('i', { class: 'coin' }), String(d.price))));
+    }
+    list.append(h('h3', { class: 'shop-set' }, title), sec);
   }
   const ov = h('div', { class: 'overlay', onclick: e => { if (e.target === ov) ov.remove(); } }, h('div', { class: 'panel shop-panel' },
     h('button', { class: 'btn small paper close', onclick: () => ov.remove() }, 'Close'), h('h2', {}, 'Furniture'),

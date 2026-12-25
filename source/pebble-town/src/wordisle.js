@@ -535,7 +535,7 @@ export async function grammarIntro(hooks) {
   await talk('pip', 'Look! The light reaches further!');
   await talk('mayor', 'Another island! That is Grammar Isle. Friends want to live there too.');
   await talk('mayor', `${S.name}, build a bridge to it with this week’s grammar: adjectives, and bigger, smaller, taller!`);
-  await talk('pip', 'Tap the 🗺 Islands button to start!');
+  await talk('pip', 'Tap Word Island at the top to start!');
   talkEnd(); await overview(1400); labelsVisible(true); F.folkLabels(true); hooks.hud(true);
 }
 
@@ -545,7 +545,7 @@ export function devUnlockWords() { const s = st(); Object.keys(PARTS).forEach(w 
 // what the town is talking about (used by the main-island residents)
 export function townNews() {
   const out = [], un = unreadLetters();
-  if (un.length) out.push('There is a letter for you at the lighthouse! Check your 📬 Mail.');
+  if (un.length) out.push('There is a letter for you at the lighthouse! Tap 📬 Letter.');
   HOODS.forEach((H, i) => { const L = LESSONS[H.lesson]; if (!L) return;
     if (letterRead(H.lesson) && L.news) out.push(...L.news);
     else if (!letterArrived(H.lesson) && L.rumor && i > 0 && letterRead(HOODS[i - 1].lesson)) out.push(L.rumor); });

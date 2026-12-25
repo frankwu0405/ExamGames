@@ -15,6 +15,7 @@ import * as GS from './gramisle.js';
 import * as NI from './natureisle.js';
 import * as NU from './numberisle.js';
 import * as LR from './lamproom.js';
+import * as FE from './festival.js';
 import { LESSONS, letterHTML, letterText } from './lessons.js';
 import * as G from './guide.js';
 
@@ -83,7 +84,7 @@ export async function boot() {
   const fromCave = new URLSearchParams(location.search).get('from') === 'cave'; const curtain = fromCave ? cloudsCovered() : null;
   try { await Promise.race([Promise.all([document.fonts.load('40px Chewy'), document.fonts.load('bold 20px Andika')]), wait(1500)]); } catch (e) { }
   townEl = h('div', { id: 'town' }); document.body.append(townEl);
-  initTown(townEl, { onPick: id => WALK.isOn() ? WALK.toPlace(id) : openArea(id), onWordTap: tapWord, onPerson: id => { if (!busy && !current) ST.tapPerson(id); }, onCave: goCave }); WBR.syncBridge(); setWorldOpen(WBR.bridgeDone('word')); ['grammar', 'nature', 'number'].forEach(k => isleShown(k, WBR.bridgeDone('word'))); /* the outer islands appear once Word Island is reached */ WI.syncWordIsle(WBR.bridgeDone('word')); RAIL.sync(); GS.sync(); NI.sync(); NU.sync(); LR.buildBooth(() => { if (!busy && !current && RAIL.isOpen()) openTicket(); }); LR.boothShown(RAIL.isOpen());
+  initTown(townEl, { onPick: id => WALK.isOn() ? WALK.toPlace(id) : openArea(id), onWordTap: tapWord, onPerson: id => { if (!busy && !current) ST.tapPerson(id); }, onCave: goCave }); WBR.syncBridge(); setWorldOpen(WBR.bridgeDone('word')); ['grammar', 'nature', 'number'].forEach(k => isleShown(k, WBR.bridgeDone('word'))); /* the outer islands appear once Word Island is reached */ WI.syncWordIsle(WBR.bridgeDone('word')); RAIL.sync(); GS.sync(); NI.sync(); NU.sync(); FE.setHooks({ hud: v => { hudEl.classList.toggle('hidden', !v); pipVisible(v); }, sync: () => syncTown(false) }); FE.sync(); LR.buildBooth(() => { if (!busy && !current && RAIL.isOpen()) openTicket(); }); LR.boothShown(RAIL.isOpen());
   try { const l = document.createElement('link'); l.rel = 'prefetch'; l.href = 'cave.html'; document.head.append(l); } catch (e) { }
   T.onPersonProxy = id => { if (!busy && !current) ST.tapPerson(id); };
   F.initFolk({}); ST.setPipFace(PIP_SVG.replace('class="pip-svg"', ''));
@@ -183,19 +184,16 @@ function buildHud() {
   const tray = h('div', { class: 'tray hidden' },
     row('', '', toggleRead, 'read-btn'),
     row('🎵', '', () => { S.settings.music = !S.settings.music; save(); S.settings.music ? musicStart() : musicStop(); refreshReadBtn(); sfx('tap'); }, 'music-row'),
-    row('🧭', 'Show me around', async () => { closeTray(); if (busy || current) return; busy = true; try { await G.townTour({ placeLabel }); } finally { busy = false; } }),
+    row('👁', 'Hide or show the signs', () => { closeTray(); toggleSigns(); }),
     row('👪', 'Grown-ups', () => { closeTray(); import('./parent.js').then(m => m.openParent()); }));
   const menuBtn = h('button', { class: 'btn icon paper menu-btn', 'aria-label': 'Settings', onclick: e => { e.stopPropagation(); sfx('tap'); tray.classList.toggle('hidden'); refreshReadBtn(); } }, '⚙️');
   const closeTray = () => tray.classList.add('hidden');
   addEventListener('pointerdown', e => { if (!tray.contains(e.target) && e.target !== menuBtn) closeTray(); });
   // where to look: the town or one of the islands (browse it like the main island)
   const goBtn = (k, icon, label) => h('button', { class: 'go-btn', 'data-k': k, onclick: () => { if (busy || current) return; sfx('tap'); goTo(k); } }, h('span', {}, icon), h('small', {}, label));
-  const dockDot = h('b', { class: 'dock-dot' }, '!');
   const goBar = h('div', { class: 'go-bar' }, goBtn('home', '🏠', 'Town'), goBtn('word', '📖', 'Word Island'), goBtn('grammar', '✏️', 'Grammar Isle'), goBtn('nature', '🌱', 'Nature Isle'), goBtn('number', '🔢', 'Number Isle'));
   const refreshGo = () => { for (const b of goBar.children) { const k = b.dataset.k; b.classList.toggle('on', viewing === k); b.hidden = (k === 'grammar' || k === 'nature' || k === 'number') && !WBR.bridgeDone('word'); }
-    dockDot.hidden = !(S.story.wordIsle3 && WBR.nextBridge());
     const wb = document.querySelector('.walk-btn'); if (wb) wb.classList.toggle('on', WALK.isOn());
-    const hb = document.querySelector('.hud-bottom'); if (hb) hb.textContent = viewing === 'home' ? 'Tap a place to play!' : viewing === 'grammar' && !WBR.bridgeDone('grammar') ? 'Build the bridge to visit!' : ISLES[viewing] && ISLES[viewing].later ? 'Lost in the fog…' : 'Tap a building!';
     ST.refreshMission(); };
   setInterval(refreshGo, 400); setTimeout(refreshGo, 0);
   // game dock: the things she does in town
@@ -206,12 +204,10 @@ function buildHud() {
       h('div', { class: 'hud-row' }, h('div', { class: 'chip' }, h('i', { class: 'coin' }), h('span', { class: 'coin-count' }, String(S.coins))), h('div', { class: 'menu-wrap' }, menuBtn, tray))),
     h('div', { class: 'dock' },
       dockBtn('🚶', 'Walk', () => { if (busy || current) return; sfx('tap'); WALK.setOn(!WALK.isOn()); }, 'walk-btn'),
-      dockBtn('🗺', 'Islands', () => { if (busy || current) return; openSeaChart(); }, 'isle-btn', dockDot),
-      dockBtn('📬', 'Mail', openMail, 'mail-btn', h('b', { class: 'mail-count' }, '0')),
+      // one button for today's work: a new resident's letter when there is one, otherwise the daily ticket
+      dockBtn('🎟', 'Today', () => WI.unreadLetters().length || !RAIL.isOpen() ? openMail() : openTicket(), 'mail-btn', h('b', { class: 'mail-count' }, '0')),
       dockBtn('📕', 'Oops', openOops, 'oops-btn', h('b', { class: 'oops-count' }, '0')),
-      dockBtn('🎨', 'Decorate', openShop, 'shop-btn'),
-      dockBtn('👁', 'Look', toggleSigns, 'eye-btn')),
-    h('div', { class: 'hud-bottom' }, 'Tap a place to play!'));
+      dockBtn('🛍', 'Shop', () => openShop(), 'shop-btn')));
   // from the house: step out properly first, and come back inside after the Oops Book
   HOME.initHome(hud, { busy: () => busy || !!current, openOops: async () => { await HOME.leave(); backHome = true; openOops(); }, openSeaChart: async () => { await HOME.leave(); openSeaChart(); }, openKeys: () => openKeys(), openLamp: async () => { await HOME.leave(); backHome = true; openLamp(); } });
   ST.missionBanner(hud); setTimeout(() => { refreshOops(); refreshReadBtn(); }, 0); setInterval(refreshOops, 2500);
@@ -286,6 +282,8 @@ async function celebrateInner() {
   if (RAIL.canMeet()) { await RAIL.meeting(HOOKS); ST.refreshMission(); refreshLabels(); }
   if (!changed.length && !arrived.length) await overview(900);
   else { await wait(300); overview(1200); }
+  // the lamp was just lit (or she asked to watch again): the Exam Day festival
+  if (S.lamp && S.lamp.fest) { S.lamp.fest = 0; save(); await FE.show(); }
   before = null;
 }
 // the finals begin: every shop in town opens again (once)
@@ -307,17 +305,8 @@ export function bigToast(t) { const e = h('div', { class: 'toast-big' }, t); doc
 // ---------------------------------------------------------------- the lighthouse (finale)
 async function lighthouse() {
   audioInit(); sfx('pop');
-  if (S.story.finale) {
-    const ov = h('div', { class: 'overlay', onclick: e => { if (e.target === ov) ov.remove(); } }, h('div', { class: 'panel', style: { textAlign: 'center' } },
-      h('button', { class: 'btn small paper close', onclick: () => ov.remove() }, 'Close'), h('h2', {}, 'The Lighthouse'),
-      
-      h('div', { class: 'menu-grid' },
-        h('button', { class: 'menu-card', onclick: () => { ov.remove(); openSeaChart(); } }, h('div', { class: 'big-emoji' }, '🗺'), h('b', {}, 'Sea chart'), h('small', {}, 'The islands and the weekly bridge')),
-        h('button', { class: 'menu-card', onclick: () => { ov.remove(); runFinale(); } }, h('div', { class: 'big-emoji' }, '⛈️'), h('b', {}, 'Storm rematch'), h('small', {}, 'The cloud is back for more!')),
-        h('button', { class: 'menu-card', onclick: () => { ov.remove(); runStormPractice(); } }, h('div', { class: 'big-emoji' }, '🗼'), h('b', {}, 'Storm Night quiz'), h('small', {}, '15 mixed questions, like a test')),
-        h('button', { class: 'menu-card', onclick: async () => { ov.remove(); busy = true; try { await ST.festival(false); } finally { busy = false; } } }, h('div', { class: 'big-emoji' }, '🎆'), h('b', {}, 'Festival'), h('small', {}, 'Watch the party again')))));
-    document.body.append(ov); return;
-  }
+  // after Chapter 1 the Lighthouse is simply her home: tapping it goes inside (the Lamp room test replaced the Storm quizzes)
+  if (S.story.finale) { HOME.enter(); return; }
   if (!ST.finaleUnlocked()) {
     busy = true; await focus('storm', { close: false });
     const need = ST.BUILD_AREAS.filter(a => progressOf(a) < ST.READY).map(a => PLACE_NAMES[a]);
@@ -331,7 +320,6 @@ async function runFinale(preview = false) {
   try { const won = await ST.finale({ preview }); if (won) { syncTown(false); syncPeople(false); } } finally { busy = false; ST.refreshMission(); refreshLabels(); }
 }
 export function previewFinale() { if (current || busy) return; runFinale(true); }
-function runStormPractice() { openScreen(AREAS.storm, true); }
 function openScreen(A, dark = false) {
   current = A; curCard = null; snapshot(); pauseTown(true); hudEl.classList.add('hidden'); screenEl.dataset.id = A.id || '';
   screenEl.innerHTML = ''; screenEl.classList.remove('hidden'); screenEl.classList.toggle('dark', dark); streakReset(); G.clearHelp();
@@ -411,32 +399,51 @@ export function menu(ui, intro, cards) {
 }
 
 // ---------------------------------------------------------------- decoration shop
-function openShop() {
-  sfx('pop'); const counts = decorCounts();
-  const list = h('div', { class: 'shop-list' }); const imgs = [];
-  const sorted = [...DECOR_LIST].sort((x, y) => x.price - y.price);
-  for (const d of sorted) {
-    const have = counts[d.kind] || 0, maxed = have >= d.max, full = maxed || decorFull(d.kind), can = S.coins >= d.price && !full;
-    const img = h('img', { class: 'shop-pic', alt: d.name }); imgs.push([img, d.kind]);
-    list.append(h('div', { class: 'shop-item' + (full ? ' full' : '') }, img, h('b', {}, d.name), h('small', {}, maxed ? 'All done!' : full ? 'No room left' : `${have} / ${d.max}`),
-      h('button', { class: 'btn small ' + (can ? 'green' : 'paper'), disabled: can ? null : '', onclick: () => {
-        S.coins -= d.price; S.decor.push(d.kind); save(); renderCoins(); ov.remove(); sfx('coin');
-        const at = setDecor(S.decor, true); if (at) focusSpot(at.x, at.z, at.y); setTimeout(() => sfx('place'), 900); pip('So pretty!', { mood: 'happy' });
-      } }, h('i', { class: 'coin' }), String(d.price))));
+// the Shop: festival things (on the islands), town decorations, and a pointer to the furniture shop at home
+function openShop(tab) {
+  if (busy || current) return; if (!['fest', 'town', 'home'].includes(tab)) tab = null;
+  sfx('pop'); const counts = decorCounts(); const imgs = [];
+  const affordFest = FE.FEST.some(f => !FE.owned(f.id) && FE.canPlace(f));
+  tab = tab || (affordFest ? 'fest' : 'town');
+  const coinLine = () => h('p', { style: { margin: '0 0 12px', fontWeight: 700 } }, h('span', {}, 'You have '), h('i', { class: 'coin' }), h('b', {}, ' ' + S.coins));
+  const tabs = h('div', { class: 'shop-tabs' }, ...[['fest', '🎆 Festival'], ['town', '🌳 Town'], ...(S.story.finale ? [['home', '🛋 Home']] : [])].map(([k, t]) => h('button', { class: 'shop-tab' + (k === tab ? ' on' : ''), onclick: () => { ov.remove(); openShop(k); } }, t)));
+  const list = h('div', { class: 'shop-list' });
+  let intro = null;
+  if (tab === 'fest') {
+    intro = h('p', { class: 'shop-note' }, 'Get ready for the Exam Day festival! Everything you buy appears on the islands, and joins the party when you light the lamp.');
+    for (const f of FE.FEST) {
+      const have = FE.owned(f.id), place = FE.canPlace(f), can = !have && place && S.coins >= f.price;
+      const img = h('img', { class: 'shop-pic', alt: f.name }); imgs.push([img, () => FE.thumb(f)]);
+      list.append(h('div', { class: 'shop-item' + (have ? ' full' : '') }, img, h('b', {}, f.name), h('small', {}, have ? `✓ On ${f.place}` : place ? `For ${f.place}` : `${f.place}: not reached yet`),
+        h('button', { class: 'btn small ' + (can ? 'green' : 'paper'), disabled: can ? null : '', onclick: async () => {
+          ov.remove(); busy = true; try { if (await FE.buy(f)) { renderCoins(); pip(`Your ${f.name} ${f.many ? 'are' : 'is'} ready for the festival!`, { mood: 'happy' }); } } finally { busy = false; }
+        } }, have ? '✓' : [h('i', { class: 'coin' }), String(f.price)])));
+    }
+  } else if (tab === 'town') {
+    for (const d of [...DECOR_LIST].sort((x, y) => x.price - y.price)) {
+      const have = counts[d.kind] || 0, maxed = have >= d.max, full = maxed || decorFull(d.kind), can = S.coins >= d.price && !full;
+      const img = h('img', { class: 'shop-pic', alt: d.name }); imgs.push([img, () => decorThumb(d.kind)]);
+      list.append(h('div', { class: 'shop-item' + (full ? ' full' : '') }, img, h('b', {}, d.name), h('small', {}, maxed ? 'All done!' : full ? 'No room left' : `${have} / ${d.max}`),
+        h('button', { class: 'btn small ' + (can ? 'green' : 'paper'), disabled: can ? null : '', onclick: () => {
+          S.coins -= d.price; S.decor.push(d.kind); save(); renderCoins(); ov.remove(); sfx('coin');
+          const at = setDecor(S.decor, true); if (at) focusSpot(at.x, at.z, at.y); setTimeout(() => sfx('place'), 900); pip('So pretty!', { mood: 'happy' });
+        } }, h('i', { class: 'coin' }), String(d.price))));
+    }
+  } else {
+    intro = h('div', { class: 'shop-note' }, h('p', {}, 'Furniture is bought inside your Lighthouse, so you can put it right where you want it. The new rooms have their own special sets!'),
+      h('button', { class: 'btn green', onclick: () => { ov.remove(); HOME.enter().then(() => { if (HOME.isIn()) HOME.openFurniture(); }); } }, '🏠 Go home and shop'));
   }
   const ov = h('div', { class: 'overlay', onclick: e => { if (e.target === ov) ov.remove(); } }, h('div', { class: 'panel shop-panel' },
-    h('button', { class: 'btn small paper close', onclick: () => ov.remove() }, 'Close'), h('h2', {}, 'Decorate the town'),
-    h('p', { style: { margin: '0 0 14px', fontWeight: 700 } }, h('span', {}, 'You have '), h('i', { class: 'coin' }), h('b', {}, ' ' + S.coins)), list));
+    h('button', { class: 'btn small paper close', onclick: () => ov.remove() }, 'Close'), h('h2', {}, '🛍 Shop'), tabs, coinLine(), intro || '', list));
   document.body.append(ov);
-  let k = 0; const next = () => { if (!ov.isConnected || k >= imgs.length) return; const [img, kind] = imgs[k++]; img.src = decorThumb(kind); setTimeout(next, 0); }; next();
+  let k = 0; const next = () => { if (!ov.isConnected || k >= imgs.length) return; const [img, mk] = imgs[k++]; img.src = mk(); setTimeout(next, 0); }; next();
 }
 export { syncTown };
 
 // ---------------------------------------------------------------- hide the signs to look at the town
 function toggleSigns() {
   const off = document.body.classList.toggle('no-labels'); sfx('tap');
-  document.querySelectorAll('.eye-btn small').forEach(s => s.textContent = off ? 'Signs' : 'Look'); document.querySelectorAll('.eye-btn').forEach(b => b.classList.toggle('on', off));
-  if (off) pip('Tap 👁 again to bring the signs back.', { speak: false });
+  if (off) pip('Tap ⚙️, then 👁, to bring the signs back.', { speak: false });
 }
 
 // ---------------------------------------------------------------- Oops Book: questions she got wrong, to try again
@@ -476,12 +483,17 @@ function mailRound(ui) {
 }
 let announced = '';
 function refreshOops() { const un = WI.unreadLetters(), m = Math.min(6, dueCount()) + un.length;
-  if (un.length && announced !== un.join() && !current && hudEl && !hudEl.classList.contains('hidden')) { announced = un.join(); setTimeout(() => { if (!current) pip(`📬 A letter from ${LESSONS[un[0]].from}! Tap Mail.`, { hold: 3500 }); }, 1200); } document.querySelectorAll('.mail-count').forEach(e => e.textContent = String(m)); document.querySelectorAll('.mail-btn').forEach(b => b.classList.toggle('has', m > 0));
+  if (un.length && announced !== un.join() && !current && hudEl && !hudEl.classList.contains('hidden')) { announced = un.join(); setTimeout(() => { if (!current) pip(`📬 A letter from ${LESSONS[un[0]].from}! Tap 📬 Letter.`, { hold: 3500 }); }, 1200); } const tOpen = RAIL.isOpen() && !LR.ticketDone(), badge = un.length ? String(un.length) : tOpen ? '!' : '';
+  document.querySelectorAll('.mail-count').forEach(e => e.textContent = badge); document.querySelectorAll('.mail-btn').forEach(b => { b.classList.toggle('has', !!badge); const ic = b.querySelector('.dock-ic'), sm = b.querySelector('small'); if (ic) ic.textContent = un.length ? '📬' : '🎟'; if (sm) sm.textContent = un.length ? 'Letter' : 'Today'; });
  const n = (S.oops || []).length; document.querySelectorAll('.oops-count').forEach(e => e.textContent = String(n)); document.querySelectorAll('.oops-btn').forEach(b => b.classList.toggle('has', n > 0)); }
 const OOPS = { id: 'oops', title: 'Oops Book — Try again!', bg: 'linear-gradient(#FFF4DC 0 70%, #FFE0C9 70%)', enter: ui => oopsMenu(ui) };
 function openOops() { if (current || busy) return; audioInit(); sfx('whoosh'); hush(); snapshot(); openScreen(OOPS); }
 // the finals review screens: the practice test in the Lamp room, and the daily ticket at Central Station
 function openLamp() { if (current || busy) return; if (HOME.keysHeld() < 4) { pip('The Lamp room needs all four island keys!', { hold: 3000 }); return; } audioInit(); sfx('whoosh'); hush(); S.lastArea = 'lamp'; openScreen(LR.LAMP, true); }
+// on the ticket screen: review cards that did not fit in today's ticket, and the residents' letters to read again
+LR.TICKET.extra = ui => { const more = dueCount() - 4, box = h('div', { class: 'ticket-extra' });
+  if (more > 0) box.append(h('button', { class: 'btn paper', onclick: () => mailRound(ui) }, `📬 More review cards (${more})`));
+  const rr = rereadMenu(ui); if (rr) box.append(rr); return box.children.length ? box : null; };
 function openTicket() { if (current || busy) return; audioInit(); sfx('whoosh'); hush(); S.lastArea = 'ticket'; openScreen(LR.TICKET); }
 function oopsMenu(ui) {
   ui.clear(); const list = S.oops || [];

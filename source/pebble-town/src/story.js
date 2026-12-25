@@ -239,7 +239,7 @@ export async function wordIsleIntro() {
   await talk('mayor', 'Long ago, a bridge went there.');
   await talk('pip', 'Oh no. The bridge is broken!');
   await talk('mayor', `${S.name}, use this week's words to build a new bridge!`);
-  await talk('pip', 'Tap the 🗺 Islands button to start building!');
+  await talk('pip', 'Tap Word Island at the top to start building!');
   talkEnd(); S.story.wordIsle3 = 1; save();
   await overview(1400); labelsVisible(true); F.folkLabels(true); hooks.hud(true);
 }
