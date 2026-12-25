@@ -913,6 +913,7 @@ export const ISLES = {
   number: { name: 'Number Isle', pos: new THREE.Vector3(-36, Y0 - 0.8, -38), r: 11, seed: 5.3, top: 0xB5D98A, later: true, puffs: 10 },   // north-west, mirroring Grammar Isle; its bridge leaves the north-west shore by the Science Lab
 };
 export const WORD_ISLE = ISLES.word;
+export const WORD_LAND = { x: 11, z: 3, R: 22, seed: 3.9 };   // the big land patch Word Island is made of (island-local)
 export const BR = {};   // bridges by island key
 const isleTile = ch => new THREE.MeshBasicMaterial({ map: signTexture(ch, { w: 128, h: 128, bg: '#FFF4D6', font: 'bold 104px Chewy, "Comic Sans MS", sans-serif' }) });
 const isleSign = (txt, w = 2.6, h = 0.6) => new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: signTexture(txt, { w: 512, h: Math.round(512 * h / w), font: 'bold 60px Chewy, "Comic Sans MS", sans-serif' }) }));
@@ -984,6 +985,9 @@ function islePoint(I, P) { const dx = P.x - I.pos.x, dz = P.z - I.pos.z, L = Mat
 function buildIsles() {
   // ---- Word Island: the WORD houses, the plaza with the ink fountain, the Word Workshop, the book tower, the open book, and room for new homes
   { const I = ISLES.word; I.key = 'word'; const g = isleBase(I), b = I.b;
+    // finals plan (Dec 25): ONE rounded island, as big as the old core plus its three lesson lobes together. Its west coast
+    // (bridge gate, train platform, Line 2) stays where it was; the neighbourhoods now sit inside this land.
+    isleGrow('word', WORD_LAND.x, WORD_LAND.z, WORD_LAND.R, WORD_LAND.seed, false);
     const plaza = new THREE.Mesh(new THREE.CylinderGeometry(3.4, 3.4, 0.08, 32), toon(0xF2E2BE)); plaza.position.set(0, 0.04, 0); g.add(plaza);
     b.cyl(0.9, 1.1, 0.7, 0x4FB3D9, 0, 0.35, 0, { seg: 16 }); b.cyl(0.6, 0.6, 0.12, 0x2E2A4F, 0, 0.72, 0, { seg: 16, line: 0 });     // the ink pot
     b.cone(0.12, 2.2, 0xFFFDF4, 0.25, 1.6, 0, { rz: -0.35, seg: 6 }); b.box(0.5, 1.1, 0.06, 0xFFFDF4, 0.55, 2.3, 0, { rz: -0.35 });   // the quill
@@ -1117,6 +1121,7 @@ export function bridgeWide(key, ms = 1400) { const W = BR[key]; const p = W.poin
 export function isleView(key) { const I = ISLES[key], p = I.pos, r = I.r;
   return key === 'grammar' ? { pos: new THREE.Vector3(p.x + r * 0.9, p.y + r * 1.25, p.z + r * 2.0), target: new THREE.Vector3(p.x, p.y + 1, p.z) }
     : I.later ? { pos: new THREE.Vector3(p.x + r * 0.6, p.y + r * 1.9, p.z + r * 2.8), target: new THREE.Vector3(p.x, p.y + 0.5, p.z) }   // not reached yet: look from further off
+    : key === 'word' ? (() => { const cx = p.x + WORD_LAND.x - 2, cz = p.z + WORD_LAND.z, R = 17; return { pos: new THREE.Vector3(cx - R * 0.35, p.y + R * 1.3, cz + R * 1.9), target: new THREE.Vector3(cx, p.y + 0.5, cz + 1) }; })()
     : { pos: new THREE.Vector3(p.x - r * 0.4, p.y + r * 1.25, p.z + r * 2.0), target: new THREE.Vector3(p.x, p.y + 0.5, p.z + 1) }; }
 // an island not discovered yet is not there at all (Grammar Isle appears when Word Island's bridge is done)
 export function isleShown(key, on) { const I = ISLES[key], W = BR[key]; if (!I || !I.group) return; I.hidden = !on; I.group.visible = on; if (W) { W.group.visible = on; if (W.gate) W.gate.gate.visible = on; } }

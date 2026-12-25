@@ -139,7 +139,8 @@ function runLine() {
   setTrainRoute(Q.route, { stops: [{ id: 'A', d: 0 }, { id: 'B', d: dB }, { id: 'C', d: L - Q.tail }], flip: dB, keep: true });
 }
 export const railStops = () => isOpen() && P ? { platform: P.platformAt, station: P.stationAt, grammar: l2Open() && Q ? Q.platformAt : null } : null;
-T.railStops = railStops;   // Word Island residents ride the train once the line is open
+T.railStops = railStops;
+T.railRoutes = () => [P && P.route, Q && Q.ext].filter(Boolean);   // test tools: the track curves   // Word Island residents ride the train once the line is open
 
 // ---------------------------------------------------------------- the meeting
 export async function meeting(hooks) {

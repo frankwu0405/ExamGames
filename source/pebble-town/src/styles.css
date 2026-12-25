@@ -720,3 +720,17 @@ body.home-in .home-room{display:block}
 
 /* a finished station: trophy instead of a progress bar */
 .place-label .stars.trophy{color:var(--sun-d);font-size:16px}
+
+/* Builder Bob's build screen (finals plan): one building at a time, small panel, the building framed above it */
+.wb-sheet.bb{max-height:36vh;padding-top:6px}
+.wb-sheet.bb.round{max-height:58vh}
+.bb-top{display:flex;align-items:center;gap:10px;width:100%}
+.bb-title{flex:1;display:flex;flex-direction:column;align-items:center;line-height:1.1}
+.bb-title b{font-family:var(--display);font-size:24px;color:var(--tomato-d)} .bb-title small{font-size:16px;font-weight:700;opacity:.8}
+.bb-nav{width:48px;height:48px;border:3px solid var(--ink);border-radius:50%;background:#fff;font-size:20px;cursor:pointer;color:var(--ink);box-shadow:0 3px 0 var(--ink)}
+.bb-chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:8px 0}
+.bb-chip{display:flex;flex-direction:column;align-items:center;min-width:92px;padding:4px 12px 6px;border:3px solid var(--ink);border-radius:12px;background:#F7F2E6}
+.bb-chip b{font-family:var(--read);font-size:20px} .bb-chip small{font-size:14px;font-weight:700;letter-spacing:2px;color:#C98B4F}
+.bb-chip.done{background:#9FE3AE} .bb-chip.done small{letter-spacing:0;color:var(--ink)}
+.bb-go{display:flex;align-items:center;gap:14px;justify-content:center;flex-wrap:wrap}
+.bb-go .btn{font-size:22px;padding:10px 28px} .bb-go small{font-size:15px;opacity:.8}
