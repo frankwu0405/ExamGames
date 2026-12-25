@@ -10,7 +10,7 @@ const fields = o => ({ fields: Object.fromEntries(Object.entries(o).map(([k, v])
 let lastSent = '', timer = 0;
 // How much she has done. Only grows while she plays, so it tells which copy is ahead (timestamps can't: an old device saves "newer").
 export const progressOf = o => { if (!o) return 0; let n = 0; for (const r of Object.values(o.items || {})) n += (r.c || 0) + (r.w || 0);
-  return n + ((o.wb && o.wb.marks) || '').length * 3 + ((o.gb && o.gb.marks) || '').length * 3 + Object.keys((o.wi && o.wi.parts) || {}).length * 2 + (o.decor || []).length + (o.home ? o.home.rev || 0 : 0) + ((o.storm && o.storm.runs) || 0) + Object.values((o.gs && o.gs.h) || {}).reduce((a, v) => a + v * 3, 0); };
+  return n + ((o.wb && o.wb.marks) || '').length * 3 + ((o.gb && o.gb.marks) || '').length * 3 + Object.keys((o.wi && o.wi.parts) || {}).length * 2 + (o.decor || []).length + (o.home ? o.home.rev || 0 : 0) + ((o.storm && o.storm.runs) || 0) + Object.values((o.gs && o.gs.h) || {}).reduce((a, v) => a + v * 3, 0) + Object.values(o.exam || {}).reduce((a, e) => a + (e.runs || 0) * 10, 0); };
 export const summary = o => `${o.coins || 0} coins, ${((o.wb && o.wb.marks) || '').length}/28 Word Island bridge planks, ${((o.gb && o.gb.marks) || '').length}/28 Grammar Isle planks, ${Object.keys(o.items || {}).length} words practised`;
 // The copy that is ahead wins; questions she practised only on the other device are kept too.
 export function mergeSaves(win, other) { const o = JSON.parse(JSON.stringify(win)); o.items = o.items || {};
@@ -29,6 +29,8 @@ export function mergeSaves(win, other) { const o = JSON.parse(JSON.stringify(win
   if (other.gs) { const g = o.gs = o.gs || { h: {}, pend: [] }; g.h = g.h || {}; for (const [k, v] of Object.entries(other.gs.h || {})) if (!(g.h[k] >= v)) g.h[k] = v; g.pend = [...new Set([...(g.pend || []), ...(other.gs.pend || [])])]; }
   if (other.ni) { const g = o.ni = o.ni || { h: {}, pend: [] }; g.h = g.h || {}; for (const [k, v] of Object.entries(other.ni.h || {})) if (!(g.h[k] >= v)) g.h[k] = v; g.pend = [...new Set([...(g.pend || []), ...(other.ni.pend || [])])]; if (other.ni.open) g.open = other.ni.open; }
   if (other.nu) { const g = o.nu = o.nu || { h: {}, pend: [] }; g.h = g.h || {}; for (const [k, v] of Object.entries(other.nu.h || {})) if (!(g.h[k] >= v)) g.h[k] = v; g.pend = [...new Set([...(g.pend || []), ...(other.nu.pend || [])])]; if (other.nu.open) g.open = other.nu.open; }
+  // Exam Hall papers: runs and best scores never go backwards
+  if (other.exam) { const e = o.exam = o.exam || {}; for (const [k, v] of Object.entries(other.exam)) { const m = e[k]; if (!m || (v.runs || 0) > (m.runs || 0)) e[k] = JSON.parse(JSON.stringify(v)); if (e[k] && m) e[k].best = Math.max(e[k].best || 0, m.best || 0, v.best || 0); } }
   // festival things she bought never disappear
   if (other.fest) o.fest = [...new Set([...(o.fest || []), ...other.fest])];
   // the practice test and the daily ticket: the best score, a lit lamp and a used ticket never go backwards

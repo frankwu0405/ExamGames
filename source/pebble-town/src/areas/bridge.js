@@ -1,7 +1,7 @@
 // THE BRIDGE — the 35 weekly sentences, by reading: build them, fix them, fill the gap. Dictation is optional.
 import { setShelf, S, h, sfx, say, pip, mark, setQ, REPLAY, giveCoins, burst, shake, cheer, tryAgain, wait, speakBtn, choose, confetti } from '../core.js';
 import { SENTENCES } from '../data.js';
-import { menu, playRound } from '../shell.js';
+import { menu, playRound, progressOf, FIN_STEP } from '../shell.js';
 import { askChoice } from '../widgets.js';
 import { shuffle, pick } from '../mathgen.js';
 import { BRIDGE_SENTENCES, FINAL_LESSONS } from '../finals.js';
@@ -18,15 +18,27 @@ export default {
 // this term = the weekly sentences of Lessons 10–13; the midterm sentences (Lessons 1–7) sit on a shelf
 let term = 'F';
 const LIST = () => term === 'F' ? BRIDGE_SENTENCES : SENTENCES, LESSONS_OF = () => term === 'F' ? FINAL_LESSONS : [1, 2, 3, 4, 5, 6, 7];
+const FIN_RANGE = `Lessons ${FINAL_LESSONS[0]}–${FINAL_LESSONS[FINAL_LESSONS.length - 1]}`;
+// her midterm sentences: how many she built and fixed (the Bridge building in town counts these)
+const midCounts = () => ({ built: SENTENCES.filter(s => seen('sb:', s)).length, fixed: SENTENCES.filter(s => seen('sf:', s)).length, gap: SENTENCES.filter(s => seen('sm:', s)).length, n: SENTENCES.length });
+// a note on top: her midterm work is safe, and how many right answers finish the Bridge (Frank, Dec 25: it looked reset)
+function bridgeNote() {
+  const m = midCounts(), p = progressOf('bridge');
+  const left = p >= 1 ? 0 : Math.max(1, Math.ceil((1 - p) / FIN_STEP - 1e-9));
+  return h('div', { class: 'bridge-note' },
+    h('div', {}, `📦 Your midterm work is safe on the Midterm shelf: ${m.built} of ${m.n} sentences built, ${m.fixed} fixed, ${m.gap} missing words.`),
+    h('div', {}, p >= 1 ? '🏆 The Bridge is finished! ★★★' : `🌉 Finish the Bridge: about ${left} more right answers with these new sentences.`));
+}
 function modes(ui) {
-  menu(ui, term === 'F' ? 'New sentences: Lessons 10–13' : 'Midterm shelf: Lessons 1–7', [
+  menu(ui, term === 'F' ? `New sentences: ${FIN_RANGE}` : 'Midterm shelf: Lessons 1–7', [
     { name: 'Listen & write', desc: 'Hear it. Type it.', pic: '✏️', color: '#FFE07A', sound: true, go: () => lessons(ui, 'write') },
     { name: 'Build the bridge', desc: 'Put the words in order.', pic: '🌉', go: () => lessons(ui, 'build') },
     { name: 'Fix the sentence', desc: 'Find the mistakes.', pic: '🔎', color: '#FFE07A', go: () => lessons(ui, 'fix') },
     { name: 'Missing word', desc: 'Pick the word that fits.', pic: '🧩', go: () => lessons(ui, 'gap') },
-    term === 'F' ? { name: 'Midterm shelf', desc: 'Lessons 1–7', pic: '📦', color: '#E9E4D6', noTrack: true, go: () => { term = 'M'; setShelf(true); modes(ui); } }
-      : { name: '← This term', desc: 'Lessons 10–13', pic: '✨', color: '#FFE07A', noTrack: true, go: () => { term = 'F'; setShelf(false); modes(ui); } },
+    term === 'F' ? { name: 'Midterm shelf', desc: `Lessons 1–7 · ${midCounts().built} built, ${midCounts().fixed} fixed`, pic: '📦', color: '#E9E4D6', noTrack: true, go: () => { term = 'M'; setShelf(true); modes(ui); } }
+      : { name: '← This term', desc: FIN_RANGE, pic: '✨', color: '#FFE07A', noTrack: true, go: () => { term = 'F'; setShelf(false); modes(ui); } },
   ]);
+  if (term === 'F') { try { ui.stage.prepend(bridgeNote()); } catch (e) { console.warn('bridge note', e); } }
   pip(term === 'F' ? 'These are your test sentences!' : 'Old sentences from the midterm.');
 }
 const OLD_UNUSED = {
@@ -43,7 +55,7 @@ const PREF = { build: 'sb:', fix: 'sf:', gap: 'sm:', write: 'sw:' };
 function lessons(ui, mode) {
   const cards = LESSONS_OF().map(L => { const list = LIST().filter(s => s.L === L);
     return { name: 'Lesson ' + L, desc: list.map(s => s.b).filter(b => !['are', 'does'].includes(b)).slice(0, 3).join(', ') + '…', count: [list.filter(s => seen(PREF[mode], s)).length, list.length, 'sentences'], go: () => round(ui, mode, list) }; });
-  cards.push({ name: 'All lessons', desc: term === 'F' ? 'Lessons 10 to 13' : 'Lessons 1 to 7', pic: '🎲', color: '#FFE07A', go: () => round(ui, mode, choose(LIST(), 6, s => PREF[mode] + s.id)) });
+  cards.push({ name: 'All lessons', desc: term === 'F' ? FIN_RANGE.replace('–', ' to ') : 'Lessons 1 to 7', pic: '🎲', color: '#FFE07A', go: () => round(ui, mode, choose(LIST(), 6, s => PREF[mode] + s.id)) });
   menu(ui, { build: 'Build the bridge: pick a lesson.', fix: 'Fix the sentence: pick a lesson.', gap: 'Missing word: pick a lesson.', write: 'Listen & write: pick a lesson.' }[mode], cards);
 }
 function round(ui, mode, list) {

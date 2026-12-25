@@ -139,6 +139,8 @@ const PLOTS = [
   { area: 'science', name: 'Science Lab', x: -16.3, z: -7.6, r: 2.9, rot: 0.5 },
 ];
 PLOTS.forEach(p => { p.x *= SP; p.z *= SP; });
+// the Exam Hall (examhall.js) stands just south-east of the Train Station, between the railway and the Market
+export const HALL_AT = (() => { const P = PLOTS.find(p => p.area === 'train'); return { x: P.x + 4.4, z: P.z + 3.2, r: 2.4 }; })();
 const Y0 = 0.6; // grass top
 
 function makePlace(plot, build, height) {
@@ -520,6 +522,7 @@ function spotFor(r, big = false) {
     let room = Math.abs(x - riverXAt(z)) - 2.9;
     if (x > -2 && x < 25) room = Math.min(room, z + 13.8);   // keep clear of the railway: the town platform, its canopy and the track
     for (const p of PLOTS) room = Math.min(room, Math.hypot(p.x - x, p.z - z) - (p.area === 'bridge' ? 3.4 : p.r + 0.4));
+    room = Math.min(room, Math.hypot(HALL_AT.x - x, HALL_AT.z - z) - HALL_AT.r);   // the Exam Hall
     for (const w of Object.values(WORD_SPOTS)) room = Math.min(room, Math.hypot(w.x - x, w.z - z) - 1.4);
     for (let m = 0; m < 3; m += 0.25) if (!insideIsland(x, z, 1.2 + m)) { room = Math.min(room, m); break; }
     return room > 0.4 ? [x, z, room] : null; }).filter(Boolean).sort((a, b) => a[2] - b[2]); // best fit: small things take small gaps
@@ -918,7 +921,7 @@ export const BR = {};   // bridges by island key
 const isleTile = ch => new THREE.MeshBasicMaterial({ map: signTexture(ch, { w: 128, h: 128, bg: '#FFF4D6', font: 'bold 104px Chewy, "Comic Sans MS", sans-serif' }) });
 const isleSign = (txt, w = 2.6, h = 0.6) => new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: signTexture(txt, { w: 512, h: Math.round(512 * h / w), font: 'bold 60px Chewy, "Comic Sans MS", sans-serif' }) }));
 T.decorAt = () => decorPlaced.filter(d => d.kind).map(d => [d.kind, +d.x.toFixed(1), +d.z.toFixed(1), d.r]);   // test tools
-T.isleSign = isleSign; T.isleTap = isleTap; T.viewingNow = () => viewing; T.FILLERS = FILLERS; T.groupThumb = groupThumb; T.BR = BR; T.walkObs = [];
+T.isleSign = isleSign; T.isleTap = isleTap; T.HALL_AT = HALL_AT; T.viewingNow = () => viewing; T.FILLERS = FILLERS; T.groupThumb = groupThumb; T.BR = BR; T.walkObs = [];
 // an uneven island outline (like the main island's coast): radius at angle a
 export const blobR = (R, seed, a) => R * (1 + 0.075 * Math.sin(3 * a + seed) + 0.05 * Math.sin(5 * a + seed * 1.7) + 0.03 * Math.sin(8 * a + seed * 2.3));
 function blobTop(R, seed, topCol) {

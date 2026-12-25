@@ -23,3 +23,14 @@ Test build with hooks: `DEV=1 ENTRY=src/test-entry.js node build.mjs`.
 - Oops Book: every question calls setQ(kind,data) (askChoice/askNumber do it automatically); first wrong answer → S.oops. REPLAY[kind] replays; correct first try removes it. HUD "📕 Oops" button; Grown-ups page lists them.
 - Activity tiles keep best stars in S.done['area|card name'].
 - HUD "👁 Hide signs" toggles body.no-labels. Pip bubbles auto-hide sooner and close on tap.
+
+## 2026-12-25 Exam Hall + Bridge note
+- src/examhall.js: the Exam Hall next to Central Station (3D building at town3d HALL_AT; decor keeps clear of it). Three practice
+  papers (English, Math, Science), each /100, laid out like Qin's real Grade 2 papers (same section order, kinds of question and
+  points), made fresh each visit from this term's content only (Lessons 8–15, Nature Isle, Number Isle topics). Missed questions
+  come back first next time (S.exam[id].miss). 80+ on all three lights the Lighthouse lamp (S.lamp.lit) and starts the festival.
+  Save: S.exam = { en|ma|sci: { runs, best, last, at, miss } } (merged in cloud.js). Mayor intro once (S.story.examIntro).
+- Bridge: a note on top shows her midterm counts (Midterm shelf) and how many right answers finish the building.
+  rail.shopLocked no longer closes a shop whose midterm building is unfinished (shell sets RAIL.setUnfinished), so she can finish it.
+- Qin/exam-paper-test.html: the papers alone (no town, cloud off) for checking layout and marking:
+  ?paper=en|ma|sci, &fill=1 fills right answers, &fill=mark also marks.

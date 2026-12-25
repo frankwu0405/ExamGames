@@ -28,7 +28,10 @@ export const openShops = () => SECTIONS[0].areas;
 // Frank, Dec 5: once the line is open, the mainland shops closed until they reopened before the finals with a new story.
 // Finals plan (Dec 25): that time is now. Once Line 1 is open every shop is open again (Central Station); while Line 1 is
 // still being built, only its three helper shops are open.
-export const shopLocked = area => met() && !isOpen() && area !== 'train' && area !== 'storm' && area !== 'home' && !openShops().includes(area);
+// Finals plan (Frank chose: finals practice finishes her unfinished midterm buildings): a shop whose building isn't
+// finished yet stays open while Line 1 is built, so she can finish it (e.g. the Bridge). shell.js sets the test.
+let unfinished = () => false; export const setUnfinished = f => { unfinished = f; };
+export const shopLocked = area => met() && !isOpen() && area !== 'train' && area !== 'storm' && area !== 'home' && !openShops().includes(area) && !unfinished(area);
 export const closedLine = name => `${name} is closed for now. It will help with a later part of the railway!`;
 T.shopLocked = shopLocked;
 export const met = () => !!st().met;

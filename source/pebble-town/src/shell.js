@@ -16,6 +16,7 @@ import * as NI from './natureisle.js';
 import * as NU from './numberisle.js';
 import * as LR from './lamproom.js';
 import * as FE from './festival.js';
+import * as EX from './examhall.js';
 import { LESSONS, letterHTML, letterText } from './lessons.js';
 import * as G from './guide.js';
 
@@ -84,7 +85,7 @@ export async function boot() {
   const fromCave = new URLSearchParams(location.search).get('from') === 'cave'; const curtain = fromCave ? cloudsCovered() : null;
   try { await Promise.race([Promise.all([document.fonts.load('40px Chewy'), document.fonts.load('bold 20px Andika')]), wait(1500)]); } catch (e) { }
   townEl = h('div', { id: 'town' }); document.body.append(townEl);
-  initTown(townEl, { onPick: id => WALK.isOn() ? WALK.toPlace(id) : openArea(id), onWordTap: tapWord, onPerson: id => { if (!busy && !current) ST.tapPerson(id); }, onCave: goCave }); WBR.syncBridge(); setWorldOpen(WBR.bridgeDone('word')); ['grammar', 'nature', 'number'].forEach(k => isleShown(k, WBR.bridgeDone('word'))); /* the outer islands appear once Word Island is reached */ WI.syncWordIsle(WBR.bridgeDone('word')); RAIL.sync(); GS.sync(); NI.sync(); NU.sync(); FE.setHooks({ hud: v => { hudEl.classList.toggle('hidden', !v); pipVisible(v); }, sync: () => syncTown(false) }); FE.sync(); LR.buildBooth(() => { if (!busy && !current && RAIL.isOpen()) openTicket(); }); LR.boothShown(RAIL.isOpen());
+  initTown(townEl, { onPick: id => WALK.isOn() ? WALK.toPlace(id) : openArea(id), onWordTap: tapWord, onPerson: id => { if (!busy && !current) ST.tapPerson(id); }, onCave: goCave }); WBR.syncBridge(); setWorldOpen(WBR.bridgeDone('word')); ['grammar', 'nature', 'number'].forEach(k => isleShown(k, WBR.bridgeDone('word'))); /* the outer islands appear once Word Island is reached */ WI.syncWordIsle(WBR.bridgeDone('word')); RAIL.sync(); GS.sync(); NI.sync(); NU.sync(); FE.setHooks({ hud: v => { hudEl.classList.toggle('hidden', !v); pipVisible(v); }, sync: () => syncTown(false) }); FE.sync(); LR.buildBooth(() => { if (!busy && !current && RAIL.isOpen()) openTicket(); }); try { EX.buildHall(() => { if (!busy && !current) openExam(); }); } catch (e) { console.warn('exam hall', e); } RAIL.setUnfinished(a => FIN_AREAS().includes(a) && progressOf(a) < 1); LR.boothShown(RAIL.isOpen());
   try { const l = document.createElement('link'); l.rel = 'prefetch'; l.href = 'cave.html'; document.head.append(l); } catch (e) { }
   T.onPersonProxy = id => { if (!busy && !current) ST.tapPerson(id); };
   F.initFolk({}); ST.setPipFace(PIP_SVG.replace('class="pip-svg"', ''));
@@ -143,6 +144,7 @@ function showTitle() {
     setIdleSpin(false);
     if (!S.intro) { S.intro = true; save(); busy = true; try { await ST.opening(); if (!S.toured) await G.townTour({ placeLabel }); } finally { busy = false; } ST.topUpQuests(); }
     else { hudEl.classList.remove('hidden'); pipVisible(true); labelsVisible(true); F.folkLabels(true); ST.refreshMission(); ST.topUpQuests(); await overview(900); if (S.toured && !S.story.wordIsle3) { busy = true; try { await ST.wordIsleIntro(); } finally { busy = false; } } if (S.toured && WBR.bridgeDone('word') && !S.story.gramIntro) { busy = true; try { await WI.grammarIntro(HOOKS); } finally { busy = false; } } if (RAIL.canMeet()) { busy = true; try { await RAIL.meeting(HOOKS); } finally { busy = false; ST.refreshMission(); refreshLabels(); } } { busy = true; try { if (await RAIL.showPending(HOOKS)) { ST.refreshMission(); refreshLabels(); } if (await GS.showPending(HOOKS)) { ST.refreshMission(); refreshLabels(); } } finally { busy = false; } } if (!S.toured) { busy = true; try { await G.townTour({ placeLabel }); } finally { busy = false; } } else pip(`Welcome back, ${S.name}! ${nextGoal()}`, { hold: 6000 }); }
+    if (S.toured && EX.introDue()) { busy = true; try { await EX.intro(ST.talk, ST.talkEnd, T.fly); await overview(1000); } catch (e) { console.warn('exam intro', e); } finally { busy = false; } }
     F.folkLabels(true); WALK.spawn();
   };
   input.addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
@@ -280,6 +282,7 @@ async function celebrateInner() {
   if (await NI.showPending(HOOKS)) { ST.refreshMission(); refreshLabels(); }
   if (await NU.showPending(HOOKS)) { ST.refreshMission(); refreshLabels(); }
   if (RAIL.canMeet()) { await RAIL.meeting(HOOKS); ST.refreshMission(); refreshLabels(); }
+  if (S.toured && EX.introDue()) { try { await EX.intro(ST.talk, ST.talkEnd, T.fly); } catch (e) { console.warn('exam intro', e); } refreshLabels(); }
   if (!changed.length && !arrived.length) await overview(900);
   else { await wait(300); overview(1200); }
   // the lamp was just lit (or she asked to watch again): the Exam Day festival
@@ -489,6 +492,7 @@ function refreshOops() { const un = WI.unreadLetters(), m = Math.min(6, dueCount
 const OOPS = { id: 'oops', title: 'Oops Book — Try again!', bg: 'linear-gradient(#FFF4DC 0 70%, #FFE0C9 70%)', enter: ui => oopsMenu(ui) };
 function openOops() { if (current || busy) return; audioInit(); sfx('whoosh'); hush(); snapshot(); openScreen(OOPS); }
 // the finals review screens: the practice test in the Lamp room, and the daily ticket at Central Station
+function openExam() { if (current || busy) return; audioInit(); sfx('whoosh'); hush(); S.lastArea = 'exam'; openScreen(EX.HALL); }
 function openLamp() { if (current || busy) return; if (HOME.keysHeld() < 4) { pip('The Lamp room needs all four island keys!', { hold: 3000 }); return; } audioInit(); sfx('whoosh'); hush(); S.lastArea = 'lamp'; openScreen(LR.LAMP, true); }
 // on the ticket screen: review cards that did not fit in today's ticket, and the residents' letters to read again
 LR.TICKET.extra = ui => { const more = dueCount() - 4, box = h('div', { class: 'ticket-extra' });
@@ -556,6 +560,7 @@ function goStep(go) {
   else if (go === 'ustreet') window.dispatchEvent(new CustomEvent('ustreet', { detail: null }));
   else if (go === 'lamp') openLamp();
   else if (go === 'ticket') openTicket();
+  else if (go === 'exam') openExam();
 }
 // the two finals review screens, as rows with a Go button (in the chapter panel)
 function reviewTable(done) {
@@ -563,6 +568,7 @@ function reviewTable(done) {
   const row = (ic, title, line, go, ok, cls = '') => h('div', { class: 'rail-job' + cls }, h('span', { class: 'rail-ic' }, ic), h('div', { class: 'rail-txt' }, h('b', {}, title), h('small', {}, line)),
     ok ? h('button', { class: 'btn small green', onclick: async e => { const ov = e.target.closest('.overlay'); if (ov) ov.remove(); await done(); goStep(go); } }, 'Go') : '');
   return h('div', {}, h('h3', { style: { margin: '12px 0 6px' } }, '📝 Finals review'),
+    row(EX.allPassed() ? '🏫' : '📝', 'Exam Hall · practice papers', `Full English, Math and Science papers, new each time. ${EX.summary()}`, 'exam', true, EX.allPassed() ? ' done' : ''),
     row(LR.lampLit() ? '💡' : four ? '🕯' : '🔒', 'Lamp room · practice test', !four ? 'Opens with all four island keys.' : L.runs ? `Best ${L.best}/${LR.N}` + (LR.lampLit() ? ' · the lamp is lit ✓' : ` · ${LR.GOAL} lights the lamp`) : `${LR.N} questions, like the real test. ${LR.GOAL} lights the lamp.`, 'lamp', four, LR.lampLit() ? ' done' : ''),
     row('🎟', 'Daily ticket · Central Station', LR.ticketDone() ? 'Used today ✓ · a new one comes tomorrow' : `10 quick questions you need most · +${LR.TICKET_BONUS} coins`, 'ticket', RAIL.isOpen(), LR.ticketDone() ? ' done' : ''));
 }
@@ -640,4 +646,4 @@ window.addEventListener('workshop', e => { if (busy || current) return; sfx('pop
   WI.syncWordIsle(true); busy = true; WI.openWorkshop(HOOKS, e.detail).finally(() => { busy = false; if (WALK.isOn()) WALK.recenter(); }); });
 
 // test tools: station progress and opening/leaving a station
-T.progressOf = progressOf; T.openArea = a => openArea(a); T.leaveArea = () => leaveArea(); T.openLamp = () => openLamp(); T.openTicket = () => openTicket(); T.addFin = (a, n) => { S.bricks['fin_' + a] = (S.bricks['fin_' + a] || 0) + n; save(); };
+T.progressOf = progressOf; T.openArea = a => openArea(a); T.leaveArea = () => leaveArea(); T.openLamp = () => openLamp(); T.openExam = () => openExam(); T.openTicket = () => openTicket(); T.addFin = (a, n) => { S.bricks['fin_' + a] = (S.bricks['fin_' + a] || 0) + n; save(); };

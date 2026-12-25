@@ -15,11 +15,11 @@ import { talk, talkEnd } from './story.js';
 
 export const NEED = 2;
 // ---------------------------------------------------------------- the topics: [question, choices, answer]
-const LOUDSOFT = [['🚒 A fire truck siren', 'loud'], ['🤫 A whisper', 'soft'], ['⛈️ Thunder', 'loud'], ['🍃 Leaves in the wind', 'soft'], ['🥁 A big drum', 'loud'], ['🐱 A cat walking', 'soft'],
+export const LOUDSOFT = [['🚒 A fire truck siren', 'loud'], ['🤫 A whisper', 'soft'], ['⛈️ Thunder', 'loud'], ['🍃 Leaves in the wind', 'soft'], ['🥁 A big drum', 'loud'], ['🐱 A cat walking', 'soft'],
   ['✈️ An airplane taking off', 'loud'], ['🪶 A feather landing', 'soft'], ['🦁 A lion roaring', 'loud'], ['⏰ A clock ticking', 'soft']];
-const FLOAT = [['🍃 a dry leaf', 'float'], ['🪙 a coin', 'sink'], ['🦆 a rubber duck', 'float'], ['🪨 a stone', 'sink'], ['🪵 a wooden block', 'float'], ['🔑 a metal key', 'sink'],
+export const FLOAT = [['🍃 a dry leaf', 'float'], ['🪙 a coin', 'sink'], ['🦆 a rubber duck', 'float'], ['🪨 a stone', 'sink'], ['🪵 a wooden block', 'float'], ['🔑 a metal key', 'sink'],
   ['🪶 a feather', 'float'], ['🔩 a nail', 'sink'], ['🍎 an apple', 'float'], ['🥄 a metal spoon', 'sink'], ['🧴 an empty plastic bottle', 'float'], ['⚪ a glass marble', 'sink']];
-const LIVING = [['🦆 a duck', 1], ['🌳 a tree', 1], ['🐕 a dog', 1], ['🌻 a sunflower', 1], ['🐛 a caterpillar', 1], ['🐟 a fish', 1], ['🍄 a mushroom', 1], ['🌱 a seedling', 1],
+export const LIVING = [['🦆 a duck', 1], ['🌳 a tree', 1], ['🐕 a dog', 1], ['🌻 a sunflower', 1], ['🐛 a caterpillar', 1], ['🐟 a fish', 1], ['🍄 a mushroom', 1], ['🌱 a seedling', 1],
   ['🪨 a rock', 0], ['🚲 a bike', 0], ['✏️ a pencil', 0], ['🧸 a teddy bear', 0], ['☁️ a cloud', 0], ['🤖 a toy robot', 0], ['🚗 a car', 0], ['🔔 a bell', 0]];
 export const PLACES = [
   { id: 'bell', name: 'Bell Tower', pic: '🔔', who: 'Bea', shirt: 0xFFC94A, hat: 'bow', color: 0xE9B44C, blurb: 'How sounds are made',
