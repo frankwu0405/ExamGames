@@ -26,6 +26,7 @@ input,textarea{font:inherit;color:inherit;-webkit-user-select:text;user-select:t
   font-family:var(--display);font-weight:600;font-size:17px;color:var(--ink);background:var(--panel);border:3px solid var(--ink);border-radius:12px;padding:5px 12px 6px;
   box-shadow:0 4px 0 var(--ink);white-space:nowrap;transition:transform .15s}
 .st-label:hover{transform:translate(-50%,-104%)}
+.st-label{transform-origin:50% 100%}.st-label.far .sub,.st-label.far .meter,.st-label.far .stars{display:none}
 .st-label .sub{font-family:var(--read);font-size:12px;font-weight:700;color:var(--ink2);margin-top:-3px}
 .st-label .meter{width:84px;height:8px;border:2px solid var(--ink);border-radius:6px;background:#fff;overflow:hidden}
 .st-label .meter i{display:block;height:100%;background:linear-gradient(90deg,var(--yellow),var(--orange));width:var(--p)}
@@ -6568,8 +6569,10 @@ const HUB = (() => {
     tmp.copy(krix.position).project(cam); { const vis = tmp.z < 1 && !launching && !hideCrewUI && Math.abs(tmp.x) < 1.05 && tmp.y < 1.05; krixLabel.style.display = vis && !quiet ? '' : 'none'; if (vis) { krixLabel.style.left = ((tmp.x + 1) / 2 * innerWidth) + 'px'; krixLabel.style.top = ((1 - tmp.y) / 2 * innerHeight + 70) + 'px'; } }
     const W = window.innerWidth, H = window.innerHeight;
     groups.forEach(G => { tmp.copy(G.anchor); if (G.st.id === 'launch') tmp.set(Math.cos(ctl.yaw) * 5.4, .2, Math.sin(ctl.yaw) * 5.4); tmp.project(cam);
-      const vis = tmp.z < 1 && !launching && !quiet; G.lab.style.display = vis ? '' : 'none';
-      if (vis) { G.lab.style.left = ((tmp.x + 1) / 2 * W) + 'px'; G.lab.style.top = ((1 - tmp.y) / 2 * H) + 'px'; G.lab.style.zIndex = String(Math.round((1 - tmp.z) * 1000)); } });
+      const ld = cam.position.distanceTo(G.anchor), ldone = G.st.id !== 'launch' && G.lab.classList.contains('done') && ld > 34 && !G.lab.matches(':hover');   // smarter signs: finished stations only show up close
+      const vis = tmp.z < 1 && !launching && !quiet && !ldone; G.lab.style.display = vis ? '' : 'none';
+      if (vis) { G.lab.style.left = ((tmp.x + 1) / 2 * W) + 'px'; G.lab.style.top = ((1 - tmp.y) / 2 * H) + 'px'; G.lab.style.zIndex = String(Math.round((1 - tmp.z) * 1000));
+        const ls = Math.max(.6, Math.min(1, 44 / ld)), lfar = ld > 56; if (G._ls !== ls) { G._ls = ls; G.lab.style.scale = ls.toFixed(3); } if (G._lf !== lfar) { G._lf = lfar; G.lab.classList.toggle('far', lfar); G.lab.style.opacity = lfar ? '.8' : ''; } } });
   }
   const overviewView = { pitch: .62, dist: 41, tx: 0, ty: 1.5, tz: 0 }; const ovDist = () => [0, 41, 49, 57][islandLvl];
   function focusStation(id, close = true) { const G = groups.find(x => x.st.id === id); if (!G) return Promise.resolve(); const a = Math.atan2(G.g.position.z, G.g.position.x); let tgt = a; ctl.yaw = tgt + Math.atan2(Math.sin(ctl.yaw - tgt), Math.cos(ctl.yaw - tgt)); ctl.auto = false;
@@ -9086,7 +9089,8 @@ function moreToggle(on) { const p = $('#morePop'); if (!p) return; p.classList.t
     h('div', { class: 'dock' },
       dockBtn('🚶', 'Walk', () => WALK.toggle(), 'view-btn'),
       dockBtn('🏍', 'Fly', () => openTrip(), 'ride-btn'),
-      dockBtn('☰', 'More', () => moreToggle(), 'more-btn')));
+      dockBtn('☰', 'More', () => moreToggle(), 'more-btn'),
+      dockBtn('👁', 'Look', () => toggleLook(), 'eye-btn')));
   addEventListener('pointerdown', e => { if (!e.target.closest('#morePop,.more-btn')) moreToggle(false); });
   HUB.init(); BASE.init(); WALK.init(); HOME.init(); HUB.onGlitch(tapGlitch); HUB.onVehicle(tapVehicle);
   applyHangar(); crewSync(false); glitchSync(); updateHUD(); refreshCrewChip(); refreshGlitch(); refreshHangarBadge();
