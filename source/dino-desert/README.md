@@ -2,6 +2,8 @@
 
 **Live since 25 Dec 2026.** This is the version Frank tested on the desert-test branch (the opening in the valley, the sand under the islands, Dash, the saddle, stepping off the edge, the first battle, the King's map). Build the live game with `node make-live.mjs valley-original.html dist/live`, then copy `dist/live/index.html` to `Lemon/index.html` and `dist/live/desert/index.html` to `Lemon/desert/index.html`. `valley-original.html` is Lemon's valley exactly as built before the Desert King (its source is lost); never build from `Lemon/index.html`, which already has the add-on. `make-test-copy.mjs` still makes a hidden test copy with its own save.
 
+26 Dec: `valley-original.html` now ends with one small script ("Look button + smarter signs") that puts back the 👁 Look button (hides every sign) and hides finished places' signs when far away. It was added to `Lemon/index.html` by hand in the same place, so the next live build gives the same page.
+
 `source/dino-desert-dec25/` is a separate desert built on 22–25 Dec from the old stop-by-stop plan by mistake. It is kept only to borrow from: the finals question bank, the four swappable fighters, and the region bosses.
 
 The finals arc for Dino Valley, built on the approved fight lab (`source/dino-lab`). Plan of record: "Dino Valley finals arc: The Desert King" (13 Dec).
