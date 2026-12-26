@@ -9909,11 +9909,11 @@ const MOCK = (() => {
 </script>
 <script>
 /* =========================================================
-   STAR ARCHIVE · the base's library. Every finals topic is a short
-   "speed run": a few tip cards (the rule, a fresh example, the trap)
-   and a 3-question check. The examples are new, never the bank's
-   own questions, so the archive teaches without giving answers away.
-   Missed questions and marked mock papers link straight to their tip.
+   STAR ARCHIVE · the base's library, version 2. It teaches the real content:
+   every Journeys story with the exact exam answers (the game then asks them in
+   other words), every vocabulary word with its Chinese meaning, syllables, a
+   short meaning and an easy example, and grammar, writing and science as
+   colour-coded tables, diagrams and graphs. Each run ends with a 3-question check.
    ========================================================= */
 const TIPS = (() => {
   const KEY = SAVE_KEY + '_tips';
@@ -9922,151 +9922,332 @@ const TIPS = (() => {
   const C = (h1, rule, ex, trap) => ({ h: h1, rule, ex, trap });
   const MC = (q, a, o, why) => ({ q, a, o, why });
   const TY = (q, a, why, alts) => ({ q, a, t: 'type', why, alts });
+  /* ---------- small drawing kit: tables, flows, tags, chips and SVG ---------- */
+  const tbl = (head, rows, cls = '') => `<table class="vz-t ${cls}">${head ? `<tr>${head.map(x => `<th>${x}</th>`).join('')}</tr>` : ''}${rows.map(r => `<tr>${r.map(x => `<td>${x}</td>`).join('')}</tr>`).join('')}</table>`;
+  const flow = items => `<div class="vz-flow">${items.map(x => `<div class="vz-step">${x}</div>`).join('<div class="vz-arr">➜</div>')}</div>`;
+  const tag = (t, c) => `<span class="vz-tag" style="background:${c}">${t}</span>`;
+  const qa = (q, a, also) => `<div class="vz-qa"><div class="q">❓ ${q}</div><div class="a">✅ ${a}</div>${also ? `<div class="also">The game may ask it like this: <i>${also}</i></div>` : ''}</div>`;
+  const syl = s => `<span class="vz-syl">${s.split('·').map((p, i) => `<b class="c${i % 4}">${p}</b>`).join('<i>·</i>')}</span>`;
+  const grid = (cells, cols = 2) => `<div class="vz-grid" style="grid-template-columns:repeat(${cols},1fr)">${cells.map(([ic, t, sub, bg]) => `<div class="vz-cell"${bg ? ` style="background:${bg}"` : ''}><div class="ic">${ic}</div><b>${t}</b>${sub ? `<small>${sub}</small>` : ''}</div>`).join('')}</div>`;
+  const strip = panels => `<div class="vz-strip">${panels.map(([ic, t], i) => `<div class="vz-pan"><span class="n">${i + 1}</span><div class="ic">${ic}</div><div>${t}</div></div>`).join('')}</div>`;
+  const bar = (rows, unit, max, note) => `<div class="vz-bars">${rows.map(([l, v, c]) => `<div class="vz-br"><span class="l">${l}</span><span class="b"><i style="width:${Math.max(4, v / max * 100)}%;background:${c || '#3aa0ff'}"></i></span><span class="v">${v} ${unit}</span></div>`).join('')}${note ? `<div class="vz-note">${note}</div>` : ''}</div>`;
+  const parts = list => `<div class="vz-parts">${list.map(([t, c, lab]) => `<span style="background:${c}">${t}${lab ? `<small>${lab}</small>` : ''}</span>`).join('')}</div>`;
+  const big = (t, c = '#3a2f9e') => `<div class="vz-big" style="color:${c}">${t}</div>`;
+  const svg = (w, hh, body) => `<svg class="vz-svg" viewBox="0 0 ${w} ${hh}" width="100%" role="img">${body}</svg>`;
+  const arrow = (x1, y1, x2, y2, c, w = 6) => { const a = Math.atan2(y2 - y1, x2 - x1), hx = x2 - Math.cos(a) * 16, hy = y2 - Math.sin(a) * 16, px = Math.sin(a) * 10, py = -Math.cos(a) * 10;
+    return `<line x1="${x1}" y1="${y1}" x2="${hx}" y2="${hy}" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/><polygon points="${x2},${y2} ${hx + px},${hy + py} ${hx - px},${hy - py}" fill="${c}"/>`; };
+  const tx = (x, y, t, o = {}) => `<text x="${x}" y="${y}" font-size="${o.s || 18}" font-weight="${o.b ? 700 : 500}" fill="${o.c || '#1d1d2c'}" text-anchor="${o.a || 'middle'}" font-family="Fredoka, Arial, sans-serif">${t}</text>`;
+  /* every Journeys word: Chinese, syllables, a short meaning, an easy example, and a spelling tip where one helps */
+  const WZ = {
+    glorious: ['燦爛的；壯麗的', 'glo·ri·ous', 'very beautiful', 'The sky was a glorious orange at sunset.', 'ends in -ous, like famous'],
+    studio: ['工作室', 'stu·di·o', 'the room where an artist works', 'The painter keeps her brushes in her studio.', ''],
+    model: ['模型的', 'mod·el', 'a small copy of something', 'I built a model plane out of paper.', 'ends in -el, not -le'],
+    concerned: ['擔心的', 'con·cerned', 'worried', 'Mom was concerned because I was home late.', ''],
+    smear: ['塗抹；弄糊', 'smear', 'to spread and make messy', 'The wet paint smeared on my sleeve.', 'ea says "eer"'],
+    ruin: ['毀壞', 'ru·in', 'to break or spoil', 'The rain ruined our picnic.', ''],
+    yank: ['猛拉', 'yank', 'to pull hard and fast', 'He yanked the rope.', ''],
+    streak: ['劃過；留下條紋', 'streak', 'to make a long line', 'A shooting star streaked across the sky.', 'ea says "ee"'],
+    schedule: ['時間表', 'sched·ule', 'a plan of when things happen', 'Our class schedule says art is on Friday.', 'sch at the start'],
+    feast: ['盛宴', 'feast', 'a big, special meal', 'We had a feast on New Year’s Eve.', 'ea says "ee"'],
+    fault: ['過錯；責任', 'fault', 'it is your mistake', 'It was my fault the glass broke.', 'au says "aw"'],
+    borrow: ['借（入）', 'bor·row', 'to take something and give it back later', 'Can I borrow your eraser?', 'double r'],
+    reference: ['參考（用的）', 'ref·er·ence', 'a book you look facts up in', 'A dictionary is a reference book.', 'ends in -ence'],
+    faint: ['昏倒', 'faint', 'to pass out for a short time', 'She fainted in the hot sun.', 'ai says "ay"'],
+    genuine: ['真誠的；真的', 'gen·u·ine', 'real and honest', 'His smile was genuine.', 'ends in -ine'],
+    local: ['當地的', 'lo·cal', 'from the place near you', 'We buy fruit at the local market.', ''],
+    apologize: ['道歉', 'a·pol·o·gize', 'to say sorry', 'Tom apologized for being late.', 'ends in -ize'],
+    proof: ['證據', 'proof', 'something that shows it is true', 'The crumbs were proof that he ate the cookie.', 'double o'],
+    slimy: ['黏滑的', 'slim·y', 'wet and slippery', 'The slug felt slimy.', 'slime → slimy (drop the e)'],
+    insist: ['堅持', 'in·sist', 'to say strongly that you want something', 'She insisted on paying.', ''],
+    debut: ['首次登場', 'de·but', 'the first time on stage', 'The singer made her debut at age ten.', 'the t is silent'],
+    discouraged: ['氣餒的', 'dis·cour·aged', 'losing hope', 'He felt discouraged after losing the game.', 'courage inside: dis + courage + d'],
+    permission: ['許可', 'per·mis·sion', 'when someone says you may', 'I asked for permission to go outside.', 'double s + ion'],
+    tour: ['巡迴；遊覽', 'tour', 'to travel from place to place', 'The band toured many cities.', 'ou says "oo"'],
+    triumph: ['勝利；大成功', 'tri·umph', 'a great win', 'Winning the cup was a triumph.', 'ph says "f"'],
+    stubborn: ['固執的', 'stub·born', 'will not change your mind', 'The stubborn goat would not move.', 'double b'],
+    haul: ['拖運', 'haul', 'to pull or carry something heavy', 'They hauled the boxes to the truck.', 'au says "aw"'],
+    mournful: ['悲傷的', 'mourn·ful', 'very sad', 'The dog gave a mournful howl.', 'ends in -ful (one l)'],
+    tower: ['高聳', 'tow·er', 'to be much taller than', 'The giraffe towered over the zebras.', ''],
+    border: ['邊界', 'bor·der', 'the line between two places', 'We crossed the border into Canada.', ''],
+    whirling: ['旋轉的', 'whirl·ing', 'spinning fast', 'The whirling wind blew the leaves.', 'wh at the start'],
+    rapidly: ['迅速地', 'rap·id·ly', 'very quickly', 'The ice melted rapidly in the sun.', 'rapid + ly'],
+    condense: ['凝結', 'con·dense', 'to change from gas to liquid', 'Steam condenses into drops on the cold window.', ''],
+    source: ['來源', 'source', 'where something comes from', 'The sun is a source of light.', 'ou says "or"'],
+    rotate: ['旋轉；自轉', 'ro·tate', 'to turn around and around', 'The Earth rotates once a day.', ''],
+    rage: ['肆虐', 'rage', 'to move with great force', 'The storm raged all night.', ''],
+    experience: ['經歷', 'ex·pe·ri·ence', 'to have something happen to you', 'Taiwan experiences many typhoons.', 'ends in -ence'],
+    ancient: ['古老的', 'an·cient', 'very, very old', 'We saw an ancient temple.', 'ci says "sh"'],
+    predict: ['預測', 'pre·dict', 'to say what will happen', 'I predict it will rain today.', ''],
+    registered: ['顯示（數值）', 'reg·is·tered', 'showed a number on a machine', 'The thermometer registered 35 degrees.', ''],
+    tremble: ['發抖', 'trem·ble', 'to shake', 'My hands tremble when I am cold.', 'ends in -ble'],
+    wreckage: ['殘骸', 'wreck·age', 'the broken pieces after a crash', 'The wreckage of the plane was on the hill.', 'wr: the w is silent'],
+    slab: ['厚板；厚片', 'slab', 'a big, flat, thick piece', 'A slab of stone covered the hole.', ''],
+    possession: ['所有物', 'pos·ses·sion', 'a thing you own', 'Her bike is her favorite possession.', 'double s, twice'],
+    tenement: ['破舊的公寓', 'ten·e·ment', 'an old, poor apartment building', 'Many families lived in the tenement.', ''],
+    crush: ['壓碎', 'crush', 'to press so hard it breaks', 'The rock crushed the can.', ''],
+    rubble: ['瓦礫', 'rub·ble', 'broken pieces of a building', 'After the earthquake, the street was full of rubble.', 'double b'],
+    debris: ['碎片；殘骸', 'de·bris', 'pieces left after something breaks', 'The storm left debris on the beach.', 'the s is silent'],
+    timber: ['木材；木樑', 'tim·ber', 'big pieces of wood for building', 'They used timber to build the house.', ''],
+    construct: ['建造', 'con·struct', 'to build', 'Workers are constructing a new bridge.', ''],
+    alert: ['警覺的', 'a·lert', 'watching carefully for danger', 'The alert guard heard a noise.', ''],
+    display: ['展現', 'dis·play', 'to show', 'She displayed great courage.', ''],
+    huddle: ['擠在一起', 'hud·dle', 'to crowd close together', 'The penguins huddled to keep warm.', 'double d'],
+    stranded: ['受困的', 'strand·ed', 'stuck and cannot leave', 'The sailors were stranded on the island.', ''],
+    explorer: ['探險家', 'ex·plor·er', 'a person who goes to new places', 'The explorer found a hidden cave.', ''],
+    photographer: ['攝影師', 'pho·tog·ra·pher', 'a person who takes photos', 'The photographer took our class photo.', 'ph says "f" (twice)'],
+    bulky: ['龐大笨重的', 'bulk·y', 'big and hard to carry', 'The bulky box would not fit in the car.', ''],
+    temperature: ['溫度', 'tem·per·a·ture', 'how hot or cold it is', 'The temperature dropped at night.', 'four parts: tem·per·a·ture'],
+    weariness: ['疲倦', 'wear·i·ness', 'feeling very tired', 'After the long hike, weariness filled his legs.', 'weary → weariness (y → i)'],
+    particularly: ['特別地', 'par·tic·u·lar·ly', 'very; more than usual', 'It was particularly cold today.', 'particular + ly'],
+    excess: ['過多的', 'ex·cess', 'more than you need', 'Wipe off the excess glue.', 'double s'],
+    scarce: ['稀少的', 'scarce', 'there is not enough', 'Water is scarce in the desert.', ''],
+    social: ['群居的；社會的', 'so·cial', 'living together in big groups', 'Ants are social insects.', 'ci says "sh"'],
+    storage: ['儲藏', 'stor·age', 'keeping things to use later', 'The ants keep food in a storage room.', ''],
+    transport: ['運送', 'trans·port', 'to move from one place to another', 'Trucks transport food to the shops.', ''],
+    thousand: ['千', 'thou·sand', 'the number 1,000', 'Thousands of ants live in one nest.', ''],
+    information: ['資訊', 'in·for·ma·tion', 'facts about something', 'The sign gives information about the zoo.', 'ends in -tion'],
+    drone: ['雄蜂', 'drone', 'a male bee', 'Drones are bigger than worker bees.', ''],
+    nectar: ['花蜜', 'nec·tar', 'the sweet juice in flowers', 'Bees make honey from nectar.', 'ends in -ar'],
+    production: ['產量；生產', 'pro·duc·tion', 'how much is made', 'Honey production was high this year.', 'ends in -tion'],
+    affect: ['影響', 'af·fect', 'to change something', 'Smoke affects the air we breathe.', 'double f'],
+    directly: ['直接地', 'di·rect·ly', 'straight, with no stops', 'Come directly home after school.', 'direct + ly'],
+    habitat: ['棲息地', 'hab·i·tat', 'the home of a plant or animal', 'The pond is a habitat for frogs.', ''],
+    species: ['物種', 'spe·cies', 'one kind of living thing', 'There are many species of frogs.', 'the same for one or many'],
+    trace: ['微量；痕跡', 'trace', 'a very small amount', 'There was a trace of mud on his shoe.', ''],
+    organism: ['生物', 'or·gan·ism', 'any living thing', 'A frog is an organism.', ''],
+    variety: ['各式各樣', 'va·ri·e·ty', 'many different kinds', 'The shop sells a variety of fruit.', ''],
+    ban: ['禁止', 'ban', 'to not allow', 'Phones are banned in class.', 'ban → banned (double n)'],
+    radiation: ['輻射', 'ra·di·a·tion', 'energy that travels as rays', 'Sunscreen blocks the sun’s radiation.', 'ends in -tion'],
+    resemble: ['長得像', 're·sem·ble', 'to look like', 'Puppies often resemble their mothers.', 'ends in -ble']
+  };
+  /* ---------- science pictures ---------- */
+  const SV = {
+    pushPull: () => svg(640, 200, `<rect x="0" y="0" width="315" height="200" rx="18" fill="#e9f6ff"/><rect x="325" y="0" width="315" height="200" rx="18" fill="#fff0ea"/>
+      ${tx(157, 34, 'PUSH = away from you', { b: 1, c: '#1a5fb4' })}${tx(70, 128, '🧒', { s: 64 })}<rect x="175" y="88" width="90" height="70" rx="8" fill="#c8915a"/>${tx(220, 132, 'box', { c: '#fff' })}${arrow(108, 120, 170, 120, '#1a5fb4')}
+      ${tx(482, 34, 'PULL = towards you', { b: 1, c: '#c0392b' })}${tx(600, 128, '🧒', { s: 64 })}<rect x="370" y="88" width="110" height="60" rx="8" fill="#e8423a"/><circle cx="392" cy="156" r="12" fill="#333"/><circle cx="458" cy="156" r="12" fill="#333"/>${tx(425, 124, 'wagon', { c: '#fff' })}${arrow(486, 118, 562, 118, '#c0392b')}`),
+    spring: () => { let t = ''; for (let k = 0; k <= 20; k += 2) { const y = 40 + k * 7; t += `<line x1="250" y1="${y}" x2="${k % 10 ? 262 : 270}" y2="${y}" stroke="#333" stroke-width="2"/>` + (k % 10 ? '' : tx(290, y + 6, k + ' N', { s: 15, a: 'start' })); }
+      return svg(640, 260, `<rect x="210" y="22" width="40" height="170" rx="8" fill="#dfe4ec" stroke="#555"/><path d="M230 34 l-12 8 l24 8 l-24 8 l24 8 l-24 8 l24 8 l-24 8 l24 8 l-12 8" fill="none" stroke="#777" stroke-width="3"/>${t}
+        <polygon points="250,124 236,118 236,130" fill="#e8423a"/><line x1="230" y1="124" x2="230" y2="200" stroke="#555" stroke-width="3"/>${tx(230, 236, '👜', { s: 46 })}
+        ${tx(470, 90, 'Spring balance', { b: 1, s: 22, c: '#3a2f9e' })}${tx(470, 122, '(force meter)', { s: 17 })}${tx(470, 160, 'The bag pulls with', { s: 18 })}${tx(470, 190, '12 newtons (12 N)', { b: 1, s: 22, c: '#e8423a' })}`); },
+    magnets: () => { const mag = (x, y, l, r, fl) => `<rect x="${x}" y="${y}" width="90" height="44" rx="6" fill="${fl ? '#3a7bd5' : '#e8423a'}"/><rect x="${x + 90}" y="${y}" width="90" height="44" rx="6" fill="${fl ? '#e8423a' : '#3a7bd5'}"/>${tx(x + 45, y + 30, l, { b: 1, c: '#fff', s: 22 })}${tx(x + 135, y + 30, r, { b: 1, c: '#fff', s: 22 })}`;
+      return svg(640, 250, `${tx(320, 26, 'Different poles ATTRACT (pull together)', { b: 1, c: '#18a058' })}${mag(40, 44, 'N', 'S')}${mag(420, 44, 'N', 'S')}${arrow(250, 66, 300, 66, '#18a058', 5)}${arrow(400, 66, 350, 66, '#18a058', 5)}
+        ${tx(320, 150, 'Same poles REPEL (push apart)', { b: 1, c: '#c0392b' })}${mag(40, 168, 'N', 'S')}${mag(420, 168, 'N', 'S', 1)}${arrow(290, 190, 236, 190, '#c0392b', 5)}${arrow(350, 190, 404, 190, '#c0392b', 5)}${tx(320, 196, 'S | S', { b: 1, s: 16, c: '#c0392b' })}`); },
+    dtGraph: () => { const X = m => 70 + m * 36, Y = d => 220 - d * .5, P = [[0, 0], [4, 120], [6, 180], [9, 180], [11, 340]];
+      let grid = ''; for (let m = 0; m <= 14; m += 2) grid += `<line x1="${X(m)}" y1="20" x2="${X(m)}" y2="220" stroke="#e3e3ea"/>` + tx(X(m), 242, m, { s: 14 });
+      for (let d = 0; d <= 400; d += 100) grid += `<line x1="70" y1="${Y(d)}" x2="${X(14)}" y2="${Y(d)}" stroke="#e3e3ea"/>` + tx(62, Y(d) + 5, d, { s: 14, a: 'end' });
+      return svg(640, 290, `${grid}<line x1="70" y1="220" x2="${X(14)}" y2="220" stroke="#333" stroke-width="2"/><line x1="70" y1="20" x2="70" y2="220" stroke="#333" stroke-width="2"/>
+        <polyline points="${P.map(([m, d]) => X(m) + ',' + Y(d)).join(' ')}" fill="none" stroke="#3a7bd5" stroke-width="5" stroke-linejoin="round"/>${P.map(([m, d]) => `<circle cx="${X(m)}" cy="${Y(d)}" r="6" fill="#3a7bd5"/>`).join('')}
+        ${tx(X(7.5), Y(180) - 14, 'flat = stopped', { b: 1, s: 16, c: '#c0392b' })}${tx(X(1.2), Y(110), 'moving', { s: 15, c: '#18a058', b: 1 })}${tx(X(10.4), Y(330), 'steeper = faster', { s: 15, c: '#8a3ab9', b: 1, a: 'end' })}
+        ${tx(X(7), 280, 'Time (minutes) →', { s: 16, b: 1 })}<text x="18" y="120" font-size="16" font-weight="700" transform="rotate(-90 18 120)" text-anchor="middle" font-family="Fredoka, Arial">Distance (m) ↑</text>`); },
+    energyChain: (steps) => `<div class="vz-chain">${steps.map(([ic, t, c]) => `<div class="vz-en" style="background:${c}"><div class="ic">${ic}</div>${t}</div>`).join('<div class="vz-arr">➜</div>')}</div>`
+  };
+  /* ---------- the Journeys stories: the exact answers, then checks that ask them in other words ---------- */
+  const STORIES = [
+    { L: 8, id: 's8', ic: '🎨', t: 'Summer in the City', who: 'Joy and her cousin Celia',
+      map: strip([['🏖️', 'Joy usually swims and sails at the <b>beach</b> in summer.'], ['🏙️', 'This summer she stays with cousin <b>Celia</b> in the city.'], ['😟', 'Joy is <b>concerned</b> (worried): she thinks the city won’t be fun.'], ['🖌️', 'They go to the <b>Youth Center</b> and paint a <b>mural</b>.']]),
+      qa: [['What does Joy usually do in summer?', 'She goes <b>swimming and sailing at the beach</b>.', 'Where does Joy normally spend her summer, and what does she do there?'],
+        ['What do Joy and Celia do in the city?', 'They go to the <b>Youth Center</b> and <b>paint a mural</b>.', 'What do the two cousins make together this summer?'],
+        ['Why was Joy concerned?', 'She <b>didn’t think summer in the city would be fun</b>.', 'Why was Joy worried before her summer with Celia?']],
+      check: [MC('Before the summer started, why was Joy worried?', 'She didn’t think summer in the city would be fun.', ['She didn’t think summer in the city would be fun.', 'She was afraid of the Youth Center.', 'She could not paint.'], 'Concerned = worried. She thought the city would not be fun.'),
+        MC('What do Joy and Celia make together?', 'a mural at the Youth Center', ['a mural at the Youth Center', 'a sandcastle at the beach', 'a boat in the city'], 'They paint a mural at the Youth Center.'),
+        MC('In most summers, where is Joy?', 'at the beach, swimming and sailing', ['at the beach, swimming and sailing', 'in the city with Celia', 'at the Youth Center'], 'She usually swims and sails at the beach.')] },
+    { L: 9, id: 's9', ic: '🐍', t: 'Snake Hunt', who: 'Rita and a garter snake',
+      map: strip([['🤢', 'At first Rita thinks snakes are <b>slimy</b>.'], ['🪟', 'The <b>screen</b> on the tank is knocked off, and the snake <b>escapes</b>.'], ['🥰', 'Then she sees it is <b>pretty cute</b>.'], ['🙏', 'She <b>apologizes</b> to the snake: she <b>misjudged</b> it.']]),
+      qa: [['How does Rita feel about snakes at first?', 'She thinks snakes are <b>slimy</b>.', 'What did Rita think snakes were like before the hunt?'],
+        ['How does the snake escape?', 'The <b>screen covering the tank was knocked off</b>.', 'How did the garter snake get out of its tank?'],
+        ['Why does Rita apologize to the garter snake?', 'She <b>misjudged</b> it. She thought it was <b>slimy</b>, but it was <b>pretty cute</b>.', 'Why does Rita say sorry to the snake at the end?']],
+      check: [MC('Why does Rita say sorry to the snake at the end?', 'She misjudged it: she thought it was slimy, but it was pretty cute.', ['She misjudged it: she thought it was slimy, but it was pretty cute.', 'She stepped on its tail.', 'She forgot to feed it.'], 'She misjudged it.'),
+        TY('The snake got out because the ___ covering the tank was knocked off. Type the word.', 'screen', 'The screen was knocked off.'),
+        MC('Put Rita’s feelings in order. What comes FIRST?', 'She thinks snakes are slimy.', ['She thinks snakes are slimy.', 'She thinks the snake is cute.', 'She says sorry.'], 'First slimy, then cute, then sorry.')] },
+    { L: 10, id: 's10', ic: '🩰', t: 'Maria Tallchief', who: 'Maria Tallchief, a famous ballerina',
+      map: strip([['🏫', 'Maria had to <b>finish school first</b>.'], ['💃', 'Then she made her <b>debut</b> (first show) as a dancer.'], ['🎭', 'She performed on stage.'], ['👩‍🏫', 'After that she became a <b>dance teacher</b>.']]),
+      qa: [['What did Maria have to do before her debut?', 'She had to <b>finish school first</b>.', 'Before her very first show, what did Maria need to finish?'],
+        ['What did Maria do after she stopped performing?', 'She became a <b>dance teacher</b>.', 'What was Maria’s job when she stopped dancing on stage?'],
+        ['What was Maria’s greatest triumph?', 'She <b>taught many young dancers</b>.', 'What was Maria’s biggest success?']],
+      check: [MC('What was Maria Tallchief’s biggest success?', 'She taught many young dancers.', ['She taught many young dancers.', 'She built a theater.', 'She sang in a movie.'], 'Triumph = great success: teaching many young dancers.'),
+        TY('When she stopped dancing on stage, Maria became a dance ___ . Type the word.', 'teacher', 'She became a dance teacher.'),
+        MC('Before her first show as a dancer, Maria had to…', 'finish school', ['finish school', 'win a contest', 'move to Paris'], 'She had to finish school first.')] },
+    { L: 11, id: 's11', ic: '🌪️', t: 'Strange Storms', who: 'three strange kinds of storm',
+      map: tbl(['Storm word', 'What it is'], [[tag('haboob', '#f7d9ca'), 'starts when the <b>temperature cools suddenly</b> and <b>air is forced downwards</b>'], [tag('simoon', '#f9dca4'), 'means <b>poison wind</b>'], [tag('black blizzard', '#d6d6e0'), 'the dust storms in the <b>Dust Bowl</b>']]),
+      qa: [['Which storm begins when the temperature cools suddenly and air is forced downwards?', '<b>a haboob</b>', 'Cool air suddenly pushed down makes which storm?'],
+        ['What does the word “simoon” mean?', '<b>poison wind</b>', 'Which storm name means “poison wind”?'],
+        ['What kind of storms happened in the Dust Bowl?', '<b>black blizzards</b>', 'The Dust Bowl was hit by which storms?']],
+      check: [MC('Which storm name means “poison wind”?', 'simoon', ['simoon', 'haboob', 'black blizzard'], 'simoon = poison wind'),
+        TY('Cool air suddenly forced downwards starts a ___ . Type it.', 'haboob', 'haboob'),
+        MC('The Dust Bowl had…', 'black blizzards', ['black blizzards', 'haboobs', 'simoons'], 'black blizzards')] },
+    { L: 12, id: 's12', ic: '🌍', t: 'Earth on the Move', who: 'how the Earth’s crust moves',
+      map: grid([['🧩', '7 plates', 'Cracks divided the crust into <b>seven big plates</b>.', '#fff3d6'], ['🫨', 'Earthquakes', 'Plates move, and the ground shakes.', '#ffe3e3'], ['📊', 'Study the past', 'Past earthquakes tell us <b>where</b> one may happen.', '#e9f6ff'], ['🛡️', 'Stay safe', '<b>Drop! Cover! Hold on!</b>', '#dcf7e9']], 2),
+      qa: [['What has happened to Earth’s crust over time?', '<b>Cracks</b> have divided it into <b>seven big sections called plates</b>.', 'How many big plates is the crust split into, and what split it?'],
+        ['What should you do when there is an earthquake?', '<b>Drop, cover and hold on.</b>', 'What are the three earthquake safety steps?'],
+        ['Why do scientists study past earthquakes?', 'It can tell us <b>where an earthquake may happen</b>.', 'What can old earthquakes teach scientists?']],
+      check: [TY('Cracks have divided the Earth’s crust into how many big plates? Type the number.', '7', 'seven plates', ['seven']),
+        MC('The ground starts shaking. What do you do?', 'Drop, cover and hold on.', ['Drop, cover and hold on.', 'Run outside.', 'Stand by a window.'], 'Drop! Cover! Hold on!'),
+        MC('What can studying old earthquakes tell scientists?', 'where an earthquake may happen', ['where an earthquake may happen', 'how to stop earthquakes', 'where gold is'], 'It tells where one may happen.')] },
+    { L: 13, id: 's13', ic: '🧊', t: 'In the Grip of Ice', who: 'Shackleton’s crew and the ship Endurance',
+      map: strip([['🧊', '<b>Ice formed</b> around the ship.'], ['⛔', 'The ship got <b>stuck</b>: it couldn’t move.'], ['🌊', 'The ship <b>sank</b>.'], ['🏝️', 'The crew was <b>stranded</b>.']]) + `<p class="vz-p">📷 <b>Frank Hurley</b> was the ship’s <b>photographer</b>.</p>`,
+      qa: [['What was Frank Hurley’s job on the Endurance?', 'He was the <b>photographer</b>.', 'Who took the pictures on the Endurance?'],
+        ['What caused the ship to get stuck?', '<b>Ice formed around the ship</b> and it couldn’t move.', 'Why couldn’t the Endurance move?'],
+        ['What caused Shackleton’s crew to become stranded?', 'Their <b>ship sank</b>.', 'Why were the men stuck with no way home?']],
+      check: [TY('On the Endurance, Frank Hurley was the ___ . Type the job.', 'photographer', 'He took the photos.'),
+        MC('Why were Shackleton’s men stranded?', 'Their ship sank.', ['Their ship sank.', 'Their map blew away.', 'Their sled broke.'], 'The ship sank.'),
+        MC('Why couldn’t the Endurance move?', 'Ice formed around it.', ['Ice formed around it.', 'It hit a rock.', 'There was no wind.'], 'Ice formed around the ship.')] },
+    { L: 14, id: 's14', ic: '🐝', t: 'Busy Bees', who: 'the bees in a hive',
+      map: tbl(['Bee', 'Its job'], [['🐝 <b>worker bees</b> (all female)', 'make <b>honey</b> and <b>feed all the bees</b>'], ['👑 <b>the queen bee</b>', '<b>lays eggs</b>'], ['🟤 <b>drones</b>', '<b>male</b> bees, bigger than workers']]) + flow(['🌸 flowers', '🍯 <b>nectar</b>', '🐝 bees make', '🍯 <b>honey</b>']),
+      qa: [['How do bees make honey?', 'They make it from <b>nectar</b> they collect from <b>flowers</b>.', 'What do bees collect from flowers to make honey?'],
+        ['What is the job of the worker bees?', 'They <b>make honey and feed all the bees</b>.', 'What do worker bees do in the hive?'],
+        ['What is the queen bee’s job?', 'She <b>lays eggs</b>.', 'What does the queen do?']],
+      check: [TY('Bees turn ___ from flowers into honey. Type the word.', 'nectar', 'nectar'),
+        MC('Which bee lays the eggs?', 'the queen bee', ['the queen bee', 'the worker bees', 'the drones'], 'The queen lays eggs.'),
+        MC('What do worker bees do?', 'make honey and feed all the bees', ['make honey and feed all the bees', 'lay all the eggs', 'choose the queen'], 'Workers make honey and feed the bees.')] },
+    { L: 15, id: 's15', ic: '🐸', t: 'Where Have All the Frogs Gone?', who: 'Carlos and the frogs in the pond',
+      map: grid([['👂', 'How Carlos knows', 'He <b>listens to their croaks</b>.', '#e9f6ff'], ['🐸', 'What he finds', '<b>bullfrogs</b> and <b>wood frogs</b>', '#dcf7e9'], ['🌿', 'Where frogs live', 'Most frogs live in <b>wetlands</b>.', '#fff3d6']], 3),
+      qa: [['How does Carlos know which frogs are in the pond?', 'He <b>listens to their croaks</b>.', 'What does Carlos use to tell which frogs live in the pond?'],
+        ['Which two species of frogs does Carlos find?', '<b>bullfrogs and wood frogs</b>', 'Name the two kinds of frog in the pond.'],
+        ['Where do most frogs live?', 'in <b>wetlands</b>', 'What is the main habitat of frogs?']],
+      check: [MC('How can Carlos tell which frogs are in the pond?', 'He listens to their croaks.', ['He listens to their croaks.', 'He counts their eggs.', 'He catches them.'], 'Their croaks.'),
+        TY('Carlos finds bullfrogs and ___ frogs. Type the word.', 'wood', 'bullfrogs and wood frogs'),
+        TY('Most frogs live in ___ . Type the word.', 'wetlands', 'wetlands')] }
+  ];
+  const storyTopic = S1 => ({ id: S1.id, s: 'Stories', g: `Lesson ${S1.L}`, ic: S1.ic, t: S1.t, cards: [
+      C(`${S1.ic} ${S1.t}: the story`, `<p class="vz-p"><b>Who:</b> ${S1.who}</p>${S1.map}`, '', ''),
+      C('The exam answers', S1.qa.map(([q, a, also]) => qa(q, a, also)).join(''), '', 'In the planets and the Underworld these are asked in other words. Learn the answer, not the question.')],
+    check: S1.check });
+  /* ---------- word decks: one card per word, then 3 checks on 3 random words ---------- */
+  const formOf = v => v.a || v.w;
+  const reOf = v => new RegExp('\\b(' + [...new Set([formOf(v), v.w])].sort((a, b) => b.length - a.length).join('|') + ')\\w*', 'i');
+  const zOf = v => WZ[v.w] || ['', v.w, v.def, v.ex, ''];
+  const wordCard = v => { const z = zOf(v), POS = { n: ['noun', '#cce3fd'], v: ['verb', '#caecc8'], adj: ['adjective', '#f9dca4'], adv: ['adverb', '#e4deff'] }[v.pos] || ['word', '#e0e0e0'];
+    return C(v.w, `<div class="vz-word">${syl(z[1])}<button class="vz-say" type="button" onclick="event.stopPropagation();speak('${v.w}')">🔊</button></div>
+      <div class="vz-zh">${z[0]}</div>${tag(POS[0], POS[1])}<div class="vz-def">${z[2]}</div><div class="ar-ex">💬 ${z[3].replace(reOf(v), '<mark>$&</mark>')}</div>`, '', z[4] ? `Spelling: ${z[4]}` : ''); };
+  const deckTopic = L => { const ws = WORDS.filter(v => v.L === L); return { id: 'L' + L, s: 'Words', g: 'Journeys words', ic: '🃏', t: `Lesson ${L} words`, cards: ws.map(wordCard),
+    check: () => { const [a, b, c] = shuffle(ws.slice()).slice(0, 3), za = zOf(a), zb = zOf(b), zc = zOf(c), m = zb[3].match(reOf(b)), ans = m ? m[0].toLowerCase() : b.w;
+      return [TY(`Type the English word for: <span class="vz-zh" style="font-size:26px">${za[0]}</span>`, a.w, `${a.w} = ${za[0]} · ${za[1]}`, [formOf(a)]),
+        TY(`Fill the gap: “${zb[3].replace(reOf(b), '_____')}” Type the word.`, ans, `${b.w}: ${zb[2]}`, []),
+        MC(`What does “${c.w}” mean?`, zc[2], [zc[2], ...shuffle(ws.filter(x => x !== c)).slice(0, 2).map(x => zOf(x)[2])], `${c.w} = ${zc[0]}`)]; } }; };
+
   const TOPICS = [
-    /* ---------------- English: vocabulary ---------------- */
-    { id: 'vclue', s: 'English', g: 'Vocabulary', ic: '🔎', t: 'Word sentences: use the clue', cards: [
-      C('The clue in brackets is the meaning', 'In a word sentence, the words in brackets tell you what the missing word <b>means</b>. Read the clue first, then think: which of my words means that?', 'The puppy ___ <i>(moved quickly and suddenly)</i> under the table.<br>→ <b>darted</b>', 'Don’t pick a word just because it “sounds right”. Check it against the clue.'),
-      C('Match the ending', 'Look at the sentence around the gap. Is it about the past? More than one thing? The word must fit: <b>-ed</b> for the past, <b>-s</b> for many, <b>-ing</b> after is/are.', 'Yesterday we ___ <i>(laughed a lot)</i> at the clown.<br>→ giggle ✗ &nbsp; <b>giggled</b> ✓', 'The word bank may show the plain word. You may need to add -ed or -s yourself.'),
-      C('Spell it in parts', 'Say the word slowly in parts and write each part: <b>dis-cour-aged</b>, <b>per-mis-sion</b>. Then read it back.', 'tem-per-a-ture → <b>temperature</b>', 'A small slip loses half the point. Check double letters and the ending.')],
+    ...STORIES.map(storyTopic),
+    { id: 'sall', s: 'Stories', g: 'All stories', ic: '📖', t: 'All 8 stories: the exam answers', cards: STORIES.map(S1 => C(`${S1.ic} ${S1.t} (Lesson ${S1.L})`, S1.qa.map(([q, a]) => qa(q, a)).join(''), '', '')),
+      check: () => shuffle(STORIES.slice()).slice(0, 3).map(S1 => pickOne(S1.check)) },
+    ...[8, 9, 10, 11, 12, 13, 14, 15].map(deckTopic),
+    /* ---------------- vocabulary answers ---------------- */
+    { id: 'vclue', s: 'Writing', g: 'Vocabulary questions', ic: '🔎', t: 'Word sentences: use the clue', cards: [
+      C('4 steps for every word gap', flow(['① Read the <b>clue</b> in (brackets)', '② Find your word with <b>that meaning</b>', '③ Fix the <b>ending</b>', '④ <b>Spell it</b> in parts']), 'The puppy ___ <i>(moved quickly)</i> under the table → <b>darted</b>', ''),
+      C('Fix the ending', tbl(['The sentence says…', 'Add', 'Example'], [['yesterday, last…', tag('-ed', '#f9dca4'), 'we <b>giggled</b>'], ['two, many, three…', tag('-s', '#cce3fd'), 'three <b>kittens</b>'], ['is / are / am …', tag('-ing', '#caecc8'), 'is <b>hauling</b>'], ['he / she / it (now)', tag('-s', '#e4deff'), 'she <b>trembles</b>']]), '', 'The word bank may show the plain word. You change the ending.'),
+      C('Spell it in parts', `${syl('dis·cour·aged')}<br>${syl('tem·per·a·ture')}<br>${syl('pho·tog·ra·pher')}`, 'Say each part, write each part, then read the whole word back.', 'A small slip loses half the point.')],
       check: [MC('Last night the rain ___ (fell very hard) on the roof.', 'poured', ['pour', 'poured', 'pouring'], 'Last night = the past, so -ed.'),
         MC('There were three ___ (baby cats) in the box.', 'kittens', ['kitten', 'kittens', 'kittening'], 'Three = more than one, so -s.'),
-        TY('Spell it: a word that means “very big” (enormous). Type it.', 'enormous', 'e-nor-mous')] },
-    { id: 'vown', s: 'English', g: 'Vocabulary', ic: '✍️', t: 'Write your own sentence', cards: [
-      C('Show the meaning', 'A good sentence <b>shows what the word means</b>. Someone who doesn’t know the word should be able to guess it from your sentence.', 'Word: <b>soggy</b><br>✗ My sandwich is soggy.<br>✓ My sandwich fell in the puddle, so the bread was soggy and wet.', 'A sentence that could fit almost any word (“I like it”) loses points.'),
-      C('Make it long enough', 'Add <b>who, where, when or why</b>. Aim for 8 words or more.', 'Word: <b>tumble</b><br>The little boy tripped on a rock and <b>tumbled</b> down the hill.', 'Don’t copy the class sentence. Use your own idea.'),
-      C('Check the form', 'You can change the word to fit: tumble → tumbled, tumbles. Start with a capital letter and end with a full stop.', 'Word: <b>gobble</b> → My dog <b>gobbles</b> his food in ten seconds.', 'No capital letter or no full stop costs half a point.')],
-      check: [MC('Which sentence shows the meaning of “shiver” best?', 'I was so cold in the snow that I started to shiver.', ['I shiver.', 'I was so cold in the snow that I started to shiver.', 'Shiver is a word.'], 'It shows WHY you shiver: you are cold.'),
-        MC('Which sentence is written correctly?', 'My sister giggled at the funny movie.', ['my sister giggled at the funny movie', 'My sister giggled at the funny movie.', 'My sister giggle at the funny movie.'], 'Capital letter, full stop, and the right form.'),
-        MC('Which sentence has enough detail?', 'After the long race, Ben was exhausted and fell asleep on the bus.', ['Ben was exhausted.', 'After the long race, Ben was exhausted and fell asleep on the bus.', 'Exhausted.'], 'It tells when and what happened.')] },
-    /* ---------------- English: grammar ---------------- */
-    { id: 'someany', s: 'English', g: 'Grammar', ic: '🧃', t: 'some · any · no', cards: [
-      C('some = yes sentences', 'Use <b>some</b> in positive (yes) sentences.', 'There is <b>some</b> juice in the fridge.', ''),
-      C('any = not and questions', 'Use <b>any</b> in negative (not) sentences and in questions.', 'There isn’t <b>any</b> bread. &nbsp; Have you got <b>any</b> stickers?', ''),
-      C('no = not any', '<b>no</b> means “not any”. Use it with a positive verb.', 'There is <b>no</b> milk. = There isn’t <b>any</b> milk.', 'Never two “nots”: There isn’t no milk ✗'),
-      C('Offers and asking nicely', 'When you offer or ask nicely, use <b>some</b> even in a question.', 'Would you like <b>some</b> tea? &nbsp; Can I have <b>some</b> water, please?', 'This is the trap! Offers use some, not any.')],
+        TY('Spell it: tem · per · a · ture. Type the whole word.', 'temperature', 'tem-per-a-ture')] },
+    { id: 'vown', s: 'Writing', g: 'Vocabulary questions', ic: '✍️', t: 'Write your own sentence', cards: [
+      C('The sentence builder', parts([['The penguins', '#cce3fd', 'who'], ['huddled', '#ffd23f', 'your word'], ['together', '#caecc8', 'how'], ['to keep warm.', '#f7d9ca', 'why']]), 'Who + your word + where / when / why. Aim for 8 words or more.', ''),
+      C('Show the meaning', tbl(['', 'Sentence', ''], [['✗', 'The snake was slimy.', 'too short'], ['✓', 'The snake felt <b>slimy</b>, wet and slippery in my hands.', 'shows the meaning']]), 'Someone who doesn’t know the word should be able to guess it from your sentence.', 'Don’t copy the class sentence. Use your own idea.'),
+      C('Model answers for this term’s words', tbl(['Word', 'A sentence that earns full marks'], [['scarce', 'Water is <b>scarce</b> in the desert, so camels drink a lot at once.'], ['stranded', 'Our car broke down, and we were <b>stranded</b> on the road for hours.'], ['predict', 'I <b>predict</b> it will rain, because the sky is full of dark clouds.']]), 'Capital letter at the start, full stop at the end.', 'Change the word to fit: predict → predicted, predicts.')],
+      check: [MC('Which sentence shows the meaning of “bulky” best?', 'The bulky sofa was too big to fit through the door.', ['The sofa is bulky.', 'The bulky sofa was too big to fit through the door.', 'Bulky is a word.'], 'It shows it is big and hard to move.'),
+        MC('Which sentence is written correctly?', 'My sister giggled at the funny movie.', ['my sister giggled at the funny movie', 'My sister giggled at the funny movie.', 'My sister giggle at the funny movie.'], 'Capital, full stop, right form.'),
+        MC('Which sentence has enough detail?', 'After the long race, Ben was so tired that he fell asleep on the bus.', ['Ben was tired.', 'After the long race, Ben was so tired that he fell asleep on the bus.', 'Tired.'], 'It tells when and what happened.')] },
+    /* ---------------- grammar ---------------- */
+    { id: 'someany', s: 'Grammar', g: 'some · any · no', ic: '🧃', t: 'some · any · no', cards: [
+      C('Which word?', tbl(['Kind of sentence', 'Use', 'Example'], [['✅ yes sentence', tag('some', '#caecc8'), 'There is <b>some</b> juice.'], ['❌ not sentence', tag('any', '#cce3fd'), 'There isn’t <b>any</b> bread.'], ['❓ question', tag('any', '#cce3fd'), 'Have you got <b>any</b> stickers?'], ['🎁 offer or asking nicely', tag('some', '#caecc8'), 'Would you like <b>some</b> tea?']]), '', 'Offers use some, even in a question!'),
+      C('no = not any', `<div class="vz-eq">${tag('no', '#f9bebe')} <b>=</b> ${tag('not', '#e0e0e0')} + ${tag('any', '#cce3fd')}</div>`, 'There is <b>no</b> milk. = There isn’t <b>any</b> milk.', 'Never two nots: There isn’t no milk ✗')],
       check: [TY('Are there ___ apples in the bag? Type the word.', 'any', 'A question, so any.'), TY('Would you like ___ cookies? Type the word.', 'some', 'An offer, so some.'), TY('There are ___ clouds today. The sky is clear. (not any) Type the word.', 'no', 'no = not any.')] },
-    { id: 'compound', s: 'English', g: 'Grammar', ic: '🧩', t: 'somebody · anything · nowhere · everyone', cards: [
-      C('Build the word', '<b>some / any / no / every</b> + <b>-body / -one</b> (people), <b>-thing</b> (things), <b>-where</b> (places).', 'somebody, anything, nowhere, everyone', ''),
-      C('Same rules as some and any', 'some- in yes sentences, any- in not sentences and questions, no- = not any-.', 'I can hear <b>something</b>. &nbsp; Is <b>anybody</b> home? &nbsp; There is <b>nothing</b> in the box.', ''),
-      C('every- means all', '<b>every</b>- words mean all of them, but they take a singular verb (is, has, likes).', '<b>Everyone is</b> ready. &nbsp; <b>Everything was</b> wet.', 'Everyone are ✗ → Everyone is ✓')],
-      check: [TY('I looked everywhere, but I couldn’t find my key ___ . (any place) Type the word.', 'anywhere', 'not + any-'), TY('The room is empty. There is ___ in it. (no person) Type the word.', 'nobody', 'nobody or no one', ['no one', 'no-one']), MC('Everybody ___ a snack.', 'has', ['have', 'has', 'having'], 'every- takes a singular verb.')] },
-    { id: 'poss', s: 'English', g: 'Grammar', ic: '🏷️', t: 'Whose? and ’s', cards: [
-      C('One owner: ’s', 'Add <b>’s</b> to one person or thing.', 'the boy<b>’s</b> kite &nbsp; Mia<b>’s</b> pen', ''),
-      C('Many owners ending in s: just ’', 'If the owner is plural and already ends in s, add only <b>’</b>.', 'the girl<b>s’</b> room (many girls) &nbsp; the dog<b>s’</b> bowls', 'the girls’s ✗'),
-      C('Special plurals: ’s', 'children, men, women, people don’t end in s, so add <b>’s</b>.', 'the children<b>’s</b> toys &nbsp; the men<b>’s</b> shoes', ''),
-      C('Two owners together: one ’s', 'If two people share it, put <b>’s</b> on the last name only.', 'Sam and Tina<b>’s</b> house (they share one house)', ''),
-      C('Asking Whose?', 'One thing: <b>Whose ___ is this? It’s ___’s ___.</b><br>Many things: <b>Whose ___ are these? They’re ___’s ___.</b>', 'Whose cap is this? It’s Leo’s cap.<br>Whose markers are these? They’re the teacher’s markers.', 'Many things → are these / They’re.')],
-      check: [TY('Write it: the toys of the babies (many babies) → the ___ toys', "babies'", 'Plural ending in s: just ’', ["babies’"]), TY('Write it: the bikes of the women → the ___ bikes', "women's", 'women doesn’t end in s: ’s', ["women’s"]), MC('(gloves / Max) Which is right?', 'Whose gloves are these? They’re Max’s gloves.', ['Whose gloves is this? It’s Max gloves.', 'Whose gloves are these? They’re Max’s gloves.', 'Who gloves are these? They’re Max’s gloves.'], 'Many gloves: are these / They’re, and Max’s.')] },
-    { id: 'mymine', s: 'English', g: 'Grammar', ic: '🎒', t: 'my · mine · its', cards: [
-      C('Before a noun', '<b>my, your, his, her, its, our, their</b> come before a thing.', 'This is <b>my</b> hat. That is <b>their</b> car.', ''),
-      C('Alone at the end', '<b>mine, yours, his, hers, ours, theirs</b> stand alone, with no thing after them.', 'The hat is <b>mine</b>. The car is <b>theirs</b>.', 'The hat is my ✗'),
-      C('its and it’s', '<b>its</b> = belonging to it. <b>it’s</b> = it is.', 'The cat licked <b>its</b> paw. <b>It’s</b> raining.', 'If you can say “it is”, write it’s.')],
-      check: [TY('That pencil case is ___ . (she) Type the word.', 'hers', 'Alone at the end: hers'), TY('We painted ___ fence blue. (we) Type the word.', 'our', 'Before a noun: our'), MC('The bird built ___ nest in the tree.', 'its', ['its', 'it’s', 'it'], 'belonging to it = its')] },
-    { id: 'imper', s: 'English', g: 'Grammar', ic: '📢', t: 'Imperatives: 5 kinds', cards: [
-      C('Imperatives start with a verb', 'An imperative tells someone to do something. It starts with a verb, or Don’t + verb.', '<b>Open</b> the door. &nbsp; <b>Don’t</b> run.', ''),
-      C('Order · Warning', '<b>Order</b>: you must do it now. <br><b>Warning</b>: danger is near (often with ! and words like Watch out, Be careful, Stop).', 'Order: Hand in your books now.<br>Warning: Careful! The dog bites!', 'Look for the danger. Danger = warning.'),
-      C('Advice · Instructions · Offer', '<b>Advice</b>: a good idea for you. <br><b>Instructions</b>: steps for how to do something. <br><b>Offer</b>: giving something nice (Have…, Take…, Try…).', 'Advice: Brush your teeth before bed.<br>Instructions: Fold the paper, then cut the corner.<br>Offer: Have a piece of pizza.', ''),
-      C('Let’s', '<b>Let’s</b> + verb = an idea for us to do together. <b>Let’s not</b> + verb = let’s not do it.', '<b>Let’s</b> play outside. <b>Let’s not</b> be late.', 'Let’s to play ✗')],
-      check: [MC('“Look out! There’s a snake!”', 'warning', ['order', 'warning', 'advice', 'instructions', 'offer'], 'Danger = warning.'), MC('“Pour the water, then stir it.”', 'instructions', ['order', 'warning', 'advice', 'instructions', 'offer'], 'Steps = instructions.'), MC('“Have a cup of hot chocolate.”', 'offer', ['order', 'warning', 'advice', 'instructions', 'offer'], 'Giving something nice = offer.')] },
-    { id: 'objp', s: 'English', g: 'Grammar', ic: '👉', t: 'Object pronouns', cards: [
-      C('Subject → object', 'I → <b>me</b> · you → <b>you</b> · he → <b>him</b> · she → <b>her</b> · it → <b>it</b> · we → <b>us</b> · they → <b>them</b>', '<b>She</b> likes <b>him</b>. <b>They</b> called <b>us</b>.', ''),
-      C('After the verb, and after to · for · with', 'Use object pronouns after the action word, and after to, for, with, at.', 'Mom made a cake for <b>them</b>. Come with <b>me</b>!', ''),
-      C('The trick for “my friend and me”', 'Cover the other person. “Dad drove (my friend and I / me)” → Dad drove <b>me</b>. So: my friend and <b>me</b>. Two people including me = <b>us</b>.', 'Grandma hugged (Tim and me) → Grandma hugged <b>us</b>.', '')],
-      check: [TY('I gave the ball to (Sara). → I gave the ball to ___ . Type the pronoun.', 'her', 'Sara → her'), TY('The teacher helped (my brother and me). → The teacher helped ___ . Type the pronoun.', 'us', 'two people including me → us'), TY('Can you see (the birds)? → Can you see ___ ? Type the pronoun.', 'them', 'the birds → them')] },
-    { id: 'proging', s: 'English', g: 'Grammar', ic: '🏃', t: 'Spelling the -ing', cards: [
-      C('Most verbs: + ing', 'Just add <b>-ing</b>.', 'jump → jump<b>ing</b>, read → read<b>ing</b>', ''),
-      C('Silent e: drop it', 'If the verb ends in a silent <b>e</b>, drop the e and add -ing.', 'bake → bak<b>ing</b>, smile → smil<b>ing</b>', 'bakeing ✗'),
-      C('Short vowel + one consonant: double it', 'Short vowel then one last consonant (like h<b>o</b>p): double the last letter.', 'hop → ho<b>pp</b>ing, stop → sto<b>pp</b>ing, forget → forge<b>tt</b>ing', 'Not for w, x, y: play → playing, fix → fixing.'),
-      C('ie → y', 'If the verb ends in <b>ie</b>, change ie to y and add -ing.', 'die → d<b>y</b>ing', '')],
+    { id: 'compound', s: 'Grammar', g: 'some · any · no', ic: '🧩', t: 'somebody · anything · nowhere · everyone', cards: [
+      C('The word grid', tbl(['', '👤 people', '📦 things', '📍 places'], [[tag('some', '#caecc8'), 'somebody / someone', 'something', 'somewhere'], [tag('any', '#cce3fd'), 'anybody / anyone', 'anything', 'anywhere'], [tag('no', '#f9bebe'), 'nobody / no one', 'nothing', 'nowhere'], [tag('every', '#f9dca4'), 'everybody / everyone', 'everything', 'everywhere']]), 'Same rules as some · any · no.', ''),
+      C('every- = all, but singular', `<div class="vz-eq">${tag('Everyone', '#f9dca4')} ${tag('is', '#caecc8')} ready. &nbsp; ${tag('Everything', '#f9dca4')} ${tag('was', '#caecc8')} wet.</div>`, '', 'Everyone are ✗ → Everyone is ✓')],
+      check: [TY('I looked everywhere, but I couldn’t find my key ___ . (any place) Type the word.', 'anywhere', 'not + any-'), TY('The room is empty. There is ___ in it. (no person) Type the word.', 'nobody', 'nobody or no one', ['no one', 'no-one']), MC('Everybody ___ a snack.', 'has', ['have', 'has', 'having'], 'every- takes is / has.')] },
+    { id: 'poss', s: 'Grammar', g: 'Whose is it?', ic: '🏷️', t: 'Whose? and ’s', cards: [
+      C('Where does the ’ go?', tbl(['The owner', 'Add', 'Example'], [['one person or thing', tag('’s', '#caecc8'), 'the boy<b>’s</b> kite'], ['many, already ending in s', tag('’', '#cce3fd'), 'the girl<b>s’</b> room'], ['children · men · women · people', tag('’s', '#caecc8'), 'the children<b>’s</b> toys'], ['two people sharing one thing', tag('last name ’s', '#f9dca4'), 'Sam and Tina<b>’s</b> house']]), '', 'the girls’s ✗'),
+      C('Asking Whose?', tbl(['', 'Question', 'Answer'], [['1 thing', 'Whose cap <b>is this</b>?', '<b>It’s</b> Leo’s cap.'], ['2+ things', 'Whose markers <b>are these</b>?', '<b>They’re</b> the teacher’s markers.']]), '', 'Many things → are these / They’re.')],
+      check: [TY('the toys of the babies (many babies) → the ___ toys. Type it.', "babies'", 'Plural ending in s: just ’', ['babies’']), TY('the bikes of the women → the ___ bikes. Type it.', "women's", 'women: ’s', ['women’s']), MC('(gloves / Max) Which is right?', 'Whose gloves are these? They’re Max’s gloves.', ['Whose gloves is this? It’s Max gloves.', 'Whose gloves are these? They’re Max’s gloves.', 'Who gloves are these? They’re Max’s gloves.'], 'Many gloves: are these / They’re.')] },
+    { id: 'mymine', s: 'Grammar', g: 'Whose is it?', ic: '🎒', t: 'my · mine · its', cards: [
+      C('Before a thing · alone', tbl(['', 'before a thing', 'alone at the end'], [['I', 'This is <b>my</b> hat.', 'It’s <b>mine</b>.'], ['you', '<b>your</b>', '<b>yours</b>'], ['he', '<b>his</b>', '<b>his</b>'], ['she', '<b>her</b>', '<b>hers</b>'], ['we', '<b>our</b>', '<b>ours</b>'], ['they', '<b>their</b>', '<b>theirs</b>']]), '', 'The hat is my ✗'),
+      C('its or it’s?', `<div class="vz-eq">${tag('its', '#caecc8')} = belongs to it &nbsp;&nbsp; ${tag('it’s', '#cce3fd')} = it is</div>`, 'The cat licked <b>its</b> paw. <b>It’s</b> raining.', 'Can you say “it is”? Then write it’s.')],
+      check: [TY('That pencil case is ___ . (she) Type the word.', 'hers', 'Alone at the end: hers'), TY('We painted ___ fence blue. (we) Type the word.', 'our', 'Before a thing: our'), MC('The bird built ___ nest in the tree.', 'its', ['its', 'it’s', 'it'], 'belongs to it = its')] },
+    { id: 'imper', s: 'Grammar', g: 'Imperatives', ic: '📢', t: 'Imperatives: 5 kinds', cards: [
+      C('The 5 kinds', tbl(['Kind', 'Look for', 'Example'], [[tag('Order', '#f9bebe'), 'you must, now', 'Hand in your books now.'], [tag('Warning', '#f9dca4'), 'danger! Watch out, Careful, Stop', 'Careful! The dog bites!'], [tag('Advice', '#caecc8'), 'a good idea for you', 'Brush your teeth before bed.'], [tag('Instructions', '#cce3fd'), 'steps: first, then', 'Fold the paper, then cut it.'], [tag('Offer', '#e4deff'), 'something nice: Have, Take, Try', 'Have a piece of pizza.']]), 'Every imperative starts with a verb, or Don’t + verb.', 'Danger = warning.'),
+      C('Let’s', `<div class="vz-eq">${tag('Let’s', '#caecc8')} + verb &nbsp; ${tag('Let’s not', '#f9bebe')} + verb</div>`, '<b>Let’s</b> play outside. <b>Let’s not</b> be late.', 'Let’s to play ✗')],
+      check: [MC('“Look out! There’s a snake!”', 'warning', ['order', 'warning', 'advice', 'instructions', 'offer'], 'Danger = warning.'), MC('“Pour the water, then stir it.”', 'instructions', ['order', 'warning', 'advice', 'instructions', 'offer'], 'Steps = instructions.'), MC('“Have a cup of hot chocolate.”', 'offer', ['order', 'warning', 'advice', 'instructions', 'offer'], 'Something nice = offer.')] },
+    { id: 'objp', s: 'Grammar', g: 'Pronouns', ic: '👉', t: 'Object pronouns', cards: [
+      C('Subject → object', tbl(['before the verb', '→', 'after the verb'], [['I', '➜', '<b>me</b>'], ['he', '➜', '<b>him</b>'], ['she', '➜', '<b>her</b>'], ['we', '➜', '<b>us</b>'], ['they', '➜', '<b>them</b>'], ['you · it', '➜', '<b>you · it</b>']]), 'Also after to, for, with, at: Come with <b>me</b>!', ''),
+      C('The cover trick', flow(['Dad drove <b>my friend and ___</b>', 'cover “my friend and”', 'Dad drove <b>me</b> ✓']), 'Two people with me = <b>us</b>: Grandma hugged (Tim and me) → <b>us</b>.', '')],
+      check: [TY('I gave the ball to (Sara). → to ___ . Type the pronoun.', 'her', 'Sara → her'), TY('The teacher helped (my brother and me). → helped ___ . Type the pronoun.', 'us', 'two people with me → us'), TY('Can you see (the birds)? → see ___ ? Type the pronoun.', 'them', 'the birds → them')] },
+    { id: 'proging', s: 'Grammar', g: 'Present progressive', ic: '🏃', t: 'Spelling the -ing', cards: [
+      C('4 spelling rules', tbl(['The verb', 'Do this', 'Example'], [['most verbs', tag('+ ing', '#caecc8'), 'jump → jump<b>ing</b>'], ['ends in silent e', tag('drop e + ing', '#f9dca4'), 'bake → bak<b>ing</b>'], ['short vowel + 1 consonant', tag('double + ing', '#cce3fd'), 'hop → ho<b>pp</b>ing'], ['ends in ie', tag('ie → y + ing', '#e4deff'), 'die → d<b>y</b>ing']]), '', 'Never double w, x or y: play → playing, fix → fixing.')],
       check: [TY('Write the -ing form of “shop”.', 'shopping', 'short vowel + p → double'), TY('Write the -ing form of “hide”.', 'hiding', 'drop the e'), TY('Write the -ing form of “snow”.', 'snowing', 'ends in w: just add -ing')] },
-    { id: 'prog', s: 'English', g: 'Grammar', ic: '🎬', t: 'Present progressive sentences', cards: [
-      C('am / is / are + -ing', 'Something happening right now: <b>am / is / are</b> + verb-ing.', 'I <b>am</b> eat<b>ing</b>. She <b>is</b> paint<b>ing</b>. They <b>are</b> sing<b>ing</b>.', 'She painting ✗ (no is)'),
-      C('Not', 'Put <b>not</b> after am / is / are: isn’t, aren’t, I’m not.', 'He <b>isn’t</b> sleeping. We <b>aren’t</b> waiting.', ''),
-      C('Questions: swap', 'Move am / is / are to the front and end with a question mark.', 'You are reading. → <b>Are you</b> reading<b>?</b>', 'Do you reading? ✗'),
-      C('Feeling and thinking words: no -ing', 'like, love, want, need, know don’t use -ing.', 'I <b>know</b> the answer. ✓ &nbsp; I am knowing ✗', '')],
-      check: [MC('(Ben / not / swim / now)', 'Ben isn’t swimming now.', ['Ben not swimming now.', 'Ben isn’t swimming now.', 'Ben isn’t swim now.'], 'is + not + swimming'), MC('(they / bake / a pie?)', 'Are they baking a pie?', ['They are baking a pie?', 'Are they baking a pie?', 'Is they baking a pie?'], 'Question: Are first, then ?'), MC('Which one is right?', 'I want a drink.', ['I am wanting a drink.', 'I want a drink.', 'I wanting a drink.'], 'want doesn’t take -ing.')] },
-    /* ---------------- English: reading and writing ---------------- */
-    { id: 'unseen', s: 'English', g: 'Reading', ic: '📰', t: 'Reading a new story', cards: [
-      C('Questions first', 'Read the questions before the story. Then you know what to look for.', 'Question: “Where did they eat?” → look for a place word.', ''),
-      C('Find the key word', 'Pick the key word in the question and find it in the story. The answer is usually close by.', 'Question: “What did <b>Grandma</b> bake?” → find Grandma → “Grandma baked a lemon pie.”', ''),
-      C('Word meaning questions', 'Read the sentence with the word, and the one after it. They give hints.', '“The road was <b>slippery</b>. Many cars slid on the ice.” → slippery = easy to slide on', 'Don’t guess from what the word looks like.'),
-      C('NOT questions', 'For “Which is NOT…”, find the three that ARE in the story. The one left is the answer.', '', 'Read “NOT” twice so you don’t miss it.')],
-      check: [MC('Story: “Kai’s bike had a flat tire, so he walked to school. He was late, and the bell had already rung.” Why was Kai late?', 'He had to walk because his tire was flat.', ['He woke up late.', 'He had to walk because his tire was flat.', 'The bell was broken.'], 'Find the key word: late → “so he walked”.'),
-        MC('Story: “The soup was scalding. Nora waited ten minutes before she could eat it.” Scalding means…', 'very hot', ['very cold', 'very hot', 'very salty'], 'She had to wait before eating: it was too hot.'),
+    { id: 'prog', s: 'Grammar', g: 'Present progressive', ic: '🎬', t: 'Present progressive sentences', cards: [
+      C('The pattern', parts([['She', '#cce3fd', 'who'], ['is', '#ffd23f', 'am · is · are'], ['painting', '#caecc8', 'verb + ing'], ['now.', '#f7d9ca', '']]), 'I <b>am</b> · he / she / it <b>is</b> · you / we / they <b>are</b>', 'She painting ✗ (no is)'),
+      C('Not and questions', tbl(['', 'Pattern', 'Example'], [['❌ not', 'is <b>not</b> · isn’t · aren’t · I’m not', 'He <b>isn’t</b> sleeping.'], ['❓ question', '<b>Is / Are</b> first … ?', '<b>Are you</b> reading?']]), '', 'Do you reading? ✗'),
+      C('No -ing for these', grid([['❤️', 'like · love'], ['🙋', 'want · need'], ['🧠', 'know']], 3), 'I <b>know</b> the answer ✓ &nbsp; I am knowing ✗', '')],
+      check: [MC('(Ben / not / swim / now)', 'Ben isn’t swimming now.', ['Ben not swimming now.', 'Ben isn’t swimming now.', 'Ben isn’t swim now.'], 'is + not + swimming'), MC('(they / bake / a pie?)', 'Are they baking a pie?', ['They are baking a pie?', 'Are they baking a pie?', 'Is they baking a pie?'], 'Question: Are first.'), MC('Which one is right?', 'I want a drink.', ['I am wanting a drink.', 'I want a drink.', 'I wanting a drink.'], 'want: no -ing')] },
+    /* ---------------- reading and writing ---------------- */
+    { id: 'unseen', s: 'Writing', g: 'Reading answers', ic: '📰', t: 'Reading a new story', cards: [
+      C('The plan', flow(['① Read the <b>questions</b> first', '② Circle the <b>key word</b>', '③ Find it in the story', '④ The answer is <b>close by</b>']), 'What did <b>Grandma</b> bake? → find “Grandma” → “Grandma baked a lemon pie.”', ''),
+      C('Question types', tbl(['They ask', 'You do'], [['What does ___ mean?', 'Read that sentence and the next one for hints.'], ['Which is NOT…?', 'Find the 3 that ARE in the story. The one left is the answer.'], ['Why…?', 'Look for <b>because</b> or <b>so</b> near the key word.']]), '', 'Read “NOT” twice so you don’t miss it.')],
+      check: [MC('Story: “Kai’s bike had a flat tire, so he walked to school. He was late.” Why was Kai late?', 'He had to walk because his tire was flat.', ['He woke up late.', 'He had to walk because his tire was flat.', 'The bell was broken.'], 'Look for “so”.'),
+        MC('Story: “The soup was scalding. Nora waited ten minutes before she could eat it.” Scalding means…', 'very hot', ['very cold', 'very hot', 'very salty'], 'She had to wait.'),
         MC('Story: “At the zoo we saw lions, monkeys and zebras.” Which animal is NOT in the story?', 'giraffes', ['lions', 'giraffes', 'zebras'], 'Find the three that are there.')] },
-    { id: 'fullans', s: 'English', g: 'Reading', ic: '💬', t: 'Answering in full sentences', cards: [
-      C('Use the question’s words', 'Turn the question into the start of your answer.', 'Why did Sam wear a coat?<br>→ <b>Sam wore a coat because</b> it was cold.', 'Don’t start with “Because…” alone.'),
-      C('Keep the time the same', 'Past question → past answer. “did … go” becomes “went”.', 'Where <b>did</b> Lily <b>go</b>? → Lily <b>went</b> to the park.', ''),
-      C('Check the ending', 'A full sentence has a subject, a verb, a capital letter and a full stop.', '✗ at the beach &nbsp; ✓ They played at the beach.', 'Each missing piece costs half a point.')],
-      check: [MC('What did Ana find in the garden?', 'Ana found a tiny frog in the garden.', ['a tiny frog', 'Ana found a tiny frog in the garden.', 'Because a frog.'], 'Uses the question’s words, full sentence.'),
+    { id: 'fullans', s: 'Writing', g: 'Reading answers', ic: '💬', t: 'Answering in full sentences', cards: [
+      C('Turn the question around', `<div class="vz-p">❓ Why <b>did</b> Joy <b>feel</b> concerned?</div>${parts([['Joy felt concerned', '#cce3fd', 'question words'], ['because', '#ffd23f', ''], ['she didn’t think the city would be fun.', '#caecc8', 'the answer'], ['.', '#f7d9ca', 'full stop']])}`, 'did … feel → felt (keep it in the past).', 'Don’t start with “Because…” alone.'),
+      C('Check it', grid([['🔠', 'Capital letter'], ['👤', 'Who'], ['🏃', 'Verb (past?)'], ['⏺️', 'Full stop']], 4), '✗ at the beach &nbsp; ✓ They played at the beach.', 'Each missing piece costs half a point.')],
+      check: [MC('What did Ana find in the garden?', 'Ana found a tiny frog in the garden.', ['a tiny frog', 'Ana found a tiny frog in the garden.', 'Because a frog.'], 'Full sentence.'),
         MC('Why was the baby crying?', 'The baby was crying because she was hungry.', ['Because she was hungry.', 'The baby was crying because she was hungry.', 'The baby cry hungry.'], 'Start with the question’s words.'),
-        MC('Where did the boys play?', 'The boys played in the park.', ['The boys play in the park.', 'The boys played in the park.', 'in the park.'], 'did play → played (past)')] },
-    { id: 'essay', s: 'English', g: 'Writing', ic: '📝', t: 'The essay (25 points)', cards: [
-      C('The plan: 3–4 paragraphs', '<b>1 Introduction</b> · <b>1–2 Body</b> · <b>1 Conclusion</b>. Each paragraph has at least 5 sentences. Leave a line between paragraphs.', '', 'One long block of writing loses Organization points.'),
-      C('Introduction: hook, details, thesis', '<b>Hook</b>: grab the reader with a question or a wow sentence. <b>Details</b>: one or two sentences. <b>Thesis</b>: the main idea of your essay.', 'Have you ever eaten pizza on the moon? (hook) … My favorite food is pizza, and here is why. (thesis)', ''),
-      C('Body: topic sentence, details, ending', 'Start with a topic sentence. Add 3–4 details or a little story (First, Next, Also, For example). Finish the paragraph with an ending sentence.', 'First, pizza has so many flavors. For example, …', ''),
-      C('Conclusion', 'Start with <b>In conclusion</b>, say your main idea again in new words, and end with a thought.', 'In conclusion, pizza is the best food in the galaxy. I hope I can make my own one day!', ''),
-      C('How it’s marked (5 points each)', '<b>Content</b>: good details · <b>Organization</b>: the plan above · <b>Grammar & Vocabulary</b>: few mistakes, new words from class · <b>Creativity</b>: your own ideas · <b>Format</b>: title, paragraphs, capitals, full stops', 'Use 2–3 words from your vocabulary lessons to earn Vocabulary points.', 'Check every sentence starts with a capital and ends with a full stop.')],
+        MC('Where did the boys play?', 'The boys played in the park.', ['The boys play in the park.', 'The boys played in the park.', 'in the park.'], 'did play → played')] },
+    { id: 'essay', s: 'Writing', g: 'The essay', ic: '📝', t: 'The essay (25 points)', cards: [
+      C('The plan', flow(['<b>Introduction</b><br><small>hook · details · thesis</small>', '<b>Body 1–2</b><br><small>topic sentence · details · ending</small>', '<b>Conclusion</b><br><small>In conclusion… · a last thought</small>']), 'Each paragraph: at least 5 sentences. Leave a line between paragraphs.', 'One long block loses Organization points.'),
+      C('A model introduction', `<div class="vz-essay"><span class="e1">Have you ever eaten pizza on the moon?</span> <span class="e2">Pizza is warm, cheesy and smells amazing. My family eats it every Friday night.</span> <span class="e3">My favorite food is pizza, and here are my reasons.</span></div>${parts([['hook', '#ffe07a'], ['details', '#cce3fd'], ['thesis', '#caecc8']])}`, '', ''),
+      C('A model body and conclusion', `<div class="vz-essay"><span class="e4">First, pizza has so many flavors.</span> <span class="e2">For example, I can choose mushrooms, corn or pineapple. Also, everyone can share one big pizza.</span> <span class="e5">That is why pizza is always fun.</span></div><div class="vz-essay"><span class="e6">In conclusion,</span> <span class="e2">pizza is the best food in the galaxy.</span> <span class="e5">I hope I can make my own one day!</span></div>${parts([['topic sentence', '#f7d9ca'], ['details', '#cce3fd'], ['ending', '#e4deff'], ['In conclusion', '#f9bebe']])}`, 'Use First, Also, For example, Next to join your ideas.', ''),
+      C('How it’s marked', bar([['Content', 5, '#3aa0ff'], ['Organization', 5, '#18a058'], ['Grammar & Vocab', 5, '#f2b632'], ['Creativity', 5, '#8a3ab9'], ['Format', 5, '#e8423a']], 'pts', 5, '5 + 5 + 5 + 5 + 5 = 25 points'), 'Use 2–3 words from your vocabulary lessons for Vocab points.', 'Every sentence: capital letter and full stop.')],
       check: [MC('Which is a good hook?', 'Have you ever seen a frog bigger than a cat?', ['My essay is about frogs.', 'Have you ever seen a frog bigger than a cat?', 'Frogs.'], 'A question grabs the reader.'),
         MC('What goes at the start of each body paragraph?', 'a topic sentence', ['the title', 'a topic sentence', 'In conclusion'], 'Topic sentence first.'),
         MC('How many sentences should each paragraph have?', 'at least 5', ['1 or 2', 'at least 5', 'exactly 3'], 'At least 5.')] },
-    /* ---------------- Science ---------------- */
+    /* ---------------- science ---------------- */
     { id: 'force', s: 'Science', g: 'Forces', ic: '💪', t: 'What a force is', cards: [
-      C('Push or pull', 'A force is a <b>push</b> or a <b>pull</b>.', 'Kicking a ball = push. Opening a drawer = pull.', ''),
-      C('What forces do', 'A force can make something <b>start moving, stop, speed up, slow down, change direction</b> or <b>change shape</b>.', 'Squeezing clay changes its shape.', ''),
-      C('Measuring a force', 'We measure forces with a <b>spring balance</b> (force meter). The unit is the <b>newton (N)</b>.', 'The bag pulls the spring balance to 12 N.', 'Not a ruler, not a scale for length.'),
-      C('Arrows show direction', 'An arrow shows which way a force pushes or pulls. A box moving right that is pushed left slows down.', '→ push to the right makes it go right', '')],
+      C('A force is a push or a pull', SV.pushPull(), '', ''),
+      C('What a force can do', grid([['▶️', 'start moving'], ['⏹️', 'stop'], ['⏩', 'speed up'], ['🐢', 'slow down'], ['↪️', 'change direction'], ['🫳', 'change shape']], 3), 'Squeezing clay changes its shape.', ''),
+      C('Measuring a force', SV.spring(), 'The unit of force is the <b>newton (N)</b>.', 'Not a ruler. A spring balance.')],
       check: [MC('Which one is a pull?', 'opening a door towards you', ['kicking a ball', 'opening a door towards you', 'pressing a button'], 'Towards you = pull.'), TY('The unit of force is the ___ . Type it.', 'newton', 'N = newton', ['newtons']), MC('Squeezing a sponge changes its…', 'shape', ['color', 'shape', 'mass'], 'Forces can change shape.')] },
     { id: 'friction', s: 'Science', g: 'Forces', ic: '🛷', t: 'Friction', cards: [
-      C('Friction slows things down', 'Friction is a force between two surfaces that rub. It <b>slows moving things down</b>.', 'A rolling ball stops on the grass because of friction.', ''),
-      C('Rough = more friction', 'Rough surfaces (carpet, grass, sand) have more friction than smooth ones (ice, glass).', 'A toy car goes farther on a smooth floor than on carpet.', ''),
-      C('Rolling vs sliding', 'Round things roll, so they have less friction than flat things that slide.', 'A ball is easier to push than a box of the same size.', 'Easier to push = less friction.')],
-      check: [MC('Where does a toy car roll the farthest?', 'on smooth tiles', ['on thick carpet', 'on smooth tiles', 'on sand'], 'Smooth = less friction.'), MC('Friction makes a moving bike…', 'slow down', ['speed up', 'slow down', 'float'], 'Friction slows things.'), MC('Shoes with bumpy soles help you not slip because they have…', 'more friction', ['less friction', 'more friction', 'no friction'], 'Bumps = more grip = more friction.')] },
+      C('Friction slows things down', flow(['🚗 moving', '🤚 surfaces rub', '🐢 slows down']), 'A rolling ball stops on the grass because of friction.', ''),
+      C('Rough or smooth?', bar([['🧊 ice', 9, '#7fd1ff'], ['🟫 tiles', 7, '#3aa0ff'], ['🪵 wood', 5, '#c8915a'], ['🟥 carpet', 2, '#e8423a'], ['🏖️ sand', 1, '#f2b632']], 'm', 9, 'How far one toy car rolls (an example test). Smooth = less friction = rolls farther.'), '', 'Rough → more friction. Smooth → less friction.'),
+      C('Rolling beats sliding', tbl(['', 'Friction', 'Easy to push?'], [['⚽ ball (rolls)', tag('less', '#caecc8'), 'easy'], ['📦 box (slides)', tag('more', '#f9bebe'), 'hard']]), 'Bumpy shoe soles = more friction = you don’t slip.', '')],
+      check: [MC('Where does a toy car roll the farthest?', 'on smooth tiles', ['on thick carpet', 'on smooth tiles', 'on sand'], 'Smooth = less friction.'), MC('Friction makes a moving bike…', 'slow down', ['speed up', 'slow down', 'float'], 'Friction slows things.'), MC('Bumpy shoe soles help you not slip because they have…', 'more friction', ['less friction', 'more friction', 'no friction'], 'More grip = more friction.')] },
     { id: 'magnet', s: 'Science', g: 'Forces', ic: '🧲', t: 'Magnets', cards: [
-      C('Two poles', 'Every magnet has a <b>north (N)</b> and a <b>south (S)</b> pole.', '', ''),
-      C('Like repel, unlike attract', 'Same poles (N–N, S–S) <b>repel</b> (push apart). Different poles (N–S) <b>attract</b> (pull together).', 'S meets S → push apart.', 'Think: “like” = same.'),
-      C('Magnetic materials', 'Magnets attract <b>iron and steel</b> (and nickel). Not wood, plastic, paper, glass, or copper and aluminium.', 'A steel spoon sticks. A wooden spoon doesn’t.', 'Not every metal is magnetic!'),
-      C('At a distance', 'A magnet can pull without touching. Closer = stronger.', 'The magnet pulls the pin through a sheet of paper.', '')],
-      check: [MC('South pole meets south pole. They…', 'repel', ['attract', 'repel', 'melt'], 'Same poles repel.'), MC('Which is magnetic?', 'an iron nail', ['a plastic ruler', 'an iron nail', 'a paper cup'], 'Iron is magnetic.'), MC('The magnet is moved closer to the paper clip. The pull gets…', 'stronger', ['weaker', 'stronger', 'the same'], 'Closer = stronger.')] },
+      C('Poles: attract or repel', SV.magnets(), 'Like (same) poles repel. Unlike (different) poles attract.', ''),
+      C('Magnetic or not?', tbl(['🧲 sticks (magnetic)', '✗ doesn’t stick'], [['iron', 'wood'], ['steel', 'plastic'], ['nickel', 'paper, glass'], ['', 'copper, aluminium']]), 'A magnet pulls without touching. Closer = stronger.', 'Not every metal is magnetic!')],
+      check: [MC('South pole meets south pole. They…', 'repel', ['attract', 'repel', 'melt'], 'Same poles repel.'), MC('Which is magnetic?', 'an iron nail', ['a plastic ruler', 'an iron nail', 'a paper cup'], 'Iron is magnetic.'), MC('The magnet moves closer to the paper clip. The pull gets…', 'stronger', ['weaker', 'stronger', 'the same'], 'Closer = stronger.')] },
     { id: 'speed', s: 'Science', g: 'Motion', ic: '🏎️', t: 'Speed, distance and time', cards: [
-      C('Tools and units', '<b>Distance</b>: ruler or tape measure (cm, m, km). <b>Time</b>: stopwatch. <b>Speed</b> = how fast. A <b>speedometer</b> shows how fast; an <b>odometer</b> shows how far.', 'Short = cm, a room = m, between cities = km.', 'odometer → how far (distance). speedometer → speed.'),
-      C('Who is faster? Make it “per hour”', 'Divide the distance by the hours to see how far each goes in 1 hour.', 'Bike A: 30 km in 2 h → 15 km in 1 h.<br>Bike B: 20 km in 1 h.<br>→ <b>Bike B</b> is faster.', 'Don’t just pick the bigger distance!'),
-      C('The “every” pattern', '“3 m every 2 seconds” → how many 2-second groups fit in the time? Multiply.', 'In 10 s: 10 ÷ 2 = 5 groups → 5 × 3 m = <b>15 m</b>.', '')],
-      check: [MC('Train A goes 100 km in 2 hours. Train B goes 60 km in 1 hour. Which is faster?', 'Train B', ['Train A', 'Train B', 'the same'], 'A: 50 km in 1 hour. B: 60 km in 1 hour.'), TY('A snail moves 2 cm every 5 seconds. How far in 20 seconds? (cm)', '8', '20 ÷ 5 = 4 groups → 4 × 2 = 8', ['8cm', '8 cm']), MC('What shows how far a car has travelled?', 'an odometer', ['a speedometer', 'an odometer', 'a spring balance'], 'odometer = distance')] },
+      C('Tools and units', tbl(['Measure', 'Tool', 'Units'], [['📏 distance', 'ruler · tape measure · <b>odometer</b>', 'cm · m · km'], ['⏱️ time', 'stopwatch', 'seconds · minutes · hours'], ['🏎️ speed', '<b>speedometer</b>', 'km per hour']]), '', 'odometer = how far. speedometer = how fast.'),
+      C('Who is faster? Make it “in 1 hour”', bar([['🚲 A: 30 km in 2 h', 15, '#3aa0ff'], ['🚲 B: 20 km in 1 h', 20, '#18a058']], 'km in 1 h', 20, '30 ÷ 2 = 15. B goes farther in 1 hour, so <b>B is faster</b>.'), '', 'Don’t just pick the bigger number!'),
+      C('The “every” pattern', flow(['3 m every 2 s', 'in 10 s: 10 ÷ 2 = <b>5</b> groups', '5 × 3 m = <b>15 m</b>']), '', '')],
+      check: [MC('Train A goes 100 km in 2 hours. Train B goes 60 km in 1 hour. Which is faster?', 'Train B', ['Train A', 'Train B', 'the same'], 'A: 50 km in 1 hour. B: 60.'), TY('A snail moves 2 cm every 5 seconds. How far in 20 seconds? (cm)', '8', '20 ÷ 5 = 4, 4 × 2 = 8', ['8cm', '8 cm']), MC('What shows how far a car has travelled?', 'an odometer', ['a speedometer', 'an odometer', 'a spring balance'], 'odometer = distance')] },
     { id: 'graph', s: 'Science', g: 'Motion', ic: '📈', t: 'Distance-time graphs', cards: [
-      C('The axes', '<b>Time</b> goes across (horizontal axis). <b>Distance</b> goes up (vertical axis). The start is 0, 0.', '', 'Time across, distance up.'),
-      C('Reading a point', 'Find the time on the bottom, go straight up to the line, then across to read the distance.', 'At 4 minutes the line is at 80 m → 80 m from home.', ''),
-      C('The shape tells the story', 'Line going up = moving away. <b>Flat line = stopped</b> (resting). Steeper = faster.', 'Flat from 6 to 9 minutes → stopped for 3 minutes.', ''),
-      C('How far in a part', 'Take away: distance at the end − distance at the start.', 'At 10 min 300 m, at 15 min 450 m → 450 − 300 = <b>150 m</b>.', '')],
-      check: [MC('A distance-time graph has a flat line. The person is…', 'not moving', ['running fast', 'not moving', 'going back'], 'Flat = stopped.'), TY('Table: 0 min 0 m · 5 min 60 m · 10 min 120 m. How far did she walk from 5 to 10 minutes? (m)', '60', '120 − 60 = 60', ['60m', '60 m']), MC('What goes on the vertical axis?', 'distance', ['time', 'distance', 'speed'], 'Distance goes up.')] },
+      C('Reading the graph', SV.dtGraph(), 'Time goes <b>across</b>. Distance goes <b>up</b>.', ''),
+      C('What the line tells you', tbl(['The line', 'Means'], [['goes up', '🚶 moving away'], ['is <b>flat</b>', '⏸️ <b>stopped</b>'], ['is steeper', '🏃 faster']]), 'On the graph: flat from 6 to 9 minutes → stopped for <b>3 minutes</b>.', ''),
+      C('How far in one part', flow(['at 9 min: 180 m', 'at 11 min: 340 m', '340 − 180 = <b>160 m</b>']), 'End distance − start distance.', '')],
+      check: [MC('The line on a distance-time graph is flat. The person is…', 'not moving', ['running fast', 'not moving', 'going back'], 'Flat = stopped.'), TY('0 min 0 m · 5 min 60 m · 10 min 120 m. How far did she walk from 5 to 10 minutes? (m)', '60', '120 − 60 = 60', ['60m', '60 m']), MC('What goes on the vertical (up) axis?', 'distance', ['time', 'distance', 'speed'], 'Distance goes up.')] },
     { id: 'energy', s: 'Science', g: 'Energy', ic: '⚡', t: 'Kinds of energy', cards: [
-      C('Moving and stored', '<b>Kinetic</b> energy = moving energy. <b>Potential</b> energy = stored, ready to be used.', 'A rolling skateboard has kinetic energy.', ''),
-      C('Two kinds of stored energy', '<b>Chemical potential</b>: in food, batteries, fuels. <b>Elastic potential</b>: in things stretched or squashed (springs, rubber bands, a bow).', 'A pulled-back bow string: elastic. A sandwich: chemical.', ''),
-      C('Energy we see, hear and feel', '<b>Light</b> (see), <b>sound</b> (hear), <b>heat</b> (feel warm), <b>electrical</b> (wires, batteries make things work).', 'A drum: sound. A toaster: heat. A lamp: light.', ''),
-      C('Where it comes from', 'The <b>sun</b> is the main source of light and heat on Earth. Coal, oil and gas are <b>fuels</b>.', '', '')],
+      C('The energy family', grid([['🛹', 'Kinetic', 'moving energy', '#cce3fd'], ['🍌', 'Chemical potential', 'stored in food, batteries, fuels', '#caecc8'], ['🏹', 'Elastic potential', 'stored in things stretched or squashed', '#f9dca4'], ['💡', 'Light', 'you see it', '#fff3c4'], ['🥁', 'Sound', 'you hear it', '#e4deff'], ['🔥', 'Heat', 'you feel warm', '#f9bebe'], ['🔌', 'Electrical', 'in wires and batteries', '#e0e0e0'], ['☀️', 'The sun', 'main source of light and heat on Earth', '#ffe07a']], 2), '', 'Potential = stored. Kinetic = moving.')],
       check: [MC('A squashed spring has…', 'elastic potential energy', ['sound energy', 'elastic potential energy', 'light energy'], 'Squashed = elastic.'), MC('A banana stores…', 'chemical potential energy', ['kinetic energy', 'chemical potential energy', 'sound energy'], 'Food = chemical.'), MC('A spinning top has…', 'kinetic energy', ['kinetic energy', 'heat energy only', 'no energy'], 'Moving = kinetic.')] },
     { id: 'energy2', s: 'Science', g: 'Energy', ic: '🔄', t: 'Energy changes and saving energy', cards: [
-      C('Energy changes form', 'Energy doesn’t disappear. It <b>changes</b> from one kind to another.', 'Torch: chemical (battery) → electrical → light and heat.', ''),
-      C('Moving water and wind', 'Watermills and wind turbines use <b>moving</b> (kinetic) water or wind to make <b>electricity</b>.', 'Wind turns the blades → electricity.', ''),
-      C('Saving energy', 'Switch off lights and screens, unplug chargers, walk or cycle short trips.', 'Switching off the TV saves electrical energy.', '')],
+      C('Energy changes form', SV.energyChain([['🔋', 'chemical', '#caecc8'], ['🔌', 'electrical', '#e0e0e0'], ['💡', 'light + heat', '#fff3c4']]) + SV.energyChain([['🌬️', 'moving wind (kinetic)', '#cce3fd'], ['🌀', 'turbine', '#e4deff'], ['⚡', 'electricity', '#fff3c4']]) + SV.energyChain([['🌊', 'moving water (kinetic)', '#cce3fd'], ['⚙️', 'watermill', '#f9dca4'], ['⚡', 'electricity', '#fff3c4']]), 'Energy never disappears. It changes from one kind to another.', ''),
+      C('Saving energy', grid([['💡', 'Switch off lights'], ['📺', 'Turn off screens'], ['🔌', 'Unplug chargers'], ['🚲', 'Walk or cycle']], 4), '', '')],
       check: [MC('A wind turbine changes…', 'moving wind into electricity', ['moving wind into electricity', 'light into sound', 'heat into water'], 'kinetic → electrical'), MC('Which saves energy?', 'switching off lights in an empty room', ['leaving the TV on', 'switching off lights in an empty room', 'opening the fridge a lot'], ''), MC('A phone battery stores…', 'chemical energy', ['sound energy', 'chemical energy', 'elastic energy'], 'Batteries = chemical.')] },
     { id: 'sciwrite', s: 'Science', g: 'Answering', ic: '🧪', t: 'Science answers in full sentences', cards: [
-      C('Answer, then because', 'Give the answer first, then the reason with <b>because</b>.', 'Does ice melt in the sun? → <b>Yes, ice melts in the sun because</b> the heat makes it warmer.', 'Only “Yes” = no points for the why.'),
-      C('Use the science word', 'Put the key science word in your reason: friction, repel, kinetic, newton…', 'The sled slows down <b>because of friction</b> with the snow.', ''),
-      C('Show your working', 'For number questions, write the numbers and the answer with a unit.', '4 m every 2 s, 8 s: 8 ÷ 2 = 4, 4 × 4 = <b>16 m</b>.', 'No unit, no full marks.')],
-      check: [MC('Why does a ball stop rolling on grass?', 'The ball stops because friction slows it down.', ['Because grass.', 'The ball stops because friction slows it down.', 'It stops.'], 'Answer + because + science word.'), MC('Which answer is complete?', 'The magnets push apart because like poles repel.', ['Push apart.', 'The magnets push apart because like poles repel.', 'Because magnets.'], ''), MC('Which answer shows the working?', '6 ÷ 2 = 3, 3 × 5 m = 15 m', ['15', '6 ÷ 2 = 3, 3 × 5 m = 15 m', 'It is far.'], 'Numbers + unit.')] },
+      C('Answer + because + science word', parts([['The sled slows down', '#cce3fd', 'answer'], ['because of', '#ffd23f', ''], ['friction', '#f9bebe', 'science word'], ['with the snow.', '#caecc8', 'detail']]), 'Science words: friction · repel · attract · kinetic · newton · force', 'Only “Yes” = no points for the why.'),
+      C('Show your working', tbl(['Step', ''], [['① the numbers', '4 m every 2 s, for 8 s'], ['② the sum', '8 ÷ 2 = 4, 4 × 4 = 16'], ['③ answer + unit', '<b>16 m</b>']]), '', 'No unit, no full marks.')],
+      check: [MC('Why does a ball stop rolling on grass?', 'The ball stops because friction slows it down.', ['Because grass.', 'The ball stops because friction slows it down.', 'It stops.'], 'Answer + because + science word.'), MC('Which answer is complete?', 'The magnets push apart because like poles repel.', ['Push apart.', 'The magnets push apart because like poles repel.', 'Because magnets.'], ''), MC('Which answer shows the working?', '6 ÷ 2 = 3, 3 × 5 m = 15 m', ['15', '6 ÷ 2 = 3, 3 × 5 m = 15 m', 'It is far.'], 'Numbers + unit.')] }
   ];
   const byId = id => TOPICS.find(t => t.id === id);
+  const checksOf = T => typeof T.check === 'function' ? T.check() : T.check;
   /* where a question or a paper section points to */
   const TP = { 'some-any': 'someany', compounds: 'compound', 'poss-case': 'poss', 'poss-forms': 'mymine', revision: 'someany', imperative: 'imper', lets: 'imper', 'obj-pron': 'objp', 'be-ing': 'prog', 'ing-spell': 'proging', stative: 'prog' };
   const SUB = { push: 'force', magnet: 'magnet', measure: 'speed', graph: 'graph', motion: 'speed', kinds: 'energy', life: 'energy2' };
   function topicFor(q) {
-    if (!q) return null; const it = q.gm && q.gm.it;
-    if (q.wq || String(q.key || '').startsWith('w:')) return 'vclue';
-    if (it) { if (it.s === 'Vocab') return 'vclue'; if (it.s === 'Reading') return 'fullans'; if (it.s === 'Science') return SUB[it.sub] || 'force'; if (TP[it.tp]) return TP[it.tp]; }
+    if (!q) return null; const it = q.gm && q.gm.it, key = String(q.key || '');
+    if (q.wq || key.startsWith('w:')) { const v = WORDS.find(x => x.w === key.split(':')[2]); return v ? 'L' + v.L : 'vclue'; }
+    if (it) { if (it.s === 'Vocab') return it.L ? 'L' + it.L : 'vclue'; if (it.s === 'Reading') return /^r\d+$/.test(it.tp || '') && byId('s' + it.tp.slice(1)) ? 's' + it.tp.slice(1) : 'fullans'; if (it.s === 'Science') return SUB[it.sub] || 'force'; if (TP[it.tp]) return TP[it.tp]; }
     return null;
   }
-  const PAPER = { English: [['unseen', 'fullans'], ['vclue', 'vown'], ['someany', 'poss', 'mymine', 'imper', 'objp', 'prog'], ['essay']], Science: [['force'], ['graph', 'speed'], ['force'], ['magnet'], ['energy', 'energy', 'energy'], ['sciwrite']] };
+  const PAPER = { English: [['unseen', 'sall'], ['vclue', 'vown'], ['someany', 'poss', 'mymine', 'imper', 'objp', 'prog'], ['essay']], Science: [['force'], ['graph', 'speed'], ['force'], ['magnet'], ['energy', 'energy', 'energy'], ['sciwrite']] };
   const sectionTopic = (subject, pi, si) => { const p = PAPER[subject] && PAPER[subject][pi]; return p ? (p[si] || p[0]) : null; };
 
   /* ---------- screens ---------- */
@@ -10079,52 +10260,65 @@ const TIPS = (() => {
 .ar-top b{flex:1;font-size:19px}.ar-top button{font:600 16px var(--display);border:0;border-radius:12px;padding:10px 16px;background:#ff8a3d;color:#fff}
 .ar-wrap{max-width:900px;margin:14px auto 60px;padding:0 14px}
 .ar-intro{display:flex;gap:14px;align-items:center;margin:8px 0 14px}.ar-intro .bolt{font-size:54px}.ar-intro p{margin:0;font-size:17px;line-height:1.45;color:#d9d4ff}
-.ar-tabs{display:flex;gap:8px;margin:6px 0 10px}.ar-tabs button{font:700 17px var(--display);border:2px solid #ffffff44;background:transparent;color:#fff;border-radius:20px;padding:8px 18px}.ar-tabs button.on{background:#ffd23f;color:#20183f;border-color:#ffd23f}
+.ar-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 10px}.ar-tabs button{font:700 17px var(--display);border:2px solid #ffffff44;background:transparent;color:#fff;border-radius:20px;padding:8px 18px}.ar-tabs button.on{background:#ffd23f;color:#20183f;border-color:#ffd23f}
 .ar-g{margin:16px 0 6px;font-size:14px;letter-spacing:1.5px;text-transform:uppercase;color:#a99fe6}
 .ar-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
 .ar-t{display:flex;gap:12px;align-items:center;text-align:left;font:600 17px var(--display);color:#fff;background:#ffffff12;border:2px solid #ffffff22;border-radius:16px;padding:12px}
 .ar-t .i{font-size:30px}.ar-t small{display:block;font-weight:500;color:#bdb5f0;font-size:13px}.ar-t.done{border-color:#3ddc97}.ar-t.done small{color:#7af0bf}
-.ar-card{max-width:680px;margin:20px auto;background:#fffdf4;color:#1d1d2c;border-radius:22px;padding:26px 28px;box-shadow:0 14px 40px #0008;transform-origin:50% 60%;animation:arIn .25s ease}
+.ar-card{max-width:720px;margin:20px auto;background:#fffdf4;color:#1d1d2c;border-radius:22px;padding:24px 26px;box-shadow:0 14px 40px #0008;transform-origin:50% 60%;animation:arIn .25s ease}
 @keyframes arIn{from{transform:translateY(16px) scale(.97);opacity:0}}
-.ar-card h3{margin:0 0 10px;font-size:24px;color:#3a2f9e}.ar-card .rule{font-size:20px;line-height:1.5}
+.ar-card h3{margin:0 0 12px;font-size:24px;color:#3a2f9e}.ar-card .rule{font-size:19px;line-height:1.5}
 .ar-ex{margin:14px 0 0;padding:12px 14px;background:#e9f6ff;border-left:6px solid #3aa0ff;border-radius:10px;font-size:18px;line-height:1.5}
 .ar-trap{margin:10px 0 0;padding:10px 14px;background:#fff0ea;border-left:6px solid #ff6a3d;border-radius:10px;font-size:16px}
-.ar-dots{display:flex;gap:6px;justify-content:center;margin:12px 0}.ar-dots i{width:10px;height:10px;border-radius:50%;background:#ffffff33}.ar-dots i.on{background:#ffd23f}
+.ar-dots{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:12px 0}.ar-dots i{width:10px;height:10px;border-radius:50%;background:#ffffff33}.ar-dots i.on{background:#ffd23f}
 .ar-nav{display:flex;gap:10px;justify-content:center;margin-top:16px}.ar-nav button{font:700 18px var(--display);border:0;border-radius:14px;padding:12px 24px;background:#ff8a3d;color:#fff}.ar-nav button.q{background:#ffffff22}
 .ar-opts{display:flex;flex-direction:column;gap:8px;margin-top:12px}.ar-opts button{font:600 18px var(--display);text-align:left;border:2px solid #ccc;background:#fff;border-radius:14px;padding:10px 14px;color:#222}
 .ar-opts button.ok{border-color:#18a058;background:#dcf7e9}.ar-opts button.no{border-color:#d22;background:#ffe3e3}
 .ar-in{display:flex;gap:8px;margin-top:12px}.ar-in input{flex:1;font:600 20px var(--display);padding:10px 12px;border:2px solid #aaa;border-radius:12px}
 .ar-why{margin-top:10px;font-size:16px;color:#555}.ar-why b{color:#18a058}.ar-why b.no{color:#d22}
-.ar-deck{font-size:22px;text-align:center;min-height:120px;display:grid;place-items:center}.ar-deck .w{font-size:34px;color:#3a2f9e;font-weight:700}
 .ar-link{font:700 14px var(--display);border:0;border-radius:10px;padding:5px 10px;background:#ffd23f;color:#20183f;margin-left:8px;vertical-align:middle}
-.tm-card.arch{border-color:#9f8cff}`));
+.tm-card.arch{border-color:#9f8cff}
+.vz-t{width:100%;border-collapse:separate;border-spacing:0;margin:6px 0;font-size:17px;border-radius:12px;overflow:hidden;box-shadow:0 0 0 2px #e6e2f6}
+.vz-t th{background:#3a2f9e;color:#fff;text-align:left;padding:8px 10px;font-size:15px}.vz-t td{padding:8px 10px;border-top:1px solid #eee;vertical-align:top}.vz-t tr:nth-child(odd) td{background:#faf8ff}
+.vz-tag{display:inline-block;padding:3px 10px;border-radius:999px;font-weight:700;color:#20183f;font-size:16px;margin:0 2px}
+.vz-flow,.vz-chain{display:flex;flex-wrap:wrap;align-items:stretch;gap:6px;margin:8px 0}.vz-step,.vz-en{flex:1 1 120px;background:#efeaff;border-radius:12px;padding:10px;font-size:16px;text-align:center}
+.vz-en .ic{font-size:30px}.vz-arr{align-self:center;color:#8a7ad8;font-size:22px;font-weight:700}
+.vz-qa{margin:10px 0;border-radius:14px;overflow:hidden;box-shadow:0 0 0 2px #e6e2f6}.vz-qa .q{background:#f1edff;padding:9px 12px;font-size:17px}.vz-qa .a{background:#e3f8ec;padding:9px 12px;font-size:18px}.vz-qa .a b{color:#0f7a45}.vz-qa .also{padding:6px 12px;font-size:14px;color:#6a6a80;background:#fff}
+.vz-syl{display:inline-flex;align-items:baseline;gap:2px;font-size:40px;font-weight:700;letter-spacing:1px}.vz-syl i{color:#bbb;font-style:normal}.vz-syl .c0{color:#e8423a}.vz-syl .c1{color:#1a7fd4}.vz-syl .c2{color:#18a058}.vz-syl .c3{color:#8a3ab9}
+.vz-word{display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap}.vz-say{font-size:24px;border:0;border-radius:50%;width:48px;height:48px;background:#ffd23f}
+.vz-zh{text-align:center;font-size:30px;font-weight:700;color:#3a2f9e;margin:6px 0}.vz-def{font-size:20px;margin:8px 0 0;text-align:center}
+.vz-grid{display:grid;gap:8px;margin:8px 0}.vz-cell{background:#f4f1ff;border-radius:14px;padding:10px;text-align:center;font-size:16px}.vz-cell .ic{font-size:32px}.vz-cell b{display:block}.vz-cell small{display:block;color:#555;font-size:14px;margin-top:3px}
+.vz-strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin:8px 0}.vz-pan{position:relative;background:#fff6dc;border-radius:14px;padding:12px 10px 10px;font-size:16px;text-align:center}.vz-pan .ic{font-size:34px}.vz-pan .n{position:absolute;left:8px;top:6px;background:#3a2f9e;color:#fff;border-radius:50%;width:22px;height:22px;font-size:13px;line-height:22px}
+.vz-bars{margin:8px 0}.vz-br{display:flex;align-items:center;gap:8px;margin:6px 0;font-size:16px}.vz-br .l{flex:0 0 38%}.vz-br .b{flex:1;background:#eee;border-radius:8px;height:22px;overflow:hidden}.vz-br .b i{display:block;height:100%;border-radius:8px}.vz-br .v{flex:0 0 auto;font-weight:700;min-width:70px}.vz-note{font-size:14px;color:#666;margin-top:4px}
+.vz-parts{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.vz-parts span{padding:8px 12px;border-radius:12px;font-size:19px;font-weight:600;text-align:center}.vz-parts small{display:block;font-size:12px;font-weight:500;color:#555}
+.vz-eq{font-size:22px;text-align:center;margin:10px 0}.vz-p{margin:6px 0;font-size:18px}.vz-svg{display:block;margin:6px auto;max-width:640px}
+.vz-essay{background:#fff;border:2px dashed #d8d2f0;border-radius:12px;padding:12px;margin:8px 0;font-size:17px;line-height:1.7}.vz-essay .e1{background:#ffe07a}.vz-essay .e2{background:#cce3fd}.vz-essay .e3{background:#caecc8}.vz-essay .e4{background:#f7d9ca}.vz-essay .e5{background:#e4deff}.vz-essay .e6{background:#f9bebe}
+.ar-card mark{background:#ffe07a;padding:0 3px;border-radius:4px}`));
   }
-  let root = null;
+  let root = null, onDone = null, tab = 'Stories';
+  const TABS = ['Stories', 'Words', 'Grammar', 'Writing', 'Science'];
+  function close() { if (root) root.remove(); root = null; const f = onDone; onDone = null; if (f) f(); }
   function shell(title, onBack) {
     addCss(); root && root.remove(); root = h('div', { class: 'ar' });
     const wrap = h('div', { class: 'ar-wrap' });
     root.append(h('div', { class: 'ar-top' }, h('b', {}, title), onBack ? h('button', { style: { background: '#ffffff22' }, onclick: () => { SFX.tap(); onBack(); } }, '← Back') : null, h('button', { onclick: () => { SFX.tap(); close(); } }, 'Close')), wrap);
     document.body.append(root); root.scrollTop = 0; return wrap;
   }
-  let onDone = null;
-  function close() { root && root.remove(); root = null; const f = onDone; onDone = null; f && f(); }
-  let tab = 'English';
+  const INTRO = { Stories: 'Every Journeys story, with the exact answers the exam wants. The planets ask them in other words, so learn the answer, not the question.', Words: 'Every word with its Chinese meaning, its parts for spelling, a short meaning and an easy example. Tap 🔊 to hear it.', Grammar: 'The grammar rules as tables you can read at a glance.', Writing: 'How to answer vocabulary, reading and essay questions, with model answers.', Science: 'Forces, motion and energy as pictures, graphs and diagrams.' };
   function home() {
     const D = load(), w = shell('📚 Star Archive');
     const done = TOPICS.filter(t => D[t.id]).length;
-    w.append(h('div', { class: 'ar-intro' }, h('div', { class: 'bolt' }, '🤖'), h('p', {}, h('b', {}, 'Bolt: '), 'Welcome to the Star Archive! Every lesson the Academy tests is stored here as a quick training run: a few tip cards and 3 check questions. Clear a run for 2 💎.', h('br'), h('small', {}, `${done} of ${TOPICS.length} runs cleared`))));
-    const tabs = h('div', { class: 'ar-tabs' }, ['English', 'Science', 'Word decks'].map(s => h('button', { class: tab === s ? 'on' : '', onclick: () => { tab = s; SFX.tap(); home(); } }, s)));
-    w.append(tabs);
-    if (tab === 'Word decks') return decks(w);
+    w.append(h('div', { class: 'ar-intro' }, h('div', { class: 'bolt' }, '🤖'), h('p', {}, h('b', {}, 'Bolt: '), INTRO[tab], h('br'), h('small', {}, `${done} of ${TOPICS.length} runs cleared · clear a run for 2 💎`))));
+    w.append(h('div', { class: 'ar-tabs' }, TABS.map(s => h('button', { class: tab === s ? 'on' : '', onclick: () => { tab = s; SFX.tap(); home(); } }, s))));
     let g = null, list = null;
     TOPICS.filter(t => t.s === tab).forEach(t => {
       if (t.g !== g) { g = t.g; w.append(h('div', { class: 'ar-g' }, g)); list = h('div', { class: 'ar-list' }); w.append(list); }
       list.append(h('button', { class: 'ar-t' + (D[t.id] ? ' done' : ''), onclick: () => { SFX.tap(); run(t.id, home); } }, h('span', { class: 'i' }, t.ic), h('span', {}, t.t, h('small', {}, (D[t.id] ? '✓ cleared · ' : '') + `${t.cards.length} cards · 3 checks`))));
     });
   }
-  /* one speed run: the cards, then the check */
+  /* one run: the cards, then the check */
   function run(id, back) {
-    const T = byId(id); if (!T) return;
+    const T = byId(id); if (!T) return; tab = T.s;
     let i = 0; const total = T.cards.length;
     const draw = () => {
       const w = shell(`${T.ic} ${T.t}`, back || home), c = T.cards[i];
@@ -10136,65 +10330,40 @@ const TIPS = (() => {
     draw();
   }
   function check(T, back) {
-    let n = 0, right = 0;
+    let n = 0, right = 0; const CH = checksOf(T);
     const step = () => {
-      const w = shell(`${T.ic} Quick check`, back || home), q = T.check[n];
-      w.append(h('div', { class: 'ar-dots' }, T.check.map((_, k) => h('i', { class: k <= n ? 'on' : '' }))));
-      const card = h('div', { class: 'ar-card' }, h('h3', {}, `Check ${n + 1} of ${T.check.length}`), h('div', { class: 'rule' }, q.q)); w.append(card);
+      const w = shell(`${T.ic} Quick check`, back || home), q = CH[n];
+      w.append(h('div', { class: 'ar-dots' }, CH.map((_, k) => h('i', { class: k <= n ? 'on' : '' }))));
+      const card = h('div', { class: 'ar-card' }, h('h3', {}, `Check ${n + 1} of ${CH.length}`), h('div', { class: 'rule', html: q.q })); w.append(card);
       const next = h('div', { class: 'ar-nav' });
       const after = ok => { if (ok) { right++; SFX.ok(); } else SFX.no();
         card.append(h('div', { class: 'ar-why' }, h('b', { class: ok ? '' : 'no' }, ok ? '✓ Right! ' : `✗ It’s “${q.a}”. `), q.why || ''));
-        next.append(h('button', { onclick: () => { SFX.tap(); n++; if (n < T.check.length) step(); else finish(T, right, back); } }, n < T.check.length - 1 ? 'Next ➜' : 'Finish 🏁')); };
+        next.append(h('button', { onclick: () => { SFX.tap(); n++; if (n < CH.length) step(); else finish(T, right, CH.length, back); } }, n < CH.length - 1 ? 'Next ➜' : 'Finish 🏁')); };
       if (q.t === 'type') { const inp = h('input', { type: 'text', autocomplete: 'off', autocapitalize: 'off', autocorrect: 'off', spellcheck: 'false' }), go = h('button', { class: 'btn orange' }, 'Check');
-        const sub = () => { if (!inp.value.trim()) return; inp.disabled = true; go.remove(); const v = inp.value.trim().toLowerCase().replace(/[’‘]/g, "'"); after([q.a, ...(q.alts || [])].some(a => a.toLowerCase().replace(/[’‘]/g, "'") === v)); };
+        const norm2 = x => String(x).trim().toLowerCase().replace(/[’‘]/g, "'");
+        const sub = () => { if (!inp.value.trim()) return; inp.disabled = true; go.remove(); after([q.a, ...(q.alts || [])].some(a => norm2(a) === norm2(inp.value))); };
         go.onclick = sub; inp.onkeydown = e => { if (e.key === 'Enter') sub(); }; card.append(h('div', { class: 'ar-in' }, inp, go)); setTimeout(() => inp.focus(), 80); }
-      else { const box = h('div', { class: 'ar-opts' }); shuffle(q.o).forEach(o => box.append(h('button', { onclick: e => { [...box.children].forEach(b => { b.disabled = true; if (b.textContent === q.a) b.classList.add('ok'); }); if (o !== q.a) e.currentTarget.classList.add('no'); after(o === q.a); } }, o))); card.append(box); }
+      else { const box = h('div', { class: 'ar-opts' }); shuffle(q.o.slice()).forEach(o => box.append(h('button', { onclick: e => { [...box.children].forEach(b => { b.disabled = true; if (b.textContent === q.a) b.classList.add('ok'); }); if (o !== q.a) e.currentTarget.classList.add('no'); after(o === q.a); } }, o))); card.append(box); }
       w.append(next);
     };
     step();
   }
-  function finish(T, right, back) {
-    const D = load(), first = !D[T.id] && right === T.check.length;
-    if (right === T.check.length) { D[T.id] = Date.now(); store(D); }
+  function finish(T, right, n, back) {
+    const D = load(), all = right === n, first = !D[T.id] && all;
+    if (all) { D[T.id] = Date.now(); store(D); }
     if (first) { addGems(2); confetti(50); }
     const w = shell(`${T.ic} ${T.t}`, back || home);
-    w.append(h('div', { class: 'ar-card', style: { textAlign: 'center' } }, h('div', { style: { fontSize: '60px' } }, right === T.check.length ? '🏁' : '🔁'),
-      h('h3', {}, right === T.check.length ? 'Run cleared!' : `${right} of ${T.check.length} right`),
-      h('p', {}, right === T.check.length ? (first ? 'Great run! +2 💎' : 'Still sharp. Nice!') : 'Read the cards once more and try again. You can do it!')),
+    w.append(h('div', { class: 'ar-card', style: { textAlign: 'center' } }, h('div', { style: { fontSize: '60px' } }, all ? '🏁' : '🔁'),
+      h('h3', {}, all ? 'Run cleared!' : `${right} of ${n} right`),
+      h('p', {}, all ? (first ? 'Great run! +2 💎' : 'Still sharp. Nice!') : 'Read the cards once more and try again. You can do it!')),
       h('div', { class: 'ar-nav' }, h('button', { class: 'q', onclick: () => run(T.id, back) }, '↺ Run it again'), h('button', { onclick: () => { SFX.tap(); (back || home)(); } }, 'Done ✓')));
-  }
-  /* vocabulary flash decks: meaning first, tap to see the word */
-  function decks(w) {
-    w.append(h('div', { class: 'ar-g' }, 'Journeys vocabulary · tap a lesson'));
-    const list = h('div', { class: 'ar-list' }); w.append(list);
-    const D = load();
-    [8, 9, 10, 11, 12, 13, 14, 15].forEach(L => list.append(h('button', { class: 'ar-t' + (D['L' + L] ? ' done' : ''), onclick: () => { SFX.tap(); deck(L); } }, h('span', { class: 'i' }, '🃏'), h('span', {}, `Lesson ${L}`, h('small', {}, (D['L' + L] ? '✓ cleared · ' : '') + `${WORDS.filter(v => v.L === L).length} word cards`)))));
-  }
-  function deck(L) {
-    const cards = shuffle(WORDS.filter(v => v.L === L)); let i = 0, flip = false;
-    const back = () => { tab = 'Word decks'; home(); };
-    const draw = () => {
-      const w = shell(`🃏 Lesson ${L} words`, back), v = cards[i];
-      w.append(h('div', { class: 'ar-dots' }, cards.map((_, k) => h('i', { class: k <= i ? 'on' : '' }))),
-        h('div', { class: 'ar-card', onclick: () => { flip = !flip; SFX.tap(); draw(); } }, h('h3', {}, flip ? 'The word' : 'What word means…'),
-          h('div', { class: 'ar-deck' }, flip ? h('div', {}, h('div', { class: 'w' }, v.w), h('div', { style: { fontSize: '17px', marginTop: '8px', color: '#555' } }, v.def)) : h('div', {}, v.def)),
-          h('p', { style: { textAlign: 'center', color: '#888', margin: 0 } }, flip ? '' : 'Say it in your head, then tap the card.')),
-        h('div', { class: 'ar-nav' }, i ? h('button', { class: 'q', onclick: () => { i--; flip = false; draw(); } }, '←') : null,
-          h('button', { onclick: () => { SFX.tap(); flip = false; if (i < cards.length - 1) { i++; draw(); } else deckCheck(L, back); } }, i < cards.length - 1 ? 'Next ➜' : 'Check time! ✅')));
-    };
-    draw();
-  }
-  function deckCheck(L, back) {
-    const pick = shuffle(WORDS.filter(v => v.L === L)).slice(0, 3);
-    const T = { id: 'L' + L, ic: '🃏', t: `Lesson ${L} words`, cards: [], check: pick.map(v => TY(`Type the word that means: “${v.def}”`, v.w, `${v.w}: ${v.def}`, v.a !== v.w ? [v.a] : [])) };
-    check(T, back);
   }
   /* open from anywhere; come back to where he was afterwards */
   function open(id, after) { onDone = after || null; if (id && byId(id)) run(id, () => close()); else home(); }
   function linkFor(id, label = '📚 Tip') { return id && byId(id) ? h('button', { class: 'ar-link', type: 'button', onclick: e => { e.stopPropagation(); SFX.tap(); open(id); } }, label) : null; }
   function card(closeMenu) {
     const D = load(), n = TOPICS.filter(t => D[t.id]).length;
-    return h('div', { class: 'tm-card arch' }, h('div', { class: 'acad-art', style: { background: 'radial-gradient(circle at 35% 30%,#e8e2ff,#8f7cff 60%,#3a2a9a)' } }, '📚'), h('b', {}, '📚 Star Archive'), h('span', { class: 'tm-sub' }, '⚡ Quick tip runs for every lesson'),
+    return h('div', { class: 'tm-card arch' }, h('div', { class: 'acad-art', style: { background: 'radial-gradient(circle at 35% 30%,#e8e2ff,#8f7cff 60%,#3a2a9a)' } }, '📚'), h('b', {}, '📚 Star Archive'), h('span', { class: 'tm-sub' }, '⚡ Stories, words, grammar, science'),
       h('small', {}, `${n} of ${TOPICS.length} runs cleared`), h('button', { class: 'btn orange tm-go', onclick: () => { closeMenu(); open(); } }, 'Open 📚'));
   }
   return { open, home, run, topicFor, sectionTopic, linkFor, card, TOPICS };
