@@ -112,7 +112,7 @@ export function ask(o = {}) {
     else if (v.k === 'type') { const inp = h('input', { class: 'typein', autocomplete: 'off', autocapitalize: 'off', autocorrect: 'off', spellcheck: 'false', 'aria-label': 'Type your answer' });
       const okT = t => [v.a, ...(v.alt || [])].some(a => norm(t) === norm(a)) || (v.key && (' ' + norm(t).replace(/[,.!?]/g, '') + ' ').includes(' ' + norm(v.key) + ' '));
       const go = () => { const t = inp.value; if (!t.trim()) return; end(okT(t), inp, t); }; const g = B('Attack!', 'go'); g.onclick = go;
-      inp.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') go(); }; box.append(inp, g); if (!v.long && !v.key) msg.textContent = `${v.a.length} letters.`; setTimeout(() => inp.focus(), 60); }
+      inp.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') go(); }; box.append(inp, g); if (!v.long && !v.key) msg.textContent = v.a.length === 1 ? '1 letter.' : `${v.a.length} letters.`; setTimeout(() => inp.focus(), 60); }
     else if (v.k === 'tiles') { const w = v.a, sl = h('div', { class: 'slots' }), row = h('div', { class: 'tiles' }); [...w].forEach(() => sl.append(h('span'))); box.append(sl, row); const got = [];
       const draw = () => [...sl.children].forEach((s, i) => { s.textContent = got[i] ? got[i].textContent : ''; s.classList.toggle('f', !!got[i]); });
       shuf([...w, ...(v.x || '').split('')]).forEach(ch => { const b = B(ch); b.onclick = () => { got.push(b); b.disabled = true; draw(); if (got.length === w.length) { const s = got.map(x => x.textContent).join(''); end(s === w, sl, s); } }; row.append(b); });
