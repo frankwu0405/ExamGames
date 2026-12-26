@@ -863,3 +863,10 @@ body.home-in .home-room{display:block}
 .dr-missed{text-align:left;font-size:16px;background:#FFF7E3;border:2px dashed var(--ink);border-radius:12px;padding:8px 12px;max-width:560px}
 .dr-btns{display:flex;gap:12px;margin-top:6px}
 @media (max-width:640px){.dr-opts{grid-template-columns:1fr}.dr-opts.four{grid-template-columns:1fr 1fr}}
+/* practice papers on any screen width (2026-12-26): grid boxes never spill over, columns drop as the screen narrows */
+.ex-item{min-width:0}.ex-items .ex-blank{max-width:100%;box-sizing:border-box}
+.ex-item.pic .ex-pic{max-width:100%;overflow-wrap:anywhere}
+.ex-items.cols2>.ex-item,.ex-items.cols3>.ex-item,.ex-items.cols4>.ex-item{overflow:hidden}
+@media (max-width:1100px){.ex-items.cols4{grid-template-columns:repeat(3,1fr)}}
+@media (max-width:900px){.ex-items.cols3,.ex-items.cols4{grid-template-columns:repeat(2,1fr)}.ex-pic{font-size:44px}}
+@media (max-width:520px){.ex-items.cols2,.ex-items.cols3,.ex-items.cols4{grid-template-columns:1fr}.ex-meta{grid-template-columns:1fr}.ex-ins{flex-wrap:wrap}}
