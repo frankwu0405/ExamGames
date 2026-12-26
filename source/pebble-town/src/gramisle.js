@@ -34,10 +34,7 @@ function buildStreet() {
   const gate = T.BR.grammar && T.BR.grammar.gate; let gx = -4.6, gz = 8.8;
   if (gate && gate.gate) { const w = gate.gate.getWorldPosition(V(0, 0, 0)); gx = w.x - I.pos.x; gz = w.z - I.pos.z; }
   path(gx * 0.92, gz * 0.92, gx * 0.45, gz * 0.45); path(4.2, 0.3, 8.6, 0.8);
-  b.box(0.14, 2.2, 0.14, 0x8A5A3B, -0.75, 1.1, 0, { line: 0.02 }); b.box(0.14, 2.2, 0.14, 0x8A5A3B, 0.75, 1.1, 0, { line: 0.02 });
-  const sg = T.isleSign('GRAMMAR STREET', 2.6, 0.55); sg.position.set(0, 1.95, 0.05); g.add(sg);
-  const sg2 = T.isleSign('GRAMMAR STREET', 2.6, 0.55); sg2.position.set(0, 1.95, -0.05); sg2.rotation.y = Math.PI; g.add(sg2);
-  T.walkObs.push({ key: 'grammar', x: 0, z: 0, r: 1.0 });
+  // the middle of the square holds the island landmark (landmarks.js): the street sign stands there until the Great Book is built
   GHOMES.forEach((G, i) => {
     const a = SLOTS[i % SLOTS.length] * Math.PI / 180, x = Math.cos(a) * RING, z = Math.sin(a) * RING;
     const hg = new T.THREE.Group(); hg.position.set(x, 0, z); hg.rotation.y = Math.atan2(-x, -z); g.add(hg);   // the door (+z) faces the square

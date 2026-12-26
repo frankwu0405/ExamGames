@@ -2,7 +2,7 @@
 import { setShelf, shelfOn, runClear, clearQ, replayOops, oopsFixed, dueCards, dueCount, reviewed, protectStorage, unpackSave, writeSave, S, save, load, h, $, wait, sfx, say, hush, pip, pipMount, pipVisible, audioInit, musicStart, musicStop, giveCoins, confetti, burst, renderCoins, streakHit, streakReset, PIP_SVG, speakBtn, SPEAKER_SVG } from './core.js';
 import { caveView, flyIntoCave, setCameraAt } from './town3d.js';
 import { cloudsIn, cloudsCovered, cloudsOut } from './clouds.js';
-import { T, initTown, labelsVisible, setProgress, setWords, setDecor, focus, overview, pauseTown, setIdleSpin, setLabelHTML, lighthouseOn, trainRunning, setSky, PLACE_NAMES, TOWN_WORDS, DECOR_LIST, decorThumb, decorFull, focusSpot, visit, viewing, setWorldOpen, WB_N, ISLES, isleFly, isleShown } from './town3d.js';
+import { T, initTown, labelsVisible, setProgress, setWords, setDecor, focus, overview, pauseTown, setIdleSpin, setLabelHTML, lighthouseOn, trainRunning, setSky, PLACE_NAMES, TOWN_WORDS, DECOR_LIST, decorThumb, decorFull, focusSpot, visit, viewing, setWorldOpen, WB_N, ISLES, isleFly, isleShown, bridgeFog } from './town3d.js';
 import { SPELLING, SENTENCES, GRAMMAR } from './data.js';
 import * as F from './folk.js';
 import * as ST from './story.js';
@@ -17,6 +17,7 @@ import * as NU from './numberisle.js';
 import * as LR from './lamproom.js';
 import * as FE from './festival.js';
 import * as EX from './examhall.js';
+import * as LM from './landmarks.js';
 import { LESSONS, letterHTML, letterText } from './lessons.js';
 import * as G from './guide.js';
 
@@ -85,7 +86,7 @@ export async function boot() {
   const fromCave = new URLSearchParams(location.search).get('from') === 'cave'; const curtain = fromCave ? cloudsCovered() : null;
   try { await Promise.race([Promise.all([document.fonts.load('40px Chewy'), document.fonts.load('bold 20px Andika')]), wait(1500)]); } catch (e) { }
   townEl = h('div', { id: 'town' }); document.body.append(townEl);
-  initTown(townEl, { onPick: id => WALK.isOn() ? WALK.toPlace(id) : openArea(id), onWordTap: tapWord, onPerson: id => { if (!busy && !current) ST.tapPerson(id); }, onCave: goCave }); WBR.syncBridge(); setWorldOpen(WBR.bridgeDone('word')); ['grammar', 'nature', 'number'].forEach(k => isleShown(k, WBR.bridgeDone('word'))); /* the outer islands appear once Word Island is reached */ WI.syncWordIsle(WBR.bridgeDone('word')); RAIL.sync(); GS.sync(); NI.sync(); NU.sync(); FE.setHooks({ hud: v => { hudEl.classList.toggle('hidden', !v); pipVisible(v); }, sync: () => syncTown(false) }); FE.sync(); LR.buildBooth(() => { if (!busy && !current && RAIL.isOpen()) openTicket(); }); try { EX.buildHall(() => { if (!busy && !current) openExam(); }); } catch (e) { console.warn('exam hall', e); } RAIL.setUnfinished(a => FIN_AREAS().includes(a) && progressOf(a) < 1); LR.boothShown(RAIL.isOpen());
+  initTown(townEl, { onPick: id => WALK.isOn() ? WALK.toPlace(id) : openArea(id), onWordTap: tapWord, onPerson: id => { if (!busy && !current) ST.tapPerson(id); }, onCave: goCave }); WBR.syncBridge(); setWorldOpen(WBR.bridgeDone('word')); ['grammar', 'nature', 'number'].forEach(k => isleShown(k, WBR.bridgeDone('word') || LM.PREVIEW != null)); if (LM.PREVIEW != null) bridgeFog('word'); /* the outer islands appear once Word Island is reached */ WI.syncWordIsle(WBR.bridgeDone('word')); RAIL.sync(); GS.sync(); NI.sync(); NU.sync(); FE.setHooks({ hud: v => { hudEl.classList.toggle('hidden', !v); pipVisible(v); }, sync: () => syncTown(false) }); FE.sync(); LR.buildBooth(() => { if (!busy && !current && RAIL.isOpen()) openTicket(); }); try { EX.buildHall(() => { if (!busy && !current) openExam(); }); } catch (e) { console.warn('exam hall', e); } try { LM.build(); } catch (e) { console.warn('landmarks', e); } RAIL.setUnfinished(a => FIN_AREAS().includes(a) && progressOf(a) < 1); LR.boothShown(RAIL.isOpen());
   try { const l = document.createElement('link'); l.rel = 'prefetch'; l.href = 'cave.html'; document.head.append(l); } catch (e) { }
   T.onPersonProxy = id => { if (!busy && !current) ST.tapPerson(id); };
   F.initFolk({}); ST.setPipFace(PIP_SVG.replace('class="pip-svg"', ''));
@@ -193,7 +194,7 @@ function buildHud() {
   // where to look: the town or one of the islands (browse it like the main island)
   const goBtn = (k, icon, label) => h('button', { class: 'go-btn', 'data-k': k, onclick: () => { if (busy || current) return; sfx('tap'); goTo(k); } }, h('span', {}, icon), h('small', {}, label));
   const goBar = h('div', { class: 'go-bar' }, goBtn('home', '🏠', 'Town'), goBtn('word', '📖', 'Word Island'), goBtn('grammar', '✏️', 'Grammar Isle'), goBtn('nature', '🌱', 'Nature Isle'), goBtn('number', '🔢', 'Number Isle'));
-  const refreshGo = () => { for (const b of goBar.children) { const k = b.dataset.k; b.classList.toggle('on', viewing === k); b.hidden = (k === 'grammar' || k === 'nature' || k === 'number') && !WBR.bridgeDone('word'); }
+  const refreshGo = () => { for (const b of goBar.children) { const k = b.dataset.k; b.classList.toggle('on', viewing === k); b.hidden = (k === 'grammar' || k === 'nature' || k === 'number') && !WBR.bridgeDone('word') && LM.PREVIEW == null; }
     const wb = document.querySelector('.walk-btn'); if (wb) wb.classList.toggle('on', WALK.isOn());
     ST.refreshMission(); };
   setInterval(refreshGo, 400); setTimeout(refreshGo, 0);
