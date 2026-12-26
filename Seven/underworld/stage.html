@@ -64,7 +64,7 @@ body.slow #cyan{opacity:.7}
 #qo .pad{display:grid;grid-template-columns:repeat(6,52px);gap:6px}#qo .pad button{min-height:46px;padding:0}#qo button.go{background:#123a36;border-color:var(--saber)}
 #qo .slots{display:flex;gap:6px;width:100%}#qo .slots span{width:32px;height:40px;border-bottom:3px solid #573545;font:600 22px "Chakra Petch",sans-serif;display:grid;place-items:center}#qo .slots span.f{border-color:var(--saber)}
 #qo .tiles{display:flex;flex-wrap:wrap;gap:6px}#qo .tiles button{width:46px;padding:0;font-size:20px}#qo .tiles button.undo{width:auto;padding:0 12px;font-size:15px}
-#qo .typein{font:600 22px "Chakra Petch",sans-serif;color:var(--ink);background:#0e0a0d;border:1px solid #573545;padding:8px 12px;min-height:52px;flex:1;min-width:0;max-width:340px}
+#qo .typein{font:600 22px "Chakra Petch",sans-serif;color:var(--ink);-webkit-text-fill-color:var(--ink);caret-color:#ff5a76;opacity:1;background:#0e0a0d;border:1px solid #573545;padding:8px 12px;min-height:52px;flex:1;min-width:0;max-width:340px}
 #qo .olist{display:flex;flex-direction:column;gap:5px;width:100%}#qo .olist div{border:1px dashed #573545;padding:6px 10px;font:600 16px Barlow,sans-serif;color:var(--mute);min-height:34px}#qo .olist div.f{border-style:solid;border-color:var(--saber);color:var(--ink)}
 #qo .orow{display:flex;flex-wrap:wrap;gap:6px}#qo .orow button{min-height:44px;padding:6px 14px}
 #qo .mcol{display:flex;flex-direction:column;gap:6px;flex:1;min-width:0}#qo .mcol button{min-height:42px;text-align:left;font-size:16px}#qo button.sel{border-color:var(--saber);background:#123a36}
@@ -2585,6 +2585,12 @@ window.__p={bank:()=>BANK,askI:(i,h)=>{S.hard=!!h;qAgain=BANK[i];return ask(camp
 $('load').remove();start();tick();
 }
 
+</script>
+<script>
+(() => { const show = el => { try { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) { el.scrollIntoView(); } };
+  document.addEventListener('focusin', e => { const el = e.target; if (el && el.matches && el.matches('input,textarea')) setTimeout(() => show(el), 350); });
+  if (window.visualViewport) visualViewport.addEventListener('resize', () => { const el = document.activeElement; if (el && el.matches && el.matches('input,textarea')) show(el); });
+})();
 </script>
 </body>
 </html>
