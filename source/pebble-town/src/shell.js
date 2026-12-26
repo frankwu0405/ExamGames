@@ -18,6 +18,7 @@ import * as LR from './lamproom.js';
 import * as FE from './festival.js';
 import * as EX from './examhall.js';
 import * as LM from './landmarks.js';
+import * as RW from './railway.js';
 import * as DR from './drills.js';
 import { LESSONS, letterHTML, letterText } from './lessons.js';
 import * as G from './guide.js';
@@ -87,7 +88,7 @@ export async function boot() {
   const fromCave = new URLSearchParams(location.search).get('from') === 'cave'; const curtain = fromCave ? cloudsCovered() : null;
   try { await Promise.race([Promise.all([document.fonts.load('40px Chewy'), document.fonts.load('bold 20px Andika')]), wait(1500)]); } catch (e) { }
   townEl = h('div', { id: 'town' }); document.body.append(townEl);
-  initTown(townEl, { onPick: id => WALK.isOn() ? WALK.toPlace(id) : openArea(id), onWordTap: tapWord, onPerson: id => { if (!busy && !current) ST.tapPerson(id); }, onCave: goCave }); WBR.syncBridge(); setWorldOpen(WBR.bridgeDone('word')); ['grammar', 'nature', 'number'].forEach(k => isleShown(k, WBR.bridgeDone('word') || LM.PREVIEW != null)); if (LM.PREVIEW != null) bridgeFog('word'); /* the outer islands appear once Word Island is reached */ WI.syncWordIsle(WBR.bridgeDone('word')); RAIL.sync(); GS.sync(); NI.sync(); NU.sync(); FE.setHooks({ hud: v => { hudEl.classList.toggle('hidden', !v); pipVisible(v); }, sync: () => syncTown(false) }); FE.sync(); LR.buildBooth(() => { if (!busy && !current && RAIL.isOpen()) openTicket(); }); try { EX.buildHall(() => { if (!busy && !current) openExam(); }); } catch (e) { console.warn('exam hall', e); } try { LM.setOpen(k => { if (!busy && !current) openDrills(k); }); LM.build(); } catch (e) { console.warn('landmarks', e); } RAIL.setUnfinished(a => FIN_AREAS().includes(a) && progressOf(a) < 1); LR.boothShown(RAIL.isOpen());
+  initTown(townEl, { onPick: id => WALK.isOn() ? WALK.toPlace(id) : openArea(id), onWordTap: tapWord, onPerson: id => { if (!busy && !current) ST.tapPerson(id); }, onCave: goCave }); WBR.syncBridge(); setWorldOpen(WBR.bridgeDone('word')); ['grammar', 'nature', 'number'].forEach(k => isleShown(k, WBR.bridgeDone('word') || LM.PREVIEW != null)); if (LM.PREVIEW != null) bridgeFog('word'); /* the outer islands appear once Word Island is reached */ WI.syncWordIsle(WBR.bridgeDone('word')); RAIL.sync(); GS.sync(); NI.sync(); NU.sync(); try { RW.refresh(); } catch (e) { console.warn('railway', e); } FE.setHooks({ hud: v => { hudEl.classList.toggle('hidden', !v); pipVisible(v); }, sync: () => syncTown(false) }); FE.sync(); LR.buildBooth(() => { if (!busy && !current && RAIL.isOpen()) openTicket(); }); try { EX.buildHall(() => { if (!busy && !current) openExam(); }); } catch (e) { console.warn('exam hall', e); } try { LM.setOpen(k => { if (!busy && !current) openDrills(k); }); LM.build(); } catch (e) { console.warn('landmarks', e); } RAIL.setUnfinished(a => FIN_AREAS().includes(a) && progressOf(a) < 1); LR.boothShown(RAIL.isOpen());
   try { const l = document.createElement('link'); l.rel = 'prefetch'; l.href = 'cave.html'; document.head.append(l); } catch (e) { }
   T.onPersonProxy = id => { if (!busy && !current) ST.tapPerson(id); };
   F.initFolk({}); ST.setPipFace(PIP_SVG.replace('class="pip-svg"', ''));
@@ -145,7 +146,7 @@ function showTitle() {
     sfx('great'); titleEl.remove(); $('.hud-name').textContent = S.name; refreshReadBtn();
     setIdleSpin(false);
     if (!S.intro) { S.intro = true; save(); busy = true; try { await ST.opening(); if (!S.toured) await G.townTour({ placeLabel }); } finally { busy = false; } ST.topUpQuests(); }
-    else { hudEl.classList.remove('hidden'); pipVisible(true); labelsVisible(true); F.folkLabels(true); ST.refreshMission(); ST.topUpQuests(); await overview(900); if (S.toured && !S.story.wordIsle3) { busy = true; try { await ST.wordIsleIntro(); } finally { busy = false; } } if (S.toured && WBR.bridgeDone('word') && !S.story.gramIntro) { busy = true; try { await WI.grammarIntro(HOOKS); } finally { busy = false; } } if (RAIL.canMeet()) { busy = true; try { await RAIL.meeting(HOOKS); } finally { busy = false; ST.refreshMission(); refreshLabels(); } } { busy = true; try { if (await RAIL.showPending(HOOKS)) { ST.refreshMission(); refreshLabels(); } if (await GS.showPending(HOOKS)) { ST.refreshMission(); refreshLabels(); } } finally { busy = false; } } if (!S.toured) { busy = true; try { await G.townTour({ placeLabel }); } finally { busy = false; } } else pip(`Welcome back, ${S.name}! ${nextGoal()}`, { hold: 6000 }); }
+    else { hudEl.classList.remove('hidden'); pipVisible(true); labelsVisible(true); F.folkLabels(true); ST.refreshMission(); ST.topUpQuests(); await overview(900); if (S.toured && !S.story.wordIsle3) { busy = true; try { await ST.wordIsleIntro(); } finally { busy = false; } } if (S.toured && WBR.bridgeDone('word') && !S.story.gramIntro) { busy = true; try { await WI.grammarIntro(HOOKS); } finally { busy = false; } } if (RAIL.canMeet()) { busy = true; try { await RAIL.meeting(HOOKS); } finally { busy = false; ST.refreshMission(); refreshLabels(); } } { busy = true; try { if (await RAIL.showPending(HOOKS)) { ST.refreshMission(); refreshLabels(); } if (await GS.showPending(HOOKS)) { ST.refreshMission(); refreshLabels(); } if (await RAIL.closeLoop(HOOKS)) { ST.refreshMission(); refreshLabels(); } } finally { busy = false; } } if (!S.toured) { busy = true; try { await G.townTour({ placeLabel }); } finally { busy = false; } } else pip(`Welcome back, ${S.name}! ${nextGoal()}`, { hold: 6000 }); }
     if (S.toured && EX.introDue()) { busy = true; try { await EX.intro(ST.talk, ST.talkEnd, T.fly); await overview(1000); } catch (e) { console.warn('exam intro', e); } finally { busy = false; } }
     F.folkLabels(true); WALK.spawn();
     { const dq = new URLSearchParams(location.search).get('drills'); if (dq && DR.DRILLS[dq]) openDrills(dq); }   // test links: open an island's town hall straight away
@@ -284,6 +285,7 @@ async function celebrateInner() {
   if (await GS.showPending(HOOKS)) { ST.refreshMission(); refreshLabels(); }
   if (await NI.showPending(HOOKS)) { ST.refreshMission(); refreshLabels(); }
   if (await NU.showPending(HOOKS)) { ST.refreshMission(); refreshLabels(); }
+  if (await RAIL.closeLoop(HOOKS)) { ST.refreshMission(); refreshLabels(); }   // the Pebble Loop joins up
   if (RAIL.canMeet()) { await RAIL.meeting(HOOKS); ST.refreshMission(); refreshLabels(); }
   if (S.toured && EX.introDue()) { try { await EX.intro(ST.talk, ST.talkEnd, T.fly); } catch (e) { console.warn('exam intro', e); } refreshLabels(); }
   if (!changed.length && !arrived.length) await overview(900);

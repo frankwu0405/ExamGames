@@ -1,8 +1,8 @@
 // NATURE ISLE — the science island (finals plan, Dec 25): Unit 11 Sounds and Unit 12 Non-living Things.
 // Seven places round a square, one per science topic. Each is built with that topic's questions, the same way as
 // Grammar Street: a good round (2★ or more) puts the walls up, a second good round finishes it and its keeper moves in
-// (with a gift for her house). Every finished place lays one stretch of Line 3, a little shuttle train from the main
-// island's west shore; the last stretch opens the line and brings the Greenhouse key.
+// (with a gift for her house). Every finished place lays one stretch of the Pebble Loop (railway.js), from Pebble Town out to
+// Nature Isle's station; the last stretch opens the line and brings the Greenhouse key.
 // A new science topic = a new entry in PLACES (and a free slot round the square).
 import { S, save, h, sfx, say, pip, wait, giveCoins, confetti, setQ, REPLAY } from './core.js';
 import { T, ISLES, overview, isleGrow } from './town3d.js';
@@ -10,6 +10,7 @@ import { person } from './folk.js';
 import { askChoice } from './widgets.js';
 import { shuffle } from './mathgen.js';
 import * as HOME from './home.js';
+import * as RW from './railway.js';
 import { menu, playRound } from './shell.js';
 import { talk, talkEnd } from './story.js';
 
@@ -91,7 +92,7 @@ function buildIsle() {
   const g = I.group, b = T.builder(g);
   b.cyl(4.4, 4.4, 0.08, 0xE8DCC4, SQ[0], 0.04, SQ[1], { seg: 24, line: 0.02 });
   // a path from the square east to the Line 3 platform, and a pond with lily pads in the middle
-  for (let k = 0; k <= 14; k++) { const u = k / 14; b.cyl(0.55, 0.55, 0.06, 0xE8DCC4, SQ[0] + 4.2 + (PLAT[0] - 1 - SQ[0] - 4.2) * u, 0.035, SQ[1] + (PLAT[1] + 2.6 - SQ[1]) * u, { seg: 8, line: 0 }); }
+  // (the path to the railway station comes with the station: railway.js)
   b.cyl(1.4, 1.4, 0.1, 0x4FB3D9, SQ[0], 0.07, SQ[1], { seg: 20, line: 0.02 }); [[0.5, 0.3], [-0.6, -0.2], [0.1, -0.7]].forEach(([x, z]) => b.cyl(0.22, 0.22, 0.04, 0x5DBA6B, SQ[0] + x, 0.13, SQ[1] + z, { seg: 10, line: 0 }));
   const sg = T.isleSign('NATURE ISLE', 2.6, 0.55); sg.position.set(SQ[0], 2.0, SQ[1] + 3.75); g.add(sg); b.box(0.14, 2.2, 0.14, 0x8A5A3B, SQ[0], 1.1, SQ[1] + 3.7, { line: 0.02 });   // the sign stands at the edge of the square: the island landmark (landmarks.js) fills the middle
   for (const [x, z, k] of [[-22, -6, 0.2], [-23, 7, 0.7], [-14, 13, 0.2], [-2, 14, 0.7], [-16, -12, 0.7], [-3, -12, 0.2], [4, 10, 0.7], [-25, 1, 0.2]]) T.tree(b, x, z, k);
@@ -164,50 +165,20 @@ function talkTo(id) {
 }
 const labelText = o => { const n = placeRounds(o.P.id); return n >= NEED ? `${o.P.pic} ${o.P.who}` : `${o.P.pic} ${o.P.name} · ${n}/${NEED}`; };
 
-// ---------------------------------------------------------------- Line 3: a shuttle train from the main island's west shore
+// ---------------------------------------------------------------- the railway: this island's leg of the Pebble Loop
 const L3_N = PLACES.length, PLAT = [9.6, -4.2];   // the Nature Isle platform (island-local)
-let LN = null;   // { curve, parts, train, t, dir, wait }
-function buildLine() {
-  const I = ISLES.nature; I.group.updateMatrixWorld(true);
-  const A = V(-T.RX + 3.4, T.Y0 + 0.06, -4.2), B = I.group.localToWorld(V(PLAT[0], 0.06, PLAT[1]));
-  const curve = new T.THREE.LineCurve3(A, B), parts = Array.from({ length: L3_N }, () => { const g = new T.THREE.Group(); g.visible = false; T.scene.add(g); return g; });
-  const len = curve.getLength(), n = Math.ceil(len / 0.7), tg = curve.getTangentAt(0), yaw = Math.atan2(-tg.z, tg.x), nx = -tg.z, nz = tg.x;
-  for (let i = 0; i <= n; i++) {
-    const u = i / n, p = curve.getPointAt(u), tb = T.builder(parts[Math.min(L3_N - 1, Math.floor(u * L3_N))]);
-    if (i) tb.box(0.18, 0.08, 1.4, 0x8A5A3B, p.x, p.y, p.z, { ry: yaw, line: 0 });
-    if (i < n) for (const s of [-0.5, 0.5]) { const q = curve.getPointAt(Math.min(1, (i + 0.5) / n)); tb.box(len / n + 0.02, 0.1, 0.1, 0x8D8D99, q.x + nx * s, q.y + 0.08, q.z + nz * s, { ry: yaw, line: 0 }); }
-    if (i % 6 === 3 && u > 0.08 && u < 0.92) for (const s of [-0.62, 0.62]) tb.box(0.2, 2.4, 0.2, 0x6B4A33, p.x + nx * s, p.y - 1.25, p.z + nz * s, { line: 0.02 });
-  }
-  // a platform at each end (the main island one is part of the first stretch, Nature Isle's of the last)
-  const platform = (parent, at, label, flip) => { const pg = new T.THREE.Group(); pg.position.copy(at); pg.rotation.y = yaw + (flip ? Math.PI : 0); parent.add(pg); const pb = T.builder(pg);
-    pb.box(3.6, 0.28, 1.4, 0xD9CFBF, 0, -0.02, -1.4); pb.box(3.6, 0.06, 0.16, 0xFFC94A, 0, 0.14, -0.76, { line: 0 });
-    for (const x of [-1.5, 1.5]) pb.box(0.12, 2.0, 0.12, 0x8A5A3B, x, 1.0, -1.9, { line: 0.02 }); pb.box(3.8, 0.14, 1.5, 0x5DBA6B, 0, 2.05, -1.5, { line: 0.02 });
-    const s = T.isleSign(label, 2.6, 0.5); s.position.set(0, 2.55, -1.9); pg.add(s); return pg; };
-  platform(parts[0], A, 'TO NATURE ISLE', false); platform(parts[L3_N - 1], B, 'NATURE ISLE', false);   // on the square side of the track, where the path comes in
-  // the shuttle: a little green engine and one carriage
-  const train = new T.THREE.Group(); train.visible = false; T.scene.add(train); const kb = T.builder(train);
-  kb.box(1.6, 0.8, 1.0, 0x3E9B5C, 0.9, 0.6, 0); kb.box(0.7, 0.7, 1.0, 0x3E9B5C, 0.35, 1.3, 0); kb.box(0.8, 0.1, 1.1, 0x2E2A4F, 0.35, 1.7, 0); kb.cyl(0.12, 0.16, 0.45, 0x2E2A4F, 1.45, 1.2, 0, { seg: 8 });
-  kb.box(1.8, 0.75, 1.0, 0xFFC94A, -1.2, 0.58, 0); kb.box(1.9, 0.1, 1.1, 0xEF5B4C, -1.2, 1.0, 0); for (const x of [-1.7, -0.7]) kb.box(0.4, 0.3, 1.02, 0xBFE6F5, x, 0.7, 0, { line: 0.01 });
-  for (const x of [-1.8, -0.6, 0.4, 1.4]) for (const z of [-0.5, 0.5]) kb.cyl(0.2, 0.2, 0.1, 0x2E2A4F, x, 0.2, z, { rx: Math.PI / 2, seg: 10, line: 0.01 });
-  LN = { curve, parts, train, t: 0, dir: 1, wait: 3, yaw };
-}
-export function showLine(k) { if (!LN) return; LN.parts.forEach((g, i) => g.visible = i < k); LN.train.visible = lineOpen(); }
+let LN = null;
+// the track: this island's leg of the Pebble Loop (railway.js), one stretch per finished place; the loop's one train runs on it
+function buildLine() { LN = RW.leg('EA', L3_N); }
+export function showLine(k) { if (!LN) return; RW.show('EA', L3_N, k); }
 async function layStretch(i) {
-  const g = LN && LN.parts[i]; if (!g || g.visible) return; const mid = LN.curve.getPointAt((i + 0.5) / L3_N);
-  await T.fly(mid.clone().add(V(-6, 13, 18)), mid.clone(), 1400);
-  const kids = g.children.slice(); kids.forEach(m => m.visible = false); g.visible = true; sfx('hammer');
-  const per = Math.max(1, Math.ceil(kids.length / 20)); for (let k = 0; k < kids.length; k += per) { for (let j = k; j < k + per && j < kids.length; j++) kids[j].visible = true; if (k % (per * 5) === 0) sfx('build'); await wait(55); }
-  await wait(400);
-}
-function trainTick(dt) {
-  if (!LN || !LN.train.visible) return;
-  if (LN.wait > 0) LN.wait -= dt; else { LN.t += LN.dir * dt / 11; if (LN.t >= 1 || LN.t <= 0) { LN.t = Math.max(0, Math.min(1, LN.t)); LN.dir *= -1; LN.wait = 5; } }
-  const e = LN.t * LN.t * (3 - 2 * LN.t), p = LN.curve.getPointAt(e); LN.train.position.copy(p); LN.train.rotation.y = LN.yaw + (LN.dir < 0 ? Math.PI : 0);
+  if (!LN || !LN.parts[i] || LN.parts[i].visible) return; const mid = RW.midOf('EA', L3_N, i);
+  await T.fly(mid.clone().add(V(-6, 13, 18)), mid.clone(), 1400); await RW.lay('EA', L3_N, i, wait, sfx);
 }
 
 let TMP = null;
 function tick(t, dt) {
-  TMP = TMP || V(0, 0, 0); trainTick(dt);
+  TMP = TMP || V(0, 0, 0);
   const I = ISLES.nature, cam = T.camera, near = I.group.visible && cam && cam.position.distanceTo(I.group.localToWorld(V(SQ[0], 0, SQ[1]))) < 52;
   for (const id in O) {
     const o = O[id];
@@ -282,8 +253,8 @@ export async function showPending(hooks) {
   }
   if (!s.open && placesDone() >= L3_N) {
     s.open = 1; HOME.awardKey('greenhouse'); save(); showLine(L3_N); giveCoins(20);
-    const e = LN.curve.getPointAt(1); await T.fly(e.clone().add(V(10, 10, 16)), e.clone(), 1600); sfx('fanfare'); confetti(innerWidth / 2, innerHeight / 3, 90);
-    await talk('mayor', 'The little train runs to Nature Isle! Bell Tower, Duck Dock, Shape Garden: everyone can visit now.');
+    RW.refresh(); const e = RW.stationPoint('E'); await T.fly(e.clone().add(V(10, 10, 16)), e.clone(), 1600); sfx('fanfare'); confetti(innerWidth / 2, innerHeight / 3, 90);
+    await talk('mayor', 'The train runs to Nature Isle now! Bell Tower, Duck Dock, Shape Garden: everyone can visit.');
     await talk('mayor', 'Here is the Nature Isle key! It opens the Greenhouse in your Lighthouse. And 20 coins!'); talkEnd();
   }
   await overview(1200); hooks.hud(true);
