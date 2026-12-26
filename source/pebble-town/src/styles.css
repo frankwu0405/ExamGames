@@ -870,3 +870,29 @@ body.home-in .home-room{display:block}
 @media (max-width:1100px){.ex-items.cols4{grid-template-columns:repeat(3,1fr)}}
 @media (max-width:900px){.ex-items.cols3,.ex-items.cols4{grid-template-columns:repeat(2,1fr)}.ex-pic{font-size:44px}}
 @media (max-width:520px){.ex-items.cols2,.ex-items.cols3,.ex-items.cols4{grid-template-columns:1fr}.ex-meta{grid-template-columns:1fr}.ex-ins{flex-wrap:wrap}}
+/* printable papers page (print-papers.js) */
+body.pp-body{overflow:auto!important;background:#EEE9DC;height:auto!important}
+body.pp-body .stage{position:static!important;display:block;padding:16px;overflow:visible;height:auto}
+.pp-bar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;max-width:900px;margin:0 auto 16px;font-family:var(--read)}
+.pp-bar b{font-family:var(--display);font-size:24px}
+.pp-out{display:flex;flex-direction:column;align-items:center;gap:18px}
+.pp-line{display:inline-block;border-bottom:2px solid #1F1D33;height:1.2em;vertical-align:bottom}
+.pp-say{font-size:14px;opacity:.7;font-style:italic}
+.pp-write{min-height:46px}.pp-fill{display:inline-block;min-width:180px}
+.pp-key,.pp-tips{background:#fff;width:min(900px,100%);padding:24px 30px;font-family:var(--read);color:#1F1D33;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+.pp-key h2,.pp-tips h2{font-family:var(--display);margin:0 0 10px}
+.pp-ksec{margin:10px 0;break-inside:avoid}.pp-ksec>b span{font-weight:400}.pp-ksec ol{margin:4px 0 0 18px;padding:0;columns:2;column-gap:28px;font-size:16px}
+.pp-read{color:#2E5AAC}
+.pp-tips h3{margin:14px 0 4px;font-family:var(--display);font-size:22px}.pp-tips p{margin:4px 0;font-size:17px;line-height:1.45}.pp-how{font-style:italic}
+@media print{
+  @page{size:A4;margin:12mm}
+  body.pp-body{background:#fff}
+  .pp-bar{display:none}
+  body.pp-body .stage{padding:0}
+  .pp-out{display:block}
+  .pp-break{break-before:page;page-break-before:always;height:0}
+  .ex-paper,.pp-key,.pp-tips{box-shadow:none!important;width:100%!important;padding:0!important;font-size:15px}
+  .ex-sec{break-inside:avoid-page}
+  .ex-item.pic{border-color:#999}
+  .ex-chip{background:#fff!important}
+}

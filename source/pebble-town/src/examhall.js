@@ -395,3 +395,4 @@ T.examFill = () => { if (!paper) return; for (const sec of paper.secs) for (cons
   if (s.b) s.el.value = s.b[0]; if (s.pair) s.el.forEach((e, i) => e.value = s.pair[i]); if (s.c) { s.sel = new Set([].concat(s.ans)); }
   if (s.o) { s.built = []; } } };
 T.examMark = () => mark();
+T.examPaper = () => paper;   // the print page reads the paper and its answers
