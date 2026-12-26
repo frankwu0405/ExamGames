@@ -31,19 +31,21 @@ export function lookAlikes(w) {
 }
 
 // ---------------------------------------------------------------- the drills on each island: { id, name, sub, make() -> [prompt, options, answer, sayIt?] }
-const wordLessons = [...new Set(FINAL_SPELL.map(s => s.L))].sort((a, b) => a - b);
 function spellQ(s) { const wrong = shuffle(lookAlikes(s.w)).slice(0, 2); if (wrong.length < 2) return null;
   return [`${s.pic ? s.pic + ' ' : ''}Which spelling is right?${s.ctx ? '\n' + s.ctx.replace('___', '_____') : ''}`, shuffle([s.w, ...wrong]), s.w, s.w]; }
 function vocabQ(v, pool) { const others = shuffle(pool.filter(x => x.w !== v.w).map(x => x.w)).filter((w, i, a) => a.indexOf(w) === i).slice(0, 2); if (others.length < 2) return null;
   return [v.t.replace('___', '_____'), shuffle([v.w, ...others]), v.w]; }
-const DRILLS = {
-  word: wordLessons.map(L => ({ id: 'w' + L, name: `Lesson ${L}`, sub: 'Spelling and key words', make: () => {
+// built on first use: these modules import each other, so the island data may not be ready when this file first runs
+let _drills = null;
+const makeDrills = () => ({
+  word: [...new Set(FINAL_SPELL.map(s => s.L))].sort((a, b) => a - b).map(L => ({ id: 'w' + L, name: `Lesson ${L}`, sub: 'Spelling and key words', make: () => {
     const sp = FINAL_SPELL.filter(s => s.L === L), vo = FINAL_VOCAB.filter(v => v.L === L), pool = vo.length >= 3 ? vo : FINAL_VOCAB;
     const qs = [...sp.map(spellQ), ...sp.map(spellQ), ...vo.map(v => vocabQ(v, pool))].filter(Boolean); return spread(qs); } })),
   grammar: GHOMES.map(G => ({ id: 'g' + G.L, name: `Lesson ${G.L}`, sub: G.blurb || G.sign, make: () => spread([...G.items, ...G.items].map(it => [it[0], shuffle(it[1].slice()), it[2]])) })),
   number: NUMBER.map(P => ({ id: 'n' + P.id, name: P.name, sub: P.blurb, make: () => { const seen = new Set(), out = []; for (let k = 0; k < 200 && out.length < 40; k++) { const it = P.gen(); const key = it[0] + it[2]; if (!seen.has(key)) { seen.add(key); out.push([it[0], shuffle(it[1].slice()), it[2]]); } } return out; } })),
   nature: NATURE.map(P => ({ id: 's' + P.id, name: P.name, sub: P.blurb, make: () => spread([...P.items, ...P.items].map(it => [it[0], shuffle(it[1].slice()), it[2]])) })),
-};
+});
+const DRILLS = new Proxy({}, { get: (t, k) => (_drills || (_drills = makeDrills()))[k], has: (t, k) => k in (_drills || (_drills = makeDrills())), ownKeys: () => Reflect.ownKeys(_drills || (_drills = makeDrills())), getOwnPropertyDescriptor: (t, k) => ({ enumerable: true, configurable: true, value: (_drills || (_drills = makeDrills()))[k] }) });
 // the same question never comes twice in a row
 const spread = list => { const a = shuffle(list); for (let i = 1; i < a.length; i++) if (a[i][0] === a[i - 1][0]) { const j = a.findIndex((x, k) => k > i && x[0] !== a[i - 1][0]); if (j > 0) [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const rec = key => { const D = S.drills = S.drills || {}; const r = D[key] = D[key] || { best: {} }; r.best = r.best || {}; return r; };
