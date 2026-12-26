@@ -49,7 +49,8 @@ function tipsSheet() {
     h('p', { class: 'pp-how' }, 'Mark each paper with its key, then look at the sections she lost points on and go over the tips for them. In the game, each island’s Town Hall has a 2-minute drill for the same lesson.'),
     ...Object.entries(TIPS).map(([id, list]) => h('div', { class: 'pp-tsec' }, h('h3', {}, NAMES[id]), ...list.map(([t, d]) => h('p', {}, h('b', {}, t + ': '), d)))));
 }
-window.addEventListener('DOMContentLoaded', () => {
+window.addEventListener('DOMContentLoaded', () => { try { build(); } catch (e) { document.body.append(h('pre', { style: { background: '#fff', padding: '12px' } }, 'Could not build the papers: ' + (e && e.stack || e))); } });
+function build() {
   S.name = '';
   const stage = h('div', { class: 'stage' }); document.body.append(stage); document.body.classList.add('pp-body'); document.documentElement.style.overflow = 'auto'; document.documentElement.style.height = 'auto';
   const ui = { stage, bg: null, setTitle() {}, clear: () => { stage.innerHTML = ''; }, home() {}, leave() {} };
@@ -64,4 +65,4 @@ window.addEventListener('DOMContentLoaded', () => {
   keys.forEach(k => { out.append(h('div', { class: 'pp-break' }), k); });
   out.append(h('div', { class: 'pp-break' }), tipsSheet());
   stage.append(bar, out);
-});
+}
