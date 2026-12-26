@@ -6888,7 +6888,7 @@ const WALK = (() => {
     const c = HUB.ctl(), fx = -Math.cos(c.yaw), fz = -Math.sin(c.yaw); // camera looks from yaw toward the avatar
     let vx = fx * mz + -fz * mx, vz = fz * mz + fx * mx, L = Math.hypot(vx, vz);
     if (L > .08) target = null; else if (target) { vx = target.x - pos.x; vz = target.z - pos.z; L = Math.hypot(vx, vz); if (L < .5) { target = null; L = 0; } }
-    const want = L > .08 ? 7.5 * Math.min(1, L) : 0; speed += (want - speed) * Math.min(1, dt * 10);
+    const want = L > .08 ? 7.5 * (typeof GEAR !== 'undefined' && GEAR.homeRiding() ? 1.7 : 1) * Math.min(1, L) : 0; speed += (want - speed) * Math.min(1, dt * 10);
     if (L > .08) { vx /= L; vz /= L; pos.x += vx * speed * dt; pos.z += vz * speed * dt; const a = Math.atan2(vx, vz); face += Math.atan2(Math.sin(a - face), Math.cos(a - face)) * Math.min(1, dt * 12); }
     blkT -= dt; if (blkT <= 0) { blkT = 1; blk = blockers(); }
     for (const [x, z, r] of blk) { const dx = pos.x - x, dz = pos.z - z, d = Math.hypot(dx, dz) || 1e-3; if (d < r) { pos.x = x + dx / d * r; pos.z = z + dz / d * r; if (target) target = null; } }
@@ -6898,7 +6898,7 @@ const WALK = (() => {
     else if (n) cur = n;
     const lab = cur && cur.lab; if (lab !== lastLab) { if (lastLab) delete lastLab.dataset.near; if (lab) lab.dataset.near = '1'; lastLab = lab; }
   }
-  function pose(t, dt) { TAPRING.tick(dt, target); av.position.copy(pos); av.rotation.y = face; poseCadet(cad, t, dt, speed); }
+  function pose(t, dt) { TAPRING.tick(dt, target); av.position.copy(pos); av.rotation.y = face; poseCadet(cad, t, dt, speed); if (typeof GEAR !== 'undefined') GEAR.homePose(av, cad, pos, face, t, dt, speed); }
   const look = new T.Vector3();
   function camFn(dt) {
     const c = HUB.ctl(), cam = HUB.cam(); c.pitch = Math.max(.16, Math.min(.95, c.pitch)); const dist = c.wdist || 11;
@@ -7602,13 +7602,13 @@ function bankKeys(pre, filter = () => true, n = 6) {
 }
 function bankQ(key) {
   const [pre, n] = String(key || '').split(':'), it = FQB[pre] && FQB[pre][+n]; if (!it) return null;
-  const rec = GM.data().it[GM.idOf(it)], before = !MC_ONLY && !!(rec && rec.r >= 1);
-  const v = GM.variant(it, it.s === 'Vocab' && before && Math.random() < .8), esc2 = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  const rec = GM.data().it[GM.idOf(it)], before = !MC_ONLY && (HARD_ONLY || !!(rec && rec.r >= 1));
+  const v = GM.variant(it, (HARD_ONLY && !MC_ONLY) || (it.s === 'Vocab' && before && Math.random() < .8)), esc2 = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;');
   const ans = Array.isArray(v.a) ? v.a.join(' ') : v.k === 'gap' ? v.w : v.a, topic = GM.TOPICS[it.tp] || FIN_NAMES[it.tp] || it.s;
   const fig = v.fig && typeof FIG_SCI !== 'undefined' && FIG_SCI[v.fig] ? FIG_SCI[v.fig] : '';
   const base = { sec: it.s === 'Vocab' ? 'Vocabulary' : it.s, key, kind: `${topic} · ${GM.RUNG_NAME[GM.rungOf(v.k)]}`, q: esc2(v.q).replace(/_{3,}/, '<span class="gap">&nbsp;</span>') + fig,
     label: (typeof v.q === 'string' ? v.q : '') + (ans ? ' → ' + ans : ''), why: v.why || v.hint, clue: v.hint, gm: { it, v } };
-  if (it.s === 'Reading' && v === it && v.k === 'choice' && before && v.a.split(' ').length >= 4 && Math.random() < .6)
+  if (it.s === 'Reading' && v === it && v.k === 'choice' && before && v.a.split(' ').length >= 4 && (HARD_ONLY || Math.random() < .6))
     return { ...base, kind: `${topic} · Write it`, t: 'jtype', kw: keyWords(v.a), a: v.a, q: base.q + '<span class="w-ex">Answer in a full sentence.</span>' };
   if (v.k === 'choice') return { ...base, o: shuffle(v.o.slice()), a: v.a };
   if (v.k === 'tf') return { ...base, o: ['True', 'False'], a: v.a };
@@ -7755,6 +7755,7 @@ const wordsNow = (L = 'all') => WORDS.filter(v => v.L <= WORDS_NOW && (L === 'al
 /* meaning, using and writing the word: wr = type it into the class sentence, ty = listen and spell */
 const WORD_KINDS = ['df', 'mn', 'fit', 'use', 'wr', 'ty'];
 let MC_ONLY = false; // set while a flight or an easy retry needs a tap-the-answer question
+let HARD_ONLY = false; // set during a Charge Run or a ride trail: typed words and written answers
 const wordKeys = (L = 'all', kinds = WORD_KINDS) => wordsNow(L).flatMap(v => kinds.map(k => `w:${k}:${v.w}`));
 /* wrong spellings that look like real slips (drop, swap, double, vowel mix-up) */
 function slips(w) {
@@ -7766,6 +7767,7 @@ function slips(w) {
 function wordQ(key) {
   let [, k, w] = key.split(':'); const v = WORDS.find(x => x.w === w); if (!v) return null;
   if (!MC_ONLY && (k === 'mn' || k === 'fit') && boxOf(key) >= 1) k = 'wr'; // chose it right before: now write it
+  if (HARD_ONLY && !MC_ONLY) { if (['mn', 'fit', 'df', 'use'].includes(k)) k = 'wr'; else if (k === 'sp') k = 'ty'; }
   const mates = shuffle(WORDS.filter(x => x !== v && x.L === v.L)).concat(shuffle(WORDS.filter(x => x.L !== v.L && x.L <= WORDS_NOW)));
   const gap = esc(v.s).replace('___', '<span class="gap">&nbsp;</span>'), inUse = esc(v.ex).replace(new RegExp('\\b' + v.a + '\\b', 'i'), m => `<b>${m}</b>`);
   const base = { sec: 'Vocabulary', key, gen: null, wq: 1 }, lesson = `Lesson ${v.L}`;
@@ -8245,8 +8247,8 @@ const COLONY = (() => {
       crystals: [[-26, 6], [24, 10], [-30, -14], [31, 2], [-4, -33], [33, -28], [-22, 28], [2, 30]],
       stones: [[-26, -8], [26, -2], [0, -12]], stoneName: 'Sentence Stone',
       keys: pool => englishKeys(pool), q: k => englishQ(k), flightPool: 'flight', name: 'LEXI',
-      look: { sky: ['1.,.97,.90', '.52,.68,.93', '.99,.95,.88'], fog: 0xf3ecdd, hemi: [0xfffaf0, 0x8a8fb6, .78], sun: [0xfff0d6, 1.3, [34, 52, 18]],
-        ground: [0xf7f0dc, 0xfbf7ea, 0xefe6cc, 0xe4dac0, 0x2a2f5c], water: 0x2a3a9a, mist: 0xffffff, home: 0xffd2a0, deco: [], paper: true },
+      look: { sky: ['.055,.31,.385', '.32,.80,.88', '.03,.16,.26'], fog: 0x0e4f62, fogR: [16, 118], hemi: [0xa8f0ff, 0x0a3a48, .95], sun: [0xc8f8ff, 1.15, [8, 70, 14]],
+        ground: [0xd8c79a, 0xe8d8aa, 0xbfb08a, 0x6a8a80, 0x0e3444], water: 0x05283a, mist: 0x6fd0e0, home: 0xdffcff, deco: [], sea: true, amp: 2.6 },
     },
     /* Planet Fable: reading. A storybook land at dusk; every Journeys story has a landmark. Two stories build each part. */
     fable: {
@@ -8261,8 +8263,8 @@ const COLONY = (() => {
       crystals: [[27, 9], [-31, -10], [31, -12], [-4, -35], [-28, -28], [22, 26], [-4, 29], [33, -31]],
       stones: [[25, -1], [-26, 0], [1, -13]], stoneName: 'Story Stone',
       keys: pool => readingKeys(pool), q: k => bankQ(k), flightPool: 'flight',
-      look: { sky: ['1.,.80,.58', '.20,.18,.46', '.98,.66,.52'], fog: 0xb898b8, hemi: [0xffd8b8, 0x3a2a5a, .72], sun: [0xffb070, 1.45, [-44, 26, 30]],
-        ground: [0x4f7a3a, 0x8aa04a, 0xe0a24a, 0x7a5a8a, 0xe8c890], water: 0x1f6a7a, mist: 0xe8b8c8, home: 0x9fd4ff, deco: [], story: true, amp: 3.2 },
+      look: { sky: ['.61,.565,.74', '.16,.17,.40', '.66,.58,.78'], fog: 0x9c90bc, fogR: [20, 128], hemi: [0xd8c8ff, 0x2a3a2a, .78], sun: [0xffcfa0, 1.25, [-44, 26, 30]],
+        ground: [0x3a6a36, 0x4f8040, 0x86a868, 0x6a5a7a, 0xb8c890], water: 0x1f5a6a, mist: 0xd8d0f0, home: 0xfff4d8, deco: ['n_tree_pine', 'n_tree_oak', 'n_bush_large', 'n_tree_fat', 'n_mushroom_red', 'n_bush_large'], story: true, forest: true, amp: 3.2 },
     },
     /* Planet Dynamo: science. A sunny canyon full of machines: forces push and pull, energy turns the wheels. */
     dynamo: {
@@ -8277,8 +8279,8 @@ const COLONY = (() => {
       crystals: [[-26, 17], [25, 14], [31, -12], [-33, -1], [2, -35], [29, -29], [-12, 29], [14, 29]],
       stones: [[23, 6], [-9, -27], [-10, 19]], stoneName: 'Data Stone',
       keys: pool => scienceKeys(pool), q: k => bankQ(k), flightPool: 'flight',
-      look: { sky: ['.98,.94,.74', '.18,.52,.86', '1.,.90,.70'], fog: 0xf0d6a8, hemi: [0xfff2d8, 0x8a4a3a, .7], sun: [0xfff2d0, 1.55, [26, 64, -20]],
-        ground: [0xd8844a, 0xe8b070, 0xf4dcae, 0x9a4a32, 0xe8d0a0], water: 0x2ac0c8, mist: 0xfff0d8, home: 0xb8a8ff, deco: [], canyon: true, amp: 4.2 },
+      look: { sky: ['.78,.47,.31', '.46,.22,.20', '.80,.52,.36'], fog: 0xc8784e, fogR: [40, 180], hemi: [0xffd8c0, 0x5a2414, .74], sun: [0xfff0d8, 1.5, [26, 64, -20]],
+        ground: [0xb24a28, 0xc8683a, 0xe09a64, 0x7a2a18, 0xd8a878], water: 0x2ac0c8, mist: 0xe0905a, home: 0x9fd4ff, deco: [], canyon: true, mars: true, amp: 4.2 },
     },
     /* Planet Syntax: grammar. Each unit of the book builds one part of the colony; sentences hold the colony together. */
     syntax: {
@@ -8350,6 +8352,122 @@ const COLONY = (() => {
     // the planet's name, typed in keycaps by the landing pad
     NAME.split('').forEach((ch, i) => { const b = letterBlock(ch, [0xfbf8ee, 0xffd23f, 0xfbf8ee, 0xff9fb2, 0xfbf8ee, 0x9fd4ff][i % 6], 1.9); const x = -4 - NAME.length * 1.1 + i * 2.2, z = 16; b.position.set(x, hgt(x, z) + .7, z); b.rotation.y = .1 * (i - 2.5); b.castShadow = true; deco.add(b); });
   }
+  /* Planet Lexi, under the sea: kelp forests, coral in letter shapes, fish schools, jellyfish, bubbles and light from the surface */
+  function seaWorld(scene, deco, floaters, hgt, free, r, lake) {
+    const { M, put, spot, box, cyl, ball } = kitOf(scene, deco, hgt, free, r);
+    const CORAL = [0xff7a9a, 0xff9a4a, 0xb07aff, 0xffd24a, 0xff5a6a, 0x5ae8c8].map(c => M(c, { roughness: .75, flatShading: true }));
+    // branching coral and brain coral, baked into the floor
+    const branch = (g, x, y, z, len, rad, m, depth) => { const c = cyl(rad * .7, rad, len, m, 6); c.position.set(x, y + len / 2, z); g.add(c);
+      const tip = ball(rad * .9, m, 6); tip.position.set(x, y + len, z); g.add(tip);
+      if (depth > 0) for (let k = 0; k < 2 + (r() * 2 | 0); k++) { const a = r() * 6.283, d = .25 + r() * .35, sub = new T.Group(); sub.position.set(x, y + len * (.55 + r() * .35), z); sub.rotation.set(Math.cos(a) * .7, 0, Math.sin(a) * .7); g.add(sub); branch(sub, 0, 0, 0, len * (.5 + r() * .25), rad * .65, m, depth - 1); } };
+    for (let i = 0; i < 26; i++) { const p = spot(2.5, 10, 54); if (!p) continue; const g = new T.Group(), m = CORAL[i % CORAL.length];
+      if (i % 3 === 0) { const b = new T.Mesh(new T.IcosahedronGeometry(.9 + r() * .9, 1), m); b.scale.y = .6; b.position.y = .3; g.add(b); }
+      else if (i % 3 === 1) { for (let k = 0; k < 5; k++) { const t = cyl(.22, .28, 1 + r() * 2.2, m, 8); const a = k / 5 * 6.283; t.position.set(Math.cos(a) * .45, t.geometry.parameters.height / 2, Math.sin(a) * .45); g.add(t); } }
+      else branch(g, 0, 0, 0, 1.4 + r(), .22, m, 2);
+      g.scale.setScalar(1 + r() * .9); g.rotation.y = r() * 6; put(g, p[0], p[1], -.1); }
+    // coral letters: vocab words, tumbled and grown over
+    { const LET = 'GLORIOUS FEAST STUDIO PROOF GENUINE TRIUMPH SOURCE ANCIENT'.replace(/ /g, ''), cols = [0xff9ab0, 0xffb37a, 0xc9a8ff, 0x7ae8d0, 0xffe07a];
+      for (let i = 0; i < 18; i++) { const p = spot(3, 14, 50); if (!p) continue; const sz = 1.4 + r() * 1.6, b = letterBlock(LET[i % LET.length], cols[i % cols.length], sz);
+        b.position.set(p[0], hgt(p[0], p[1]) + sz * .3, p[1]); b.rotation.set((r() - .5) * .6, r() * 6, (r() - .5) * .6); b.castShadow = true; deco.add(b);
+        for (let k = 0; k < 4; k++) { const bn = ball(.12 + r() * .14, CORAL[(i + k) % CORAL.length], 6); bn.position.set(p[0] + (r() - .5) * sz, hgt(p[0], p[1]) + sz * (.4 + r() * .4), p[1] + (r() - .5) * sz); deco.add(bn); } } }
+    // giant clams with a glowing pearl
+    for (let i = 0; i < 4; i++) { const p = spot(4, 16, 46); if (!p) continue; const g = new T.Group(), sh = M(0x8ad8e8, { roughness: .5, flatShading: true });
+      const lo = new T.Mesh(new T.SphereGeometry(1.4, 12, 6, 0, 6.283, Math.PI / 2, Math.PI / 2), sh); lo.position.y = .5; g.add(lo);
+      const hi = new T.Mesh(new T.SphereGeometry(1.4, 12, 6, 0, 6.283, 0, Math.PI / 2), sh); hi.position.set(0, .55, -.9); hi.rotation.x = -.9; g.add(hi);
+      const pearl = ball(.38, M(0xfff6f0, { emissive: 0xffe8f4, emissiveIntensity: .9, roughness: .1 }), 14); pearl.position.y = .75; g.add(pearl);
+      g.rotation.y = r() * 6; put(g, p[0], p[1], -.2); const gl = RU.sprite(0xfff0ff, 3, .5); gl.position.set(p[0], hgt(p[0], p[1]) + .9, p[1]); scene.add(gl); const ph = r() * 6; floaters.push({ fn: t => { gl.material.opacity = .3 + .25 * Math.sin(t * 1.6 + ph); } }); }
+    // kelp: tall ribbons that sway in the current
+    const kelpM = M(0x5a8a2a, { roughness: .7, side: T.DoubleSide, emissive: 0x0a2a08, emissiveIntensity: .4 }), kelpM2 = M(0x7aa83a, { roughness: .7, side: T.DoubleSide });
+    for (let i = 0; i < 34; i++) { const p = spot(2, 12, 56); if (!p) continue; const H = 5 + r() * 6, g = new T.Group(); g.position.set(p[0], hgt(p[0], p[1]), p[1]); g.rotation.y = r() * 6;
+      const lo = box(.55, H / 2, .06, i % 2 ? kelpM : kelpM2); lo.position.y = H / 4; g.add(lo); const top = new T.Group(); top.position.y = H / 2; g.add(top); const hi = box(.45, H / 2, .05, i % 2 ? kelpM : kelpM2); hi.position.y = H / 4; top.add(hi);
+      for (let k = 0; k < 3; k++) { const bl = ball(.16, M(0x9ac83a), 6); bl.position.set(.3, H / 2 * (k / 3), 0); top.add(bl); }
+      scene.add(g); const ph = r() * 6, amp = .08 + r() * .08; floaters.push({ fn: t => { g.rotation.z = Math.sin(t * .8 + ph) * amp; top.rotation.z = Math.sin(t * .8 + ph - .8) * amp * 2.2; g.rotation.x = Math.sin(t * .6 + ph * 2) * amp * .6; } }); }
+    // fish schools circling the reef
+    const fishG = new T.SphereGeometry(.3, 8, 6), finG = new T.ConeGeometry(.22, .4, 4);
+    for (let s = 0; s < 7; s++) { const col = [0xffb02a, 0x4adfff, 0xff6ab0, 0xfff07a, 0x8affc8, 0xc8a0ff, 0xff8a4a][s], m = new T.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: .35, roughness: .4 }), grp = new T.Group(); scene.add(grp); const fish = [];
+      for (let k = 0; k < 9; k++) { const f = new T.Group(), b = new T.Mesh(fishG, m); b.scale.set(.55, .8, 1.3); f.add(b); const tl = new T.Mesh(finG, m); tl.rotation.x = -Math.PI / 2; tl.position.z = -.55; tl.scale.x = .3; f.add(tl);
+        f.position.set((r() - .5) * 3, (r() - .5) * 1.6, (r() - .5) * 3); grp.add(f); fish.push({ f, tl, ph: r() * 6 }); }
+      const R = 10 + r() * 30, y = 3 + r() * 7, sp = (r() < .5 ? -1 : 1) * (.12 + r() * .1), cx = (r() - .5) * 12, cz = (r() - .5) * 12; let a = r() * 6.283;
+      floaters.push({ fn: (t, dt) => { a += dt * sp; grp.position.set(cx + Math.cos(a) * R, y + Math.sin(t * .5 + s) * 1.2, cz + Math.sin(a) * R); grp.rotation.y = -a + (sp > 0 ? Math.PI : 0); fish.forEach(o => { o.tl.rotation.y = Math.sin(t * 9 + o.ph) * .5; o.f.position.y += Math.sin(t * 2 + o.ph) * .004; }); } }); }
+    // glowing jellyfish drifting up and down
+    for (let i = 0; i < 9; i++) { const col = [0xff9ae8, 0x9ae8ff, 0xd8a8ff][i % 3], g = new T.Group();
+      const bell = new T.Mesh(new T.SphereGeometry(.7, 14, 8, 0, 6.283, 0, Math.PI / 2), new T.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: .8, transparent: true, opacity: .55, roughness: .2, side: T.DoubleSide, depthWrite: false })); g.add(bell);
+      for (let k = 0; k < 5; k++) { const tn = cyl(.03, .01, 1.6 + r(), new T.MeshBasicMaterial({ color: col, transparent: true, opacity: .5 }), 4); const a = k / 5 * 6.283; tn.position.set(Math.cos(a) * .35, -.8, Math.sin(a) * .35); g.add(tn); }
+      const sp = RU.sprite(col, 2.6, .4); g.add(sp); const a = r() * 6.283, rr = 10 + r() * 36, x = Math.cos(a) * rr, z = Math.sin(a) * rr, y0 = hgt(x, z) + 5 + r() * 6; g.position.set(x, y0, z); scene.add(g); const ph = r() * 6;
+      floaters.push({ fn: t => { const k = Math.sin(t * 1.4 + ph); g.position.y = y0 + Math.sin(t * .35 + ph) * 1.6; bell.scale.set(1 + k * .08, 1 - k * .12, 1 + k * .08); g.position.x = x + Math.sin(t * .2 + ph) * 1.5; } }); }
+    // bubbles rising and specks drifting in the light
+    { const N = 260, pos = new Float32Array(N * 3), sp = []; for (let i = 0; i < N; i++) { const a = r() * 6.283, rr = 4 + r() * 50; pos.set([Math.cos(a) * rr, r() * 24, Math.sin(a) * rr], i * 3); sp.push(.6 + r() * 1.6); }
+      const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.BufferAttribute(pos, 3));
+      const pts = new T.Points(geo, new T.PointsMaterial({ color: 0xdff8ff, size: .35, map: RU.glowTex(), transparent: true, opacity: .8, depthWrite: false, blending: T.AdditiveBlending })); scene.add(pts);
+      floaters.push({ fn: (t, dt) => { for (let i = 0; i < N; i++) { let y = pos[i * 3 + 1] + sp[i] * dt; if (y > 26) y = 0; pos[i * 3 + 1] = y; pos[i * 3] += Math.sin(t * 2 + i) * dt * .15; } geo.attributes.position.needsUpdate = true; } }); }
+    // light from the surface, falling in slanted shafts
+    const rayM = new T.MeshBasicMaterial({ color: 0xbff8ff, transparent: true, opacity: .07, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide, fog: false });
+    for (let i = 0; i < 7; i++) { const ray = new T.Mesh(new T.CylinderGeometry(1.2, 4.5, 46, 12, 1, true), rayM), a = r() * 6.283, rr = 6 + r() * 34; ray.position.set(Math.cos(a) * rr, 20, Math.sin(a) * rr); ray.rotation.z = .18; ray.rotation.x = .1; scene.add(ray);
+      const ph = r() * 6; floaters.push({ fn: t => { ray.material.opacity = .05 + .03 * Math.sin(t * .4 + ph); ray.rotation.z = .18 + Math.sin(t * .15 + ph) * .05; } }); }
+    // a wild manta glides high over the reef
+    if (typeof GEAR !== 'undefined') { const w = GEAR.model('manta'); w.g.scale.setScalar(2.2); scene.add(w.g); let a = 0; floaters.push({ fn: (t, dt) => { a += dt * .07; w.g.position.set(Math.cos(a) * 34, 15 + Math.sin(t * .4) * 2, Math.sin(a) * 34); w.g.rotation.y = -a; w.tick(t, dt, 3); } }); }
+    nameBlocks(deco, hgt, 'LEXI', [0xff9ab0, 0x7ae8d0, 0xffe07a, 0xc9a8ff]);
+  }
+  /* Planet Fable, the misty forest: tall trees, giant glowing mushrooms, lanterns and fog lying low between the trunks */
+  function forestExtras(scene, deco, floaters, hgt, free, r) {
+    const { M, put, spot, box, cyl, ball } = kitOf(scene, deco, hgt, free, r);
+    const TREES = ['n_tree_pine', 'n_tree_oak', 'n_tree_fat', 'n_tree_pine'];
+    for (let i = 0; i < 44; i++) { const p = spot(3, 14, 58, 80); if (!p) continue; const m = ASSET.get(TREES[i % 4], { size: 4 + r() * 4 }); m.position.set(p[0], hgt(p[0], p[1]) - .05, p[1]); m.rotation.y = r() * 6; deco.add(m); }
+    const stem = M(0xf4ead2, { roughness: .9 }), CAPS = [[0x6a4ad8, 0x9a7aff], [0xd84a8a, 0xff8ac8], [0x2a8ab8, 0x6ae0ff], [0xd8603a, 0xffb06a]];
+    for (let i = 0; i < 16; i++) { const p = spot(3, 12, 52); if (!p) continue; const [c, e] = CAPS[i % CAPS.length], H = 2 + r() * 3.5, g = new T.Group();
+      const st = cyl(.25 + H * .06, .4 + H * .08, H, stem, 10); st.position.y = H / 2; st.rotation.z = (r() - .5) * .2; g.add(st);
+      const cap = new T.Mesh(new T.SphereGeometry(.9 + H * .35, 18, 10, 0, 6.283, 0, Math.PI / 2), new T.MeshStandardMaterial({ color: c, emissive: e, emissiveIntensity: .45, roughness: .5 })); cap.scale.y = .6; cap.position.y = H; g.add(cap);
+      for (let k = 0; k < 6; k++) { const a = r() * 6.283, d = r() * .7, sp = ball(.12 + r() * .1, M(0xfff8e0, { emissive: 0xfff0c0, emissiveIntensity: .8 }), 6); sp.position.set(Math.cos(a) * d * (.9 + H * .35), H + .35 * (1 - d) * (.9 + H * .35) * .6, Math.sin(a) * d * (.9 + H * .35)); g.add(sp); }
+      put(g, p[0], p[1]); const gl = RU.sprite(e, 4 + H, .22); gl.position.set(p[0], hgt(p[0], p[1]) + H + .3, p[1]); scene.add(gl); const ph = r() * 6; floaters.push({ fn: t => { gl.material.opacity = .14 + .1 * Math.sin(t * 1.2 + ph); } }); }
+    // fairy rings of little toadstools
+    for (let i = 0; i < 4; i++) { const p = spot(4, 14, 46); if (!p) continue; const g = new T.Group(), n = 9;
+      for (let k = 0; k < n; k++) { const a = k / n * 6.283, t = new T.Group(); const s2 = cyl(.07, .09, .5, stem, 6); s2.position.y = .25; t.add(s2); const c2 = new T.Mesh(new T.SphereGeometry(.28, 10, 6, 0, 6.283, 0, Math.PI / 2), M(0xe8423a)); c2.position.y = .5; t.add(c2); t.position.set(Math.cos(a) * 2.2, 0, Math.sin(a) * 2.2); g.add(t); }
+      put(g, p[0], p[1]); }
+    // lanterns on crooked posts
+    for (let i = 0; i < 12; i++) { const p = spot(3, 10, 46); if (!p) continue; const g = new T.Group(), wood = M(0x4a3a2a); const post = cyl(.1, .14, 3, wood, 6); post.position.y = 1.5; post.rotation.z = (r() - .5) * .15; g.add(post);
+      const arm = box(.9, .1, .1, wood); arm.position.set(.4, 2.9, 0); g.add(arm); const lan = box(.42, .55, .42, M(0xffd88a, { emissive: 0xffb050, emissiveIntensity: 1.4 })); lan.position.set(.8, 2.45, 0); g.add(lan);
+      g.rotation.y = r() * 6; put(g, p[0], p[1]); const gl = RU.sprite(0xffc070, 3.4, .55), a = g.rotation.y; gl.position.set(p[0] + Math.cos(a) * .8, hgt(p[0], p[1]) + 2.45, p[1] - Math.sin(a) * .8); scene.add(gl); const ph = r() * 6; floaters.push({ fn: t => { gl.material.opacity = .4 + .15 * Math.sin(t * 3 + ph) + .05 * Math.sin(t * 11 + ph); } }); }
+    // low fog drifting between the trunks
+    for (let i = 0; i < 18; i++) { const a = r() * 6.283, rr = 8 + r() * 46, x = Math.cos(a) * rr, z = Math.sin(a) * rr, sp = RU.sprite(0xe8e0ff, 16 + r() * 14, .28); sp.material.blending = T.NormalBlending; sp.position.set(x, hgt(x, z) + 1.2 + r() * 1.5, z); scene.add(sp);
+      const ph = r() * 6, v = .3 + r() * .4; floaters.push({ fn: t => { sp.position.x = x + Math.sin(t * .05 * v + ph) * 6; sp.material.opacity = .2 + .08 * Math.sin(t * .3 + ph); } }); }
+    // a wild moon moth circles the treetops
+    if (typeof GEAR !== 'undefined') { const w = GEAR.model('moth'); w.g.scale.setScalar(1.7); scene.add(w.g); let a = 1; floaters.push({ fn: (t, dt) => { a -= dt * .09; w.g.position.set(Math.cos(a) * 28, 13 + Math.sin(t * .6) * 1.5, Math.sin(a) * 28); w.g.rotation.y = -a + Math.PI; w.tick(t, dt, 3); } }); }
+  }
+  /* Planet Dynamo, the red planet: lava vents, rock spires, craters, dust blowing in the wind, two small moons */
+  function marsExtras(scene, deco, floaters, hgt, free, r) {
+    const { M, put, spot, box, cyl, ball } = kitOf(scene, deco, hgt, free, r);
+    const ROCK = [0x8a3a22, 0xa84a2a, 0x6a2a1a].map(c => M(c, { roughness: .95, flatShading: true }));
+    // lava vents: dark mounds with a glowing mouth, smoke and sparks
+    for (let i = 0; i < 6; i++) { const p = spot(5, 16, 50); if (!p) continue; const g = new T.Group();
+      const mound = new T.Mesh(new T.CylinderGeometry(.9, 2.6, 1.5, 9), M(0x3a1a12, { roughness: .9, flatShading: true })); mound.position.y = .6; g.add(mound);
+      const mouth = new T.Mesh(new T.CircleGeometry(.85, 12), new T.MeshStandardMaterial({ color: 0x331008, emissive: 0xff5a1a, emissiveIntensity: 1.6 })); mouth.rotation.x = -Math.PI / 2; mouth.position.y = 1.36; g.add(mouth);
+      for (let k = 0; k < 5; k++) { const cr = box(.12, .03, 1.6 + r(), new T.MeshStandardMaterial({ color: 0x331008, emissive: 0xff6a1a, emissiveIntensity: 1.2 })); const a = k / 5 * 6.283; cr.position.set(Math.cos(a) * 2.1, .12, Math.sin(a) * 2.1); cr.rotation.y = -a + Math.PI / 2; g.add(cr); }
+      put(g, p[0], p[1]); const y0 = hgt(p[0], p[1]) + 1.4, glow = RU.sprite(0xff6a2a, 6, .5); glow.position.set(p[0], y0, p[1]); scene.add(glow);
+      const puffs = []; for (let k = 0; k < 6; k++) { const s = RU.sprite(0x6a5a5a, 3, .3); s.material.blending = T.NormalBlending; scene.add(s); puffs.push({ s, k: k / 6 }); }
+      const ph = r() * 6; floaters.push({ fn: (t, dt) => { glow.material.opacity = .4 + .2 * Math.sin(t * 3 + ph) + .1 * Math.sin(t * 13 + ph); puffs.forEach(o => { o.k = (o.k + dt * .12) % 1; o.s.position.set(p[0] + Math.sin(o.k * 6 + ph) * .6 + o.k * 3, y0 + o.k * 9, p[1] + o.k * 1.5); o.s.scale.setScalar(2 + o.k * 7); o.s.material.opacity = .32 * (1 - o.k); }); } }); }
+    // rock spires and stacked hoodoos
+    for (let i = 0; i < 10; i++) { const p = spot(4, 18, 56); if (!p) continue; const g = new T.Group(); let y = 0; const n = 3 + (r() * 4 | 0);
+      for (let k = 0; k < n; k++) { const s = 1.6 - k * .18 + r() * .3, hh = .9 + r() * .8, b = new T.Mesh(new T.CylinderGeometry(s * .8, s, hh, 7), ROCK[(i + k) % 3]); b.position.y = y + hh / 2; b.rotation.y = r() * 3; g.add(b); y += hh * .92; }
+      const capR = new T.Mesh(new T.DodecahedronGeometry(.9 + r() * .5, 0), ROCK[i % 3]); capR.scale.y = .5; capR.position.y = y + .2; g.add(capR); put(g, p[0], p[1], -.2); }
+    // craters
+    for (let i = 0; i < 6; i++) { const p = spot(5, 14, 52); if (!p) continue; const m = ASSET.get(i % 2 ? 'k_crater' : 'k_craterLarge', { size: 3 + r() * 3 }); m.position.set(p[0], hgt(p[0], p[1]) - .1, p[1]); m.rotation.y = r() * 6; deco.add(m); }
+    // dust blowing across the plain
+    { const N = 320, pos = new Float32Array(N * 3), sp = []; for (let i = 0; i < N; i++) { pos.set([(r() - .5) * 110, .3 + r() * 7, (r() - .5) * 110], i * 3); sp.push(4 + r() * 6); }
+      const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.BufferAttribute(pos, 3));
+      const pts = new T.Points(geo, new T.PointsMaterial({ color: 0xf0b080, size: .3, map: RU.glowTex(), transparent: true, opacity: .7, depthWrite: false })); scene.add(pts);
+      floaters.push({ fn: (t, dt) => { const gust = 1 + .6 * Math.sin(t * .3); for (let i = 0; i < N; i++) { let x = pos[i * 3] + sp[i] * gust * dt; if (x > 55) x = -55; pos[i * 3] = x; pos[i * 3 + 2] += Math.sin(t + i) * dt * .3; } geo.attributes.position.needsUpdate = true; } }); }
+    for (let i = 0; i < 9; i++) { const s = RU.sprite(0xd88a5a, 26 + r() * 24, .22); s.material.blending = T.NormalBlending; const z = (r() - .5) * 90, y = 3 + r() * 8; scene.add(s); let x = (r() - .5) * 140; const v = 3 + r() * 3;
+      floaters.push({ fn: (t, dt) => { x += v * dt; if (x > 75) x = -75; s.position.set(x, y, z); s.material.opacity = .16 + .08 * Math.sin(t * .4 + i); } }); }
+    // two small moons in the pink sky
+    [[0xfff0e0, 14, [120, 120, -260]], [0xffd8c0, 8, [-200, 90, -210]]].forEach(([c, s, p]) => { const m = RU.sprite(c, s, .9); m.material.blending = T.NormalBlending; m.material.fog = false; m.position.set(...p); scene.add(m); });
+    // a wild rock crawler trundles round the canyon
+    if (typeof GEAR !== 'undefined') { const w = GEAR.model('crawler'); w.g.scale.setScalar(1.2); scene.add(w.g); let a = 2; floaters.push({ fn: (t, dt) => { a += dt * .05; const x = Math.cos(a) * 40, z = Math.sin(a) * 40; w.g.position.set(x, hgt(x, z), z); w.g.rotation.y = -a; w.tick(t, dt, 2); } }); }
+  }
+  /* each world colours its buildings a little, so the colonies don't look alike */
+  const TINT = { lexi: [0x4ad8c8, .3], fable: [0x8a6ad8, .22], dynamo: [0xd8603a, .3] };
+  const _tm = new Map();
+  function tintSite(g, id) { const tn = TINT[id]; if (!tn) return; const c = new T.Color(tn[0]);
+    g.traverse(o => { if (!o.isMesh || !o.material || Array.isArray(o.material)) return; const key = o.material.uuid + id; let m = _tm.get(key); if (!m) { m = o.material.clone(); if (m.color) m.color.lerp(c, tn[1]); _tm.set(key, m); } o.material = m; }); }
   /* shared bits for the hand-built worlds */
   function kitOf(scene, deco, hgt, free, r) {
     const M = (c, o = {}) => new T.MeshStandardMaterial(Object.assign({ color: c, roughness: .6 }, o));
@@ -8505,6 +8623,9 @@ const COLONY = (() => {
   const flightQ = id => { const D = def(id); return questionFor(D, D.flightPool, true, null, D.flightKinds); };
 
   let C = null; // the open colony
+  /* the Charge Station on each planet that charges one Underworld upgrade */
+  const STN = { lexi: [-6, 4], fable: [-6, 4], dynamo: [-5, 2] };
+  const today = () => { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
   const coarse = () => { try { return matchMedia('(pointer:coarse)').matches || 'ontouchstart' in window; } catch (e) { return false; } };
 
   /* ---------- scenery ---------- */
@@ -8514,7 +8635,7 @@ const COLONY = (() => {
     const skyM = new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, fog: false, vertexShader: 'varying vec3 vp;void main(){vp=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
       fragmentShader: `varying vec3 vp;void main(){float y=vp.y;vec3 c=mix(vec3(${Lk.sky[0]}),vec3(${Lk.sky[1]}),smoothstep(0.,.75,y));c=mix(vec3(${Lk.sky[2]}),c,smoothstep(-.2,.05,y));gl_FragColor=vec4(c,1.);}` });
     const sky = new T.Mesh(new T.SphereGeometry(600, 32, 16), skyM); sky.renderOrder = -10; scene.add(sky);
-    scene.fog = new T.Fog(Lk.fog, 90, 260);
+    scene.fog = new T.Fog(Lk.fog, ...(Lk.fogR || [90, 260])); _tm.clear();
     scene.add(new T.HemisphereLight(...Lk.hemi));
     const sun = new T.DirectionalLight(Lk.sun[0], Lk.sun[1]); sun.position.set(...Lk.sun[2]); sun.castShadow = QUAL.level >= 1; sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left: -48, right: 48, top: 48, bottom: -48, near: 5, far: 160 }); sun.shadow.bias = -.0008; sun.shadow.autoUpdate = false; sun.shadow.needsUpdate = true; scene.add(sun);
     // ground: rolling mossy plain with a lake, falling away into mist at the edges
@@ -8529,10 +8650,10 @@ const COLONY = (() => {
       for (let k = 0; k < 900; k++) { x2.fillStyle = `rgba(120,100,60,${Math.random() * .05})`; x2.fillRect(Math.random() * 256, Math.random() * 256, 2, 2); }
       gmap = new T.CanvasTexture(cv); gmap.wrapS = gmap.wrapT = T.RepeatWrapping; gmap.repeat.set(10, 10); gmap.anisotropy = 4; gmap.encoding = T.sRGBEncoding; }
     const ground = new T.Mesh(g, new T.MeshStandardMaterial({ vertexColors: true, roughness: .95, map: gmap })); ground.receiveShadow = true; ground.userData.ground = 1; scene.add(ground);
-    const water = new T.Mesh(new T.CircleGeometry(lake[2] + 1, 40), new T.MeshStandardMaterial({ color: Lk.water, roughness: Lk.paper ? .12 : .08, metalness: Lk.paper ? 0 : .15, transparent: true, opacity: Lk.paper ? .97 : .88 })); water.rotation.x = -Math.PI / 2; water.position.set(lake[0], -.35, lake[1]); scene.add(water);
+    const water = new T.Mesh(new T.CircleGeometry(lake[2] + 1, 40), new T.MeshStandardMaterial({ color: Lk.water, roughness: Lk.paper ? .12 : .08, metalness: Lk.paper ? 0 : .15, transparent: true, opacity: Lk.paper ? .97 : .88, emissive: Lk.sea ? 0x062a3a : 0x000000 })); water.rotation.x = -Math.PI / 2; water.position.set(lake[0], -.35, lake[1]); scene.add(water);
     // decoration: trees, bushes and rocks from the kit, merged into a few meshes
     const deco = new T.Group(); scene.add(deco); const r = RU.rng(7);
-    const free = (x, z, pad = 6) => avail(D).every(b => Math.hypot(x - b.at[0], z - b.at[1]) > pad + 3) && Math.hypot(x - lake[0], z - lake[1]) > lake[2] + 3 && Math.hypot(x - 4, z - 13) > 6 && Math.hypot(x + 5, z - 15) > 9 && [...D.crystals, ...D.stones].every(q => Math.hypot(x - q[0], z - q[1]) > 3.5);
+    const SP = STN[id] || [999, 999], free = (x, z, pad = 6) => Math.hypot(x - SP[0], z - SP[1]) > pad + 2 && avail(D).every(b => Math.hypot(x - b.at[0], z - b.at[1]) > pad + 3) && Math.hypot(x - lake[0], z - lake[1]) > lake[2] + 3 && Math.hypot(x - 4, z - 13) > 6 && Math.hypot(x + 5, z - 15) > 9 && [...D.crystals, ...D.stones].every(q => Math.hypot(x - q[0], z - q[1]) > 3.5);
     for (let i = 0, n = 0; Lk.deco.length && i < 46 && n < 600; n++) { const a = r() * 6.283, rr = 12 + r() * (AREA + 8), x = Math.cos(a) * rr, z = Math.sin(a) * rr; if (!free(x, z)) continue;
       const k = Lk.deco[i % Lk.deco.length], s = k.includes('tree') ? 2.4 + r() * 2.2 : k.includes('rock_large') ? 2 + r() * 2 : .8 + r() * .8;
       const m = ASSET.get(k, { size: s }); m.position.set(x, hgt(x, z) - .05, z); m.rotation.y = r() * 6; deco.add(m); i++; }
@@ -8546,8 +8667,11 @@ const COLONY = (() => {
       // the planet's name spelled in blocks by the landing pad
       'LEXI'.split('').forEach((ch, i) => { const b = letterBlock(ch, [0xffd23f, 0xff8fb8, 0x7affc8, 0x9fd4ff][i], 2.2); const x = -13 + i * 2.5, z = 15; b.position.set(x, hgt(x, z) + .8, z); b.rotation.y = .15 * (i - 1.5); b.castShadow = true; deco.add(b); }); }
     if (Lk.paper) notebookWorld(scene, deco, floaters, hgt, free, r, lake, D.name);
+    if (Lk.sea) seaWorld(scene, deco, floaters, hgt, free, r, lake);
     if (Lk.story) storyWorld(scene, deco, floaters, hgt, free, r, lake);
+    if (Lk.forest) forestExtras(scene, deco, floaters, hgt, free, r);
     if (Lk.canyon) dynamoWorld(scene, deco, floaters, hgt, free, r, lake);
+    if (Lk.mars) marsExtras(scene, deco, floaters, hgt, free, r);
     bakeStatic(deco);
     // mist puffs drifting over the plain
     const mist = []; for (let i = 0; i < 10; i++) { const a = i / 10 * 6.283 + r(), rr = 95 + r() * 30, sp = RU.sprite(Lk.mist, 50 + r() * 30, .55); sp.material.blending = T.NormalBlending; sp.position.set(Math.cos(a) * rr, 14 + r() * 14, Math.sin(a) * rr); scene.add(sp); mist.push(sp); }
@@ -8639,14 +8763,14 @@ const COLONY = (() => {
     D.stones.forEach(([x, z], i) => { const g = new T.Group(), y = W.hgt(x, z); g.position.set(x, y, z); const st = new T.Mesh(new T.BoxGeometry(1.4, 2.8, .7), std(0x6a7488, { roughness: .9 })); st.position.y = 1.4; st.rotation.y = .3 * i; g.add(st);
       const screen = new T.Mesh(new T.PlaneGeometry(1, 1.2), new T.MeshStandardMaterial({ color: 0x111122, emissive: 0xffffff, emissiveMap: qTex(), emissiveIntensity: 1.4 })); screen.position.set(0, 1.7, .36); screen.rotation.y = .3 * i; g.add(screen); g.traverse(o => { if (o.isMesh) o.castShadow = true; }); scene.add(g); C.stones.push({ g, screen, x, z, done: false }); });
     // residents already living here
-    for (let i = 0; i < c.residents; i++) addResident(i, true);
-    buildUI(); bindInput(); resize();
+    spawnStation(); buildUI(); rideSetup(); bindInput(); resize();
+    for (let i = 0; i < c.residents; i++) addResident(i, true); // after the UI exists: each resident has a speech bubble in it
     bike.root.position.set(bikeAt.x, bikeAt.y + 40, bikeAt.z); me.g.visible = false;
     C.last = performance.now(); C.raf = requestAnimationFrame(frame);
     window.__colony = { get C() { return C; }, tick, frameOnce: () => gl.render(scene, cam), build: id => startBuild(avail(D).find(b => b.id === id)), to: (x, z) => C.pos.set(x, 0, z) };
   }
   function spawnSite(b) {
-    const W = C.W, c = C.c, y = W.hgt(b.at[0], b.at[1]), M = model(typeOf(b)); M.g.position.set(b.at[0], y, b.at[1]); C.scene.add(M.g);
+    const W = C.W, c = C.c, y = W.hgt(b.at[0], b.at[1]), M = model(typeOf(b)); M.g.position.set(b.at[0], y, b.at[1]); tintSite(M.g, C.id); C.scene.add(M.g);
     const stage = c.built[b.id] ? 3 : (c.stage[b.id] || 0); M.st.forEach((s, i) => { s.visible = i < stage; s.scale.setScalar(1); });
     const bp = blueprint(b); bp.g.position.copy(M.g.position); C.scene.add(bp.g); bp.g.visible = !c.built[b.id];
     C.sites[b.id] = { b, M, bp, stage };
@@ -8678,12 +8802,14 @@ const COLONY = (() => {
       stick.addEventListener('pointerdown', e => { s.id = e.pointerId; const r = stick.getBoundingClientRect(); s.ox = r.left + r.width / 2; s.oy = r.top + r.height / 2; stick.setPointerCapture(e.pointerId); mv(e); });
       const mv = e => { if (e.pointerId !== s.id) return; let dx = e.clientX - s.ox, dy = e.clientY - s.oy; const L = Math.hypot(dx, dy), m = 52; if (L > m) { dx *= m / L; dy *= m / L; } s.x = dx / m; s.y = -dy / m; knob.style.transform = `translate(${dx}px,${dy}px)`; };
       stick.addEventListener('pointermove', mv); const end = e => { if (e.pointerId !== s.id) return; s.id = null; s.x = s.y = 0; knob.style.transform = ''; }; stick.addEventListener('pointerup', end); stick.addEventListener('pointercancel', end); }
-    document.body.append(root); C.ui = { root, gemsEl, goal, prog, act, label, stick, viewB }; setView(C.view, true); refreshUI();
+    GEAR.addCss(); const rideB = h('button', { class: 'dock-btn co-ride hidden', onclick: () => { SFX.tap(); mount(!C.riding); } }, h('span', { class: 'dock-ic' }, ''), h('small', {}, '')), trailEl = h('div', { class: 'co-trail hidden' });
+    root.append(rideB, trailEl);
+    document.body.append(root); C.ui = { root, gemsEl, goal, prog, act, label, stick, viewB, rideB, trailEl }; setView(C.view, true); refreshUI();
   }
   function refreshUI() {
     const ui = C.ui, n = builtCount(C.id), next = nextBuild(C.id); ui.gemsEl.textContent = S.gems || 0;
     ui.prog.innerHTML = `🏗️ <b>${n}</b>/${total(C.id)}` + (C.c.residents ? ` · 👩‍🚀 <b>${C.c.residents}</b>` : '');
-    ui.goal.innerHTML = ''; ui.goal.append(next ? h('span', {}, h('i', {}, next.ic), h('b', {}, `Next: ${next.name}`), h('em', {}, `${next.cost}💎` + ((S.gems || 0) < next.cost && !C.c.paid[next.id] ? ` · collect ${next.cost - (S.gems || 0)} more` : ''))) : h('span', {}, h('i', {}, '🌟'), h('b', {}, C.c.residents ? 'Colony complete! Tune up buildings for 💎' : 'Welcome the residents!')));
+    ui.goal.innerHTML = ''; ui.goal.append(next ? h('span', {}, h('i', {}, next.ic), h('b', {}, `Next: ${next.name}`), h('em', {}, `${next.cost}💎` + ((S.gems || 0) < next.cost && !C.c.paid[next.id] ? ` · collect ${next.cost - (S.gems || 0)} more` : ''))) : h('span', {}, h('i', {}, '🌟'), h('b', {}, !C.c.residents ? 'Welcome the residents!' : C.stn ? (GEAR.has(C.stn.U.id) ? 'Colony complete! Your ' + C.stn.U.name + ' is charged ✓' : 'Colony complete! Visit the Charge Station ⚡') : 'Colony complete!')));
   }
   function comm(text, ms = 4200) { bolt(text, { ms }); }
   /* sky view: see the whole colony from above and tap things; walk view: be the cadet */
@@ -8692,7 +8818,7 @@ const COLONY = (() => {
     document.body.classList.toggle('co-sky', v === 'sky'); C.target = null;
     if (!quiet) comm(v === 'sky' ? 'Sky view! Tap a building, a crystal or a stone.' : 'Walk view! Walk up to things and press the yellow button.', 3500);
   }
-  const tapList = () => [C.W.ground, ...Object.values(C.sites).map(s => s.M.g), ...Object.values(C.sites).map(s => s.bp.g), ...C.crystals.filter(q => !q.taken).map(q => q.m), ...C.stones.map(q => q.g), C.bike.root];
+  const tapList = () => [C.W.ground, ...Object.values(C.sites).map(s => s.M.g), ...Object.values(C.sites).map(s => s.bp.g), ...C.crystals.filter(q => !q.taken).map(q => q.m), ...C.stones.map(q => q.g), C.bike.root, ...(C.stn ? [C.stn.g] : [])];
   function skyTap(x, y) {
     mv2.set(x / innerWidth * 2 - 1, -y / innerHeight * 2 + 1); ray.setFromCamera(mv2, C.cam); const hit = ray.intersectObjects(tapList(), true)[0]; if (!hit) return;
     const a = nearest(hit.point.x, hit.point.z, 2.5); if (a) { SFX.tap(); a.run(); } else { C.target = V3(hit.point.x, 0, hit.point.z); SFX.tap(); }
@@ -8703,11 +8829,12 @@ const COLONY = (() => {
     let best = null, bd = 1e9; const add = (x, z, r, a) => { const d = Math.hypot(px - x, pz - z) - r; if (d < bd) { bd = d; best = a; } };
     add(C.bikeAt.x, C.bikeAt.z, 1.8, { ic: '🏍', label: 'Fly home', run: leave });
     const next = nextBuild(C.id);
-    for (const b of avail(C.D)) { const s = C.sites[b.id]; if (C.c.built[b.id]) { add(b.at[0], b.at[1], 4.6, C.tuned && C.tuned.has(b.id) ? { ic: b.ic, label: b.name, run: () => comm(b.says) } : { ic: '🔧', label: `Tune up ${b.name} · 💎`, run: () => tuneUp(b) }); continue; }
+    for (const b of avail(C.D)) { const s = C.sites[b.id]; if (C.c.built[b.id]) { add(b.at[0], b.at[1], 4.6, { ic: b.ic, label: b.name, run: () => comm(b.says) }); continue; }
       if (b === next) add(b.at[0], b.at[1], 4.6, { ic: '🏗️', label: C.c.paid[b.id] ? `Keep building ${b.name}` : `Build ${b.name} · ${b.cost}💎`, run: () => startBuild(b) });
       else add(b.at[0], b.at[1], 4.6, { ic: '🔒', label: `${b.name} comes later`, run: () => comm(`First build the ${next ? next.name : 'others'}.`) }); }
     for (const q of C.crystals) if (!q.taken) add(q.x, q.z, 1.4, { ic: '💎', label: 'Collect crystals', run: () => collect(q) });
     for (const q of C.stones) if (!q.done) add(q.x, q.z, 1.2, { ic: '🪨', label: 'Data Stone · answer for 💎', run: () => stone(q) });
+    if (C.stn) add(C.stn.x, C.stn.z, 1.8, next ? { ic: '🔒', label: 'Charge Station', run: () => comm(`This is the Charge Station. Build all ${total(C.id)} buildings first, then it can charge your ${C.stn.U.ic} ${C.stn.U.name} for the Underworld!`, 6000) } : { ic: '⚡', label: GEAR.has(C.stn.U.id) ? 'Charge Station ✓' : 'Charge Station', run: stationMenu });
     if (homesBuilt() && !C.c.residents) add(C.D.builds[0].at[0], C.D.builds[0].at[1], 6, { ic: '👋', label: 'Call the residents', run: welcome });
     return bd < reach ? best : null;
   }
@@ -8753,6 +8880,117 @@ const COLONY = (() => {
     if (!C) return; C.mode = 'walk';
     if (site.stage >= 3) { if (document.body.contains(sh.el)) sh.el.remove(); C.sheet = null; finishBuild(b, mistakes); }
     else { comm(`The ${b.name} is waiting for you. Come back to finish it!`); }
+  }
+  /* ---------- the Charge Station: one-time upgrades for the Underworld, the ride shop and the ride trail ---------- */
+  function spawnStation() {
+    const U = GEAR.upgOf(C.id), at = STN[C.id]; if (!U || !at) return; const [x, z] = at, y = C.W.hgt(x, z), g = new T.Group(); g.position.set(x, y, z);
+    const metal = std(0x3a4258, { metalness: .7, roughness: .35 }), lite = std(0xdfe4ec, { metalness: .6, roughness: .3 });
+    const base = new T.Mesh(new T.CylinderGeometry(1.5, 1.8, .45, 10), metal); base.position.y = .22; g.add(base);
+    const pil = new T.Mesh(new T.CylinderGeometry(.42, .6, 1.7, 10), lite); pil.position.y = 1.25; g.add(pil);
+    const cup = new T.Mesh(new T.CylinderGeometry(.85, .45, .35, 12), metal); cup.position.y = 2.2; g.add(cup);
+    const orbM = new T.MeshStandardMaterial({ color: U.col, emissive: U.col, emissiveIntensity: .2, roughness: .2, flatShading: true }), orb = new T.Mesh(new T.IcosahedronGeometry(.55, 0), orbM); orb.position.y = 3.1; g.add(orb);
+    const ringM = new T.MeshStandardMaterial({ color: U.col, emissive: U.col, emissiveIntensity: .4, roughness: .3 }), ring = new T.Mesh(new T.TorusGeometry(1.05, .07, 8, 30), ringM); ring.position.y = 3.1; g.add(ring);
+    const ring2 = new T.Mesh(new T.TorusGeometry(1.35, .05, 8, 30), ringM); ring2.position.y = 3.1; ring2.rotation.x = Math.PI / 2; g.add(ring2);
+    const halo = RU.sprite(U.col, 5, .3); halo.position.y = 3.1; g.add(halo);
+    for (let k = 0; k < 6; k++) { const a = k / 6 * 6.283, l = new T.Mesh(new T.BoxGeometry(.18, .12, .5), new T.MeshStandardMaterial({ color: U.col, emissive: U.col, emissiveIntensity: .8 })); l.position.set(Math.cos(a) * 1.55, .5, Math.sin(a) * 1.55); l.rotation.y = -a; g.add(l); }
+    g.traverse(o => { if (o.isMesh) o.castShadow = true; }); C.scene.add(g); C.stn = { g, orb, ring, ring2, halo, x, z, U, charge: 0 };
+  }
+  function stationTick(t, dt) {
+    const s = C.stn; if (!s) return; const on = GEAR.has(s.U.id), ready = !nextBuild(C.id), want = on ? 1 : ready ? .45 : .08;
+    s.charge = lerp(s.charge, Math.max(want, s.boost || 0), Math.min(1, dt * 3)); if (s.boost) s.boost = Math.max(0, s.boost - dt * .3);
+    s.orb.material.emissiveIntensity = .2 + s.charge * 1.6 + (on ? Math.sin(t * 4) * .25 : 0); s.ring.material.emissiveIntensity = .2 + s.charge * 1.2; s.halo.material.opacity = .1 + s.charge * .55;
+    s.orb.rotation.y += dt * (.4 + s.charge * 2.5); s.orb.position.y = 3.1 + Math.sin(t * 2) * .12; s.ring.rotation.x = Math.sin(t * .7) * .6; s.ring.rotation.y += dt * (.3 + s.charge * 2); s.ring2.rotation.z += dt * (.2 + s.charge * 1.5);
+  }
+  const chargeQ = () => { HARD_ONLY = true; try { let q = null; for (let i = 0; i < 10; i++) { q = questionFor(C.D, 'all', false, C.asked); if (q && (q.t || i >= 6)) break; } if (q) C.asked.add(q.key); return q; } finally { HARD_ONLY = false; } };
+  const stnState = () => { const g = GEAR.st(); return g.stn[C.id] || (g.stn[C.id] = { paid: 0, best: 0 }); };
+  const msg = (sh, ...kids) => { sh.hold.innerHTML = ''; sh.foot.innerHTML = ''; sh.hold.append(h('div', { class: 'stn-msg', style: { font: '600 18px var(--display)', lineHeight: '1.5', padding: '6px 4px' } }, ...kids)); };
+  const pick = (sh, btns) => Promise.race([sh.closed.then(() => null), new Promise(res => { sh.foot.innerHTML = ''; btns.filter(Boolean).forEach(([label, val, cls, off]) => { const b = h('button', { class: 'btn ' + (cls || 'orange'), disabled: !!off, onclick: () => res(val) }, label); sh.foot.append(b); }); })]);
+  async function stationMenu() {
+    if (C.sheet || C.mode !== 'walk') return; const s = C.stn, U = s.U, R = C.rideDef, st = stnState(), on = GEAR.has(U.id);
+    const sh = sheet(`⚡ Charge Station · ${U.ic} ${U.name}`, U.says);
+    const today0 = today(), trailDone = R && GEAR.st().trail[C.id] === today0, best = R && GEAR.st().tbest[C.id];
+    msg(sh, on ? h('p', {}, `✓ Your ${U.name} is charged. It works in every Underworld fight.`) : st.paid ? h('p', {}, `The Charge Run is ${GEAR.RUN_N} hard questions from every lesson on this planet. Get ${GEAR.RUN_PASS} right to charge it.` + (st.best ? ` Your best so far: ${st.best} of ${GEAR.RUN_N}.` : '')) : h('p', {}, `Switch the station on for ${GEAR.STATION_COST} 💎, once. Then do the Charge Run: ${GEAR.RUN_N} hard questions, and ${GEAR.RUN_PASS} right charges it.`),
+      R ? h('p', { style: { marginTop: '8px', color: '#556' } }, GEAR.owns(R.id) ? `${R.ic} Ride trail: ride through 5 gates and answer one question at each. +3 💎 for each right answer, once a day.` + (best ? ` Best time: ${best}s.` : '') : `${R.ic} The ${R.name} is for sale here: ${R.cost} 💎. It's faster than walking, and it unlocks the ride trail.`) : null);
+    const choice = await pick(sh, [
+      !on && !st.paid ? [`Switch on · ${GEAR.STATION_COST}💎`, 'pay', 'orange'] : null,
+      !on && st.paid ? ['⚡ Start the Charge Run', 'run', 'orange'] : null,
+      R && !GEAR.owns(R.id) ? [`Buy the ${R.name} · ${R.cost}💎`, 'buy', on || st.paid ? 'orange' : 'teal'] : null,
+      R && GEAR.owns(R.id) ? [trailDone ? 'Trail done today ✓' : `🏁 Ride trail`, 'trail', 'teal', trailDone] : null]);
+    if (!C || !document.body.contains(sh.el)) return;
+    sh.el.remove(); C.sheet = null;
+    if (choice === 'pay') { if ((S.gems || 0) < GEAR.STATION_COST) { SFX.no(); comm(`The station needs ${GEAR.STATION_COST} 💎 to switch on. You need ${GEAR.STATION_COST - (S.gems || 0)} more. Collect crystals and answer ${C.D.stoneName}s!`, 5000); return; } addGems(-GEAR.STATION_COST); st.paid = 1; save(); SND.play('coin', .5) || SFX.coin(); s.boost = .8; puff(V3(s.x, 3, s.z), U.col, 30); refreshUI(); comm('The station is on! Start the Charge Run when you are ready.', 4500); setTimeout(() => C && stationMenu(), 900); }
+    else if (choice === 'run') chargeRun();
+    else if (choice === 'buy') { if (!GEAR.buyRide(C.id)) { comm(`You need ${R.cost - (S.gems || 0)} more 💎.`); return; } bigToast(`${R.ic} The ${R.name} is yours!`); confetti(60); refreshUI(); mount(true); }
+    else if (choice === 'trail') trailStart();
+  }
+  async function chargeRun() {
+    if (C.sheet || C.mode !== 'walk') return; const s = C.stn, U = s.U, st = stnState(), N = GEAR.RUN_N, PASS = GEAR.RUN_PASS;
+    C.mode = 'build'; C.camOver = { x: s.x, z: s.z, dist: 15, pitch: .3 }; C.yaw = Math.atan2(C.pos.z - s.z, C.pos.x - s.x);
+    const sh = sheet(`⚡ Charge Run · ${U.ic} ${U.name}`, `Get ${PASS} of ${N} right. These are the hard kind: type the words, write the answers.`); const res = [], missed = [];
+    const drawDots = () => { sh.dots.innerHTML = ''; for (let i = 0; i < N; i++) sh.dots.append(h('i', { class: res[i] ? 'on' : '', style: res[i] === false ? { background: '#ff6a5a' } : {} })); }; drawDots();
+    while (res.length < N && C && document.body.contains(sh.el)) {
+      const q = chargeQ(), ok = await ask(sh, q); if (!C || !document.body.contains(sh.el)) break;
+      res.push(ok); if (!ok) missed.push(q); else { s.boost = Math.min(1, res.filter(Boolean).length / PASS); SFX.coin(); } drawDots(); save();
+      await waitBtn(sh, res.length < N ? 'Next ➜' : 'See my score ⚡');
+    }
+    if (!C) return; const right = res.filter(Boolean).length;
+    if (res.length < N) { C.mode = 'walk'; comm('The Charge Run only counts when you finish all 15. Try again any time!', 4500); return; }
+    st.best = Math.max(st.best || 0, right); save();
+    if (right >= PASS) { GEAR.give(U.id); s.boost = 1; puff(V3(s.x, 3.2, s.z), U.col, 70); SND.play('level_up', .6) || SFX.win(); bigToast(`${U.ic} ${U.name} charged!`);
+      msg(sh, h('p', {}, h('b', {}, `${right} of ${N}! `), `Your ${U.name} is charged for good. ${U.says}`)); await waitBtn(sh, 'Awesome! ✓'); }
+    else { msg(sh, h('p', {}, h('b', {}, `${right} of ${N}. `), `You need ${PASS} to charge it. Let's fix the ${missed.length} you missed first. These don't count, they're practice.`)); await waitBtn(sh, 'Fix them ➜');
+      for (let i = 0; i < missed.length && C && document.body.contains(sh.el); i++) { await ask(sh, missed[i]); if (!C || !document.body.contains(sh.el)) break; await waitBtn(sh, i < missed.length - 1 ? 'Next ➜' : 'Done ✓'); } }
+    if (!C) return; if (document.body.contains(sh.el)) sh.el.remove(); C.sheet = null; C.mode = 'walk'; refreshUI();
+    if (right < PASS) comm(`Charge Run: ${right} of ${N}. Your best is ${st.best}. Try again when you're ready!`, 5500); else comm(`${U.ic} The ${U.name} is ready. See you in the Underworld!`, 5000);
+  }
+  /* ---------- rides ---------- */
+  function rideSetup() { C.rideDef = GEAR.rideOf(C.id); C.riding = false; C.rideM = null; if (C.rideDef && GEAR.owns(C.rideDef.id) && GEAR.st().riding[C.id]) mount(true, true); else refreshRideBtn(); }
+  function mount(v, quiet) {
+    const R = C.rideDef; if (!R || !GEAR.owns(R.id)) return; if (v && !C.rideM) { C.rideM = GEAR.model(R.id); C.scene.add(C.rideM.g); }
+    C.riding = !!v; GEAR.st().riding[C.id] = C.riding ? 1 : 0; save(); if (!C.riding) GEAR.unsit(C.me); else if (C.me.g.visible) puff(C.pos.clone().add(V3(0, 1, 0)), 0xffffff, 20);
+    refreshRideBtn(); if (!quiet) comm(C.riding ? `${R.ic} Riding the ${R.name}! It's faster than walking. Tap the button again to get off.` : 'You hopped off.', 3500);
+  }
+  function refreshRideBtn() { const b = C.ui && C.ui.rideB, R = C.rideDef; if (!b || !R) return; b.firstChild.textContent = C.riding ? '🚶' : R.ic; b.lastChild.textContent = C.riding ? 'Get off' : 'Ride'; }
+  /* ---------- the ride trail: 5 gates around the colony, one hard question at each, once a day ---------- */
+  function trailSpots() {
+    const D = C.D, l = D.lake, out = [];
+    for (let i = 0; i < 5; i++) { const a0 = .7 + i / 5 * 6.283; let got = null;
+      for (let k = 0; k < 220 && !got; k++) { const a = a0 + ((k % 11) - 5) * .06, rr = 18 + ((k / 11) | 0) * 1.4, x = Math.cos(a) * rr, z = Math.sin(a) * rr;
+        if (avail(D).every(b => Math.hypot(x - b.at[0], z - b.at[1]) > 7.5) && Math.hypot(x - l[0], z - l[1]) > l[2] + 4 && Math.hypot(x - C.stn.x, z - C.stn.z) > 5 && Math.hypot(x - C.bikeAt.x, z - C.bikeAt.z) > 5) got = [x, z]; }
+      out.push(got || [Math.cos(a0) * 30, Math.sin(a0) * 30]); }
+    return out;
+  }
+  function trailStart() {
+    const R = C.rideDef; if (!R || !GEAR.owns(R.id) || C.trail) return; if (GEAR.st().trail[C.id] === today()) { comm('You raced the trail today. Come back tomorrow!'); return; }
+    if (!C.riding) mount(true, true); const col = C.stn.U.col;
+    const rings = trailSpots().map(([x, z], i) => { const g = new T.Group(), y = C.W.hgt(x, z); g.position.set(x, y + 2.6, z); g.rotation.y = Math.atan2(x, z) + Math.PI / 2;
+      const m = new T.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: .6, roughness: .3 }), tor = new T.Mesh(new T.TorusGeometry(2.3, .16, 8, 36), m); g.add(tor);
+      const glow = RU.sprite(col, 7, .25); g.add(glow); const num = new T.Sprite(new T.SpriteMaterial({ map: new T.CanvasTexture(RU.cv(64, 64, x2 => { x2.fillStyle = '#fff'; x2.font = 'bold 48px Arial'; x2.textAlign = 'center'; x2.textBaseline = 'middle'; x2.fillText(String(i + 1), 32, 36); })), transparent: true, depthWrite: false })); num.scale.setScalar(1.3); num.position.y = 3.2; g.add(num);
+      C.scene.add(g); return { g, m, x, z, done: false }; });
+    C.trail = { rings, i: 0, t: 0, right: 0, busy: false }; C.ui.trailEl.classList.remove('hidden');
+    comm(`🏁 Ride through the 5 glowing gates in order. Each gate asks one question, and every right answer is +3 💎. Go!`, 6000);
+  }
+  function trailTick(t, dt) {
+    const tr = C.trail; if (!tr) return; tr.rings.forEach((r, i) => { r.g.visible = !r.done; const on = i === tr.i; r.m.emissiveIntensity = on ? 1.1 + Math.sin(t * 6) * .5 : .25; r.g.children[1].material.opacity = on ? .5 : .12; r.g.position.y = C.W.hgt(r.x, r.z) + 2.6 + Math.sin(t * 1.5 + i) * .25; });
+    C.ui.trailEl.textContent = `🏁 Gate ${Math.min(5, tr.i + 1)} of 5 · ${tr.t.toFixed(1)}s · ${tr.right} right`;
+    if (tr.busy || C.mode !== 'walk' || C.sheet) return; tr.t += dt; const r = tr.rings[tr.i];
+    if (r && Math.hypot(C.pos.x - r.x, C.pos.z - r.z) < 2.8) trailGate();
+  }
+  async function trailGate() {
+    const tr = C.trail; tr.busy = true; const r = tr.rings[tr.i], sh = sheet(`🏁 Gate ${tr.i + 1} of 5`, 'Answer to open the gate. +3 💎 if it’s right.');
+    HARD_ONLY = true; let q; try { q = questionFor(C.D, 'all', false, C.asked); } finally { HARD_ONLY = false; } if (q) C.asked.add(q.key);
+    const ok = await ask(sh, q); if (!C || !C.trail) return;
+    if (!document.body.contains(sh.el)) { trailEnd(true); return; }
+    if (ok) { tr.right++; addGems(3); SFX.coin(); } r.done = true; puff(V3(r.x, C.W.hgt(r.x, r.z) + 2.6, r.z), ok ? 0x7affc8 : 0xffb84a, 30);
+    await waitBtn(sh, tr.i < 4 ? (ok ? '+3 💎 · Go! ➜' : 'Go! ➜') : 'Finish 🏁'); if (!C || !C.trail) return; if (document.body.contains(sh.el)) sh.el.remove(); C.sheet = null;
+    tr.i++; tr.busy = false; refreshUI(); if (tr.i >= 5) trailEnd(false);
+  }
+  function trailEnd(quit) {
+    const tr = C.trail; if (!tr) return; tr.rings.forEach(r => C.scene.remove(r.g)); C.trail = null; C.ui.trailEl.classList.add('hidden'); if (C.sheet) { C.sheet.remove(); C.sheet = null; }
+    if (quit) { comm('Trail stopped. You can start it again from the Charge Station today.', 4000); return; }
+    const g = GEAR.st(), secs = Math.round(tr.t); g.trail[C.id] = today(); const was = g.tbest[C.id]; if (!was || secs < was) g.tbest[C.id] = secs; save();
+    SND.play('level_up', .6) || SFX.win(); confetti(50); bigToast(`🏁 Trail done! ${tr.right} of 5 right · ${secs}s`);
+    comm(`${tr.right} of 5 right, +${tr.right * 3} 💎. ` + (!was ? `Your first time: ${secs} seconds.` : secs < was ? `New best time: ${secs} seconds!` : `Best time: ${was} seconds.`) + ' The trail opens again tomorrow.', 6500);
   }
   /* ---------- tune-ups: every trip, each built building asks 3 more questions from its own lessons (weak spots come up more) ---------- */
   async function tuneUp(b) {
@@ -8846,12 +9084,15 @@ const COLONY = (() => {
     let mx = 0, mz = 0; const K = C.keys; if (C.mode === 'walk' && !C.sheet) { if (K.KeyW || K.ArrowUp) mz += 1; if (K.KeyS || K.ArrowDown) mz -= 1; if (K.KeyA || K.ArrowLeft) mx -= 1; if (K.KeyD || K.ArrowRight) mx += 1; if (C.stick.id != null) { mx = C.stick.x; mz = C.stick.y; } }
     const fx = -Math.cos(C.yaw), fz = -Math.sin(C.yaw); let vx = fx * mz - fz * mx, vz = fz * mz + fx * mx, L = Math.hypot(vx, vz);
     if (L > .08) C.target = null; else if (C.target && C.mode === 'walk' && !C.sheet) { vx = C.target.x - C.pos.x; vz = C.target.z - C.pos.z; L = Math.hypot(vx, vz); if (L < .5) { C.target = null; L = 0; } } else L = 0;
-    C.speed = lerp(C.speed, L > .08 ? 7 * Math.min(1, L) : 0, Math.min(1, dt * 10));
+    C.speed = lerp(C.speed, L > .08 ? 7 * (C.riding && C.rideM ? C.rideM.speed : 1) * Math.min(1, L) : 0, Math.min(1, dt * 10));
     if (L > .08) { vx /= L; vz /= L; C.pos.x += vx * C.speed * dt; C.pos.z += vz * C.speed * dt; const a = Math.atan2(vx, vz); C.face += Math.atan2(Math.sin(a - C.face), Math.cos(a - C.face)) * Math.min(1, dt * 12); }
     for (const b of avail(C.D)) { const s = C.sites[b.id], r = s.stage > 0 || C.c.built[b.id] ? 4.4 : 0; if (!r) continue; const dx = C.pos.x - b.at[0], dz = C.pos.z - b.at[1], d = Math.hypot(dx, dz) || 1e-3; if (d < r) { C.pos.x = b.at[0] + dx / d * r; C.pos.z = b.at[1] + dz / d * r; } }
+    if (C.stn) { const dx = C.pos.x - C.stn.x, dz = C.pos.z - C.stn.z, d = Math.hypot(dx, dz) || 1e-3, r = C.riding ? 2.6 : 1.9; if (d < r) { C.pos.x = C.stn.x + dx / d * r; C.pos.z = C.stn.z + dz / d * r; } }
     { const l = C.D.lake, dx = C.pos.x - l[0], dz = C.pos.z - l[1], d = Math.hypot(dx, dz) || 1e-3; if (d < l[2]) { C.pos.x = l[0] + dx / d * l[2]; C.pos.z = l[1] + dz / d * l[2]; } }
     const d0 = Math.hypot(C.pos.x, C.pos.z); if (d0 > AREA) { C.pos.x *= AREA / d0; C.pos.z *= AREA / d0; C.target = null; }
     C.pos.y = W.hgt(C.pos.x, C.pos.z); TAPRING.tick(dt, C.target); C.me.g.position.copy(C.pos); C.me.g.rotation.y = C.face; poseCadet(C.me, t, dt, C.speed);
+    if (C.rideM) { const M = C.rideM; M.g.visible = C.riding && C.me.g.visible; if (M.g.visible) { M.g.position.set(C.pos.x, C.pos.y + M.hover, C.pos.z); M.g.rotation.y = C.face; M.tick(t, dt, C.speed); C.me.g.position.y = C.pos.y + M.hover + M.seat - .55 + M.g.children[0].position.y; GEAR.sit(C.me); } }
+    stationTick(t, dt); trailTick(t, dt);
     // buildings rising, blueprints breathing, crystals glinting
     for (const id in C.sites) { const s = C.sites[id]; if (s.anim) s.anim = s.anim.filter(a => { a.t = Math.min(1, a.t + dt * 1.6); const e = 1 + 2.7 * Math.pow(a.t - 1, 3) + 1.7 * Math.pow(a.t - 1, 2); a.s.scale.set(1, Math.max(.01, e), 1); return a.t < 1; });
       if (s.pop > 0) { s.pop = Math.max(0, s.pop - dt * 2.5); s.M.g.scale.setScalar(1 + Math.sin(s.pop * Math.PI) * .1); }
@@ -8872,16 +9113,16 @@ const COLONY = (() => {
     // action button + floating label
     const n = C.mode === 'walk' && !C.sheet && C.view === 'walk' ? nearest() : null, ui = C.ui;
     if ((n && n.label) !== (C.cur && C.cur.label)) { if (n) { ui.act.firstChild.textContent = n.ic; ui.act.lastChild.textContent = n.label; } } C.cur = n; ui.act.classList.toggle('hidden', !n);
-    if (ui.stick) ui.stick.classList.toggle('hidden', !!C.sheet || C.mode !== 'walk' || C.view === 'sky'); ui.viewB.classList.toggle('hidden', !!C.sheet || C.mode !== 'walk');
+    if (ui.stick) ui.stick.classList.toggle('hidden', !!C.sheet || C.mode !== 'walk' || C.view === 'sky'); ui.viewB.classList.toggle('hidden', !!C.sheet || C.mode !== 'walk'); ui.rideB.classList.toggle('hidden', !C.rideDef || !GEAR.owns(C.rideDef.id) || !!C.sheet || C.mode !== 'walk');
     const next = nextBuild(C.id); if (next && C.mode === 'walk' && !C.sheet) { const v = tA.set(next.at[0], W.hgt(next.at[0], next.at[1]) + 7, next.at[1]).project(C.cam); const vis = v.z < 1; ui.label.classList.toggle('hidden', !vis); if (vis) { ui.label.style.left = ((v.x + 1) / 2 * innerWidth) + 'px'; ui.label.style.top = ((1 - v.y) / 2 * innerHeight) + 'px'; ui.label.innerHTML = `${next.ic} <b>${next.name}</b><small>${C.c.paid[next.id] ? 'Keep building!' : next.cost + '💎'}</small>`; } } else ui.label.classList.add('hidden');
     ui.gemsEl.textContent = S.gems || 0;
   }
   function arrivalTalk() {
     const tr = C.trip, next = nextBuild(C.id);
     if (tr) bigToast(`🛬 Trip: +${tr.gems} 💎 · ${tr.right}/${tr.total} right`);
-    setTimeout(() => { if (!C) return; if (C.c.visits <= 1) comm(`Welcome to ${planetById(C.id).name}! ${C.view === 'sky' ? 'Tap' : 'Walk to'} the glowing blueprint to build the ${next.name}.`, 6500);
+    setTimeout(() => { if (!C) return; if (C.c.visits <= 1 && next) comm(`Welcome to ${planetById(C.id).name}! ${C.view === 'sky' ? 'Tap' : 'Walk to'} the glowing blueprint to build the ${next.name}.`, 6500);
       else if (next) comm(`Next: the ${next.name}. ${(S.gems || 0) < next.cost && !C.c.paid[next.id] ? `Collect crystals and answer ${C.D.stoneName}s for 💎.` : (C.view === 'sky' ? 'Tap' : 'Walk to') + ' the glowing blueprint!'}`, 6000);
-      else if (!C.c.residents) comm(`The homes are ready. ${C.view === 'sky' ? 'Tap' : 'Go to'} the landing pad and call the residents!`, 6000); else comm('Your colony is busy and happy! Tune up the buildings to keep them running.', 5000); }, 1600);
+      else if (!C.c.residents) comm(`The homes are ready. ${C.view === 'sky' ? 'Tap' : 'Go to'} the landing pad and call the residents!`, 6000); else if (C.stn && !GEAR.has(C.stn.U.id)) comm(`Your colony is busy and happy! Now the Charge Station by the landing pad can charge your ${C.stn.U.ic} ${C.stn.U.name} for the Underworld.`, 6500); else if (C.rideDef && !GEAR.owns(C.rideDef.id)) comm(`Your colony is busy and happy! The Charge Station sells a ${C.rideDef.ic} ${C.rideDef.name} for this planet.`, 6000); else if (C.rideDef) comm(`Your colony is busy and happy! Race the ${C.rideDef.name} trail at the Charge Station for 💎.`, 5500); else comm('Your colony is busy and happy!', 4500); }, 1600);
   }
   return { enter, nextBuild, builtCount, total, flightQ, DEFS, get C() { return C; } };
 })();
@@ -8891,9 +9132,9 @@ const COLONY = (() => {
    hoverbike shed he flies to new planets and builds colonies there.
    ========================================================= */
 const PLANETS = [
-  { id: 'lexi', name: 'Lexi', ic: '📖', subIc: '✏️', subject: 'English', topic: 'Vocab L8–15 · Grammar U6–10', col: ['#fffaf0', '#f3e3b8', '#3f5fb8'], spots: 'rgba(60,90,190,.35)', own: true, bands: ['#fffaf0', '#f0e2c0', '#7f9fe0'] },
-  { id: 'fable', name: 'Fable', ic: '📕', subIc: '📖', subject: 'Reading', topic: 'Journeys stories L8–15', col: ['#ffd9a8', '#c8743e', '#3a2a6a'], spots: 'rgba(60,30,90,.4)', own: true, bands: ['#ffe8c8', '#e0905a', '#6a4aa0'] },
-  { id: 'dynamo', name: 'Dynamo', ic: '⚙️', subIc: '🔬', subject: 'Science', topic: 'Forces & energy', col: ['#fff0b8', '#e8913a', '#8a3a24'], spots: 'rgba(40,150,170,.45)', own: true, bands: ['#fff4cc', '#f0a860', '#b8502c'] },
+  { id: 'lexi', name: 'Lexi', ic: '📖', subIc: '✏️', subject: 'English', topic: 'Vocab L8–15 · Grammar U6–10', col: ['#c8fbff', '#2fa6bc', '#0a3a5e'], spots: 'rgba(255,140,170,.45)', own: true, bands: ['#dffcff', '#5ac8d8', '#1a6a8a'] },
+  { id: 'fable', name: 'Fable', ic: '📕', subIc: '📖', subject: 'Reading', topic: 'Journeys stories L8–15', col: ['#e8e0ff', '#6a8a6a', '#2a2a5a'], spots: 'rgba(190,150,255,.45)', own: true, bands: ['#f0ecff', '#8aa88a', '#4a4a8a'] },
+  { id: 'dynamo', name: 'Dynamo', ic: '⚙️', subIc: '🔬', subject: 'Science', topic: 'Forces & energy', col: ['#ffd8b8', '#d0603a', '#6a2014'], spots: 'rgba(255,120,40,.5)', own: true, bands: ['#ffe2c8', '#e0784a', '#8a2a18'] },
   { id: 'nimbus', name: 'Nimbus', ic: '☁️', subIc: '🔬', subject: 'Science', topic: 'Air & water', col: ['#cfeeff', '#7fc4f0', '#3f86c9'], ring: false, old: true },
 ];
 /* old-review planets stay on the map only once he has been there */
@@ -8991,6 +9232,7 @@ const HOME = (() => {
         h('button', { class: 'btn red tm-go', onclick: () => { close(); UW.go(); } }, 'Go! 🏍'))); }
     cards.append(MOCK.card(close));
     cards.append(TIPS.card(close));
+    cards.append(GEAR.card(close));
     cards.append(h('div', { class: 'tm-card soon' }, h('div', { class: 'pl-art q' }, '?'), h('b', {}, '🔢 Math planet'), h('small', {}, 'Coming soon with the math review')));
     el.append(h('div', { class: 'tm-head' }, h('h2', {}, '🏍 Where to?'), h('div', { class: 'chip gem' }, '💎 ', S.gems || 0), h('button', { class: 'rm-x', 'aria-label': 'Close', onclick: () => { SFX.tap(); close(); } }, '✕')), cards, garage());
     document.body.append(el);
@@ -9054,6 +9296,7 @@ const UW = (() => {
   let frame = null, lent = null, keepVis = [];
   function go() { try { const R = ensureRide(), pa = (PAINTS.find(x => x.id === R.paint) || PAINTS[0]).c, la = (LASERS.find(x => x.id === R.laser) || LASERS[0]).c;
       localStorage.setItem(LOOK, JSON.stringify({ suit: pa, paint: pa, laser: la, name: S.name || 'CADET' })); } catch (e) {}
+    try { GEAR.checkDrone(true); GEAR.sync(); } catch (e) {}
     if (frame) return; SFX.tap(); audioInit(); musicStop(); STORY_BUSY = true; hudShow(false); document.body.classList.add('away');
     if (WALK.on) WALK.set(false, true);
     frame = h('iframe', { class: 'uw-frame', src: 'underworld/index.html?embed=1', allow: 'autoplay' }); frame.style.opacity = '0'; document.body.append(frame);
@@ -9616,6 +9859,7 @@ const MOCK = (() => {
     delete D.draft; if (first) { D.paidDay = D.paidDay || {}; D.paidDay[paper.subject] = today(); }
     store(D);
     const gems = first ? Math.round(res.total / 4) : 0; if (gems) addGems(gems);
+    if (res.total >= 70 && typeof GEAR !== 'undefined') setTimeout(() => GEAR.checkDrone(false), 6500);
     root.remove(); open(paper, ans, true, onExit);
     SFX.win && SFX.win(); if (res.total >= 80) confetti(80);
     const r = rankOf(res.total);
@@ -9954,6 +10198,212 @@ const TIPS = (() => {
       h('small', {}, `${n} of ${TOPICS.length} runs cleared`), h('button', { class: 'btn orange tm-go', onclick: () => { closeMenu(); open(); } }, 'Open 📚'));
   }
   return { open, home, run, topicFor, sectionTopic, linkFor, card, TOPICS };
+})();
+</script>
+<script>
+/* ===== GEAR (test build): one-time planet upgrades for the Underworld, rides and the Hype Drone =====
+   Lexi charges the Sharp Saber, Fable the Extra Heart, Dynamo the Opening Blast; a 70 on a Star Academy paper earns the Hype Drone.
+   Every planet sells one ride once its buildings are built; Robo-Rex is the ride at home. */
+const GEAR = (() => {
+  const T = THREE;
+  const UPG = {
+    lexi: { id: 'saber', ic: '⚔️', name: 'Sharp Saber', col: 0x7affe0, says: 'The first right answer on a big enemy (a Crusher, a Warden or a boss) counts as 2 slashes.' },
+    fable: { id: 'heart', ic: '🛡️', name: 'Extra Heart', col: 0xff7ad0, says: 'Your shield gets a 4th heart. It only helps when an answer is wrong.' },
+    dynamo: { id: 'blast', ic: '💥', name: 'Opening Blast', col: 0xffa23a, says: 'Your bike fires once as you ride into a camp and takes 1 slash off each enemy there. It never finishes one, and each camp brings 2 more enemies.' }
+  };
+  const DRONE_INFO = { id: 'drone', ic: '🛸', name: 'Hype Drone', says: 'A little buddy that zips around you in fights, fires sparkly shots that only tickle, cheers when you get it right and hides behind you when you get hit. You still do all the answering.' };
+  const RIDES = {
+    home: { id: 'rex', name: 'Robo-Rex', ic: '🦖', cost: 40, where: 'home' },
+    lexi: { id: 'manta', name: 'Manta Ray', ic: '🌊', cost: 80, where: 'Lexi' },
+    fable: { id: 'moth', name: 'Moon Moth', ic: '🦋', cost: 80, where: 'Fable' },
+    dynamo: { id: 'crawler', name: 'Rock Crawler', ic: '🛞', cost: 100, where: 'Dynamo' }
+  };
+  const DPAINT = [['cyan', 'Ice Blue', 0x35e7ff, 0], ['pink', 'Hot Pink', 0xff5ad2, 15], ['lime', 'Lime Zap', 0x8aff4a, 15], ['violet', 'Violet', 0xa37bff, 20], ['gold', 'Gold', 0xffd23f, 30]];
+  const STATION_COST = 50, RUN_N = 15, RUN_PASS = 12;
+  const st = () => { const g = S.gear || (S.gear = {}); for (const [k, v] of Object.entries({ up: {}, stn: {}, rides: {}, riding: {}, dp: ['cyan'], trail: {}, tbest: {} })) if (!g[k]) g[k] = Array.isArray(v) ? v.slice() : v; if (!g.dc) g.dc = 'cyan'; return g; };
+  const has = id => !!st().up[id];
+  const owns = id => !!st().rides[id];
+  const rideOf = planet => RIDES[planet] || null;
+  const upgOf = planet => UPG[planet] || null;
+  function sync() { const g = st(), dc = (DPAINT.find(p => p[0] === g.dc) || DPAINT[0])[2];
+    try { localStorage.setItem(SAVE_KEY + '_gear', JSON.stringify({ saber: !!g.up.saber, heart: !!g.up.heart, blast: !!g.up.blast, drone: !!g.up.drone, dc })); } catch (e) {} }
+  function give(id, quiet) { const g = st(); if (g.up[id]) return false; g.up[id] = Date.now(); save(); sync(); if (!quiet) { SFX.win && SFX.win(); confetti(90); } return true; }
+  /* the drone: a 70 or more on any Star Academy paper */
+  function checkDrone(quiet) {
+    if (has('drone')) return false; let best = 0; try { const D = JSON.parse(localStorage.getItem(SAVE_KEY + '_mock') || '{}'); best = Math.max(0, ...Object.values(D.best || {})); } catch (e) {}
+    if (best < 70) return false; give('drone', quiet);
+    if (!quiet) setTimeout(() => { bigToast('🛸 Hype Drone unlocked!'); bolt('Pilot rank! The Academy gave you a Hype Drone. It flies with you in the Underworld. It cheers you on, but the answers are still all yours!', { ms: 8000 }); }, 1400);
+    return true;
+  }
+  function buyRide(planet) { const R = rideOf(planet), g = st(); if (!R || owns(R.id)) return true; if ((S.gems || 0) < R.cost) { SFX.no(); return false; }
+    addGems(-R.cost); g.rides[R.id] = Date.now(); g.riding[planet] = 1; save(); SND.play && (SND.play('coin', .5) || SFX.coin()); return true; }
+  const rideOpen = planet => planet === 'home' || (typeof COLONY !== 'undefined' && !COLONY.nextBuild(planet));
+
+  /* ---------- ride models: each faces +z, sits on the ground at y=0 ---------- */
+  const std = (c, o = {}) => new T.MeshStandardMaterial(Object.assign({ color: c, roughness: .55, metalness: .1 }, o));
+  const glowM = c => new T.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 1.3, roughness: .4 });
+  const shade = o => { o.traverse(m => { if (m.isMesh) { m.castShadow = true; } }); return o; };
+  function rexModel() {
+    const g = new T.Group(), b = new T.Group(); g.add(b); const G1 = std(0x3ddc97, { flatShading: true }), G2 = std(0x1e9a63, { flatShading: true }), OR = std(0xff7a3d), W = std(0xffffff);
+    const bx = (w, h, d, m, x, y, z, p = b) => { const o = new T.Mesh(new T.BoxGeometry(w, h, d), m); o.position.set(x, y, z); p.add(o); return o; };
+    bx(1.0, 1.0, 1.8, G1, 0, 2.0, 0); const neck = new T.Group(); neck.position.set(0, 2.45, .85); b.add(neck);
+    bx(.75, .65, 1.05, G1, 0, .3, .45, neck); const jaw = new T.Group(); jaw.position.set(0, .02, .2); neck.add(jaw); bx(.65, .2, .9, G2, 0, -.12, .45, jaw);
+    for (let k = 0; k < 4; k++) { const t = new T.Mesh(new T.ConeGeometry(.05, .14, 4), W); t.rotation.x = Math.PI; t.position.set(.26, 0, .4 + k * .17); neck.add(t); }
+    [-1, 1].forEach(s => { const e = new T.Mesh(new T.SphereGeometry(.09, 8, 6), glowM(0xff4fd8)); e.position.set(s * .32, .52, .7); neck.add(e); });
+    const tail = new T.Mesh(new T.ConeGeometry(.42, 1.8, 8), G1); tail.rotation.x = -Math.PI / 2 - .2; tail.position.set(0, 2.15, -1.6); b.add(tail);
+    for (let k = 0; k < 4; k++) { const sp = new T.Mesh(new T.ConeGeometry(.15, .34, 4), OR); sp.position.set(0, 2.6, .5 - k * .42); b.add(sp); }
+    [-1, 1].forEach(s => bx(.1, .1, .32, G2, s * .4, 1.8, .85).rotation.x = -.6);
+    const saddle = bx(.9, .16, .8, std(0x8a5a3a), 0, 2.55, -.15); saddle.material.roughness = .8;
+    const legs = [-1, 1].map(s => { const l = new T.Group(); l.position.set(s * .38, 1.6, -.1); b.add(l); bx(.34, 1.3, .42, G2, 0, -.6, 0, l); bx(.42, .18, .62, G2, 0, -1.25, .15, l); return l; });
+    shade(g); g.scale.setScalar(.95);
+    return { g, seat: 2.62 * .95, hover: 0, speed: 1.7, tick(t, dt, sp) { const k = Math.min(1, sp / 6); legs.forEach((l, i) => l.rotation.x = Math.sin(t * 7 + i * Math.PI) * .55 * k); b.position.y = Math.abs(Math.sin(t * 7)) * .1 * k; neck.rotation.x = Math.sin(t * 1.3) * .08; jaw.rotation.x = Math.max(0, Math.sin(t * 1.1)) * .25; tail.rotation.y = Math.sin(t * 3) * .25; } };
+  }
+  function mantaModel() {
+    const g = new T.Group(), b = new T.Group(); g.add(b); const top = std(0x1f5c78, { roughness: .35 }), belly = std(0xe8f4f2, { roughness: .5 });
+    const body = new T.Mesh(new T.SphereGeometry(1, 24, 14), top); body.scale.set(1.15, .32, 1.55); b.add(body);
+    const bel = new T.Mesh(new T.SphereGeometry(1, 24, 10, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), belly); bel.scale.set(1.12, .28, 1.5); bel.position.y = -.02; b.add(bel);
+    const wingG = new T.BufferGeometry(); wingG.setAttribute('position', new T.Float32BufferAttribute([0, 0, .9, 0, 0, -.9, 2.6, .05, -.55, 0, 0, .9, 2.6, .05, -.55, 2.0, .02, .15], 3)); wingG.computeVertexNormals();
+    const wm = std(0x1f5c78, { roughness: .35, side: T.DoubleSide });
+    const wings = [-1, 1].map(s => { const p = new T.Group(); p.position.set(s * .95, 0, 0); b.add(p); const w = new T.Mesh(wingG, wm); w.scale.x = s; p.add(w); return p; });
+    for (let k = 0; k < 7; k++) { const d = new T.Mesh(new T.SphereGeometry(.07, 8, 6), glowM(0x7ff4ff)); const s = k % 2 ? 1 : -1; d.position.set(s * (.25 + (k % 3) * .3), .3, .6 - k * .22); b.add(d); }
+    [-1, 1].forEach(s => { const h = new T.Mesh(new T.ConeGeometry(.12, .6, 6), top); h.rotation.x = Math.PI / 2; h.position.set(s * .45, 0, 1.55); b.add(h); });
+    const tail = new T.Mesh(new T.CylinderGeometry(.03, .08, 2.4, 6), top); tail.rotation.x = Math.PI / 2; tail.position.set(0, 0, -2.6); b.add(tail);
+    shade(g);
+    return { g, seat: .28, hover: 1.1, speed: 1.75, tick(t, dt, sp) { const k = .35 + Math.min(1, sp / 6) * .65; wings.forEach((w, i) => w.rotation.z = (i ? 1 : -1) * Math.sin(t * (2 + k * 2.2)) * .45 * k); b.position.y = Math.sin(t * 1.6) * .18; b.rotation.x = Math.sin(t * 1.6 + .6) * .05; tail.rotation.y = Math.sin(t * 2.5) * .2; } };
+  }
+  function mothModel() {
+    const g = new T.Group(), b = new T.Group(); g.add(b); const fur = std(0xf4ead2, { roughness: .95 }), dk = std(0x5a4a7a, { roughness: .8 });
+    const body = new T.Mesh(new T.CapsuleGeometry(.42, 1.5, 6, 14), fur); body.rotation.x = Math.PI / 2; b.add(body);
+    const head = new T.Mesh(new T.SphereGeometry(.42, 14, 10), fur); head.position.set(0, .1, 1.15); b.add(head);
+    [-1, 1].forEach(s => { const e = new T.Mesh(new T.SphereGeometry(.13, 10, 8), std(0x1a1030, { roughness: .1 })); e.position.set(s * .25, .2, 1.45); b.add(e);
+      const an = new T.Mesh(new T.CylinderGeometry(.02, .02, .9, 5), dk); an.position.set(s * .22, .7, 1.45); an.rotation.set(.5, 0, s * -.4); b.add(an);
+      for (let k = 0; k < 5; k++) { const f = new T.Mesh(new T.CylinderGeometry(.012, .012, .3, 4), dk); f.position.set(s * (.25 + k * .035), .45 + k * .09, 1.5 + k * .06); f.rotation.z = s * 1.1; b.add(f); } });
+    const tex = new T.CanvasTexture(RU.cv(128, 128, x => { const gr = x.createLinearGradient(0, 0, 128, 0); gr.addColorStop(0, '#d8c8ff'); gr.addColorStop(1, '#9a7ae8'); x.fillStyle = gr; x.fillRect(0, 0, 128, 128);
+      x.fillStyle = '#fff6c8'; x.beginPath(); x.arc(78, 60, 20, 0, 7); x.fill(); x.fillStyle = '#5a3aa0'; x.beginPath(); x.arc(78, 60, 10, 0, 7); x.fill(); x.fillStyle = '#ffe07a'; x.beginPath(); x.arc(74, 56, 3, 0, 7); x.fill(); x.strokeStyle = '#ffffff88'; x.lineWidth = 3; for (let k = 0; k < 4; k++) { x.beginPath(); x.moveTo(0, 20 + k * 28); x.lineTo(128, 40 + k * 20); x.stroke(); } }));
+    const wmat = new T.MeshStandardMaterial({ map: tex, side: T.DoubleSide, roughness: .7, emissive: 0x3a2a6a, emissiveIntensity: .35 });
+    const wing = (len, wid, z) => { const p = new T.Group(); const shp = new T.Shape(); shp.moveTo(0, 0); shp.quadraticCurveTo(len * .6, wid * 1.2, len, wid * .2); shp.quadraticCurveTo(len * .7, -wid * .5, 0, -wid * .25); const m = new T.Mesh(new T.ShapeGeometry(shp, 10), wmat); m.rotation.x = -Math.PI / 2; p.add(m); p.position.z = z; return p; };
+    const wings = []; [-1, 1].forEach(s => { [[2.4, 1.3, .25], [1.8, 1.0, -.45]].forEach(([l, w, z]) => { const p = wing(l, w, z); p.scale.x = s; p.position.x = s * .3; b.add(p); wings.push({ p, s }); }); });
+    const glow = RU.sprite(0xc8b0ff, 4, .35); glow.position.y = .2; b.add(glow);
+    shade(g);
+    return { g, seat: .5, hover: 2.1, speed: 1.65, tick(t, dt, sp) { const k = .4 + Math.min(1, sp / 6) * .6; wings.forEach(({ p, s }, i) => p.rotation.z = s * (Math.sin(t * (5 + 4 * k) + (i % 2) * .4) * .55 + .15)); b.position.y = Math.sin(t * 2.2) * .25; } };
+  }
+  function crawlerModel() {
+    const g = new T.Group(), b = new T.Group(); g.add(b); const paint = std(0xf2f4f8, { metalness: .4, roughness: .35 }), dark = std(0x2a2f3d, { roughness: .7 }), orange = std(0xff8a3d, { roughness: .4 });
+    const bx = (w, h, d, m, x, y, z) => { const o = new T.Mesh(new T.BoxGeometry(w, h, d), m); o.position.set(x, y, z); b.add(o); return o; };
+    bx(1.7, .45, 2.6, paint, 0, 1.0, 0); bx(1.5, .18, 2.3, dark, 0, .72, 0); bx(.9, .14, .8, std(0x8a5a3a), 0, 1.3, -.2);
+    bx(1.6, .1, .14, orange, 0, 1.25, 1.3); [-1, 1].forEach(s => { const l = new T.Mesh(new T.SphereGeometry(.13, 10, 8), glowM(0xfff2c0)); l.position.set(s * .55, 1.05, 1.33); b.add(l); });
+    [-1, 1].forEach(s => { const r = new T.Mesh(new T.TorusGeometry(.75, .06, 6, 16, Math.PI), dark); r.rotation.y = Math.PI / 2; r.position.set(s * .8, 1.25, -.2); b.add(r); });
+    const ant = new T.Mesh(new T.CylinderGeometry(.02, .02, 1.4, 5), dark); ant.position.set(.6, 1.9, -1); b.add(ant); const tip = new T.Mesh(new T.SphereGeometry(.07, 8, 6), glowM(0xff4fd8)); tip.position.set(.6, 2.6, -1); b.add(tip);
+    const wheels = []; [-1, 0, 1].forEach(zi => [-1, 1].forEach(s => { const w = new T.Mesh(new T.CylinderGeometry(.42, .42, .36, 14), dark); w.rotation.z = Math.PI / 2; w.position.set(s * 1.05, .42, zi * .95); g.add(w); wheels.push(w);
+      const hub = new T.Mesh(new T.CylinderGeometry(.18, .18, .38, 8), orange); hub.rotation.z = Math.PI / 2; hub.position.copy(w.position); g.add(hub); wheels.push(hub);
+      const arm = new T.Mesh(new T.BoxGeometry(.1, .1, .9), paint); arm.position.set(s * .9, .7, zi * .95); arm.rotation.x = zi * .25; g.add(arm); }));
+    shade(g);
+    return { g, seat: 1.4, hover: 0, speed: 1.6, tick(t, dt, sp) { wheels.forEach(w => w.rotation.x += dt * sp * 2.2); b.position.y = Math.sin(t * 9) * .02 * Math.min(1, sp); b.rotation.z = Math.sin(t * 3.1) * .02 * Math.min(1, sp); tip.material.emissiveIntensity = 1 + Math.sin(t * 6) * .6; } };
+  }
+  const MODELS = { rex: rexModel, manta: mantaModel, moth: mothModel, crawler: crawlerModel };
+  const model = id => (MODELS[id] || rexModel)();
+  /* the cadet sitting on a ride */
+  function sit(cad) { const P = cad.parts; P.legL.rotation.x = -1.35; P.legR.rotation.x = -1.35; P.legL.rotation.z = .25; P.legR.rotation.z = -.25; P.armL.rotation.x = -.7; P.armR.rotation.x = -.7; P.body.position.y = 1.0; }
+  function unsit(cad) { const P = cad.parts; P.legL.rotation.z = 0; P.legR.rotation.z = 0; }
+
+  /* ---------- riding Robo-Rex at home (walk view) ---------- */
+  let homeRide = null, homeOn = false, homeBtn = null, hiddenRex = null;
+  function homeRiding() { return homeOn && owns('rex'); }
+  function setHome(v) {
+    homeOn = !!v && owns('rex'); st().riding.home = homeOn ? 1 : 0; save();
+    if (homeOn && !homeRide) { homeRide = model('rex'); HUB.scene().add(homeRide.g); }
+    if (homeRide) homeRide.g.visible = homeOn;
+    if (!homeOn && WALK.avatar && WALK.avatar()) { const av = WALK.avatar(); av.userData.cad && unsit(av.userData.cad); }
+    // the Robo-Rex that wanders the island waits while he rides his own
+    try { if (homeOn) { const r = HUB.scene().children.find(o => o.userData && o.userData.vehicle === 'rex'); if (r && !r.userData.gearHide) { hiddenRex = r; r.userData.gearHide = 1; r.userData.wasVis = r.visible; } }
+      else if (hiddenRex) { hiddenRex.userData.gearHide = 0; hiddenRex.visible = !!hiddenRex.userData.wasVis; hiddenRex = null; } } catch (e) {}
+    refreshHomeBtn();
+  }
+  function homePose(av, cad, pos, face, t, dt, speed) {
+    if (!homeRiding() || !homeRide) { if (homeRide) homeRide.g.visible = false; return false; }
+    homeRide.g.visible = true; homeRide.g.position.copy(pos); homeRide.g.rotation.y = face; homeRide.tick(t, dt, speed);
+    av.position.y = pos.y + homeRide.seat - .55; av.userData.cad = cad; sit(cad);
+    if (hiddenRex && hiddenRex.userData.gearHide) hiddenRex.visible = false; return true;
+  }
+  function refreshHomeBtn() {
+    if (!homeBtn) return; const show = owns('rex') && WALK.on && !document.body.classList.contains('away');
+    homeBtn.classList.toggle('hidden', !show); if (homeRide) homeRide.g.visible = homeOn && WALK.on; homeBtn.querySelector('small').textContent = homeOn ? 'Get off' : 'Ride Rex'; homeBtn.querySelector('.dock-ic').textContent = homeOn ? '🚶' : '🦖';
+  }
+  function mountHomeBtn() {
+    const dock = document.querySelector('.dock'); if (!dock || homeBtn) return !!homeBtn;
+    homeBtn = h('button', { class: 'dock-btn rex-btn hidden', onclick: () => { SFX.tap(); setHome(!homeOn); bolt(homeOn ? 'Robo-Rex is ready! Stomp around the base. Tap again to get off.' : 'You hopped off Robo-Rex.', { ms: 3000 }); } }, h('span', { class: 'dock-ic' }, '🦖'), h('small', {}, 'Ride Rex'));
+    dock.prepend(homeBtn); homeOn = !!st().riding.home && owns('rex'); if (homeOn) setHome(true); refreshHomeBtn(); return true;
+  }
+  { const iv = setInterval(() => { try { if (typeof S !== 'undefined' && S && document.querySelector('.dock') && typeof HUB !== 'undefined' && HUB.scene && HUB.scene()) { if (mountHomeBtn()) { clearInterval(iv); setInterval(refreshHomeBtn, 700); sync(); checkDrone(true); } } } catch (e) {} }, 600); }
+
+  /* ---------- the Gear Bay screen ---------- */
+  let css = false, root = null;
+  function addCss() {
+    if (css) return; css = true;
+    document.head.append(h('style', {}, `
+.gb{position:fixed;inset:0;z-index:320;overflow:auto;-webkit-overflow-scrolling:touch;background:radial-gradient(circle at 80% 0%,#203a5e,#10142c 60%);color:#f1f5ff;font-family:var(--display)}
+.gb-top{position:sticky;top:0;z-index:2;display:flex;gap:10px;align-items:center;padding:10px 14px;background:#0b1024e6}
+.gb-top b{flex:1;font-size:19px}.gb-top button{font:600 16px var(--display);border:0;border-radius:12px;padding:10px 16px;background:#ff8a3d;color:#fff}
+.gb-wrap{max-width:900px;margin:14px auto 60px;padding:0 14px}
+.gb-intro{display:flex;gap:14px;align-items:center;margin:8px 0 14px}.gb-intro .bolt{font-size:54px}.gb-intro p{margin:0;font-size:17px;line-height:1.45;color:#cfe0ff}
+.gb-h{margin:20px 0 8px;font-size:14px;letter-spacing:1.5px;text-transform:uppercase;color:#8fb4ff}
+.gb-row{display:flex;gap:14px;align-items:center;background:#ffffff10;border:2px solid #ffffff1f;border-radius:16px;padding:12px 14px;margin:8px 0}
+.gb-row .i{font-size:36px;width:48px;text-align:center}.gb-row .tx{flex:1}.gb-row .tx b{font-size:18px}.gb-row .tx p{margin:3px 0 0;font-size:15px;line-height:1.4;color:#c6d4f2}
+.gb-row.on{border-color:#3ddc97}.gb-row .st{font-size:14px;color:#ffd23f;margin-top:4px}.gb-row.on .st{color:#7af0bf}
+.gb-row button{font:700 16px var(--display);border:0;border-radius:12px;padding:10px 14px;background:#ff8a3d;color:#fff;white-space:nowrap}.gb-row button:disabled{background:#ffffff22;color:#ffffff88}
+.gb-paints{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.gb-paints button{display:flex;gap:6px;align-items:center;font:600 14px var(--display);padding:6px 10px;border-radius:20px;border:2px solid #ffffff33;background:#ffffff10;color:#fff}
+.gb-paints button i{width:16px;height:16px;border-radius:50%;display:inline-block}.gb-paints button.sel{border-color:#ffd23f;background:#ffd23f22}
+.tm-card.gear{border-color:#7affe0}
+.co-ride{position:absolute;right:max(14px,env(safe-area-inset-right,0px));bottom:calc(102px + env(safe-area-inset-bottom,0px));pointer-events:auto;background:linear-gradient(#e8fff8,#9ff0d8)}.co-ride.hidden{display:none}
+.co-trail{position:absolute;left:50%;transform:translateX(-50%);top:calc(64px + env(safe-area-inset-top,0px));background:#0e1430dd;color:#fff;font:700 17px var(--display);padding:8px 16px;border-radius:14px;pointer-events:none}.co-trail.hidden{display:none}
+.dock-btn.rex-btn{background:linear-gradient(#e6ffef,#9fe8c0)}.dock-btn.rex-btn.hidden{display:none}`));
+  }
+  function close() { if (root) root.remove(); root = null; }
+  function shell(title) { addCss(); close(); root = h('div', { class: 'gb' }); const w = h('div', { class: 'gb-wrap' });
+    root.append(h('div', { class: 'gb-top' }, h('b', {}, title), h('div', { class: 'chip gem' }, '💎 ', S.gems || 0), h('button', { onclick: () => { SFX.tap(); close(); } }, 'Close')), w); document.body.append(root); return w; }
+  const PNAME = { lexi: 'Lexi', fable: 'Fable', dynamo: 'Dynamo' };
+  function upgRow(planet) {
+    const U = UPG[planet], g = st(), on = has(U.id), s = g.stn[planet] || {};
+    let status;
+    if (on) status = '✓ Charged. It works in every Underworld fight.';
+    else { const n = COLONY.builtCount(planet), tot = COLONY.total(planet);
+      status = n < tot ? `Planet ${PNAME[planet]}: build all ${tot} buildings first (${n} built). Then use its Charge Station.` : !s.paid ? `Planet ${PNAME[planet]}: switch on the Charge Station (${STATION_COST} 💎), then get ${RUN_PASS} of ${RUN_N} right in the Charge Run.` : `Planet ${PNAME[planet]}: get ${RUN_PASS} of ${RUN_N} right in the Charge Run.` + (s.best ? ` Your best: ${s.best}.` : ''); }
+    return h('div', { class: 'gb-row' + (on ? ' on' : '') }, h('div', { class: 'i' }, U.ic), h('div', { class: 'tx' }, h('b', {}, U.name), h('p', {}, U.says), h('div', { class: 'st' }, status)));
+  }
+  function droneRow() {
+    const g = st(), on = has('drone');
+    const row = h('div', { class: 'gb-row' + (on ? ' on' : '') }, h('div', { class: 'i' }, '🛸'), h('div', { class: 'tx' }, h('b', {}, DRONE_INFO.name), h('p', {}, DRONE_INFO.says),
+      h('div', { class: 'st' }, on ? '✓ Flying with you. Pick its colour:' : 'Score 70 or more on any Star Academy mock paper to earn it.')));
+    if (on) { const box = h('div', { class: 'gb-paints' }); let armed = null;
+      const draw = () => { box.innerHTML = ''; DPAINT.forEach(([id, name, c, cost]) => { const own = g.dp.includes(id), sel = g.dc === id;
+        box.append(h('button', { class: sel ? 'sel' : '', onclick: () => {
+          if (!own) { if ((S.gems || 0) < cost) { SFX.no(); bolt(`You need ${cost - (S.gems || 0)} more 💎.`, { ms: 2500 }); return; } if (armed !== id) { armed = id; SFX.tap(); draw(); return; } addGems(-cost); g.dp.push(id); SFX.coin(); }
+          g.dc = id; save(); sync(); SFX.tap(); draw(); } }, h('i', { style: { background: '#' + c.toString(16).padStart(6, '0') } }), name + (own ? '' : armed === id ? ` · tap to buy ${cost}💎` : ` · ${cost}💎`))); }); };
+      draw(); row.querySelector('.tx').append(box); }
+    return row;
+  }
+  function rideRow(planet, rerender) {
+    const R = RIDES[planet], on = owns(R.id), open = rideOpen(planet);
+    const btn = on ? null : h('button', { disabled: !open, onclick: () => { if (!buyRide(planet)) { bolt(`You need ${R.cost - (S.gems || 0)} more 💎.`, { ms: 2500 }); return; } bigToast(`${R.ic} ${R.name} is yours!`); confetti(60); rerender(); } }, `Buy · ${R.cost}💎`);
+    const where = planet === 'home' ? 'Ride it around your base in walk view.' : `Ride it on Planet ${PNAME[planet]}, and race its ride trail once a day for 💎.`;
+    return h('div', { class: 'gb-row' + (on ? ' on' : '') }, h('div', { class: 'i' }, R.ic), h('div', { class: 'tx' }, h('b', {}, R.name), h('p', {}, where),
+      h('div', { class: 'st' }, on ? '✓ Yours.' : open ? `${R.cost} 💎` : `Unlocks when all of Planet ${PNAME[planet]}'s buildings are built.`)), btn);
+  }
+  function open() {
+    checkDrone(false); const w = shell('🛠️ Gear Bay'), g = st();
+    const n = ['saber', 'heart', 'blast', 'drone'].filter(has).length;
+    w.append(h('div', { class: 'gb-intro' }, h('div', { class: 'bolt' }, '🤖'), h('p', {}, h('b', {}, 'Bolt: '), 'The planets get us ready, and the Underworld is where we fight. Each planet can charge one small upgrade for the fight, once. They help a little, but you still have to answer every question!', h('br'), h('small', {}, `${n} of 4 upgrades charged`))));
+    w.append(h('div', { class: 'gb-h' }, 'Underworld upgrades'));
+    ['lexi', 'fable', 'dynamo'].forEach(p => w.append(upgRow(p))); w.append(droneRow());
+    w.append(h('div', { class: 'gb-h' }, 'Rides'));
+    ['home', 'lexi', 'fable', 'dynamo'].forEach(p => w.append(rideRow(p, open)));
+  }
+  function card(closeMenu) {
+    addCss(); checkDrone(true); const n = ['saber', 'heart', 'blast', 'drone'].filter(has).length, r = Object.values(RIDES).filter(R => owns(R.id)).length;
+    return h('div', { class: 'tm-card gear' }, h('div', { class: 'acad-art', style: { background: 'radial-gradient(circle at 35% 30%,#e8fff8,#3ad6b0 60%,#16506a)' } }, '🛠️'), h('b', {}, '🛠️ Gear Bay'), h('span', { class: 'tm-sub' }, '⚔️ Upgrades for the fight · 🦖 rides'),
+      h('small', {}, `${n} of 4 upgrades · ${r} of 4 rides`), h('button', { class: 'btn orange tm-go', onclick: () => { closeMenu(); open(); } }, 'Open 🛠️'));
+  }
+  return { UPG, RIDES, DRONE_INFO, STATION_COST, RUN_N, RUN_PASS, st, has, owns, rideOf, upgOf, give, sync, checkDrone, buyRide, model, sit, unsit, homeRiding, homePose, setHome, open, card, addCss };
 })();
 </script>
 </body></html>

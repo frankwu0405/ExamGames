@@ -140,6 +140,7 @@ const CFG={
     brief:'Careful near the huts. Mites jump out when you get close. The core is in the hall at the end of the road.'}}[SID]||null;
 if(!CFG)throw new Error('unknown stage');
 /* crystals won here go home with him; generals and bosses also drop a rare Ember Core */
+const GEAR=(()=>{try{return JSON.parse(localStorage.getItem('rocketbase_g4_test_gear')||'{}')||{};}catch(e){return {};}})();const SHMAX=GEAR.heart?4:3;if(GEAR.saber||GEAR.heart||GEAR.blast||GEAR.drone){try{const c=document.createElement('span');c.className='chip';c.title='Upgrades from your planets';c.textContent=[GEAR.saber&&'⚔️',GEAR.heart&&'🛡️',GEAR.blast&&'💥',GEAR.drone&&'🛸'].filter(Boolean).join(' ');document.getElementById('tr').insertBefore(c,document.getElementById('crys'));}catch(e){}}/* upgrades charged on the planets: saber, heart, blast, drone */
 const BANK_K='rocketbase_g4_test_uwbank';function bank(gems,cores){try{const b=JSON.parse(localStorage.getItem(BANK_K)||'{}');b.gems=(b.gems||0)+gems;b.cores=(b.cores||0)+cores;localStorage.setItem(BANK_K,JSON.stringify(b));}catch(e){}}
 const HOME_URL=window.UW_HOME||null;
 const PK=window.UW_PK||'ds_proto_progress_v1';const PG=(()=>{try{return JSON.parse(localStorage.getItem(PK))||{};}catch(e){return {};}})();PG.cleared=PG.cleared||[];PG.visits=PG.visits||{};PG.losses=PG.losses||{};
@@ -596,8 +597,8 @@ function makeSentry(){const g=new T.Group(),fl=new T.Group();fl.position.y=2.25;
 KINDS.sentry={name:'Sentry',lv:2,hp:2,make:makeSentry,s:1,h:2.6};
 const eyeW=m=>{m.o.updateMatrixWorld(true);return m.o.userData.eye?m.o.userData.eye.getWorldPosition(V3()):center(m);};
 function spawn(kind){const k=KINDS[kind],o=k.make();o.scale.multiplyScalar(k.s);o.traverse(c=>{if(c.isMesh)c.castShadow=true;});scene.add(o);o.rotation.order='YXZ';return {kind,k,o,base:o.scale.x,hp:k.hp,max:k.hp,pos:V3(),face:0,ph:rnd()*6,alive:true};}
-const camp=[];const CAMP_SPOTS=[V3(-2.6,0,-2.6),V3(2.8,0,-2.4),V3(0,0,-3.6)];
-function setCamp(extra){camp.forEach(m=>scene.remove(m.o));camp.length=0;CFG.camp.concat(extra?['mite']:[]).forEach((k,i)=>{const m=spawn(k);const s=CAMP_SPOTS[i]||V3(-3.6,0,-3.4);m.home=CAMP.clone().add(s);m.pos.copy(m.home);m.face=0;camp.push(m);});}
+const camp=[];const CAMP_SPOTS=[V3(-2.6,0,-2.6),V3(2.8,0,-2.4),V3(0,0,-3.6),V3(-3.9,0,-4.2),V3(3.9,0,-4.4),V3(0,0,-5.4)];
+function setCamp(extra){camp.forEach(m=>scene.remove(m.o));camp.length=0;CFG.camp.concat(extra?['mite']:[],GEAR.blast&&CFG.camp.length?['spiker','mite']:[]).forEach((k,i)=>{const m=spawn(k);const s=CAMP_SPOTS[i]||V3(-3.6,0,-3.4);m.home=CAMP.clone().add(s);m.pos.copy(m.home);m.face=0;camp.push(m);});}
 /* the patrol: three Mites walking a loop across the road, the leader looking ahead */
 const PC=V3(roadX(7),0,7),patrol=[];
 const coneMat=new T.MeshBasicMaterial({color:0xff2442,transparent:true,opacity:.22,depthWrite:false,side:T.DoubleSide});
@@ -837,7 +838,7 @@ function slowmo(scale,hold,ramp){if(reduce){scale=Math.max(scale,.4);hold*=.4;}s
 function updTime(dt){if(!slowT){TS=1;return;}const s=slowT;s.t+=dt;if(s.t<.05)TS=lerp(1,s.scale,s.t/.05);else if(s.t<.05+s.hold)TS=s.scale;else if(s.t<.05+s.hold+s.ramp)TS=lerp(s.scale,1,(s.t-.05-s.hold)/s.ramp);else{TS=1;slowT=null;document.body.classList.remove('slow');}}
 
 /* ---------- HUD ---------- */
-let shield=3,crystals=0;
+let shield=SHMAX,crystals=0;
 /* ---------- question bank: vocab (Lessons 8-11) and science (Unit 16 Forces). Every item has a normal and a Hard Mode version ---------- */
 const VD=(q,a,o,def)=>({s:'Vocab',k:'choice',q,a,o,hard:{k:'type',q:def?`Spell the word that means “${def}”.`:q.replace('___','_____')+' Type the missing word.',a,say:a}});
 const BANK=[
@@ -1528,7 +1529,7 @@ function ask(m,mini){const it=pickQ(mini),qp=$('qp'),box=$('qo'),qm=$('qm');let 
       shuf(v.pairs).forEach(([l,r])=>{const b=B(r.trim());b.dataset.l=l;b.onclick=()=>{if(!sel)return;const ok=v.pairs.find(([a])=>a===sel.dataset.l)[1].trim()===b.textContent;
         if(ok){sel.classList.remove('sel');sel.classList.add('good');b.classList.add('good');sel.disabled=b.disabled=true;sel=null;if(++n===v.pairs.length)end(true,null);}else end(false,b);};Rr.appendChild(b);});}
   });}
-function hud(){$('shield').innerHTML=[0,1,2].map(i=>`<i class="${i<shield?'':'off'}"></i>`).join('');$('crys').textContent=crystals+' crystals';}
+function hud(){$('shield').innerHTML=[...Array(SHMAX).keys()].map(i=>`<i class="${i<shield?'':'off'}"></i>`).join('');$('crys').textContent=crystals+' crystals';}
 let sayT=0;function say(t,ms=4200,who='Bolt'){const s=$('say');s.innerHTML='';const b=document.createElement('b');b.textContent=who;s.append(b,t);s.classList.toggle('foe',who!=='Bolt');s.classList.add('on');clearTimeout(sayT);sayT=setTimeout(()=>s.classList.remove('on'),ms);}
 function banner(t,sub='',ms=1400){const b=$('banner'),s=$('sub');b.textContent=t;s.textContent=sub;b.animate([{opacity:0,transform:'scale(1.4)'},{opacity:1,transform:'scale(1)',offset:.15},{opacity:1,offset:.8},{opacity:0}],{duration:ms});if(sub)s.animate([{opacity:0},{opacity:1,offset:.15},{opacity:1,offset:.85},{opacity:0}],{duration:ms+400});}
 function vig(){$('vig').animate([{opacity:.85},{opacity:0}],{duration:600});}
@@ -1539,7 +1540,7 @@ function ebox(m){const e=$('ebox');if(!m){e.style.display='none';return;}e.style
 const S={mode:'intro',pos:V3(),jy:0,face:Math.PI,speed:0,run:0,target:null,keys:{},spotted:false,alert:false,hidden:false,gateOpen:false,camFov:50,shake:0,camPos:V3(),camLook:V3(),camMode:'follow',camOver:null,cine:null,snap:false,
   uyaw:0,upitch:0,uzoom:1,byaw:0,bpitch:0,bzoom:1,act:false,skT:null};
 function resetStage(full){if(full){S.coreOpen=false;S.coreDone=false;mouth.visible=CFG.land==='domes';cage.visible=true;cage.children.forEach(b=>{b.position.y=0;b.rotation.z=0;});coreG.visible=true;coreG.scale.setScalar(1);WAVE.value.set(0,0,-5,0);}setCamp(S.alert);setPatrol();S.spotted=false;bang.visible=false;cone.visible=true;if(full){S.alert=false;S.gateOpen=false;field.material.opacity=1;field.visible=true;crystals=0;}
-  shield=3;hud();S.act=false;S.skT=null;tmark.visible=false;$('qp').classList.remove('mini');S.pos.set(BIKE.x+1.4,0,BIKE.z-.3);S.jy=0;S.face=Math.PI;S.target=null;S.cine=null;ebox(null);$('qp').style.display='none';C.body.rotation.set(0,0,0);C.body.position.y=0;}
+  shield=SHMAX;hud();S.act=false;S.skT=null;tmark.visible=false;$('qp').classList.remove('mini');S.pos.set(BIKE.x+1.4,0,BIKE.z-.3);S.jy=0;S.face=Math.PI;S.target=null;S.cine=null;ebox(null);$('qp').style.display='none';C.body.rotation.set(0,0,0);C.body.position.y=0;}
 const faceTo=p=>{const d=p.clone().sub(S.pos);S.face=Math.atan2(d.x,d.z);};
 
 /* ---------- intro ---------- */
@@ -1634,13 +1635,14 @@ async function battle(){S.mode='battle';S.target=null;$('hidden').style.display=
   S.camMode='battle';music(1);await tween(.35,k=>C.armR.quaternion.slerpQuaternions(Qp('rest'),Qp('guard'),ease(k)));
   let ambush=!S.spotted&&!S.alert;
   if(CFG.horde){const ok=await horde(CFG.horde);if(!ok){await knockout();return;}faceTo(B.E);await wait(.5,true);}
+  if(GEAR.blast)await openingBlast();
   const waves=(CFG.waves||[]).slice();let wave=1;
   for(;;){
   for(const m of camp){if(!m.alive)continue;curM=m;
     await stepIn(m);ebox(m);m.active=true;
     if(ambush&&m===camp[0]){banner('Ambush!','You reached the camp unseen. Free strike!',1600);await wait(.8,true);m.busy=true;m.hp=0;await killMove(m);await afterKill(m);continue;}
     while(m.hp>0){const ok=await ask(m);m.busy=true;
-      if(ok){m.hp--;ebox(m);if(m.hp<=0){await killMove(m);await afterKill(m);}else await hitMove(m);}
+      if(ok){m.hp-=sab(m);ebox(m);if(m.hp<=0){await killMove(m);await afterKill(m);}else await hitMove(m);}
       else{await enemyAttack(m);if(shield<=0){await knockout();return;}}
       m.busy=false;}}
   if(!waves.length)break;
@@ -1934,7 +1936,7 @@ async function generalBattle(id){const G=GEN[id];S.mode='boss';S.target=null;S.s
     if(!hordeDone&&boss.hp<=G.hordeAt){hordeDone=true;say(id==='foreman'?'Workers! Bury him!':'Guards, to me!',2600,G.who);await wait(1.2);boss.busy=true;
       const ok=await horde(G.hordeN);if(!ok){PG.losses[id]=(PG.losses[id]||0)+1;saveP();await knockout();return;}faceTo(boss.pos);ebox(boss);banner('Final phase','Finish him!',1600);await wait(.8,true);}
     const ok=await ask(boss);boss.busy=true;
-    if(ok){boss.hp--;ebox(boss);if(boss.hp<=0)await G.kill(boss);else await G.hit(boss);}
+    if(ok){boss.hp-=sab(boss);ebox(boss);if(boss.hp<=0)await G.kill(boss);else await G.hit(boss);}
     else{await G.atk(boss);S.cine=null;if(shield<=0){PG.losses[id]=(PG.losses[id]||0)+1;saveP();await knockout();return;}}
     boss.busy=false;}
   ebox(null);S.camMode='follow';music(0);crystals+=25;hud();await winSeq(ARENA.clone().setY(gY(ARENA)+1.5));}
@@ -2018,6 +2020,40 @@ async function hurt(at,push){snd('hit',.5);S.shake=.7;vig();shield--;hud();burst
   await tween(.25,k=>{S.pos.lerpVectors(P,back,eOut(k));C.body.rotation.x=-.45*Math.sin(k*Math.PI*.5);});
   tween(.4,k=>{S.pos.lerpVectors(back,P,ease(k));C.body.rotation.x=-.45*(1-k);});}
 async function afterKill(m){m.active=false;crystals+=m.k.lv*2;hud();await wait(.35);}
+/* ===== upgrades from the planets ===== */
+/* Sharp Saber: the first right answer on a big enemy (3+ slashes, at full health) counts twice. Not on the Glitch: his acts follow each slash */
+function sab(m){if(!GEAR.saber||m.puppet||m.kind==='glitch'||m.max<3||m.hp!==m.max)return 1;
+  try{const c=center(m);burst(c,50,3.2,null,0x7affe0);snd('slice');}catch(e){}say('Sharp Saber! Double slash!',1800);return Math.min(2,m.hp);}
+/* Opening Blast: the bike fires once as he rides into the camp. One slash off each enemy that has two or more, never a finishing blow */
+async function openingBlast(){const foes=camp.filter(m=>m.alive&&m.hp>=2);if(!foes.length)return;
+  banner('Opening Blast!','Your bike fires as you ride in!',1500);snd('zap');await wait(.4,true);
+  const from=V3(BIKE.x,gY(BIKE)+3.5,BIKE.z);
+  await Promise.all(foes.map((m,i)=>wait(i*.18).then(()=>new Promise(res=>{const sp=RU.sprite(0xffa23a,1.6,1);scene.add(sp);const to=center(m);
+    tween(.45,k=>{sp.position.lerpVectors(from,to,k);sp.position.y+=Math.sin(k*Math.PI)*2.5;}).then(()=>{scene.remove(sp);burst(to,40,3,null,0xffa23a);snd('hit',.8);S.shake=.35;m.hp=Math.max(1,m.hp-1);if(m===curM)ebox(m);res();});}))));
+  say(`Boom! ${foes.length} of them took a hit. Now finish the job!`,2600);await wait(.6,true);}
+/* Hype Drone: looks busy, does no damage. Fires sparkles, cheers on right answers, hides behind him when he gets hit */
+const DRONE=(()=>{if(!GEAR.drone)return null;const g=new T.Group(),col=GEAR.dc||0x35e7ff;
+  const body=new T.Mesh(new T.SphereGeometry(.26,16,12),std(0xeef2fa,{metalness:.6,roughness:.3}));g.add(body);
+  const band=new T.Mesh(new T.TorusGeometry(.27,.045,8,24),glow(col,1.6));band.rotation.x=Math.PI/2;g.add(band);
+  const eye=new T.Mesh(new T.SphereGeometry(.09,10,8),glow(col,2.6));eye.position.set(0,.03,.22);g.add(eye);
+  const rot=[-1,1].map(s=>{const r=new T.Mesh(new T.CylinderGeometry(.2,.2,.02,14),new T.MeshBasicMaterial({color:col,transparent:true,opacity:.35,depthWrite:false}));r.position.set(s*.36,.12,0);g.add(r);const arm=new T.Mesh(new T.BoxGeometry(.2,.03,.03),std(0x8a94ad));arm.position.set(s*.22,.1,0);g.add(arm);return r;});
+  const halo=RU.sprite(col,1.2,.4);g.add(halo);scene.add(g);g.position.set(S.pos.x,gY(S.pos)+2.4,S.pos.z);
+  return {g,eye,rot,col,cheer:0,duck:0,loop:0,shotT:1,shots:[],a:0};})();
+function droneChirp(up){if(!AC||!soundOn||AUDIO_GONE)return;const t0=AC.currentTime;try{tone('sine',up?1250:900,t0,.07,SFX,.1);tone('sine',up?1800:700,t0+.08,.09,SFX,.1);}catch(e){}}
+function droneTick(dt,t){const D=DRONE;if(!D)return;const g=D.g,base=V3(S.pos.x,gY(S.pos)+S.jy,S.pos.z);D.a+=dt*(D.cheer>0?7:1.2);
+  let want;const fightOn=(S.mode==='battle'||S.mode==='boss')&&curM;
+  if(D.duck>0){D.duck-=dt;const back=V3(-Math.sin(S.face),0,-Math.cos(S.face));want=base.clone().addScaledVector(back,1.1).add(V3(0,1.1,0));}
+  else if(fightOn){const side=V3(Math.cos(S.face),0,-Math.sin(S.face));want=base.clone().addScaledVector(side,1.5).add(V3(Math.sin(D.a)*.3,2.3+Math.sin(t*2.6)*.18,Math.cos(D.a)*.3));}
+  else want=base.clone().add(V3(Math.cos(D.a)*1.7,2.4+Math.sin(t*2)*.2,Math.sin(D.a)*1.7));
+  g.position.lerp(want,1-Math.exp(-dt*(D.duck>0?9:4)));
+  if(D.cheer>0){D.cheer-=dt;g.rotation.y+=dt*14;g.position.y+=Math.abs(Math.sin(t*14))*.12;}else if(D.loop>0){D.loop-=dt;g.rotation.z+=dt*9;}else{g.rotation.z*=.9;const tgt=curM&&curM.alive?curM.pos:null;if(tgt)g.rotation.y=Math.atan2(tgt.x-g.position.x,tgt.z-g.position.z);}
+  D.rot.forEach(r=>r.rotation.y+=dt*40);D.eye.material.emissiveIntensity=2+Math.sin(t*5)*.6;
+  /* sparkly shots while a question is up: they look great and barely tickle */
+  if(fightOn&&curM.alive&&D.duck<=0&&$('qp').style.display==='block'){D.shotT-=dt;if(D.shotT<=0){D.shotT=1.3+Math.random()*.9;const sp=RU.sprite(D.col,.7,1);scene.add(sp);let to;try{to=center(curM);}catch(e){to=curM.pos.clone().setY(gY(curM.pos)+1);}D.shots.push({sp,from:g.position.clone(),to,k:0});}}
+  for(let i=D.shots.length-1;i>=0;i--){const s=D.shots[i];s.k+=dt*2.6;s.sp.position.lerpVectors(s.from,s.to,Math.min(1,s.k));if(s.k>=1){scene.remove(s.sp);burst(s.to,10,1.2,null,D.col);D.shots.splice(i,1);}}}
+{const askRaw=ask;ask=async function(m,mini){const ok=await askRaw(m,mini);if(DRONE){if(ok){DRONE.cheer=.7;droneChirp(true);}else{DRONE.duck=2.2;droneChirp(false);}}return ok;};}
+{const akRaw=afterKill;afterKill=async function(m){if(DRONE)DRONE.loop=.9;return akRaw(m);};}
+
 /* ---------- open-field fight with the scouting patrol: no cut-away, no lining up. They circle you, you can keep moving ---------- */
 const tmark=new T.Mesh(new T.RingGeometry(.75,.95,32),new T.MeshBasicMaterial({color:0xff2442,transparent:true,opacity:.8,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide}));tmark.rotation.x=-Math.PI/2;tmark.visible=false;scene.add(tmark);
 let lastSk='';
@@ -2162,7 +2198,7 @@ async function motherBattle(){S.mode='boss';S.target=null;$('hidden').style.disp
   while(boss.hp>0){const np=boss.hp>5?0:boss.hp>2?1:2;
     if(np!==ph){ph=np;banner(PH[ph][2],PH[ph][3],1800);if(ph>0){await phaseShift(ph);}await wait(.6,true);}
     const ok=await ask(boss);boss.busy=true;
-    if(ok){boss.hp--;ebox(boss);if(boss.hp<=0)await motherFinal();else await motherHit(ph);}
+    if(ok){boss.hp-=sab(boss);ebox(boss);if(boss.hp<=0)await motherFinal();else await motherHit(ph);}
     else{await motherAttack(ph);if(shield<=0){PG.losses.mother=(PG.losses.mother||0)+1;saveP();await knockout();return;}}
     boss.busy=false;}
   ebox(null);S.camMode='follow';music(0);crystals+=20;hud();
@@ -2546,7 +2582,7 @@ function tick(){requestAnimationFrame(tick);const rdt=Math.min(.05,clock.getDelt
   if(S.mode==='travel')travel(dt);else if(S.mode==='skirm'&&!S.act){travel(dt,true);if(S.speed<.5&&S.skT&&S.skT.alive)faceTo(S.skT.pos);}
   if(S.mode!=='intro'&&S.mode!=='ko'){C.g.position.set(S.pos.x,gY(S.pos)+S.jy,S.pos.z);let fd=S.face-C.g.rotation.y;fd=Math.atan2(Math.sin(fd),Math.cos(fd));C.g.rotation.y+=fd*Math.min(1,dt*16);}
   if(S.mode!=='intro')walkPose(t,(S.mode==='travel'||S.mode==='skirm')&&!S.act?S.speed:S.run?4:0);
-  C.blade.children[1].material.opacity=.3+.06*Math.sin(t*30);
+  C.blade.children[1].material.opacity=.3+.06*Math.sin(t*30);droneTick(dt,t);
   updPatrol(dt,t);if(bang.visible&&patrol[0])bang.position.set(patrol[0].pos.x,gY(patrol[0].pos)+2.1,patrol[0].pos.z);
   for(const m of [...camp,...patrol]){if(m.thr&&!m.alive){scene.remove(m.thr);m.thr=null;}if(!m.alive||(m.gone&&!m.run))continue;
     if(m.kind==='weaver'&&m.hang===undefined)m.hang=3.2;
