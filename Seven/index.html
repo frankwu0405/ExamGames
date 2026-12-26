@@ -8623,8 +8623,8 @@ const COLONY = (() => {
     D.stones.forEach(([x, z], i) => { const g = new T.Group(), y = W.hgt(x, z); g.position.set(x, y, z); const st = new T.Mesh(new T.BoxGeometry(1.4, 2.8, .7), std(0x6a7488, { roughness: .9 })); st.position.y = 1.4; st.rotation.y = .3 * i; g.add(st);
       const screen = new T.Mesh(new T.PlaneGeometry(1, 1.2), new T.MeshStandardMaterial({ color: 0x111122, emissive: 0xffffff, emissiveMap: qTex(), emissiveIntensity: 1.4 })); screen.position.set(0, 1.7, .36); screen.rotation.y = .3 * i; g.add(screen); g.traverse(o => { if (o.isMesh) o.castShadow = true; }); scene.add(g); C.stones.push({ g, screen, x, z, done: false }); });
     // residents already living here
-    for (let i = 0; i < c.residents; i++) addResident(i, true);
     buildUI(); bindInput(); resize();
+    for (let i = 0; i < c.residents; i++) addResident(i, true); // after the UI exists: each resident has a speech bubble in it
     bike.root.position.set(bikeAt.x, bikeAt.y + 40, bikeAt.z); me.g.visible = false;
     C.last = performance.now(); C.raf = requestAnimationFrame(frame);
     window.__colony = { get C() { return C; }, tick, frameOnce: () => gl.render(scene, cam), build: id => startBuild(avail(D).find(b => b.id === id)), to: (x, z) => C.pos.set(x, 0, z) };
