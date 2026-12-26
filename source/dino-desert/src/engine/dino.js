@@ -34,7 +34,7 @@ const std = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness:
 
 // look of each dino. len = body length in world units. Colours by material role for the colour-coded models; tint for the palette ones.
 export function makeDino(kind, opt = {}) {
-  const tpl = T[kind]; const inner = SkeletonUtils.clone(tpl.scene); const root = new THREE.Group(); root.add(inner);
+  const tpl = T[kind]; const inner = SkeletonUtils.clone(tpl.scene); const root = new THREE.Group(); root.userData.dino = true; root.add(inner);
   const meshes = []; inner.traverse(o => { if (o.isMesh) meshes.push(o); });
   // colours
   meshes.forEach(m => { const mats = (Array.isArray(m.material) ? m.material : [m.material]).map(mt => { const c = mt.clone(); const role = (opt.colors || {})[mt.name]; if (role) c.color.set(role); if (opt.tint && c.map) c.color.set(opt.tint); c.roughness = .7; c.metalness = 0; c.flatShading = true; goreMat(c); return c; });
@@ -52,6 +52,9 @@ export function makeDino(kind, opt = {}) {
         const nm = bones[bi].name; v.fromBufferAttribute(pa, i); m.applyBoneTransform(i, v); v.applyMatrix4(m.matrixWorld); VX.push(v.x, v.y, v.z);
         const a = acc[nm] || (acc[nm] = { mn: V(1e9, 1e9, 1e9), mx: V(-1e9, -1e9, -1e9) }); a.mn.min(v); a.mx.max(v); } });
     for (const n in acc) { const a = acc[n]; blob[n] = { c: a.mn.clone().add(a.mx).multiplyScalar(.5), s: a.mx.clone().sub(a.mn), mn: a.mn, mx: a.mx }; } }
+  // feet on the ground in the posed skeleton too: the Triceratops' skin box sits lower than its posed feet, so it floated 1/4 of its length up (Frank, 26 Dec)
+  { let low = 1e9; for (let i = 1; i < VX.length; i += 3) low = Math.min(low, VX[i]);
+    if (low < 1e8 && Math.abs(low) > .02) { root.userData.sunk = low; inner.position.y -= low; for (let i = 1; i < VX.length; i += 3) VX[i] -= low; for (const n in blob) { blob[n].c.y -= low; blob[n].mn.y -= low; blob[n].mx.y -= low; } root.updateMatrixWorld(true); } }
   const mixer = new THREE.AnimationMixer(inner); const acts = {};
   for (const n in tpl.clips) acts[n] = mixer.clipAction(tpl.clips[n]);
   ['idle', 'walk', 'run'].forEach(n => { if (acts[n]) { acts[n].play(); acts[n].setEffectiveWeight(n === 'idle' ? 1 : 0); } });
@@ -76,7 +79,8 @@ function addEyes(d, e) {
   const hb = d.blob.Head; if (!hb) return;
   const r = hs(d) * (e.r || .13);
   [-1, 1].forEach(side => {
-    const y = hb.mn.y + hb.s.y * (e.u ?? .7), z = hb.mn.z + hb.s.z * (e.f ?? .4); const sx = sideAt(d, y, z, side, hb.s.y * .12, hb.s.z * .08) ?? side * hb.s.x * .4;
+    const y = hb.mn.y + hb.s.y * (e.u ?? .7), z = hb.mn.z + hb.s.z * (e.f ?? .4); let sx = sideAt(d, y, z, side, hb.s.y * .12, hb.s.z * .08) ?? side * hb.s.x * .4;
+    { const o = sideAt(d, y, z, -side, hb.s.y * .12, hb.s.z * .08), cx = o != null ? (sx + o) / 2 : hb.c.x; if ((sx - cx) * side < hb.s.x * .2) sx = cx + side * hb.s.x * .32; } // never let the two eyes meet in the middle
     const out = V(side, e.up ?? .15, e.fwd ?? .3).normalize(); const p = V(sx, y, z).addScaledVector(out, -r * (e.sink ?? .35));
     const g = new THREE.Group(); g.position.copy(p); d.root.add(g); g.lookAt(p.clone().add(out)); g.scale.z = e.flat ?? 1;
     const ball = new THREE.Mesh(new THREE.SphereGeometry(r, 18, 12), std(e.white || 0xf3ead2, { roughness: .35, flatShading: false })); ball.scale.z = .8; g.add(ball);

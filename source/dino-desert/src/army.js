@@ -16,7 +16,8 @@ export function makeScar() { const f = makeDino('trex', { len: 8.6, tint: 0xd27a
 export function makeRaptor(i) { const r = makeDino('raptor', { len: 4.4, colors: { Brown: [0xc9a066, 0xb8874e, 0xd4b07a][i % 3], LightBrown: 0xf0dcb0, Black: 0x3a2412 }, eyes: { f: .42, u: .72, r: .2, iris: 0xffd21e, slit: true, lid: 0x8a6a3a, brow: 0x3a2412, fwd: .4, sink: .35 } });
   r.slit = true; boneMask(r); addPaint(r, 0x8e2418, [.4, .58]); setMood(r, 'fierce'); return r; }
 let babyN = 0;
-export const TRIKE_EYES = { f: .8, u: .55, r: .2, iris: 0x4a2a12, lid: 0x9a7a4a, brow: 0x6a4a2a, fwd: .45, sink: .3 };
+// f/u on the Triceratops head: the back of the face, beside the horns. At f .8 the snout is too narrow and both eyes met in one ball (Frank, 26 Dec)
+export const TRIKE_EYES = { f: .28, u: .6, r: .15, iris: 0x4a2a12, lid: 0x9a7a4a, brow: 0x6a4a2a, fwd: .45, sink: .3 };
 export function helmet(d, color = 0x3d3a3a) { const hb = d.blob.Head; const m = new THREE.MeshStandardMaterial({ color, roughness: .5, metalness: .5, flatShading: true }), bm = new THREE.MeshStandardMaterial({ color: 0xf0e4c8, roughness: .7, flatShading: true }); const g = new THREE.Group();
   const cap = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), m); cap.scale.set(hb.s.x * .52, hb.s.y * .28, hb.s.z * .3); g.add(cap);
   [-1, 1].forEach(s => { const hn = new THREE.Mesh(new THREE.ConeGeometry(hb.s.x * .1, hb.s.y * .9, 6), bm); hn.position.set(s * hb.s.x * .38, hb.s.y * .3, 0); hn.rotation.set(-.3, 0, -s * .7); g.add(hn); });
@@ -32,7 +33,7 @@ export function makeRattlejaw() { const r = makeDino('raptor', { len: 13, colors
   ['Tail4', 'Tail5'].forEach(n => { const bn = r.root.getObjectByName(n); if (!bn) return; const g = new THREE.Group(); for (let i = 0; i < 3; i++) { const b = new THREE.Mesh(new THREE.SphereGeometry(.16, 6, 5), new THREE.MeshStandardMaterial({ color: 0xf0e4c8, flatShading: true })); b.position.set((i - 1) * .3, .2, 0); g.add(b); }
     g.position.copy(bn.getWorldPosition(V())); ARMY.scene.add(g); g.updateMatrixWorld(true); bn.attach(g); });
   r.name = 'Rattlejaw'; r.title = 'Pack Lord of the Badlands'; setMood(r, 'proud'); return r; }
-export function makeBrick() { const b = makeDino('trike', { len: 6.4, colors: { Purple: 0xc0622e, Brown: 0xf3e6c8, LightBrown: 0x2a1a10 }, eyes: { ...TRIKE_EYES, r: .17, iris: 0x3a2a12, lid: 0x8a4a22, brow: 0x5a2a12 } });
+export function makeBrick() { const b = makeDino('trike', { len: 6.4, colors: { Purple: 0xc0622e, Brown: 0xf3e6c8, LightBrown: 0x2a1a10 }, eyes: { ...TRIKE_EYES, iris: 0x3a2a12, lid: 0x8a4a22, brow: 0x5a2a12 } });
   addPaint(b, 0xf0e4c8, [.45, .62]); addScar(b, 1); b.name = 'Brick'; return b; }
 export function makeBaby(kind) { const b = kind === 'para' ? makeDino('para', { len: 3.3, colors: { Green: 0x6aa84f, LightYellow: 0xf3e4a0, LightGreen: 0xe8843a, Red: 0x3a2a1a }, eyes: { f: .55, u: .6, r: .2, iris: 0x5a3a1e, lid: 0x4f8a3a, brow: 0x3f6a2a, fwd: .4, sink: .3 } })
     : makeDino('trike', { len: 2.7, colors: { Purple: [0xd08a4a, 0xb86b8a][babyN++ % 2], Brown: 0xf3e6c8, LightBrown: 0x3a2a1a }, eyes: { ...TRIKE_EYES, lid: 0x9a6a3a } });
@@ -42,7 +43,7 @@ export function addWings(d, color = 0x5a6a8a, span = 1) { const b = d.blob.Shoul
     const w = new THREE.Mesh(new THREE.ShapeGeometry(sh), m); w.rotation.x = -Math.PI / 2; const piv = new THREE.Group(); piv.add(w); piv.scale.x = sd; piv.position.set(sd * b.s.x * .35, b.mx.y - b.s.y * .2, b.c.z); d.attach(piv, 'shoulders'); return piv; }); }
 export function flap(T, live) { live.forEach(d => { if (!d.wings || !d.root.visible) return; const k = d.fly ? 1 : .35; d.wings.forEach((w, i) => { w.rotation.z = (i ? 1 : -1) * (.15 + Math.sin(T * (d.len > 8 ? 5 : 9) + (d.seed || 0)) * .55 * k); }); }); }
 // ---------- the King's army
-export function makeIronhide(len = 7) { const f = makeDino('trike', { len, colors: { Purple: 0x6a6a72, Brown: 0xd8d0c0, LightBrown: 0x1a1a1a }, eyes: { ...TRIKE_EYES, ...EYE.raider, f: .8, u: .55, r: .16 } }); f.slit = true; helmet(f, 0x3a3a40); f.plates = addArmour(f, [.62, .5, .38]);
+export function makeIronhide(len = 7) { const f = makeDino('trike', { len, colors: { Purple: 0x6a6a72, Brown: 0xd8d0c0, LightBrown: 0x1a1a1a }, eyes: { ...TRIKE_EYES, ...EYE.raider, f: .28, u: .6, r: .14 } }); f.slit = true; helmet(f, 0x3a3a40); f.plates = addArmour(f, [.62, .5, .38]);
   setMood(f, 'calm'); f.name = 'Ironhide brute'; f.title = 'Armoured guard'; f.type = 'armour'; return f; }
 export function chainTail(f, color = 0x3a3a40) { ['Tail5', 'Tail4'].forEach((n, i) => { const bn = f.root.getObjectByName(n); if (!bn || i) return; const ball = new THREE.Mesh(new THREE.DodecahedronGeometry(f.len * .07, 0), new THREE.MeshStandardMaterial({ color, metalness: .7, roughness: .4, flatShading: true }));
   ball.position.copy(bn.getWorldPosition(V())); ARMY.scene.add(ball); ball.updateMatrixWorld(true); bn.attach(ball); }); }

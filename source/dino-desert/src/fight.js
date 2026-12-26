@@ -114,7 +114,7 @@ export function makeDash(stage = 'Hatchling', withTops = true) {
   const rider = makeRider(1.5); seat.add(rider.root); rider.root.updateMatrixWorld(true);
   if (stage !== 'Hatchling') { me.root.scale.setScalar(1.28); addSpikes(me, 0xf1e6cc, 9, 1.1, [me.saddleZ, me.len * .13]); }
   const bag = addBag(me); let tops = null; // Tops rides in the bag only once he's been freed (he was taken in the Raid)
-  if (withTops) { tops = makeTops(.95); bag.add(tops.root); tops.root.position.set(0, -me.len * .045, -me.len * .02); }
+  if (withTops) { tops = makeTops(.95); bag.add(tops.root); tops.root.position.set(0, -me.len * .045 + (tops.root.userData.sunk || 0), -me.len * .02); } // the bag was set for Tops before his feet were grounded: keep him where he was
   return { me, rider, tops };
 }
 function build() {

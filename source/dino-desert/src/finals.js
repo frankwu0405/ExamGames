@@ -351,7 +351,7 @@ for (const tp in WORDS) {
     // its sentences: every sentence is asked as choose, type and spell
     sents.forEach((s0, j) => WORD.push({ s: 'Words', tp, word: w, why: s0.replace('___', w), vs: [
       () => ch(s0, w, [w, ...others(w)]),
-      ty(s0 + ' (Type the missing word.)', w),
+      ty(s0 + ` (Type the missing word: it means "${mean}", ${w[0]}…)`, w),
       tl(s0 + ' (Spell the missing word.)', w, pickX(w)),
       j === 0 ? () => mt('Match each sentence to its missing word.', [[s0, w], ...shuffled(set.filter(x => x[0] !== w)).slice(0, 3).map(x => [x[2][0], x[0]])]) : () => ch(s0, w, [w, ...others(w)]),
     ] }));
@@ -361,7 +361,8 @@ for (const tp in WORDS) {
 WEEKLY.forEach(([tp, sent, key]) => { const words = sent.replace(/\.$/, '').split(' '); words[words.length - 1] += '.';
   const vs = [or('Put the words in order to make the sentence.', words), or('Make the sentence.', words)];
   if (key) { const gap = sent.replace(new RegExp('\\b' + key + '\\b'), '___'), pool = (WORDS[tp] || []).map(w => w[0]).filter(x => !ADV_ONLY.includes(x) && x !== key && x !== key + 's' && x + 's' !== key);
-    vs.push(() => ch(gap, key, [key, ...shuffled(pool).slice(0, 2)]), ty(gap + ' (Type the missing word.)', key)); }
+    const ent = Object.values(WORDS).flat().find(w => w[0] === key || w[0] === key + 's' || w[0] + 's' === key);
+    vs.push(() => ch(gap, key, [key, ...shuffled(pool).slice(0, 2)]), ty(gap + ` (Type the missing word${ent ? `: it means "${ent[1]}"` : ''}, ${key[0]}…)`, key)); }
   WORD.push({ s: 'Words', tp, why: sent, vs }); });
 
 // ======================= SCIENCE ISLAND (Ch. 3 Food and Nutrients, Ch. 6 Animals) =======================
@@ -664,6 +665,13 @@ const PRODK = ['type', 'tiles', 'num', 'order', 'build', 'steps'];
 [...STORY, ...SCIENCE].forEach(it => { if (it.vs.some(v => typeof v !== 'function' && PRODK.includes(v.k))) return;
   const c = it.vs.find(v => v.k === 'choice' && /^[a-zA-Z ]{3,16}$/.test(v.a) && v.a.split(' ').length <= 2 && !/^(Yes|No)$/i.test(v.a));
   if (c) it.vs.push(ty(`${c.q.replace(/…$/, ' ___.')} (${c.a[0]}…)`, c.a.replace(/^(a|an|the) /i, ''), [c.a])); });
+// a typed answer with nothing else to go on gets its first letter (Frank, 26 Dec: hard to answer without context)
+[...STORY, ...SCIENCE].forEach(it => it.vs.forEach(v => { if (typeof v !== 'function' && v.k === 'type' && !v.passage && !/\(/.test(v.q) && !/\w___/.test(v.q) && v.a.length > 2) v.q += ` (${v.a[0]}…)`; }));
+// which lesson each home is, shown on every question so Lemon knows which story or chapter it is about
+export const TOPIC = { L9: 'Puppets Around the World', L10: 'Aleck\'s Big Ideas', L11: 'Sports, Exactly', L12: 'Anansi\'s Bad Hair Day', L13: 'Little Mud-Face', L14: 'Dogs That Help',
+  W1: 'Lesson 9 words', W2: 'Lesson 10 words', W3: 'Lesson 11 words', W4: 'Lesson 12 words', W5: 'Lesson 13 words', W6: 'Lesson 14 words',
+  sci1: 'Food and nutrients', sci2: 'Our teeth', sci3: 'Healthy teeth and water', sci4: 'Animal homes and sizes', sci5: 'Who eats what', sci6: 'How animals move',
+  G1: 'a, an, the', G2: 'is or are, many or much', G3: 'How often, -ing words' };
 export const FINALS = [...STORY, ...WORD, ...GRAMMAR, ...SCIENCE, ...MATHS];
 export const byTp = tp => FINALS.filter(it => it.tp === tp);
 export const bySubject = s => FINALS.filter(it => it.s === s);

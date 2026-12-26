@@ -10,7 +10,7 @@
 // A wrong answer shows the right answer and one line on why, then the question comes back 3-5 questions later.
 import { h, Q } from './engine/core.js';
 import { sound } from './engine/sound.js';
-import { FINALS } from './finals.js';
+import { FINALS, TOPIC } from './finals.js';
 const BANK = FINALS;
 
 const qp = h('div', { class: 'qp hide' }); document.querySelector('.ui').append(qp);
@@ -79,7 +79,7 @@ export function ask(o = {}) {
   const it = o.item || pick(o.unit), v = variant(it, o.hard, o.only), box = h('div', { class: 'qo k-' + v.k }), msg = h('div', { class: 'qm' });
   qp.innerHTML = ''; const isHard = !!(o.hard && (it.hard || it.vs || it.gen)); qp.classList.toggle('hard', isHard);
   if (v.passage) qp.append(h('div', { class: 'qcard' }, h('small', {}, 'Read the card'), v.passage));
-  qp.append(h('p', { class: 'q' }, h('em', {}, v.s + (isHard ? ' · Hard' : '')), v.q), box, msg); window.__qv = v;
+  qp.append(h('p', { class: 'q' }, h('em', {}, v.s + (TOPIC[it.tp] ? ' · ' + TOPIC[it.tp] : '') + (isHard ? ' · Hard' : '')), v.q), box, msg); window.__qv = v;
   const B = (t, cls) => h('button', { type: 'button', class: cls }, t);
   return new Promise(res => { let done = false;
     const end = (ok, el, given) => { if (done) return; done = true; keyFn = null; box.querySelectorAll('button,input').forEach(x => x.disabled = true); sound(ok ? 'right' : 'wrong');

@@ -75,7 +75,7 @@ function buildGround() {
     if (r > L.r1 + 2 || z > 0) c.copy(flats); else if (r < L.r0 - 2) c.copy(inner); else c.copy(band).lerp(band2, clamp(.5 + Math.sin(x * .09) * Math.cos(z * .07) * .5, 0, 1));
     c.offsetHSL(0, 0, (y + 2) * .012); col.push(c.r, c.g, c.b); }
   g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals();
-  const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true })); m.receiveShadow = true; world.add(m);
+  const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true })); m.receiveShadow = true; m.userData.noFade = true; world.add(m);
 }
 const unindex = gs => gs.map(q => q.index ? q.toNonIndexed() : q);
 // a wall along an arc (from a0 to a1 degrees at radius r), with towers; gaps: [[a, halfWidthDeg]]
@@ -289,8 +289,8 @@ const alive = () => strays.filter(s => s.st !== 'dead' && s.st !== 'gone');
 // ---------------- the camera
 function rideCam() { const m = me.root.position, f = facing(me), back = V(Math.sin(camYaw), 0, Math.cos(camYaw)), k = portraitK();
   return { p: m.clone().addScaledVector(back, 15 * k).add(V(0, 7 * k, 0)), l: m.clone().addScaledVector(f, 3).add(V(0, 3.2, 0)) }; }
-function fightCam() { const m = me.root.position, fp = foe.root.position, d = flat(fp).sub(flat(m)).normalize(), r = rightOf(d), k = portraitK(); if (r.dot(flat(m).normalize()) > 0) r.negate(); // keep the camera on the side away from the outer wall
-  const l = m.clone().lerp(fp, .5).add(V(0, foe.len * .3, 0)); const p0 = m.clone().addScaledVector(d, -me.len * 1.2).addScaledVector(r, me.len * 1.1).add(V(0, me.len * .85, 0));
+function fightCam() { const m = me.root.position, fp = foe.root.position, d = flat(fp).sub(flat(m)).normalize(), r = rightOf(d), k = portraitK(), ms = sz(me), fs = sz(foe), big = Math.max(0, fs - ms * 1.5) * .35;
+  const l = m.clone().lerp(fp, .5).add(V(0, Math.min(fs, ms * 2.5) * .3, 0)); const p0 = m.clone().addScaledVector(d, -ms * 1.2 - big).addScaledVector(r, ms * 1.1 + big * .6).add(V(0, ms * .85 + big * .5, 0));
   return { p: l.clone().add(p0.sub(l).multiplyScalar(k)), l }; }
 
 // ---------------- riding
@@ -347,6 +347,43 @@ function strayTick(s, dt) {
   }
 }
 
+// ---------------- the fight ring (Frank, 26 Dec): while a question is up, the two circle each other as in the fight lab,
+// heads locked on, and the camera goes round with them. A stray fight is moved to the middle of the band, away from the walls,
+// and anything that comes between the camera and the fighters fades out.
+const FR = { on: false, a: null, b: null, c: V(), th: 0, r: 5, dir: 1, flip: 5, pause: 0, side: 1 };
+const sz = d => d.len * (d.root.scale.x || 1);
+function ringStart(a, b, centre) {
+  FR.a = a; FR.b = b; FR.c.copy(a.root.position).add(b.root.position).multiplyScalar(.5); FR.r = (sz(a) * .5 + sz(b) * .5 + 3.2) / 2;
+  if (centre) { const r = Math.hypot(FR.c.x, FR.c.z), mid = (L.r0 + L.r1) / 2, half = Math.max(0, (L.r1 - L.r0) / 2 - FR.r - 16), k = clamp(r, mid - half, mid + half) / Math.max(r, 1e-3); FR.c.x *= k; FR.c.z *= k; }
+  const d = flat(a.root.position).sub(flat(FR.c)); FR.th = Math.atan2(d.z, d.x); FR.on = true; FR.flip = 4 + Math.random() * 3; FR.pause = 0; }
+function ringStop() { FR.on = false; [FR.a, FR.b].forEach(d => { if (d) d.add.neckYaw = d.add.headYaw = 0; }); }
+function ringTick(dt) {
+  const { a, b } = FR; if (!a || !b || !a.root.parent || !b.root.parent) return;
+  FR.flip -= dt; if (FR.flip < 0) { FR.flip = 5 + Math.random() * 4; FR.pause = .9; FR.dir *= -1; sound('growl', .8 + Math.random() * .3); }
+  const moving = !(FR.pause > 0); if (FR.pause > 0) FR.pause -= dt; if (moving) FR.th += FR.dir * (1.5 / FR.r) * dt;
+  const u = V(Math.cos(FR.th), 0, Math.sin(FR.th)), k = 1 - Math.exp(-dt * 4);
+  [[a, FR.c.clone().addScaledVector(u, FR.r), u.clone().negate(), 1], [b, FR.c.clone().addScaledVector(u, -FR.r), u, -1]].forEach(([d, p, toOther, s]) => {
+    const mv = V(-Math.sin(FR.th), 0, Math.cos(FR.th)).multiplyScalar(FR.dir * s);
+    d.root.position.lerp(ground(p), k); ground(d.root.position);
+    d.root.rotation.y = angLerp(d.root.rotation.y, yawOf(moving ? toOther.clone().multiplyScalar(.55).addScaledVector(mv, .5) : toOther), Math.min(1, dt * 4));
+    const look = wrapA(yawOf(toOther) - d.root.rotation.y); d.add.neckYaw = lerp(d.add.neckYaw || 0, look * .55, Math.min(1, dt * 6)); d.add.headYaw = lerp(d.add.headYaw || 0, look * .35, Math.min(1, dt * 6));
+    d.base = moving ? 'walk' : 'idle'; d.speed = moving ? .75 : 1; if (d.look) d.look = (d === a ? b : a).B.head.getWorldPosition(V()); });
+}
+// ask while circling; the bite itself happens from wherever the circle has got to
+async function askRing(t, o, centre = false) { ringStart(me, t, centre); try { return await askBox(o); } finally { ringStop(); } }
+// fade what blocks the view: walls, rocks, trees, the fort
+const ray = new THREE.Raycaster(), faded = new Map(), fadeMats = new Map(); let occList = [], occT = 0;
+function collectOcc() { occList = []; world.traverse(o => { if (!o.isMesh || o.isSkinnedMesh || o.userData.noFade) return; for (let p = o.parent; p; p = p.parent) if (p.userData && p.userData.dino) return; const m = o.material; if (!m || Array.isArray(m) || m.transparent) return; occList.push(o); }); }
+function fadeOf(m) { let f = fadeMats.get(m); if (!f) { f = m.clone(); f.transparent = true; f.opacity = .22; f.depthWrite = false; fadeMats.set(m, f); } return f; }
+function occTick(dt) {
+  occT -= dt; if (occT > 0) return; occT = .1; const now = performance.now();
+  const pts = [me.B.head.getWorldPosition(V()), foe.B.head.getWorldPosition(V()), me.root.position.clone().lerp(foe.root.position, .5).add(V(0, 1.5, 0)), foe.root.position.clone().add(V(0, sz(foe) * .25, 0))];
+  for (const p of pts) { const dir = p.clone().sub(camP), dist = dir.length(); if (dist < 1) continue; ray.set(camP, dir.normalize()); ray.far = dist - .5;
+    for (const hit of ray.intersectObjects(occList, false)) { const o = hit.object; const f = faded.get(o); if (f) f.t = now; else { faded.set(o, { orig: o.material, t: now }); o.material = fadeOf(o.material); } } }
+  for (const [o, f] of faded) if (now - f.t > 450) { o.material = f.orig; faded.delete(o); }
+}
+function clearFade() { for (const [o, f] of faded) o.material = f.orig; faded.clear(); }
+
 // ---------------- a stray fight: short and quick. Right = Dash bites, wrong = the guard bites.
 const glide = (d, to, dur, base = 'run') => { const from = d.root.position.clone(); d.base = base; return tween(dur, k => { d.root.position.lerpVectors(from, to, ease(k)); ground(d.root.position); }).then(() => { d.base = 'idle'; }); };
 function knock(d, dir, dist, dur = .35) { const from = d.root.position.clone(), to = ground(from.clone().addScaledVector(dir, dist)); return tween(dur, k => { d.root.position.lerpVectors(from, to, eOut(k)); ground(d.root.position); }); }
@@ -368,7 +405,7 @@ async function strayFight(s) {
   const pat = layerState(sv, L).boss, n = (sv.hard ? 3 : 2) + (pat ? 1 : 0); s.hp = n; d._helped = false; foeName.textContent = d.kindName; setPips(foeTag, n, n); setPips(meTag, myHp); meTag.classList.remove('hidden'); foeTag.classList.remove('hidden');
   play(d, 'attack', { speed: .6 }); sound('roar', 1.2); S.shake = .6; ban('FIGHT!', '', 900); await wait(1, true);
   while (s.hp > 0 && myHp > 0) {
-    const ok = await askBox({ unit: pat && Math.random() < .5 ? 'all' : L.pool, hard: sv.hard });
+    const ok = await askRing(d, { unit: pat && Math.random() < .5 ? 'all' : L.pool, hard: sv.hard }, true);
     if (ok) { s.hp--; setPips(foeTag, s.hp); await lunge(me, d, s.hp === 0); if (s.hp > 0) await teamHit(d); }
     else { myHp--; setPips(meTag, myHp); await lunge(d, me, myHp === 0); if (myHp === 1) say(tops ? 'Tops' : 'Dash', 'One leaf left! Read it slowly.', 2600); }
   }
@@ -436,7 +473,7 @@ async function teamHit(t) { const f = helper(t); if (!f || t._helped) return fal
 const ty2word = ty => ({ armour: 'armour', sky: 'flyers', giant: 'giants', pack: 'packs' })[ty] || 'them';
 async function duel(t, hp, tag) {
   foe = t; t._helped = false; foeName.textContent = tag || t.name; setPips(foeTag, hp, hp); foeTag.classList.remove('hidden'); meTag.classList.remove('hidden'); setPips(meTag, myHp);
-  while (hp > 0 && myHp > 0) { const ok = await askBox({ unit: L.pool, hard: sv.hard || t === rj && TH().hardBoss });
+  while (hp > 0 && myHp > 0) { const ok = await askRing(t, { unit: L.pool, hard: sv.hard || t === rj && TH().hardBoss });
     if (ok) { hp--; setPips(foeTag, Math.max(0, hp)); await lunge(me, t, hp === 0); if (hp > 0) await teamHit(t); }
     else { myHp--; setPips(meTag, myHp); await lunge(t, me, myHp === 0); if (myHp === 1) say(who(), 'One leaf left! Read it slowly.', 2600); } }
   return myHp > 0; }
@@ -545,7 +582,7 @@ async function kingFight() {
   ban('THE TITAN KING!', 'Round 2: hard questions', 2400); await wait(2.4, true); S.shot = null; king.type = null;
   myHp = 3; say(who(), 'He\'s so big! Every question is harder now. Read slowly. We can do it together!', 4200); await wait(2, true);
   foe = king; foeName.textContent = 'The Titan King'; let hp = 4; setPips(foeTag, hp, hp); foeTag.classList.remove('hidden'); meTag.classList.remove('hidden'); setPips(meTag, myHp);
-  while (hp > 0 && myHp > 0) { const ok = await askBox({ unit: 'all', hard: true });
+  while (hp > 0 && myHp > 0) { const ok = await askRing(king, { unit: 'all', hard: true });
     if (ok) { hp--; setPips(foeTag, hp); await lunge(me, king, false); } else { myHp--; setPips(meTag, myHp); await lunge(king, me, myHp === 0); } }
   if (myHp <= 0) return kingLost();
   meTag.classList.add('hidden'); foeTag.classList.add('hidden');
@@ -581,12 +618,13 @@ function updHud() { const st = layerState(sv, L); hudName.textContent = L.name; 
   if (st.boss) setPips(prog, patrolN % 5 || (patrolN ? 5 : 0), 5); else setPips(prog, Math.min(st.beaten, L.strays.need), L.strays.need); hudFree.textContent = `${(sv.freed || []).length} / ${FREED_TOTAL} dinos freed`; }
 function leave() { if (leaving || busy) return; leaving = true; keepNow(); stop(); opts.onLeave && opts.onLeave(); }
 function rideHome() { if (busy) return; keepNow(); stop(); location.href = '../'; }
-function stop() { setControls(false); hint.classList.add('hidden'); hud.classList.add('hidden'); oasisBox.classList.add('hidden'); meTag.classList.add('hidden'); foeTag.classList.add('hidden'); mode = 'idle'; S.update = null; S.camFn = null; me = null; }
+function stop() { clearFade(); FR.on = false; setControls(false); hint.classList.add('hidden'); hud.classList.add('hidden'); oasisBox.classList.add('hidden'); meTag.classList.add('hidden'); foeTag.classList.add('hidden'); mode = 'idle'; S.update = null; S.camFn = null; me = null; }
 
 // ---------------- every frame
 function update(dt, rdt) {
   T0 += rdt; if (!me) return;
   if (mode === 'ride' && controls && !busy) { ride(dt); places(dt); } if (!me) return;
+  if (FR.on) ringTick(dt); if (mode === 'fight' && foe) occTick(dt); else if (faded.size) clearFade();
   // keep a few guards out on the sand; when few are left, more ride out toward you
   const st = layerState(sv, L), want = st.beaten < L.strays.need ? 3 : st.boss ? 2 : 1, riding = mode === 'ride' && !busy;
   if (riding) { spawnT -= dt; calmT = Math.max(0, calmT - dt); const n = alive().length; if (n < want && spawnT <= 0) { const charge = n === 0 || st.beaten >= 2; spawnStray(true, charge); spawnT = 6; if (charge && n <= 1) say(tops ? 'Tops' : 'Dash', 'Here comes another guard!', 2200); } }
@@ -594,7 +632,7 @@ function update(dt, rdt) {
     if (s.d.root.position.distanceTo(me.root.position) < 160) { updateDino(s.d, dt); tickWaits(s.d); } }
   // friends you freed ride along behind Dash
   team.forEach((f, i) => { if (f.busyHit) return; const back = facing(me).multiplyScalar(-(8 + i * 5)).addScaledVector(rightOf(facing(me)), (i % 2 ? 1 : -1) * 5), want = ground(me.root.position.clone().add(back)), d = flat(want).sub(flat(f.root.position)), l = d.length();
-    if (mode === 'ride' && l > 2) { f.root.rotation.y = angLerp(f.root.rotation.y, yawOf(d), Math.min(1, dt * 4)); f.root.position.addScaledVector(facing(f), Math.min(l * 2, 20) * dt); ground(f.root.position); f.base = l > 8 ? 'run' : 'walk'; } else if (mode === 'ride') f.base = 'idle';
+    if (mode === 'ride' && l > 2) { f.root.rotation.y = angLerp(f.root.rotation.y, yawOf(d), Math.min(1, dt * 4)); f.root.position.addScaledVector(facing(f), Math.min(l * 2, 20) * dt); keepIn(f.root.position, 4); ground(f.root.position); f.base = l > 8 ? 'run' : 'walk'; } else if (mode === 'ride') f.base = 'idle';
     if (l > 60) f.root.position.copy(want); updateDino(f, dt); tickWaits(f); });
   A.flap(T0, [rj, ...strays.map(q => q.d), ...minions]);
   // the boss paces his yard; the door guards watch you
@@ -623,7 +661,7 @@ export async function runLayer(layer, save, o = {}) {
   setLook({ top: 0x4f7fc2, mid: 0xd9b48e, hor: 0xf0b27a, fog: [140, 620], hemiC: [0xfff0d8, 0x9a5a3c, 1.3], sunC: [0xffd8a0, 2.7], ...(THEMES[L.n] || THEMES[1]).look });
   A.ARMY.scene = world;
   fx = new FX(world, groundY); fx.skin = 0x4a2418; alertTpl = makeAlertTex();
-  buildGround(); buildWalls(); buildFort(); buildOasis(); buildCages(); buildDecor(); arrow = makeArrow();
+  buildGround(); buildWalls(); buildFort(); buildOasis(); buildCages(); buildDecor(); arrow = makeArrow(); collectOcc(); faded.clear(); FR.on = false;
   if (layerState(sv, L).boss) { rj.gone = true; rj.root.visible = false; guards.forEach(g => g.root.visible = false); }
   ({ me, rider, tops } = makeDash(sv.dash.stage, (sv.freed || []).includes('tops'))); world.add(me.root); me.root.scale.setScalar(SCALES[Math.max(0, STAGES.indexOf(sv.dash.stage))] || 1);
   [['brick', A.makeBrick, 'armour', 'Brick'], ['spike', A.makeSpike, 'sky', 'Spike'], ['bo', A.makeBo, 'giant', 'Bo']].forEach(([id, mk, beats, nm]) => { if (!(sv.freed || []).includes(id)) return; const f = mk(); f.beats = beats; f.name = nm; setMood(f, 'happy'); world.add(f.root); team.push(f); });
