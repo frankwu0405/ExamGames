@@ -129,7 +129,7 @@ function tick(t, dt) {
     const o = H[L];
     if (o.who && o.who.g.visible !== near) o.who.g.visible = near;   // residents far away are hidden (fewer draw calls)
     if (!near || (!o.who && !streetOpen())) { o.label.style.display = 'none'; if (o.who) { o.who.name.style.display = 'none'; if (o.who.bubble) { o.who.bubble.remove(); o.who.bubble = null; } } continue; }
-    if (!o.who) { const tx = labelText(o); if (o.lt !== tx) { o.label.innerHTML = tx; o.lt = tx; } T.placeLabel(o.label, I.group.localToWorld(TMP.set(o.x, (L == 11 ? 5.0 : 3.6), o.z))); }
+    if (!o.who) { const tx = labelText(o); if (o.lt !== tx) { o.label.innerHTML = tx; o.lt = tx; o.label.classList.toggle('done', !tx.includes(' · ')); } T.placeLabel(o.label, I.group.localToWorld(TMP.set(o.x, (L == 11 ? 5.0 : 3.6), o.z))); }
     else {
       o.label.style.display = 'none'; const f = o.who, w = f.g.getWorldPosition(TMP); w.y += 2.1;
       f.g.position.y = Math.abs(Math.sin(t * 1.6 + f.phase)) * 0.03;

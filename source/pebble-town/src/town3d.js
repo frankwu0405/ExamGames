@@ -654,10 +654,18 @@ function makeLabel(text, cls, onClick) {
 }
 function placeLabel(el, v) {
   const p = v.clone().project(camera); const x = (p.x * 0.5 + 0.5) * container.clientWidth, y = (-p.y * 0.5 + 0.5) * container.clientHeight;
-  const hidden = p.z > 1 || x < -60 || x > container.clientWidth + 60; el.style.display = hidden ? 'none' : '';
-  el.style.transform = `translate(-50%,-100%) translate(${x}px,${y}px)`; el.style.zIndex = String(1000 - Math.round(p.z * 1000));
-  el._x = x; el._y = y; el._z = p.z; el._hid = hidden;
+  // smarter signs: smaller and fainter the further away they are, a short form when zoomed out, and finished places only show up close
+  const d = camera.position.distanceTo(v), k = el._k || (el._k = labelKind(el));
+  let s = Math.max(k === 's' || k === 'q' ? 0.78 : 0.55, Math.min(1, LBL_NEAR / d)), hide = false;
+  if (k === 'p' && d > LBL_DONE && el.classList.contains('done') && !el.matches(':hover')) hide = true;
+  const far = k !== 's' && d > LBL_FAR; if (el._far !== far) { el._far = far; el.classList.toggle('far', far); }
+  const op = k === 's' || k === 'q' ? 1 : d <= LBL_FAR ? 1 : Math.max(0.45, 1 - (d - LBL_FAR) / 90); if (el._op !== op) { el._op = op; el.style.opacity = op === 1 ? '' : op.toFixed(2); }
+  const hidden = hide || p.z > 1 || x < -60 || x > container.clientWidth + 60; el.style.display = hidden ? 'none' : '';
+  el.style.transform = `translate(-50%,-100%) translate(${x}px,${y}px) scale(${s.toFixed(3)})`; el.style.zIndex = String(1000 - Math.round(p.z * 1000));
+  el._x = x; el._y = y; el._z = p.z; el._hid = hidden; el._s = s;
 }
+const LBL_NEAR = 70, LBL_FAR = 88, LBL_DONE = 46;   // camera distances: full size inside NEAR, short form past FAR, finished places hidden past DONE
+const labelKind = el => { const c = el.classList; return c.contains('speech-label') ? 's' : c.contains('quest-mark') ? 'q' : c.contains('isle-label') ? 'i' : 'p'; };
 // place labels that would overlap get nudged upward (nearest building keeps its spot), so every name stays tappable
 let declutterN = 0;
 function declutterLabels() {
@@ -667,14 +675,14 @@ function declutterLabels() {
   L.sort((a, b) => b._y - a._y); if (declutterN % 30 === 1) M.forEach(e => { e._w = e.offsetWidth; e._h = e.offsetHeight; });
   const placed = [];
   for (const e of [...L, ...M]) {
-    let y = e._y; const w = e._w || 0, hh = e._h || 0;
+    let y = e._y; const sc = e._s || 1, w = (e._w || 0) * sc, hh = (e._h || 0) * sc;
     for (let k = 0; k < 8; k++) {
       const hit = placed.find(o => Math.abs(o.x - e._x) < (o.w + w) / 2 + 4 && y > o.y - o.h - 4 && y - hh < o.y + 4);
       if (!hit) break; y = hit.y - hit.h - 6;
     }
     if (M.includes(e) && e._y - y > 70) y = e._y;   // a quest mark stays near its person
     placed.push({ x: e._x, y, w, h: hh });
-    if (y !== e._y) e.style.transform = `translate(-50%,-100%) translate(${e._x}px,${y}px)`;
+    if (y !== e._y) e.style.transform = `translate(-50%,-100%) translate(${e._x}px,${y}px) scale(${sc.toFixed(3)})`;
   }
 }
 export function setLabelHTML(area, html) { const P = places[area]; if (P && P.label) P.label.innerHTML = html; }
@@ -947,7 +955,7 @@ function isleBase(I) {
       m.position.set(Math.cos(a) * I.r * 1.1, -I.r * 0.42 + up * I.r * 0.95, Math.sin(a) * I.r * 1.1); g.add(m); puffs.push([m, m.position.x, Math.random() * 6]); }
   } else for (let i = 0; i < (I.puffs || 16); i++) { const a = Math.random() * Math.PI * 2, r = Math.random() * I.r * 0.85; const m = new THREE.Mesh(new THREE.SphereGeometry(1.8 + Math.random() * 1.6, 12, 8), I.fogMat);
     m.position.set(Math.cos(a) * r, 1.4 + Math.random() * 2.4, Math.sin(a) * r); m.scale.y = 0.6; g.add(m); puffs.push([m, m.position.x, Math.random() * 6]); }
-  I.label = makeLabel(I.name + ' 🔒', 'place-label', () => window.dispatchEvent(new CustomEvent('isle', { detail: I.key })));
+  I.label = makeLabel(I.name + ' 🔒', 'place-label isle-label', () => window.dispatchEvent(new CustomEvent('isle', { detail: I.key })));
   const lp = new THREE.Vector3(I.pos.x, I.pos.y + 6.5, I.pos.z);
   ticks.push(t => { puffs.forEach(([m, x, ph]) => { m.position.x = x + Math.sin(t * 0.25 + ph) * 0.6; }); if (I.hidden) I.label.style.display = 'none'; else placeLabel(I.label, lp); });
   return g;

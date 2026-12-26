@@ -186,7 +186,6 @@ function buildHud() {
   const tray = h('div', { class: 'tray hidden' },
     row('', '', toggleRead, 'read-btn'),
     row('🎵', '', () => { S.settings.music = !S.settings.music; save(); S.settings.music ? musicStart() : musicStop(); refreshReadBtn(); sfx('tap'); }, 'music-row'),
-    row('👁', 'Hide or show the signs', () => { closeTray(); toggleSigns(); }),
     row('👪', 'Grown-ups', () => { closeTray(); import('./parent.js').then(m => m.openParent()); }));
   const menuBtn = h('button', { class: 'btn icon paper menu-btn', 'aria-label': 'Settings', onclick: e => { e.stopPropagation(); sfx('tap'); tray.classList.toggle('hidden'); refreshReadBtn(); } }, '⚙️');
   const closeTray = () => tray.classList.add('hidden');
@@ -209,7 +208,8 @@ function buildHud() {
       // one button for today's work: a new resident's letter when there is one, otherwise the daily ticket
       dockBtn('🎟', 'Today', () => WI.unreadLetters().length || !RAIL.isOpen() ? openMail() : openTicket(), 'mail-btn', h('b', { class: 'mail-count' }, '0')),
       dockBtn('📕', 'Oops', openOops, 'oops-btn', h('b', { class: 'oops-count' }, '0')),
-      dockBtn('🛍', 'Shop', () => openShop(), 'shop-btn')));
+      dockBtn('🛍', 'Shop', () => openShop(), 'shop-btn'),
+      dockBtn('👁', 'Look', toggleSigns, 'eye-btn')));
   // from the house: step out properly first, and come back inside after the Oops Book
   HOME.initHome(hud, { busy: () => busy || !!current, openOops: async () => { await HOME.leave(); backHome = true; openOops(); }, openSeaChart: async () => { await HOME.leave(); openSeaChart(); }, openKeys: () => openKeys(), openLamp: async () => { await HOME.leave(); backHome = true; openLamp(); } });
   ST.missionBanner(hud); setTimeout(() => { refreshOops(); refreshReadBtn(); }, 0); setInterval(refreshOops, 2500);
@@ -446,7 +446,8 @@ export { syncTown };
 // ---------------------------------------------------------------- hide the signs to look at the town
 function toggleSigns() {
   const off = document.body.classList.toggle('no-labels'); sfx('tap');
-  if (off) pip('Tap ⚙️, then 👁, to bring the signs back.', { speak: false });
+  document.querySelectorAll('.eye-btn small').forEach(s => s.textContent = off ? 'Signs' : 'Look'); document.querySelectorAll('.eye-btn').forEach(b => b.classList.toggle('on', off));
+  if (off) pip('Tap 👁 again to bring the signs back.', { speak: false });
 }
 
 // ---------------------------------------------------------------- Oops Book: questions she got wrong, to try again

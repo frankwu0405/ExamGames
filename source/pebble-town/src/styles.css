@@ -831,3 +831,8 @@ body.home-in .home-room{display:block}
 .ex-bubble{border:2px solid #1F1D33;border-radius:30px;padding:10px 22px;font-size:22px;background:#fff}
 .ex-result{text-align:center}.ex-big{font-family:var(--display);font-size:56px;color:#D7261E}
 @media (max-width:700px){.ex-paper{padding:16px 12px 30px;font-size:18px}.ex-meta{grid-template-columns:1fr 1fr}.ex-items.cols2,.ex-items.cols3,.ex-items.cols4{grid-template-columns:1fr 1fr}}
+/* smarter signs (2026-12-26): shrink from the bottom point, short form when zoomed out */
+.label3d{transform-origin:50% 100%}
+.place-label.far .bar,.place-label.far .stars{display:none}
+.place-label.far{font-size:18px;padding:4px 11px 6px}
+.label3d.gs-label.far{font-size:14px;padding:6px 10px;min-height:0}
