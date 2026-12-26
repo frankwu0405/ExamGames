@@ -10108,7 +10108,7 @@ const TIPS = (() => {
         TY('Carlos finds bullfrogs and ___ frogs. Type the word.', 'wood', 'bullfrogs and wood frogs'),
         TY('Most frogs live in ___ . Type the word.', 'wetlands', 'wetlands')] }
   ];
-  const storyTopic = S1 => ({ id: S1.id, s: 'Stories', g: `Lesson ${S1.L}`, ic: S1.ic, t: S1.t, cards: [
+  const storyTopic = S1 => ({ id: S1.id, s: 'Stories', g: 'Journeys stories, Lessons 8 to 15', ic: S1.ic, t: `L${S1.L} · ${S1.t}`, cards: [
       C(`${S1.ic} ${S1.t}: the story`, `<p class="vz-p"><b>Who:</b> ${S1.who}</p>${S1.map}`, '', ''),
       C('The exam answers', S1.qa.map(([q, a, also]) => qa(q, a, also)).join(''), '', 'In the planets and the Underworld these are asked in other words. Learn the answer, not the question.')],
     check: S1.check });
@@ -10286,7 +10286,7 @@ const TIPS = (() => {
 .vz-qa{margin:10px 0;border-radius:14px;overflow:hidden;box-shadow:0 0 0 2px #e6e2f6}.vz-qa .q{background:#f1edff;padding:9px 12px;font-size:17px}.vz-qa .a{background:#e3f8ec;padding:9px 12px;font-size:18px}.vz-qa .a b{color:#0f7a45}.vz-qa .also{padding:6px 12px;font-size:14px;color:#6a6a80;background:#fff}
 .vz-syl{display:inline-flex;align-items:baseline;gap:2px;font-size:40px;font-weight:700;letter-spacing:1px}.vz-syl i{color:#bbb;font-style:normal}.vz-syl .c0{color:#e8423a}.vz-syl .c1{color:#1a7fd4}.vz-syl .c2{color:#18a058}.vz-syl .c3{color:#8a3ab9}
 .vz-word{display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap}.vz-say{font-size:24px;border:0;border-radius:50%;width:48px;height:48px;background:#ffd23f}
-.vz-zh{text-align:center;font-size:30px;font-weight:700;color:#3a2f9e;margin:6px 0}.vz-def{font-size:20px;margin:8px 0 0;text-align:center}
+.ar-card .vz-word~.vz-tag,.ar-card .vz-zh+.vz-tag{display:table;margin:4px auto}.vz-zh{text-align:center;font-size:30px;font-weight:700;color:#3a2f9e;margin:6px 0}.vz-def{font-size:20px;margin:8px 0 0;text-align:center}
 .vz-grid{display:grid;gap:8px;margin:8px 0}.vz-cell{background:#f4f1ff;border-radius:14px;padding:10px;text-align:center;font-size:16px}.vz-cell .ic{font-size:32px}.vz-cell b{display:block}.vz-cell small{display:block;color:#555;font-size:14px;margin-top:3px}
 .vz-strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin:8px 0}.vz-pan{position:relative;background:#fff6dc;border-radius:14px;padding:12px 10px 10px;font-size:16px;text-align:center}.vz-pan .ic{font-size:34px}.vz-pan .n{position:absolute;left:8px;top:6px;background:#3a2f9e;color:#fff;border-radius:50%;width:22px;height:22px;font-size:13px;line-height:22px}
 .vz-bars{margin:8px 0}.vz-br{display:flex;align-items:center;gap:8px;margin:6px 0;font-size:16px}.vz-br .l{flex:0 0 38%}.vz-br .b{flex:1;background:#eee;border-radius:8px;height:22px;overflow:hidden}.vz-br .b i{display:block;height:100%;border-radius:8px}.vz-br .v{flex:0 0 auto;font-weight:700;min-width:70px}.vz-note{font-size:14px;color:#666;margin-top:4px}
@@ -10313,7 +10313,7 @@ const TIPS = (() => {
     let g = null, list = null;
     TOPICS.filter(t => t.s === tab).forEach(t => {
       if (t.g !== g) { g = t.g; w.append(h('div', { class: 'ar-g' }, g)); list = h('div', { class: 'ar-list' }); w.append(list); }
-      list.append(h('button', { class: 'ar-t' + (D[t.id] ? ' done' : ''), onclick: () => { SFX.tap(); run(t.id, home); } }, h('span', { class: 'i' }, t.ic), h('span', {}, t.t, h('small', {}, (D[t.id] ? '✓ cleared · ' : '') + `${t.cards.length} cards · 3 checks`))));
+      list.append(h('button', { class: 'ar-t' + (D[t.id] ? ' done' : ''), onclick: () => { SFX.tap(); run(t.id, home); } }, h('span', { class: 'i' }, t.ic), h('span', {}, t.t, h('small', {}, (D[t.id] ? '✓ cleared · ' : '') + `${t.cards.length} card${t.cards.length === 1 ? '' : 's'} · 3 checks`))));
     });
   }
   /* one run: the cards, then the check */
