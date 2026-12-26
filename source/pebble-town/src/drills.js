@@ -58,10 +58,10 @@ function stars(n) { return '★'.repeat(n) + '☆'.repeat(3 - n); }
 function front() {
   stop(); ui.clear(); hush(); const I = ISLE[isle], list = DRILLS[isle], best = rec(isle).best, st = LM.stageOf(isle), sx = stats(isle);
   ui.stage.append(h('div', { class: 'dr-front' },
-    h('div', { class: 'dr-head', style: { '--c': I.color } }, h('div', { class: 'dr-head-ic' }, I.icon),
+    h('div', { class: 'dr-head', style: '--c:' + I.color }, h('div', { class: 'dr-head-ic' }, I.icon),
       h('div', {}, h('b', {}, 'Quick-fire drills'), h('small', {}, `2 minutes each. Answer as many as you can! Your stars build the ${LM.NAME_OF[isle]}: step ${st} of 3 (${sx.got}/${sx.max} ★).`))),
     h('div', { class: 'dr-list' }, ...list.map(d => { const b = best[d.id] || 0;
-      return h('button', { class: 'dr-card' + (b >= 3 ? ' full' : ''), style: { '--c': I.color }, onclick: () => { sfx('pop'); run(d); } },
+      return h('button', { class: 'dr-card' + (b >= 3 ? ' full' : ''), style: '--c:' + I.color, onclick: () => { sfx('pop'); run(d); } },
         h('b', {}, d.name), h('small', {}, d.sub || ''), h('span', { class: 'dr-stars' }, stars(b))); }))));
   pip(sx.got ? 'Pick a drill. Can you beat your stars?' : 'Pick a drill and answer fast. 2 minutes on the clock!', { speak: false });
 }
@@ -71,7 +71,8 @@ function run(d) {
   let qs = d.make(), qi = 0, right = 0, wrong = 0, left = SECS, lock = false; const missed = [];
   const clock = h('div', { class: 'dr-clock' }, h('i', {})), count = h('div', { class: 'dr-count' }, '0 right'), box = h('div', { class: 'dr-q' });
   ui.stage.append(h('div', { class: 'dr-run' }, h('div', { class: 'dr-top' }, h('b', {}, d.name), count), clock, box));
-  const tick = () => { if (!box.isConnected) { stop(); return; } left -= 0.25; clock.firstChild.style.width = Math.max(0, left / SECS * 100) + '%'; clock.classList.toggle('low', left <= 20); if (left <= 0) end(); };
+  const endAt = performance.now() + SECS * 1000;
+  const tick = () => { if (!box.isConnected) { stop(); return; } left = Math.max(0, (endAt - performance.now()) / 1000); clock.firstChild.style.width = Math.max(0, left / SECS * 100) + '%'; clock.classList.toggle('low', left <= 20); if (left <= 0) end(); };
   const show = () => {
     if (qi >= qs.length) { const more = d.make(); if (more.length > 1 && more[0][0] === qs[qs.length - 1][0]) more.push(more.shift()); qs = qs.concat(more); }
     const [prompt, opts, ans, spoken] = qs[qi++]; lock = false; box.innerHTML = '';
@@ -93,7 +94,7 @@ function run(d) {
     const need = got >= 3 ? '' : got >= 2 ? `${STAR_AT[2]} right with 3 or fewer mistakes gets ★★★.` : got >= 1 ? `${STAR_AT[1]} right gets ★★.` : `${STAR_AT[0]} right gets your first ★.`;
     box.innerHTML = ''; clock.classList.add('done');
     box.append(h('div', { class: 'dr-end' }, h('b', {}, `Time's up! ${right} right`), h('div', { class: 'dr-stars big' }, stars(got)),
-      got > before ? h('p', {}, before ? `New best! You had ${stars(before)}.` : 'Your first stars on this drill!') : h('p', {}, `Your best is ${stars(Math.max(before, got))}.`),
+      got > before ? h('p', {}, before ? `New best! You had ${stars(before)}.` : 'Your first stars on this drill!') : before ? h('p', {}, `Your best is ${stars(before)}.`) : null,
       need ? h('p', { class: 'dr-need' }, need) : null,
       stageNow > stageBefore ? h('p', { class: 'dr-grow' }, `Your ${LM.NAME_OF[isle]} grew to step ${stageNow} of 3!`) : null,
       missed.length ? h('div', { class: 'dr-missed' }, h('small', {}, 'Look again:'), ...missed.slice(0, 4).map(([q, a]) => h('div', {}, String(q).split('\n').pop().replace('_____', '___'), ' → ', h('b', {}, a)))) : null,
