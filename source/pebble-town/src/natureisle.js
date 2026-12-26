@@ -93,7 +93,7 @@ function buildIsle() {
   // a path from the square east to the Line 3 platform, and a pond with lily pads in the middle
   for (let k = 0; k <= 14; k++) { const u = k / 14; b.cyl(0.55, 0.55, 0.06, 0xE8DCC4, SQ[0] + 4.2 + (PLAT[0] - 1 - SQ[0] - 4.2) * u, 0.035, SQ[1] + (PLAT[1] + 2.6 - SQ[1]) * u, { seg: 8, line: 0 }); }
   b.cyl(1.4, 1.4, 0.1, 0x4FB3D9, SQ[0], 0.07, SQ[1], { seg: 20, line: 0.02 }); [[0.5, 0.3], [-0.6, -0.2], [0.1, -0.7]].forEach(([x, z]) => b.cyl(0.22, 0.22, 0.04, 0x5DBA6B, SQ[0] + x, 0.13, SQ[1] + z, { seg: 10, line: 0 }));
-  const sg = T.isleSign('NATURE ISLE', 2.6, 0.55); sg.position.set(SQ[0], 2.0, SQ[1] + 1.8); g.add(sg); b.box(0.14, 2.2, 0.14, 0x8A5A3B, SQ[0], 1.1, SQ[1] + 1.75, { line: 0.02 });
+  const sg = T.isleSign('NATURE ISLE', 2.6, 0.55); sg.position.set(SQ[0], 2.0, SQ[1] + 3.75); g.add(sg); b.box(0.14, 2.2, 0.14, 0x8A5A3B, SQ[0], 1.1, SQ[1] + 3.7, { line: 0.02 });   // the sign stands at the edge of the square: the island landmark (landmarks.js) fills the middle
   for (const [x, z, k] of [[-22, -6, 0.2], [-23, 7, 0.7], [-14, 13, 0.2], [-2, 14, 0.7], [-16, -12, 0.7], [-3, -12, 0.2], [4, 10, 0.7], [-25, 1, 0.2]]) T.tree(b, x, z, k);
   T.walkObs.push({ key: 'nature', x: SQ[0], z: SQ[1], r: 1.6 });
   PLACES.forEach((P, i) => {
