@@ -256,17 +256,34 @@ const THINGS = {
   tissue: b => { b.box(0.5, 0.3, 0.35, 0x7FC8F8, 0, 0.15, 0, { line: 0.02 }); b.box(0.2, 0.25, 0.03, 0xFFFFFF, 0, 0.4, 0, { rz: 0.2, line: 0.01 }); },
 };
 function errandState(f) { const E = f.K.errand; return E ? ER()[f.K.name] : null; }
+// the lost thing lies among two look-alikes: she has to know the word to pick the right one (wrong picks say what they are)
+const THING_WORD = { tray: 'tray', clock: 'clock', pail: 'pail', baseball: 'baseball', sheep: 'sheep', tissue: 'tissue box' };
+const THING_MEANS = { tray: 'a flat board for carrying or holding things', clock: 'a thing that tells the time', pail: 'a bucket with a handle', baseball: 'a small hard ball you hit with a bat', sheep: 'a farm animal with soft wool', tissue: 'a box of soft paper for your nose' };
+const SLOTS3 = [[0, 0], [1.5, 1.1], [-1.5, 1.1]];
 function spawnThing(f) {
   const E = f.K.errand, key = 't:' + f.K.name; if (made[key]) return;
-  const g = new T.THREE.Group(); g.position.set(E.at[0], 0, E.at[1]); g.scale.setScalar(1.6); hoodGroup(f.H).add(g); made[key] = g; const b = T.builder(g); THINGS[E.thing](b);
-  const glow = new T.THREE.Mesh(new T.THREE.RingGeometry(0.55, 0.75, 20), new T.THREE.MeshBasicMaterial({ color: 0xFFE27A, transparent: true, opacity: 0.8, side: T.THREE.DoubleSide })); glow.rotation.x = -Math.PI / 2; glow.position.y = 0.04; g.add(glow); g.userData.glow = glow;
+  const kinds = [E.thing, ...shuffle(Object.keys(THINGS).filter(k => k !== E.thing)).slice(0, 2)], slots = shuffle(SLOTS3.slice()), decoys = [];
+  const putThing = (kind, [dx, dz]) => {
+    const g = new T.THREE.Group(); g.position.set(E.at[0] + dx, 0, E.at[1] + dz); g.scale.setScalar(1.6); hoodGroup(f.H).add(g); const b = T.builder(g); THINGS[kind](b);
+    const glow = new T.THREE.Mesh(new T.THREE.RingGeometry(0.55, 0.75, 20), new T.THREE.MeshBasicMaterial({ color: 0xFFE27A, transparent: true, opacity: 0.8, side: T.THREE.DoubleSide })); glow.rotation.x = -Math.PI / 2; glow.position.y = 0.04; g.add(glow); g.userData.glow = glow;
+    return g;
+  };
+  const drop = rec => { if (rec.spark) rec.spark.remove(); const i = things.indexOf(rec); if (i >= 0) things.splice(i, 1); const w = rec.g.getWorldPosition(V(0, 0, 0)); T.sparkles(w.x, w.y + 0.6, w.z, 14); if (rec.g.parent) rec.g.parent.remove(rec.g); };
+  const g = putThing(E.thing, slots[0]); made[key] = g;
   const collect = () => {
-    if (ER()[f.K.name] !== 'asked') return; spark.remove(); things.splice(things.indexOf(rec), 1); ER()[f.K.name] = 'found'; save(); sfx('great');
-    const w = g.getWorldPosition(V(0, 0, 0)); T.sparkles(w.x, w.y + 0.6, w.z, 24); g.parent.remove(g); made[key] = null;
-    pip(`You found ${f.K.name}’s ${E.name}! Take it back to ${f.K.name}.`, { mood: 'happy', hold: 3200 }); refreshMark(f);
+    if (ER()[f.K.name] !== 'asked') return; drop(rec); decoys.forEach(drop); decoys.length = 0; ER()[f.K.name] = 'found'; save(); sfx('great'); made[key] = null;
+    pip(`Yes! That’s the ${THING_WORD[E.thing]}: ${THING_MEANS[E.thing]}. Take it back to ${f.K.name}.`, { mood: 'happy', hold: 4200 });
+    refreshMark(f);
   };
   T.isleTap(g, [1.2, 1.2, 1.2], [0, 0.4, 0], collect);
-  const spark = T.makeLabel('✨', 'quest-mark find-spark', collect), rec = { g, spark }; things.push(rec);
+  const rec = { g, spark: T.makeLabel('✨', 'quest-mark find-spark', collect) }; things.push(rec);
+  kinds.slice(1).forEach((kind, k) => {
+    const dg = putThing(kind, slots[k + 1]); let d;
+    const wrong = () => { if (ER()[f.K.name] !== 'asked' || !decoys.includes(d)) return; sfx('tap'); drop(d); decoys.splice(decoys.indexOf(d), 1);
+      pip(`That’s a ${THING_WORD[kind]}: ${THING_MEANS[kind]}. ${f.K.name} lost a ${THING_WORD[E.thing]}. Try another one!`, { hold: 4200 }); };
+    T.isleTap(dg, [1.2, 1.2, 1.2], [0, 0.4, 0], wrong);
+    d = { g: dg, spark: T.makeLabel('✨', 'quest-mark find-spark', wrong) }; decoys.push(d); things.push(d);
+  });
 }
 const things = [];
 function refreshMark(f) {
