@@ -31,6 +31,7 @@ function blankCopy(sheet) {
   c.querySelectorAll('.ex-say').forEach(e => { const sp = document.createElement('span'); sp.className = 'pp-say'; sp.textContent = '(listen)'; e.replaceWith(sp); });
   c.querySelectorAll('.ex-line').forEach(e => { e.innerHTML = ''; e.classList.add('pp-write'); });
   c.querySelectorAll('.ex-opt').forEach(e => e.classList.remove('on', 'want'));
+  c.querySelectorAll('.ex-ins span:first-child').forEach(e => { e.textContent = e.textContent.replace(' Tap the words.', ' Write the sentence on the line.'); });
   c.querySelectorAll('.ex-meta u').forEach((u, i) => { u.textContent = ''; u.classList.add('pp-fill'); });
   return c;
 }
