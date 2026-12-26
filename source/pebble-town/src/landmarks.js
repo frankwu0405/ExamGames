@@ -3,7 +3,7 @@
 //   Grammar Isle: a giant open book on a stone base (loose pages flutter, the ribbon sways)
 //   Number Isle: a stepped pyramid of number blocks 1-6 with a gold top (the numbers light up 1 to 6 in turn)
 //   Nature Isle: a big magnifying glass on a rock with a leaf in the lens (the leaf sways, two butterflies circle)
-// Each one builds in 3 stages from that island's drill stars: S.drills[island] = { got, max } (filled in by the quick-fire drills).
+// Each one builds in 3 stages from that island's quick-fire drill stars (drills.js), and tapping it opens the island's town hall drills.
 //   0 = a bare stone slab, 1 = the base, 2 = the main shape, 3 = the top and its movement.
 // ?landmarks=0..3 in the address previews a stage on every island without touching the save.
 import { S, pip, sfx } from './core.js';
@@ -12,10 +12,13 @@ import { T, ISLES } from './town3d.js';
 export const PREVIEW = (() => { try { const v = new URLSearchParams(location.search).get('landmarks'); return v == null ? null : Math.max(0, Math.min(3, parseInt(v, 10) || 0)); } catch (e) { return null; } })();
 export const AT = { word: [12, 4], grammar: [0, 0], nature: [-8, 1], number: [-6, -5] };   // island-local spots (Nature and Number: the pond in their square)
 const NAMES = { word: 'Letter Tower', grammar: 'Great Book', nature: 'Big Magnifier', number: 'Number Pyramid' };
+let statsOf = () => ({ got: 0, max: 0 }), openHall = null;
+export const setStats = f => { statsOf = f; }, setOpen = f => { openHall = f; };
+// steps: any star = 1, half the stars = 2, most of the stars (85%) = 3
 export function stageOf(key) {
   if (PREVIEW != null) return PREVIEW;
-  const D = (S.drills || {})[key]; if (!D || !D.max) return 0; const f = D.got / D.max;
-  return f >= 1 ? 3 : f >= 0.5 ? 2 : f > 0 ? 1 : 0;
+  const D = statsOf(key); if (!D || !D.max) return 0; const f = D.got / D.max;
+  return f >= 0.85 ? 3 : f >= 0.5 ? 2 : f > 0 ? 1 : 0;
 }
 const INK = 0x2E2A4F, STONE = 0xB9B2A4, GOLD = 0xFFD95A, V = (x, y, z) => new T.THREE.Vector3(x, y, z);
 const L = {};   // per island: { g, parts: [g0, g1, g2, g3], shown, tick }
@@ -116,6 +119,7 @@ export function sync(animate = true) {
   }
 }
 function tapLandmark(key) {
+  if (openHall) { openHall(key); return; }
   const st = stageOf(key); sfx('tap');
   pip(st >= 3 ? `The ${NAMES[key]} is finished! Well done!` : `This is the ${NAMES[key]}. Do the quick drills on this island to build it: ${st} of 3 steps done.`, { hold: 3600 });
 }

@@ -30,6 +30,7 @@ export function mergeSaves(win, other) { const o = JSON.parse(JSON.stringify(win
   if (other.ni) { const g = o.ni = o.ni || { h: {}, pend: [] }; g.h = g.h || {}; for (const [k, v] of Object.entries(other.ni.h || {})) if (!(g.h[k] >= v)) g.h[k] = v; g.pend = [...new Set([...(g.pend || []), ...(other.ni.pend || [])])]; if (other.ni.open) g.open = other.ni.open; }
   if (other.nu) { const g = o.nu = o.nu || { h: {}, pend: [] }; g.h = g.h || {}; for (const [k, v] of Object.entries(other.nu.h || {})) if (!(g.h[k] >= v)) g.h[k] = v; g.pend = [...new Set([...(g.pend || []), ...(other.nu.pend || [])])]; if (other.nu.open) g.open = other.nu.open; }
   // Exam Hall papers: runs and best scores never go backwards
+  if (other.drills) { const d = o.drills = o.drills || {}; for (const [isle, v] of Object.entries(other.drills)) { const m = d[isle] = d[isle] || { best: {} }; m.best = m.best || {}; for (const [id, st] of Object.entries((v && v.best) || {})) m.best[id] = Math.max(m.best[id] || 0, st || 0); m.runs = Math.max(m.runs || 0, (v && v.runs) || 0); } }   // quick-fire drills: best stars per drill never go down
   if (other.exam) { const e = o.exam = o.exam || {}; for (const [k, v] of Object.entries(other.exam)) { const m = e[k]; if (!m || (v.runs || 0) > (m.runs || 0)) e[k] = JSON.parse(JSON.stringify(v)); if (e[k] && m) e[k].best = Math.max(e[k].best || 0, m.best || 0, v.best || 0); } }
   // festival things she bought never disappear
   if (other.fest) o.fest = [...new Set([...(o.fest || []), ...other.fest])];
