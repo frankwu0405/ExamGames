@@ -10278,6 +10278,8 @@ const TIPS = (() => {
 .ar-why{margin-top:10px;font-size:16px;color:#555}.ar-why b{color:#18a058}.ar-why b.no{color:#d22}
 .ar-link{font:700 14px var(--display);border:0;border-radius:10px;padding:5px 10px;background:#ffd23f;color:#20183f;margin-left:8px;vertical-align:middle}
 .tm-card.arch{border-color:#9f8cff}
+.ar-tw{display:flex;gap:6px}.ar-tw .ar-t{flex:1;min-width:0}.ar-qc{flex:0 0 64px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font:700 22px var(--display);border:2px solid #ffd23f88;background:#ffd23f22;color:#fff;border-radius:16px}.ar-qc small{font-size:12px;color:#ffe58a}
+.ar-nav .ar-skip{background:transparent;border:2px solid #ffffff44;font-size:15px;padding:8px 16px}
 .vz-t{width:100%;border-collapse:separate;border-spacing:0;margin:6px 0;font-size:17px;border-radius:12px;overflow:hidden;box-shadow:0 0 0 2px #e6e2f6}
 .vz-t th{background:#3a2f9e;color:#fff;text-align:left;padding:8px 10px;font-size:15px}.vz-t td{padding:8px 10px;border-top:1px solid #eee;vertical-align:top}.vz-t tr:nth-child(odd) td{background:#faf8ff}
 .vz-tag{display:inline-block;padding:3px 10px;border-radius:999px;font-weight:700;color:#20183f;font-size:16px;margin:0 2px}
@@ -10313,7 +10315,8 @@ const TIPS = (() => {
     let g = null, list = null;
     TOPICS.filter(t => t.s === tab).forEach(t => {
       if (t.g !== g) { g = t.g; w.append(h('div', { class: 'ar-g' }, g)); list = h('div', { class: 'ar-list' }); w.append(list); }
-      list.append(h('button', { class: 'ar-t' + (D[t.id] ? ' done' : ''), onclick: () => { SFX.tap(); run(t.id, home); } }, h('span', { class: 'i' }, t.ic), h('span', {}, t.t, h('small', {}, (D[t.id] ? '✓ cleared · ' : '') + `${t.cards.length} card${t.cards.length === 1 ? '' : 's'} · 3 checks`))));
+      list.append(h('div', { class: 'ar-tw' }, h('button', { class: 'ar-t' + (D[t.id] ? ' done' : ''), onclick: () => { SFX.tap(); run(t.id, home); } }, h('span', { class: 'i' }, t.ic), h('span', {}, t.t, h('small', {}, (D[t.id] ? '✓ cleared · ' : '') + `${t.cards.length} card${t.cards.length === 1 ? '' : 's'} · 3 checks`))),
+        h('button', { class: 'ar-qc', title: 'Go straight to the check', onclick: () => { SFX.tap(); check(t, home); } }, '✅', h('small', {}, 'Check'))));
     });
   }
   /* one run: the cards, then the check */
@@ -10325,7 +10328,8 @@ const TIPS = (() => {
       w.append(h('div', { class: 'ar-dots' }, [...Array(total + 1)].map((_, k) => h('i', { class: k <= i ? 'on' : '' }))),
         h('div', { class: 'ar-card' }, h('h3', {}, c.h), h('div', { class: 'rule', html: c.rule }), c.ex ? h('div', { class: 'ar-ex', html: '💡 ' + c.ex }) : null, c.trap ? h('div', { class: 'ar-trap', html: '⚠️ ' + c.trap }) : null),
         h('div', { class: 'ar-nav' }, i ? h('button', { class: 'q', onclick: () => { i--; SFX.tap(); draw(); } }, '←') : null,
-          h('button', { onclick: () => { SFX.tap(); if (i < total - 1) { i++; draw(); } else check(T, back); } }, i < total - 1 ? 'Next ➜' : 'Check time! ✅')));
+          h('button', { onclick: () => { SFX.tap(); if (i < total - 1) { i++; draw(); } else check(T, back); } }, i < total - 1 ? 'Next ➜' : 'Check time! ✅')),
+        i < total - 1 ? h('div', { class: 'ar-nav' }, h('button', { class: 'ar-skip', onclick: () => { SFX.tap(); check(T, back); } }, '⏩ Jump to the check')) : null);
     };
     draw();
   }
