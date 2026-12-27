@@ -759,8 +759,9 @@ export function trainRunning(on) { trainOn = !!on || !!railRoute; if (train) tra
 export function setTrainRoute(r, o = {}) {
   railRoute = r; if (!train) return; const L = r.getLength();
   // keep: the new route starts with the old one (Line 2 opening) — the train carries on from where it is
-  const go = o.keep && train.L ? {} : { d: 0, v: 0, dir: 1, wait: 3, at: 'A', want: null };
-  Object.assign(train, { L, stops: o.stops || [{ id: 'A', d: 0 }, { id: 'B', d: L }], flip: o.flip ?? Infinity, ...go });
+  const stops = o.stops || [{ id: 'A', d: 0 }, { id: 'B', d: L }], a = stops.find(q => q.id === 'A') || stops[0];
+  const go = o.keep && train.L ? {} : { d: a.d, v: 0, dir: 1, wait: 3, at: a.id, want: null };   // a new route: the train starts from Pebble Town
+  Object.assign(train, { L, stops, loop: !!o.loop, flip: o.flip ?? Infinity, ...go });
 }
 // The train drives between its stops ('A' = town station at d = 0, 'B' = Word Island, 'C' = Grammar Isle once that line is open):
 // fast (much faster than walking), speeding up and slowing down smoothly, waiting a few seconds at every stop.
@@ -768,7 +769,27 @@ export function setTrainRoute(r, o = {}) {
 const TRAIN_V = 16, TRAIN_ACC = 9, TRAIN_WAIT = 4;
 export function callTrain(end) { if (train && railRoute) train.want = end; }
 const stopD = id => { const s = train.stops.find(q => q.id === id); return s ? s.d : null; };
+// The Pebble Loop (railway.js), once it is joined up: the train always goes forward, round and round, stopping at every station
+function loopDrive(t, dt) {
+  const T_ = train, S_ = T_.stops, L = T_.L;
+  if (T_.wait > 0) {
+    T_.wait -= dt;
+    if (T_.want && T_.want !== T_.at) T_.wait = Math.min(T_.wait, 0.5);
+    if (T_.want === T_.at) { T_.wait = Math.max(T_.wait, 1.5); T_.want = null; }
+    if (T_.wait <= 0) T_.at = null;
+  } else {
+    let left = Infinity; for (const s of S_) { const a = ((s.d - T_.d) % L + L) % L; if (a > 0.01 && a < left) left = a; }
+    const stop = T_.v * T_.v / (2 * TRAIN_ACC);
+    T_.v = left <= stop + 0.05 ? Math.max(1.2, T_.v - TRAIN_ACC * dt) : Math.min(TRAIN_V, T_.v + TRAIN_ACC * dt);
+    const step = Math.min(left, T_.v * dt); T_.d = (T_.d + step) % L;
+    if (left - step < 0.01) { T_.v = 0; const s = S_.find(q => Math.abs(((q.d - T_.d) % L + L) % L) < 0.02 || Math.abs(((q.d - T_.d) % L + L) % L - L) < 0.02); if (s) T_.d = s.d % L; T_.at = s ? s.id : null; T_.wait = TRAIN_WAIT; if (T_.want === T_.at) T_.want = null; }
+  }
+  const u = Math.max(0, Math.min(1, T_.d / L)), p = railRoute.getPointAt(u), tg = railRoute.getTangentAt(u);
+  T_.car.position.set(p.x, p.y - 0.66 + (T_.v > 0.5 ? Math.abs(Math.sin(t * 14)) * 0.03 : 0), p.z);
+  T_.car.rotation.order = 'YZX'; T_.car.rotation.y = Math.atan2(-tg.z, tg.x); T_.car.rotation.z = Math.atan2(tg.y, Math.hypot(tg.x, tg.z));
+}
 function trainDrive(t, dt) {
+  if (train.loop) return loopDrive(t, dt);
   const T_ = train, S_ = T_.stops, first = S_[0].d, last = S_[S_.length - 1].d;
   if (T_.wait > 0) {
     T_.wait -= dt;
@@ -798,7 +819,7 @@ function trainDrive(t, dt) {
   const u = Math.max(0, Math.min(1, T_.d / T_.L)), p = railRoute.getPointAt(u), tg = railRoute.getTangentAt(u);
   T_.car.position.set(p.x, p.y - 0.66 + (T_.v > 0.5 ? Math.abs(Math.sin(t * 14)) * 0.03 : 0), p.z);
   // push-pull: the engine faces Word Island; on the Grammar line it pushes from the Word Island end
-  T_.car.rotation.y = Math.atan2(-tg.z, tg.x) + (T_.d > T_.flip + 0.01 ? Math.PI : 0);
+  T_.car.rotation.order = 'YZX'; T_.car.rotation.y = Math.atan2(-tg.z, tg.x) + (T_.d > T_.flip + 0.01 ? Math.PI : 0); T_.car.rotation.z = Math.atan2(tg.y, Math.hypot(tg.x, tg.z));
 }
 // passengers: the train waits a few seconds at each end — 'A' the town station, 'B' the Word Island platform
 export const trainStop = () => (train && railRoute && trainOn ? train.at : null);

@@ -315,7 +315,7 @@ T.wiTrip = () => { tripClock = 0; return () => tripping && { name: tripping.K.na
 // a way from A to B, riding the train between the Word Island platform and the town station when the line is open
 const RIDE_WAIT = 90;   // if the train never comes (it always does), walk on after this long
 function tripWay(ax, az, bx, bz, toTown) {
-  const R = T.railStops && T.railStops(); if (!R) { const r = T.route(ax, az, bx, bz); return r && r.length ? { pts: r.map(([x, z]) => V(x, 0, z)), rail: false } : null; }
+  const R = T.railStops && T.railStops(); if (!R || !R.platform) { const r = T.route(ax, az, bx, bz); return r && r.length ? { pts: r.map(([x, z]) => V(x, 0, z)), rail: false } : null; }
   const [s1, s2] = toTown ? [R.platform, R.station] : [R.station, R.platform];
   const a = T.route(ax, az, s1[0], s1[1]), b = T.route(s2[0], s2[1], bx, bz); if (!a || !b) return null;
   const ride = V(s1[0], 0, s1[1]); ride.ride = V(s2[0], 0, s2[1]); ride.from = toTown ? 'B' : 'A'; ride.to = toTown ? 'A' : 'B';   // A = town station, B = Word Island platform

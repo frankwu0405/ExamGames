@@ -11,10 +11,13 @@ import { devRail } from './rail.js';
 import { DRILLS } from './drills.js';
 import './main.js';
 
+// ?stage=1..4 shows the railway part way: 1 Line 1 only, 2 + Grammar Isle, 3 + Nature Isle, 4 (or none) everything, and the loop joins up
+const STAGE = +(new URLSearchParams(location.search).get('stage') || 4);
 load();
-if (!S.demoMade) {
+if (!S.demoMade || S.demoStage !== STAGE) {
+  for (const k of ['rail', 'gs', 'ni', 'nu', 'drills']) delete S[k];
   const item = (id, box) => { S.items[id] = { c: box, w: 0, box, miss: [], t: Date.now() }; };
-  Object.assign(S, { name: 'Demo', intro: true, toured: 1, coins: 800, demoMade: 1 });
+  Object.assign(S, { name: 'Demo', intro: true, toured: 1, coins: 800, demoMade: 1, demoStage: STAGE });
   Object.assign(S.story, { finale: 1, quests: 9, examIntro: 1, gramIntro: 1, homeIntro2: 1, lookIntro: 1, shopsBack: 1, town100: 1, walkIntro: 1, wiIntro: 1, wordIsle3: 1 });
   S.storm.won = 1; S.storm.runs = 3; S.storm.best = 30;
   SPELLING.forEach(s => item('sp:' + s.w, 3));
@@ -28,12 +31,13 @@ if (!S.demoMade) {
   const wi = S.wi = { ok: {}, parts: {}, decor: {}, land: {}, read: {}, v2: 1 };
   HOODS.forEach(H => { wi.land[H.lesson] = 1; wi.read[H.lesson] = 1; H.buildings.forEach(B => B.parts.forEach(w => { wi.parts[w] = 1; wi.ok[w] = 2; })); (H.decor || []).forEach(D => { wi.decor[D.w] = 1; wi.ok[D.w] = 2; }); });
   wi.deliver = Math.max(...HOODS.map(H => H.lesson));
-  devRail('open'); S.rail.l2 = 1;
-  S.gs = { h: {}, pend: [] }; GHOMES.forEach(G => { S.gs.h[G.L] = 2; });
-  S.ni = { h: {}, pend: [], open: 1 }; NATURE.forEach(P => { S.ni.h[P.id] = 2; });
-  S.nu = { h: {}, pend: [], open: 1 }; NUMBER.forEach(P => { S.nu.h[P.id] = 2; });
-  S.home = { rooms: {}, bag: [], seq: 1, rev: 1, keys: ['study', 'craft', 'greenhouse', 'clock'] };
-  S.lamp = { runs: 3, best: 20, lit: 1, fest: 0 };
+  devRail('open');
+  S.gs = { h: {}, pend: [] }; S.ni = { h: {}, pend: [] }; S.nu = { h: {}, pend: [] };
+  if (STAGE >= 2) { S.rail.l2 = 1; GHOMES.forEach(G => { S.gs.h[G.L] = 2; }); }
+  if (STAGE >= 3) { S.ni.open = 1; NATURE.forEach(P => { S.ni.h[P.id] = 2; }); }
+  if (STAGE >= 4) { S.nu.open = 1; NUMBER.forEach(P => { S.nu.h[P.id] = 2; }); }   // the loop's last stretch is laid when the town loads
+  S.home = { rooms: {}, bag: [], seq: 1, rev: 1, keys: ['study', 'craft', 'greenhouse', 'clock'].slice(0, STAGE) };
+  S.lamp = { runs: 3, best: 20, lit: STAGE >= 4 ? 1 : 0, fest: 0 };
   S.drills = {}; for (const k of ['word', 'grammar', 'nature', 'number']) { S.drills[k] = { best: {}, runs: 3 }; (DRILLS[k] || []).forEach(d => { S.drills[k].best[d.id] = 3; }); }
   save();
 }

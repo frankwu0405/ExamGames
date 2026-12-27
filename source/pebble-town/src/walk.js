@@ -107,25 +107,26 @@ export const isOn = () => on;
 
 // ---------------------------------------------------------------- riding the train (railway open): walk to the nearest stop, wait, ride, get off
 let ride = null;
-// the stops: A = town station, B = Word Island, C = Grammar Isle (once that line is open)
-const stopsNow = R => [['A', R.station], ['B', R.platform], ...(R.grammar ? [['C', R.grammar]] : [])];
-const STOP_NAME = { A: 'Pebble Town', B: 'Word Island', C: 'Grammar Isle' };
+// the stops of the Pebble Loop: A = Pebble Town, B = Word Island, C = Grammar Isle, D = Number Isle, E = Nature Isle (the ones open now)
+const stopsNow = R => R.list || [['A', R.station], ['B', R.platform], ...(R.grammar ? [['C', R.grammar]] : [])];
+const STOP_NAME = { A: 'Pebble Town', B: 'Word Island', C: 'Grammar Isle', D: 'Number Isle', E: 'Nature Isle' };
+const STOP_ICON = { A: '🏘️', B: '🔤', C: '✏️', D: '🔢', E: '🌱' };
 export function rideTrain() {
   const R = T.railStops && T.railStops(); if (!R || ride || !av) return;
-  const all = stopsNow(R), near = all.reduce((m, q) => Math.hypot(pos.x - q[1][0], pos.z - q[1][1]) < Math.hypot(pos.x - m[1][0], pos.z - m[1][1]) ? q : m);
-  // town → Word Island → Grammar Isle (if open) → back to town
-  const from = near[0];
+  const all = stopsNow(R).filter(q => q[1] && 'ABC'.includes(q[0])),   // Walk mode reaches Pebble Town, Word Island and Grammar Isle
+    near = all.reduce((m, q) => Math.hypot(pos.x - q[1][0], pos.z - q[1][1]) < Math.hypot(pos.x - m[1][0], pos.z - m[1][1]) ? q : m);
+  const from = near[0], others = all.map(q => q[0]).filter(id => id !== from); if (!others.length) return;
   const go = to => { const dest = all.find(q => q[0] === to)[1];
-    pip(`To the train! Next stop: ${STOP_NAME[to]}!` + (from === 'A' && R.grammar ? ' (Ride again from there for Grammar Isle.)' : ''), { hold: 3000 });
+    pip(`To the train! Next stop for you: ${STOP_NAME[to]}!`, { hold: 3000 });
     goTo(near[1][0], near[1][1], () => { ride = { on: false, from, to, dest }; pip('Wait here for the train… 🚂', { hold: 2600 }); }); };
-  // at Word Island with both lines open, she picks where to go
-  if (from === 'B' && R.grammar) { pickStop(['A', 'C'], go); return; }
-  go(from === 'A' ? 'B' : 'A');
+  // more than one place to go: she picks
+  if (others.length > 1) { pickStop(others, go); return; }
+  go(others[0]);
 }
 function pickStop(ids, cb) {
   const ov = h('div', { class: 'overlay' }, h('div', { class: 'panel', style: { textAlign: 'center' } }, h('h2', {}, 'Where to? 🚂'),
     h('div', { style: { display: 'flex', gap: '14px', justifyContent: 'center', flexWrap: 'wrap', marginTop: '10px' } },
-      ...ids.map(id => h('button', { class: 'btn ' + (id === 'A' ? 'green' : 'blue'), onclick: () => { ov.remove(); cb(id); } }, (id === 'A' ? '🏘️ ' : '✏️ ') + STOP_NAME[id])),
+      ...ids.map(id => h('button', { class: 'btn ' + (id === 'A' ? 'green' : 'blue'), onclick: () => { ov.remove(); cb(id); } }, STOP_ICON[id] + ' ' + STOP_NAME[id])),
       h('button', { class: 'btn paper', onclick: () => ov.remove() }, 'Not now'))));
   document.body.append(ov);
 }
