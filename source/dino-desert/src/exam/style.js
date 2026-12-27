@@ -67,4 +67,32 @@ export const CSS = `
 .ex-step { display: inline-flex; gap: 6px; align-items: center; } .mbtn.tiny { padding: 0 10px; font-size: 16px; box-shadow: 0 2px 0 var(--ink); }
 .ex-adj { margin: 4px 0; } .ex-wtext { white-space: pre-wrap; font-size: 15px; background: #fffdf7; border: 1px solid #c9b48a; padding: 6px 8px; border-radius: 6px; margin: 4px 0; }
 @media (max-width: 600px) { .ex-paper { padding: 16px 14px 30px; font-size: 17px; } .ex-scorebox th, .ex-scorebox td { font-size: 11px; padding: 2px; } .ex-items.cols2, .ex-items.cols3 { grid-template-columns: 1fr; } }
+
+.ex-img { width: 150px; height: 110px; object-fit: cover; border: 2px solid #333; border-radius: 6px; background: #f3efe4; }
+.ex-img.small { width: 64px; height: 48px; border-width: 1.5px; flex: none; }
+.ex-items.table .ex-t { flex: 1; }
+.ex-wp { flex-basis: 100%; display: flex; gap: 10px; align-items: baseline; } .ex-wp p { margin: 0; font-size: 18px; line-height: 1.45; }
+.ex-wplab { display: inline-block; min-width: 92px; font-weight: 700; font-size: 14px; text-transform: uppercase; letter-spacing: .04em; color: #555; }
+.ex-bar { flex-basis: 100%; margin: 4px 0 2px 102px; max-width: 440px; }
+.ex-barrow { display: flex; border: 2px solid #222; } .ex-barpart { flex: 1; text-align: center; padding: 6px 0; border-left: 2px solid #222; background: #fff6d8; font-weight: 700; } .ex-barpart:first-child { border-left: 0; }
+.ex-bartot { position: relative; text-align: center; margin-top: 4px; border-top: 2px solid #555; padding-top: 2px; font-weight: 700; } .ex-bartot::before, .ex-bartot::after { content: ''; position: absolute; top: -8px; height: 10px; border-left: 2px solid #555; } .ex-bartot::before { left: 0; } .ex-bartot::after { right: 0; }
+.ex-wpbox { display: grid; gap: 6px; border: 2px solid #333; border-radius: 8px; padding: 10px; width: 100%; box-sizing: border-box; }
+.ex-wpbox label { display: flex; align-items: flex-start; gap: 10px; } .ex-wpbox .ex-ansrow { align-items: center; }
+.exam .ex-calc { flex: 1; border: 1.5px dashed #888; border-radius: 6px; padding: 6px 8px; font: inherit; font-size: 18px; min-height: 64px; resize: vertical; background: #fffdf6; }
+.ex-plab { margin-top: 6px; } .exam .ex-text.p3 { min-height: 120px; }
+.ex-scrollbtns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.ex-scrollbtn { border: 2px dashed #8a5a2b; background: #fbecd2; color: #5a3511; border-radius: 10px; padding: 8px 12px; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
+.ex-wall { margin-top: 22px; background: #c9a978; border-radius: 10px; padding: 14px; box-shadow: inset 0 0 0 3px #a8834f; }
+.ex-wallhead { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; } .ex-wallhead b { font-size: 20px; color: #3a2408; }
+.ex-scrolls { display: grid; gap: 12px; margin-top: 8px; } .ex-scrollgrp { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; } .ex-scrollgrp > small { flex-basis: 100%; font-weight: 700; color: #3a2408; }
+.ex-scroll { position: relative; display: flex; gap: 6px; align-items: center; border: 0; padding: 8px 12px 8px 10px; font: inherit; font-size: 15px; cursor: pointer; color: #5b4a33; background: #e9dcc1;
+  clip-path: polygon(0 6%, 9% 0, 22% 7%, 37% 1%, 52% 8%, 66% 0, 80% 6%, 100% 2%, 97% 30%, 100% 55%, 96% 78%, 100% 100%, 84% 94%, 68% 100%, 50% 93%, 33% 100%, 18% 94%, 0 100%, 4% 70%, 0 45%, 3% 22%); transform: rotate(-1.5deg); filter: grayscale(.5); }
+.ex-scroll:nth-child(odd) { transform: rotate(1.5deg); } .ex-scroll .ic { font-size: 20px; }
+.ex-scroll.mended { clip-path: none; filter: none; background: #fff3d6; color: #2c1a05; border-radius: 6px; box-shadow: 0 2px 0 #8a6a3a; transform: none; font-weight: 700; }
+.ex-scroll .tape { position: absolute; top: -7px; left: 50%; transform: translateX(-50%) rotate(-4deg); background: rgba(255,240,170,.9); border: 1px solid #d9c27a; padding: 0 10px; font-size: 12px; color: #6b5512; }
+.ex-scrollpage { max-width: 760px; margin: 0 auto; background: #f6ead0; border-radius: 10px; padding: 18px 20px 24px; box-shadow: 0 6px 24px rgba(0,0,0,.25); color: #2c1a05; }
+.ex-scrollpage h2 { margin: 2px 0 12px; font-size: 26px; } .ex-scrollkind { font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: #8a5a2b; font-weight: 700; }
+.ex-scrollpics { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 12px; } .ex-scrollpics figure { margin: 0; width: 150px; } .ex-scrollpics figcaption { font-size: 14px; line-height: 1.3; margin-top: 4px; }
+.ex-scrolllines { font-size: 19px; line-height: 1.5; padding-left: 22px; margin: 0 0 16px; } .ex-scrolllines li { margin-bottom: 6px; }
+.ex-check { max-width: 760px; margin: 0 auto; }
 `;

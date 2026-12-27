@@ -1,13 +1,14 @@
 // Old Quill's English paper: laid out like Lemon's real Grade 3 English exam (Semester 1 midterm, Mr. Pat),
 // with the same sections, kinds of question and points (100 in all), but every question is our own and comes
 // from this term's finals content (Lessons 9–14, the S1E2 words and grammar). A new paper is made every time.
-//   Spelling 10 · Sentence Patterns 4 · Vocabulary 16 (4 + 6 + 6) · Grammar 31 (5 + 5 + 5 + 6 + 6 + 4)
-//   Journeys 19 (five stories) · Unseen Reading 10 · Writing 10
+// Points follow the finals Test Scope (Sem. 1 Exam 2, Frank 27 Dec): Words 30 (Spelling 10 · Sentence Patterns 4 · Vocabulary 16),
+//   Grammar 30 (Lessons 6–10: A 5 · B 5 · C 5 · D 4 · E 4 · F 4 · G 3), Journeys 15 (five stories × 3) · Unseen Reading 10 · Writing 15 (3-paragraph essay, A–G)
 import { WORDS, ADV_ONLY, FINALS } from '../finals.js';
 import { shuffle, pick, choose, B, C, SENT, EXACT, OWN, contentWords } from './kit.js';
+import { PICS } from './pics.js';
 
 const REG = Object.entries(WORDS).flatMap(([tp, list]) => list.filter(w => !ADV_ONLY.includes(w[0])).map(([w, mean, sents]) => ({ tp, w, mean, sents })));
-const PICS = { canoe: '🛶', wheelchair: '🦽', footsteps: '👣', applause: '👏', laboratory: '🔬', experiment: '🧪', invention: '💡', mist: '🌫️', bowstring: '🏹', athletes: '🏃🏃‍♀️', scowled: '😠', shadow: '🌳🌑', genius: '🧠', replay: '📺⏪', steep: '⛰️', simmering: '🍲' };
+const EMO = { canoe: '🛶', wheelchair: '🦽', footsteps: '👣', applause: '👏', laboratory: '🔬', experiment: '🧪', invention: '💡', mist: '🌫️', bowstring: '🏹', athletes: '🏃🏃‍♀️', scowled: '😠', shadow: '🌳🌑', genius: '🧠', replay: '📺⏪', steep: '⛰️', simmering: '🍲' };
 const NAMES = ['I', 'Dash', 'Lemon', 'Aleck', 'Anansi', 'Tom', 'Grandma', 'Grandpa', 'Mom', 'Mr.', 'Strong', 'Wind', 'Rainbow', 'Star', 'Taiwan', 'Brick', 'Tops', 'Bo', 'Mud-Face', 'Little'];
 
 // ---------------------------------------------------------------- sentence patterns: our own sentences from the word lists
@@ -97,12 +98,18 @@ const READ = [
     s: [['What was at the fair?', [['games', 'music', 'castle']], 'There were games, music and a bouncy castle.', 1], ['What did the class buy with the money?', [['books']], 'They bought new books for the library.', 1]],
     me: 'What would you like to sell at a school fair? Why?' },
 ];
+// the finals essay's topic is tied to the Journeys stories (Test Scope)
+const TOPICS3 = ['My Own Big Invention (like Aleck)', 'A Puppet Show I Would Make', 'If I Had a Helper Dog', 'A New Ending for Anansi', 'If I Were the Umpire', 'The Day I Told the Truth (like Little Mud-Face)'];
+// present progressive positive (Lesson 10): am / is / are + -ing
+const PROG = [['Dash', 'run', 'running', 'across the sand.'], ['I', 'read', 'reading', 'a book.'], ['They', 'swim', 'swimming', 'in the pond.'], ['Tops', 'eat', 'eating', 'leaves.'], ['We', 'make', 'making', 'a sand castle.'], ['She', 'write', 'writing', 'a letter.'], ['The baby dinos', 'sit', 'sitting', 'in the nest.'], ['Grandpa', 'ride', 'riding', 'his bike.']];
+const BE = w => w === 'I' ? 'am' : /^(They|We|You|The baby dinos)$/.test(w) ? 'are' : 'is';
+const OFTEN = [['He', 'eats bugs. (not at any time)', 'never', 'always'], ['Lemon', 'brushes his teeth at night. (every night)', 'always', 'never'], ['She', 'plays outside. (some days)', 'sometimes', 'always'], ['They', 'eat rice for lunch. (most days)', 'usually', 'never']];
 const TOPICS = ['My Favorite Teacher', 'My Best Friend', 'My Favorite Animal', 'The Best Day of My Life', 'My Favorite Food', 'If I Had a Pet Dinosaur', 'My Weekend', 'My Favorite Place'];
 
 export function englishPaper(miss) {
   const ch = (pool, n, key) => choose(pool, n, key, miss);
   // vocabulary first, so the spelling words are different
-  const picW = ch(REG.filter(W => PICS[W.w]), 3, W => 'vp:' + W.w), used = new Set(picW.map(W => W.w));
+  const picW = ch(REG.filter(W => PICS.has(W.w) || EMO[W.w]), 3, W => 'vp:' + W.w), used = new Set(picW.map(W => W.w));
   const defW = ch(REG.filter(W => !used.has(W.w) && W.mean.length < 60), 3, W => 'vd:' + W.w); defW.forEach(W => used.add(W.w));
   const gapW = ch(REG.filter(W => !used.has(W.w) && W.sents.some(s => (s.match(/___/g) || []).length === 1 && !s.startsWith('___'))), 4, W => 'va:' + W.w); gapW.forEach(W => used.add(W.w));
   const decoy = shuffle(REG.filter(W => !used.has(W.w))).slice(0, 2); decoy.forEach(W => used.add(W.w));
@@ -111,60 +118,63 @@ export function englishPaper(miss) {
   const pats = []; for (const p of ch(patternPool(), 40, p => p.key)) if (pats.length < 2 && !pats.some(q => q.w === p.w) && !used.has(p.w)) pats.push(p);
 
   // grammar
-  const art = shuffle(ART).slice(0, 2), cn = Math.random() < .5 ? [pick(COUNTN), 'count'] : [pick(NONC), 'noncount'], ia = pick(ISARE), mm = pick(MANYMUCH);
+  const art = shuffle(ART).slice(0, 1), oft = pick(OFTEN), prog = shuffle(PROG).slice(0, 3), cn = Math.random() < .5 ? [pick(COUNTN), 'count'] : [pick(NONC), 'noncount'], ia = pick(ISARE), mm = pick(MANYMUCH);
   const gA = [
-    ...art.map(([a, b, x]) => ({ key: 'ga:' + a + b, segs: [a + ' ', C(['a', 'an'], x), ' ' + b] })),
-    { key: 'gc:' + cn[0], segs: [`"${cn[0]}" is a `, C(['count', 'noncount'], cn[1]), ' noun.'] },
-    { key: 'gi:' + ia[1], segs: [ia[0] + ' ', C(['is', 'are'], ia[2]), ' ' + ia[1]] },
-    { key: 'gm:' + mm[1], segs: [mm[0] + ' ', C(['many', 'much'], mm[2]), ' ' + mm[1]] }];
+    ...art.map(([a, b, x]) => ({ key: 'ga:' + a + b, scroll: 'g6', segs: [a + ' ', C(['a', 'an'], x), ' ' + b] })),
+    { key: 'gc:' + cn[0], scroll: 'g6', segs: [`"${cn[0]}" is a `, C(['count', 'noncount'], cn[1]), ' noun.'] },
+    { key: 'gi:' + ia[1], scroll: 'g6', segs: [ia[0] + ' ', C(['is', 'are'], ia[2]), ' ' + ia[1]] },
+    { key: 'gm:' + mm[1], scroll: 'g7', segs: [mm[0] + ' ', C(['many', 'much'], mm[2]), ' ' + mm[1]] },
+    { key: 'go:' + oft[2], scroll: 'g9', segs: [oft[0] + ' ', C(shuffle([oft[2], oft[3]]), oft[2]), ' ' + oft[1]] }];
   const useIng = Math.random() < .5, tbl = useIng ? shuffle(ING).slice(0, 5) : shuffle(PLURAL).slice(0, 5), leftGap = new Set(shuffle([0, 1, 2, 3, 4]).slice(0, 2));
   const para = pick(PARA.filter(p => !(useIng && p.id === 'ing')));
-  const negs = shuffle(NEGS()).slice(0, 3), qs = shuffle(QS).slice(0, 3), how = shuffle(HOW).slice(0, 2);
+  const negs = shuffle(NEGS()).slice(0, 2), qs = shuffle(QS).slice(0, 2), how = shuffle(HOW).slice(0, 2);
 
   // Journeys: five of the six stories; one is three true/false questions, the others two questions for 4 points
   const lessons = shuffle(Object.keys(TITLES)).slice(0, 5).sort((a, b) => +a.slice(1) - +b.slice(1)), tfAt = (Math.random() * 5) | 0;
   const journeys = lessons.map((tp, n) => {
     const Q = storyQs(tp);
     if (n === tfAt && Q.tf.length >= 3) { const picks = []; for (const x of ch(Q.tf, 12, x => x.key)) if (!picks.some(p => p.i === x.i) && picks.length < 3) picks.push(x);
-      return { name: TITLES[tp], ins: '(Circle True or False)', pts: 3, table: 1, items: picks.map(x => ({ key: x.key, segs: [x.v.q, C(['True', 'False'], x.v.a, 1, { tf: 1 })] })) }; }
-    const fmt = pick(Q.sent.length >= 2 ? ['ss', 'sc', 'cc', 'sc'] : ['cc']), its = [], usedI = new Set();
+      return { tp, name: TITLES[tp], ins: '(Circle True or False)', pts: 3, table: 1, items: picks.map(x => ({ key: x.key, segs: [x.v.q, C(['True', 'False'], x.v.a, 1, { tf: 1 })] })) }; }
+    const fmt = pick(Q.sent.length ? ['sc', 'sc', 'ccc'] : ['ccc']), its = [], usedI = new Set();
     for (const f of fmt) { const pool = f === 's' ? Q.sent : Q.circ; const x = ch(pool.filter(p => !usedI.has(p.i)), 1, p => p.key)[0]; if (!x) continue; usedI.add(x.i);
-      its.push(f === 's' ? { key: x.key, segs: [x.v.q, { br: 1 }, sentFrom(x, 2)] } : { key: x.key, segs: [x.v.q + ' (circle one)', { br: 1 }, C(shuffle(x.v.o.slice()), x.v.a, 2, { abc: 1 })] }); }
-    return { name: TITLES[tp], ins: fmt.includes('s') ? 'Answer in sentences.' : '(Circle your answer)', pts: 4, items: its };
+      its.push(f === 's' ? { key: x.key, segs: [x.v.q, { br: 1 }, sentFrom(x, 2)] } : { key: x.key, segs: [x.v.q + ' (circle one)', { br: 1 }, C(shuffle(x.v.o.slice()), x.v.a, 1, { abc: 1 })] }); }
+    return { tp, name: TITLES[tp], ins: fmt.includes('s') ? 'Answer in sentences.' : '(Circle your answer)', pts: 3, items: its };
   });
   const R = ch(READ, 1, r => 'rd:' + r.title)[0];
 
   return [
-    { part: 'Spelling', ins: 'Listen. Write the spelling word. Tap 🔊 to hear it again.', pts: 10, cols: 2,
+    { part: 'Spelling', scroll: 'words', ins: 'Listen. Write the spelling word. Tap 🔊 to hear it again.', pts: 10, cols: 2,
       items: spell.map(W => { const s = W.sents.find(x => !x.startsWith('___')) || W.sents[0]; return { key: 'sp:' + W.w, segs: [{ say: `${W.w}. ${s.replace('___', W.w)} ${W.w}.` }, B(W.w, 1, 190)] }; }) },
-    { part: 'Sentence Patterns', ins: 'Put the words in order. Write the sentence.', pts: 4,
+    { part: 'Sentence Patterns', scroll: 'words', ins: 'Put the words in order. Write the sentence.', pts: 4,
       items: pats.map((p, i) => ({ key: p.key, segs: [`${i + 1}. `, { words: scramble(p.t) }, { br: 1 }, EXACT([p.t], 2)] })) },
-    { part: 'Vocabulary', sub: 'A. Write the vocabulary word that completes each sentence.', pts: 4, bank: shuffle([...gapW, ...decoy].map(W => W.w)),
+    { part: 'Vocabulary', scroll: 'words', sub: 'A. Write the vocabulary word that completes each sentence.', pts: 4, bank: shuffle([...gapW, ...decoy].map(W => W.w)),
       items: gapW.map(W => { const s = pick(W.sents.filter(x => (x.match(/___/g) || []).length === 1 && !x.startsWith('___'))), [a, b] = s.split('___'); return { key: 'va:' + W.w, segs: [a, B(W.w, 1, 150), b] }; }) },
-    { sub: 'B. Write the vocabulary word that best matches the picture or definition.', pts: 6, bank: shuffle([...picW, ...defW].map(W => W.w)), cols: 3,
-      items: [...picW.map(W => ({ key: 'vp:' + W.w, pic: 1, segs: [{ pic: PICS[W.w] }, { br: 1 }, B(W.w, 1, 150)] })),
+    { scroll: 'words', sub: 'B. Write the vocabulary word that best matches the picture or definition.', pts: 6, bank: shuffle([...picW, ...defW].map(W => W.w)), cols: 3,
+      items: [...picW.map(W => ({ key: 'vp:' + W.w, pic: 1, segs: [{ pic: EMO[W.w] || '🖼️', img: PICS.has(W.w) ? W.w : null }, { br: 1 }, B(W.w, 1, 150)] })),
         ...defW.map(W => ({ key: 'vd:' + W.w, segs: [B(W.w, 1, 150), ': ' + W.mean[0].toUpperCase() + W.mean.slice(1) + '.'] }))] },
-    { sub: 'C. Choose 3 of the words below and make your own sentences.', pts: 6, bank: ownW.map(W => W.w), note: 'The computer checks the word, the capital letter and the full stop. A grown-up can change the mark.',
+    { scroll: 'words', sub: 'C. Choose 3 of the words below and make your own sentences.', pts: 6, bank: ownW.map(W => W.w), note: 'The computer checks the word, the capital letter and the full stop. A grown-up can change the mark.',
       items: [0, 1, 2].map(i => ({ key: 'vc' + i, segs: [`${i + 1}. `, OWN(ownW.map(W => W.w), 2)] })) },
-    { part: 'Grammar', sub: 'A. Circle the correct word.', pts: 5, items: gA },
-    { sub: useIng ? 'B. Write the -ing form.' : 'B. Write the plural (more than one).', pts: 5,
+    { part: 'Grammar', sub: 'A. Circle the correct word.', pts: 5, scroll: 'g6', items: gA },
+    { sub: useIng ? 'B. Write the -ing form.' : 'B. Write the plural (more than one).', pts: 5, scroll: useIng ? 'g10' : 'g6',
       head: useIng ? ['Action word', '-ing word'] : ['One', 'More than one'], items: tbl.map(([a, b], i) => ({ key: 'gt:' + a, segs: leftGap.has(i) ? [B(a, 1, 130), b] : [a, B(b, 1, 130)] })) },
-    { sub: 'C. ' + para.ins, pts: 5, bank: para.box ? shuffle(para.box.slice()) : null,
+    { sub: 'C. ' + para.ins, pts: 5, scroll: { oasis: 'g7', grandpa: 'g8', often: 'g9', ing: 'g10' }[para.id], bank: para.box ? shuffle(para.box.slice()) : null,
       items: [{ key: 'gp:' + para.id, segs: para.t.map(x => typeof x === 'number' ? B(para.box ? para.box[x] : para.ans[x], 1, 120) : x), prose: 1 }] },
-    { sub: 'D. Change the sentences into negative sentences.', ex: 'There is some milk.  →  There isn\'t any milk.', pts: 6,
+    { sub: 'D. Change the sentences into negative sentences.', ex: 'There is some milk.  →  There isn\'t any milk.', pts: 4, scroll: 'g8',
       items: negs.map(([pos, neg], i) => ({ key: 'gn:' + pos, segs: [`${i + 1}. ${pos}  →`, { br: 1 }, EXACT(neg, 2)] })) },
-    { sub: 'E. Circle the correct word. Write the short answer.', pts: 6,
+    { sub: 'E. Circle the correct word. Write the short answer.', pts: 4, scroll: 'g8',
       items: qs.map(([n, isAre], i) => { const yes = Math.random() < .5, sh = yes ? isAre.toLowerCase() : isAre === 'Is' ? 'isn\'t' : 'aren\'t';
         return { key: 'ge:' + n, segs: [`${i + 1}. Q: `, C(['Is', 'Are'], isAre), ` there any ${n}?  A: ${yes ? 'Yes' : 'No'}, there `, B(yes ? sh : [sh, isAre === 'Is' ? 'is not' : 'are not'], 1, 90), yes ? ' some.' : ' any.'] }; }) },
-    { sub: 'F. Circle and fill in the blanks.', pts: 4,
+    { sub: 'F. Circle and fill in the blanks.', pts: 4, scroll: 'g8',
       items: how.map(([n, mm2, ia2, ans], i) => ({ key: 'gh:' + n, segs: [`${i + 1}. Q: How `, C(['much', 'many'], mm2), ` ${n} `, B(ia2, 1, 70), ' there?  A: ' + ans] })) },
+    { sub: 'G. Use am, is or are and the -ing form of the word in ( ).', ex: 'Dash ___ (run).  →  Dash is running.', pts: 3, scroll: 'g10',
+      items: prog.map(([w, v, ing, end], i) => ({ key: 'gg:' + w + v, segs: [`${i + 1}. ${w} `, B([`${BE(w)} ${ing}`, `${BE(w)}${ing}`], 1, 170), ` (${v}) ${end}`] })) },
     { part: 'Journeys', sub: 'Answer the questions about the JOURNEYS stories.', pts: 0, items: [] },
-    ...journeys.map(j => ({ story: j.name, ins: j.ins, pts: j.pts, items: j.items, table: j.table })),
-    { part: 'Unseen Reading Comprehension', sub: 'Read and answer the following questions in sentences.', pts: 10, passage: R,
+    ...journeys.map(j => ({ story: j.name, ins: j.ins, pts: j.pts, items: j.items, table: j.table, scroll: 's' + j.tp })),
+    { part: 'Unseen Reading Comprehension', scroll: 'unseen', sub: 'Read and answer the following questions in sentences.', pts: 10, passage: R,
       items: [
         ...R.q.map(([q, a, o], i) => ({ key: `rd:${R.title}:${i}`, segs: [`${i + 1}. ${q}`, { br: 1 }, C(shuffle([a, ...o]), a, 2, { abc: 1 })] })),
         ...R.s.map(([q, keys, model, need], i) => ({ key: `rd:${R.title}:s${i}`, segs: [`${i + 3}. ${q} (sentence)`, { br: 1 }, SENT({ keys, model, pts: 2, need: 1, some: need })] })),
         { key: `rd:${R.title}:me`, segs: [`5. ${R.me} (sentence)`, { br: 1 }, SENT({ open: 1, model: 'Any answer with a reason, for example: I would like a dog because dogs are loyal.', pts: 2 })] }] },
-    { part: 'Writing', sub: 'Choose 1 topic and write a long paragraph.', pts: 10, essay: shuffle(TOPICS).slice(0, 2), items: [{ key: 'wr', segs: [{ essay: 1, pts: 10 }] }] },
+    { part: 'Writing', sub: 'Choose 1 topic and write a 3-paragraph essay.', pts: 15, essay: shuffle(TOPICS3).slice(0, 2), scroll: 'essay', items: [{ key: 'wr', segs: [{ essay: 1, three: 1, pts: 15 }] }] },
   ];
 }

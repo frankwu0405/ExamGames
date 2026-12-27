@@ -4,7 +4,7 @@
 //  - adds the valley add-on (the sand under the islands, the opening, the ride off the edge into the desert);
 //  - builds the desert page next to it (desert/index.html).
 import { build } from 'esbuild';
-import { readFileSync, writeFileSync, mkdirSync } from 'fs';
+import { readFileSync, writeFileSync, mkdirSync, cpSync } from 'fs';
 import { execFileSync } from 'child_process';
 const src = process.argv[2] || 'valley-original.html', out = process.argv[3] || 'dist/live';
 const nodePaths = process.env.NODE_PATH ? [process.env.NODE_PATH] : [];
@@ -20,3 +20,5 @@ html = html.slice(0, at) + '<script>/* Desert King add-on (live) */\n' + addon +
 mkdirSync(out + '/desert', { recursive: true }); writeFileSync(out + '/index.html', html);
 console.log('live valley', out + '/index.html', (html.length / 1048576).toFixed(2) + ' MB');
 execFileSync('node', ['build.mjs', out + '/desert/index.html'], { stdio: 'inherit', env: { ...process.env, TEST: '' } });
+// Old Quill's pictures (from Lemon's class review files) sit next to the desert page and load only when a paper or scroll shows them
+cpSync('pics', out + '/desert/pics', { recursive: true });

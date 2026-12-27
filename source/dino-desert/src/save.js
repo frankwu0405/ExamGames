@@ -15,7 +15,11 @@ const empty = j => !j.amber && !Object.keys(j.items || {}).length && !(j.dinos |
 export function load() {
   const j = valley(), spare = read(SPARE); let d = j && j.desert;
   if (spare && (!d || (spare.at || 0) > (d.at || 0))) d = spare; // progress made before there was a valley save
-  return Object.assign(fresh(), d || {}, { dash: Object.assign(fresh().dash, (d && d.dash) || {}) });
+  const sv = Object.assign(fresh(), d || {}, { dash: Object.assign(fresh().dash, (d && d.dash) || {}) });
+  // mockLog: every handed-in mock paper, in the format Frank's Teacher dashboard reads (exam-alignment plan, 27 Dec).
+  // It lives at the TOP of the valley save, next to desert, not inside it; in memory it rides on the desert object.
+  sv.mockLog = Array.isArray(j && j.mockLog) ? j.mockLog : Array.isArray(sv.mockLog) ? sv.mockLog : [];
+  return sv;
 }
 export const ranger = () => { const j = valley(); return (j && j.name) || ''; };
 
@@ -23,7 +27,7 @@ let cloudT = 0;
 export function save(d) {
   d.at = Date.now(); const j = valley();
   try {
-    if (j && !empty(j)) { j.desert = d; j.savedAt = d.at; localStorage.setItem(KEY, JSON.stringify(j)); localStorage.removeItem(SPARE); if (!TEST) { clearTimeout(cloudT); cloudT = setTimeout(push, 1500); } }
+    if (j && !empty(j)) { const { mockLog, ...desert } = d; j.desert = desert; if (Array.isArray(mockLog)) j.mockLog = mockLog.slice(0, 20); j.savedAt = d.at; localStorage.setItem(KEY, JSON.stringify(j)); localStorage.removeItem(SPARE); if (!TEST) { clearTimeout(cloudT); cloudT = setTimeout(push, 1500); } }
     else localStorage.setItem(SPARE, JSON.stringify(d));
   } catch { }
 }

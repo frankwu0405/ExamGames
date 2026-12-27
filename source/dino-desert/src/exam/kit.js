@@ -100,13 +100,42 @@ export function markEssay(v) {
   r.total = r.format + r.spelling + r.grammar + r.style; return r;
 }
 
-// a word problem: the equation 2 (the right numbers and sign 1, the right result 1), the answer 1, the unit 1
+// a word problem: each equation step 2 (the right numbers and sign 1, the right result 1), the answer 1, the unit 1.
+// One-step problems have one step (4 points), two-step problems two (6 points).
+const OPS = { '×': /[×x*]/, '÷': /[÷/]/, '+': /\+/, '−': /[-−–]/ };
 function markEq(s, v) {
   const E = s.eq, eq = String(v.eq || '').toLowerCase().replace(/remainder/g, 'r'), ans = String(v.ans || '').toLowerCase();
-  const nums = (eq.match(/\d+/g) || []).map(Number), opOk = E.op === '×' ? /[×x*]/.test(eq) : /[÷/]/.test(eq);
-  const numsOk = E.op === '×' ? nums.includes(E.a) && nums.includes(E.b) : nums[0] === E.a && nums[1] === E.b;
-  const res = E.r ? new RegExp(`${E.q}\\s*r\\s*${E.r}`).test(eq.replace(/\s+/g, ' ')) : nums.slice(2).includes(E.res) || (nums.length >= 3 && nums[nums.length - 1] === E.res);
-  const ansN = (ans.match(/\d+/g) || []).map(Number), ansOk = ansN[0] === E.ans, unitOk = E.units.some(u => ans.includes(u));
-  const got = (opOk && numsOk ? 1 : 0) + (opOk && numsOk && res ? 1 : 0) + (ansOk ? 1 : 0) + (ansOk && unitOk ? 1 : 0);
+  const nums = (eq.match(/\d+/g) || []).map(Number), steps = E.steps || [{ a: E.a, op: E.op, b: E.b, res: E.res }];
+  let got = 0;
+  for (const st of steps) { const ok = OPS[st.op].test(eq) && nums.includes(st.a) && nums.includes(st.b); if (ok) got += 1 + (nums.includes(st.res) ? 1 : 0); }
+  const ansN = (ans.match(/\d+/g) || []).map(Number), ansOk = ansN[0] === E.ans, unitOk = E.units.some(u => new RegExp('\\b' + u + '\\b').test(ans));
+  got += (ansOk ? 1 : 0) + (ansOk && unitOk ? 1 : 0);
   return { got, max: s.pts, fix: got < s.pts ? `${E.show}. Ans: ${E.ans} ${E.units[0]}` : '', note: ansOk && !unitOk ? 'Remember the unit!' : '' };
+}
+
+// the finals essay: three paragraphs in the A–G order (A Title; B Hook; C Topic sentence; D, E Supporting details;
+// F Concluding sentence; G Ending sentence), 15 points: Format 4, Spelling 3, Grammar 3, Style 5. Only an estimate.
+export const ESSAY_MAX = { format: 4, spelling: 3, grammar: 3, style: 5 };
+export function markEssay3(v) {
+  v = v || {}; const P = [0, 1, 2].map(i => String((v.p || [])[i] || '').trim()), text = P.join(' ').trim(), title = String(v.title || '').trim(), date = String(v.date || '').trim();
+  const split = t => t.split(/(?<=[.?!]["”]?)\s+/).map(x => x.trim()).filter(Boolean), S = P.map(split), sents = S.flat(), words = tokens(text);
+  const r = { format: 0, spelling: 0, grammar: 0, style: 0, wrong: [], n: sents.length, words: words.length, max: ESSAY_MAX, three: 1 };
+  if (title) r.format += 1; if (/\d|january|february|march|april|may|june|july|august|september|october|november|december|monday|tuesday|wednesday|thursday|friday|saturday|sunday/i.test(date)) r.format += 1;
+  if (P.every(Boolean)) r.format += 1;
+  if (sents.length) r.format += sents.every(x => /^["“]?[A-Z0-9]/.test(x)) ? 1 : sents.filter(x => /^["“]?[A-Z0-9]/.test(x)).length >= sents.length / 2 ? .5 : 0;
+  if (words.length < 20) { r.total = r.format; r.note = 'The essay is very short.'; return r; }
+  const raw = text.match(/[A-Za-z’']+/g) || [];
+  r.wrong = [...new Set(raw.filter(w => /^[a-z]/.test(w)).map(w => w.replace(/[’']s$/, '')).filter(w => !known(w)))];
+  r.spelling = r.wrong.length === 0 ? 3 : r.wrong.length <= 2 ? 2.5 : r.wrong.length <= 4 ? 2 : r.wrong.length <= 7 ? 1.5 : 1;
+  let g = 3; if (/(^|[\s.,!?])i([\s'’]|$)/.test(text)) g -= .5; if (P.some(p => p && !/[.?!]["”]?$/.test(p))) g -= .5; if (sents.some(x => tokens(x).length > 26)) g -= .5; if (/\b(\w+) \1\b/i.test(text)) g -= .5;
+  if (/\b(he|she|it|my \w+) (go|have|like|want|eat|play|do)\b/i.test(text)) g -= .5;
+  r.grammar = Math.max(0, g);
+  const first = S[0][0] || '', last = S[2][S[2].length - 1] || '';
+  if (/[?!]["”]?$/.test(first) || /^(do you|have you|did you|guess|can you|what|who|imagine|wow|one day|once)/i.test(first)) r.style += 1;   // B hook
+  if (S[0].length >= 2) r.style += 1;                                                                                                       // C topic sentence after the hook
+  r.style += S[1].length >= 4 ? 1.5 : S[1].length >= 2 ? 1 : S[1].length ? .5 : 0;                                                        // D, E details
+  if (S[2].length >= 2) r.style += 1; else if (S[2].length) r.style += .5;                                                                    // F, G
+  if (/that'?s why|that is why|\bso\b|i love|i like|best|forever|always|in the end|really|never forget|the end/i.test(last)) r.style += .5;
+  r.style = Math.min(5, r.style);
+  r.total = r.format + r.spelling + r.grammar + r.style; return r;
 }

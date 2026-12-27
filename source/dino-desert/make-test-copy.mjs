@@ -5,7 +5,7 @@
 //  - builds the desert page next to it (desert/index.html) with the same test save keys and no cloud.
 // Needs three@0.169.0 and esbuild in a node_modules next to (or above) this folder, or NODE_PATH.
 import { build } from 'esbuild';
-import { readFileSync, writeFileSync, mkdirSync } from 'fs';
+import { readFileSync, writeFileSync, mkdirSync, cpSync } from 'fs';
 import { execFileSync } from 'child_process';
 const src = process.argv[2] || '../../Lemon/index.html', out = process.argv[3] || 'dist/test-copy';
 const nodePaths = process.env.NODE_PATH ? [process.env.NODE_PATH] : [];
@@ -31,3 +31,5 @@ mkdirSync(out + '/desert', { recursive: true });
 writeFileSync(out + '/index.html', html);
 console.log('valley test copy', out + '/index.html', (html.length / 1048576).toFixed(2) + ' MB, add-on', (addon.length / 1024).toFixed(0) + ' KB');
 execFileSync('node', ['build.mjs', out + '/desert/index.html'], { stdio: 'inherit', env: { ...process.env, TEST: '1' } });
+// Old Quill's pictures (from Lemon's class review files) sit next to the desert page and load only when a paper or scroll shows them
+cpSync('pics', out + '/desert/pics', { recursive: true });
