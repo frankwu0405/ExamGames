@@ -72,7 +72,8 @@ const enSections = () => {
   const vocab = []; for (const v of choose(FINAL_VOCAB, 30, v => 'vb:' + v.w)) if (!vocab.some(x => x.w === v.w) && vocab.length < 5) vocab.push(v);
   const decoyV = pick(FINAL_VOCAB.filter(v => !vocab.some(x => x.w === v.w))).w;
   const G = L => GHOMES.find(g => g.L === L);
-  const gram = (L, n, ins) => ({ name: '', ins, pts: n, items: choose(G(L).items.map((it, i) => ({ it, i })), n, x => `g${L}:${x.i}`).map(({ it, i }) => gramItem(it, `g${L}:${i}`)) });
+  const GLOG = { 9: 'my / mine', 10: 'Whose', 11: 'Comparing', 12: 'Add s', 13: 'Spelling s, es, ies', 14: 'don’t / doesn’t', 15: 'Do / Does' };
+  const gram = (L, n, ins) => ({ name: '', log: 'Grammar: ' + (GLOG[L] || 'Lesson ' + L), ins, pts: n, items: choose(G(L).items.map((it, i) => ({ it, i })), n, x => `g${L}:${x.i}`).map(({ it, i }) => gramItem(it, `g${L}:${i}`)) });
   const R = choose(READ, 1, r => 'rd:' + r.title)[0];
   const letterL = pick([12, 13]), LT = LESSONS[letterL];
   return [
@@ -82,11 +83,11 @@ const enSections = () => {
       items: sents.map(s => orderItem(s.t, 'so:' + s.t)) },
     { name: 'Phonics', ins: 'Circle the long a or long e word in each row. There are 2 in each row.', pts: 10,
       items: (() => { const L = shuffle(LONG), Sh = shuffle(SHORT); return Array.from({ length: 5 }, (_, i) => { const two = L.slice(i * 2, i * 2 + 2), one = Sh[i]; return { key: 'ph:' + two.join(','), segs: [C(shuffle([...two, one]), two, 2, { multi: 1, wide: 1 })] }; }); })() },
-    { name: '', ins: 'Write the spelling word for each picture.', pts: 5, bank: shuffle(picks), cols: 3,
+    { name: '', log: 'Picture words', ins: 'Write the spelling word for each picture.', pts: 5, bank: shuffle(picks), cols: 3,
       items: picUse.map(w => ({ key: 'pw:' + w, segs: [{ pic: photoEl(w, PIC_WORDS[w]) }, { br: 1 }, B(w, 1, 150)] })) },
-    { name: '', ins: 'Complete the sentences. Each word is used ONCE.', pts: 5, bank: shuffle([...vocab.map(v => v.w), decoyV]),
+    { name: '', log: 'Vocabulary', ins: 'Complete the sentences. Each word is used ONCE.', pts: 5, bank: shuffle([...vocab.map(v => v.w), decoyV]),
       items: vocab.map(v => { const [a, b] = v.t.split('___'); return { key: 'vb:' + v.w, segs: [a, B(v.w, 1, 140), b] }; }) },
-    { name: 'Grammar', ins: 'There is or there are? Circle the correct answer.', pts: 6, ...pickG(8, 6) },
+    { name: 'Grammar', log: 'Grammar: there is / there are', ins: 'There is or there are? Circle the correct answer.', pts: 6, ...pickG(8, 6) },
     gram(9, 6, 'Circle the correct word: my or mine, your or yours, his, her or hers.'),
     gram(10, 6, 'Whose is it? Circle the correct answer.'),
     gram(11, 6, 'Circle the correct word to compare.'),
@@ -140,9 +141,9 @@ const maSections = () => {
       items: divs.map(([a, b]) => ({ key: `dv:${a * b}/${a}`, segs: [`${a * b} ÷ ${a} = `, B(b, 1, 64, true)] })) },
     { name: 'Part H - Capacity', ins: 'Circle the one that holds MORE.', pts: 4,
       items: Array.from({ length: 4 }, () => { const [i, j] = shuffle([...CAP.keys()]).slice(0, 2); return { key: `cp:${i}${j}`, segs: [C([CAP[i].join(' '), CAP[j].join(' ')], CAP[Math.max(i, j)].join(' '), 1, { wide: 1 })] }; }) },
-    { name: '', ins: 'How many cups of water fill it? Count the cups.', pts: 6,
+    { name: '', log: 'Capacity: count the cups', ins: 'How many cups of water fill it? Count the cups.', pts: 6,
       items: shuffle(CAP.slice(2, 5)).map(([e, nm]) => { const n = nm === 'a bucket' ? rnd(7, 12) : nm === 'a teapot' ? rnd(4, 6) : rnd(2, 4); return { key: `cc:${n}`, segs: [`${e} ${nm.replace(/^a /, 'The ')} holds `, { node: h('span', { class: 'ex-row' }, '☕'.repeat(n)) }, '. That is ', B(n, 2, 56, true), ' cups.'] }; }) },
-    { name: '', ins: 'Write more than or less than.', pts: 4,
+    { name: '', log: 'Capacity: more or less than', ins: 'Write more than or less than.', pts: 4,
       items: Array.from({ length: 4 }, () => { const [i, j] = shuffle([...CAP.keys()]).slice(0, 2); return { key: `ml:${i}${j}`, segs: [`${plain(CAP[i][1]).replace(/^a /, 'A ')} holds `, B(i > j ? 'more than' : 'less than', 1, 130), ` ${CAP[j][1]}.`] }; }) },
     { name: 'Part I - Word Problems', ins: 'Read these problems carefully. Should you multiply (×) or divide (÷)? Remember to understand, plan, answer and check your answer.', pts: 30,
       items: (() => { const o = { t1: shuffle([0, 1, 2, 3, 4]), t2: shuffle([0, 1, 2, 3]), m: 0, d: 0 }; return Array.from({ length: 5 }, (_, i) => wordProblem(i, o)); })() },
@@ -365,14 +366,14 @@ function mark() {
 // S.mockLog: newest first, at most 20. { sub, at, ms, score, secs: [[name, got, possible]], miss: [[question, her answer, right answer, section]], est }
 // est is 0: every part of a Pebble Town paper is marked exactly. teach (a grown-up's changed score) is left out: there is no re-marking here yet.
 const cut = (t, n) => { t = String(t == null ? '' : t).replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n - 1) + '…' : t; };
-const secName = sec => cut(sec.name || sec.ins, 40);
+const secName = sec => cut(sec.log || sec.name || sec.ins, 40);
 const ansOfSeg = s => s.b ? s.b[0] : s.pair ? s.pair.join(' × ') : s.c ? [].concat(s.ans).join(', ') : s.o ? cap(s.ans) + (s.end || '') : '';
 const herSeg = s => s.b ? s.el.value.trim() : s.pair ? s.el.map(e => e.value.trim()).join(' × ') : s.c ? [...(s.sel || [])].join(', ') : s.o ? s.built.map(c => c.dataset.w).join(' ') : '';
 function itemText(it) {
   const k = it.key || '';
   if (k.startsWith('sp:')) return 'Spelling (listen and write): ' + k.slice(3);
   if (k.startsWith('pw:')) return 'Write the word for the picture: ' + k.slice(3);
-  return it.segs.map(s => typeof s === 'string' ? s : !s ? '' : s.nodeType ? s.textContent : s.node ? '' : (s.b || s.c || s.o || s.pair) ? ' ___ ' : '').join('') || k;
+  return it.segs.map(s => typeof s === 'string' ? s : !s ? '' : s.nodeType ? s.textContent : s.node ? '' : s.o ? 'Put in order: ' + s.o.join(' / ') : (s.b || s.c || s.pair) ? ' ___ ' : '').join('') || k;
 }
 function logPaper(total, at) {
   const answerSegs = it => it.segs.filter(s => s && typeof s === 'object' && !s.nodeType && (s.b || s.c || s.o || s.pair));
