@@ -27,7 +27,8 @@ const rivX = z => { if (!rivT) { rivT = []; for (let k = 0; k <= 120; k++) rivT.
   const f = (z + T.RZ + 4) / (2 * T.RZ + 8) * 120, i = Math.max(0, Math.min(119, Math.floor(f))); return rivT[i] + (rivT[i + 1] - rivT[i]) * Math.max(0, Math.min(1, f - i)); };
 const arch = lx => { const a = Math.abs(lx); if (a > 4.45) return T.Y0; if (a > 3.25) return T.Y0 + 0.65 * (1 - (a - 3.25) / 1.2); return T.Y0 + 0.65 + Math.sin((lx + 3.25) / 6.5 * Math.PI) * 0.6; };
 const bridgeBuilt = () => { const P = T.places.bridge; return P && P.disp >= 0.9; };
-const isleOpen = k => k === 'word' ? WBR.bridgeDone('word') : k === 'grammar' ? WBR.bridgeDone('grammar') : false;
+// Nature Isle and Number Isle are reached by the Pebble Loop (no walking bridge), so Walk mode opens on them with their railway line
+const isleOpen = k => k === 'word' ? WBR.bridgeDone('word') : k === 'grammar' ? WBR.bridgeDone('grammar') : k === 'nature' ? !!(S.ni && S.ni.open) : k === 'number' ? !!(S.nu && S.nu.open) : false;
 
 export function walkAt(x, z, c = CLEAR) {
   // walkable platforms (the railway's stations): { x, z, yaw, hw, hd, y }
@@ -50,7 +51,7 @@ export function walkAt(x, z, c = CLEAR) {
     return T.Y0 + 0.12;
   }
   // the islands
-  for (const k of ['word', 'grammar']) { if (!isleOpen(k)) continue; const I = ISLES[k], lx = x - I.pos.x, lz = z - I.pos.z; let ok = false;
+  for (const k of ['word', 'grammar', 'nature', 'number']) { if (!isleOpen(k)) continue; const I = ISLES[k], lx = x - I.pos.x, lz = z - I.pos.z; let ok = false;
     if (I.seed != null) ok = T.landField(I, lx, lz) < -0.9; else if (Math.hypot(lx, lz) < I.r - 0.9) ok = true;
     if (!ok) continue;
     for (const o of T.walkObs) if (o.key === k && Math.hypot(o.x - lx, o.z - lz) < o.r + c) return null;
@@ -59,7 +60,8 @@ export function walkAt(x, z, c = CLEAR) {
 }
 
 // ---------------------------------------------------------------- finding a way (A* on a coarse grid)
-const GX0 = -T.RX - 3, GZ0 = -62, GW = Math.ceil((ISLES.word.pos.x + 36 - GX0) / CELL), GH = Math.ceil((T.RZ + 4 - GZ0) / CELL);
+const GX0 = ISLES.nature.pos.x - 24, GZ0 = -74,   // the whole Pebble Loop: Nature Isle in the west to Word Island in the east, up to Number Isle's north coast
+  GW = Math.ceil((ISLES.word.pos.x + 36 - GX0) / CELL), GH = Math.ceil((T.RZ + 4 - GZ0) / CELL);
 const cellOf = (x, z) => [Math.round((x - GX0) / CELL), Math.round((z - GZ0) / CELL)];
 const centre = (i, j) => [GX0 + i * CELL, GZ0 + j * CELL];
 function findPath(sx, sz, tx, tz) {
@@ -113,7 +115,7 @@ const STOP_NAME = { A: 'Pebble Town', B: 'Word Island', C: 'Grammar Isle', D: 'N
 const STOP_ICON = { A: '🏘️', B: '🔤', C: '✏️', D: '🔢', E: '🌱' };
 export function rideTrain() {
   const R = T.railStops && T.railStops(); if (!R || ride || !av) return;
-  const all = stopsNow(R).filter(q => q[1] && 'ABC'.includes(q[0])),   // Walk mode reaches Pebble Town, Word Island and Grammar Isle
+  const all = stopsNow(R).filter(q => q[1] && walkAt(q[1][0], q[1][1], 0) != null),   // every open station she can stand at
     near = all.reduce((m, q) => Math.hypot(pos.x - q[1][0], pos.z - q[1][1]) < Math.hypot(pos.x - m[1][0], pos.z - m[1][1]) ? q : m);
   const from = near[0], others = all.map(q => q[0]).filter(id => id !== from); if (!others.length) return;
   const go = to => { const dest = all.find(q => q[0] === to)[1];

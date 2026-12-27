@@ -80,11 +80,12 @@ function buildIsle() {
   // (the path to the railway station comes with the station: railway.js)
   b.cyl(1.4, 1.4, 0.1, 0x4FB3D9, SQ[0], 0.07, SQ[1], { seg: 20, line: 0.02 }); [[0.5, 0.3], [-0.6, -0.2], [0.1, -0.7]].forEach(([x, z]) => b.cyl(0.22, 0.22, 0.04, 0x5DBA6B, SQ[0] + x, 0.13, SQ[1] + z, { seg: 10, line: 0 }));
   const sg = T.isleSign('NUMBER ISLE', 2.6, 0.55); sg.position.set(SQ[0], 2.0, SQ[1] + 3.75); g.add(sg); b.box(0.14, 2.2, 0.14, 0x8A5A3B, SQ[0], 1.1, SQ[1] + 3.7, { line: 0.02 });   // the sign stands at the edge of the square: the island landmark (landmarks.js) fills the middle
-  for (const [x, z, k] of [[-20, -10, 0.2], [-19, 2, 0.7], [-10, 8, 0.2], [-14, -18, 0.7], [-2, -19, 0.2], [3, 7, 0.7]]) T.tree(b, x, z, k);
+  for (const [x, z, k] of [[-20, -10, 0.2], [-19, 2, 0.7], [-10, 8, 0.2], [-14, -18, 0.7], [-2, -19, 0.2], [3, 7, 0.7]]) { T.tree(b, x, z, k); T.walkObs.push({ key: 'number', x, z, r: 0.8 }); }   // Walk mode (riding the Pebble Loop) can't go through trees
   PLACES.forEach((P, i) => {
     const a = SLOTS[i % SLOTS.length] * Math.PI / 180, x = SQ[0] + Math.cos(a) * RING, z = SQ[1] + Math.sin(a) * RING;
     const hg = new T.THREE.Group(); hg.position.set(x, 0, z); hg.rotation.y = Math.atan2(-(x - SQ[0]), -(z - SQ[1])); g.add(hg);   // the door (+z) faces the square
     const o = O[P.id] = { P, g: hg, a, x, z };
+    T.walkObs.push({ key: 'number', x, z, r: 2.2 });   // Walk mode walks round the places, not through them
     o.plot = new T.THREE.Group(); hg.add(o.plot); plot(T.builder(o.plot), P, o.plot);
     o.walls = new T.THREE.Group(); hg.add(o.walls); walls(T.builder(o.walls), P);
     o.done = new T.THREE.Group(); hg.add(o.done); finish(T.builder(o.done), P, o.done);
