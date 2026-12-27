@@ -3,7 +3,8 @@ import { S, save, h, sfx, say, wait, pip, pipVisible, giveCoins, confetti, setQ,
 import { wordIsleView } from './town3d.js';
 import { T, setProgress, setWords, overview, focus, labelsVisible, setSky, lighthouseOn, PLACE_NAMES, TOWN_WORDS } from './town3d.js';
 import * as F from './folk.js';
-import { quick, finaleSet } from './questions.js';
+import { finaleSet } from './questions.js';
+import { villagerQ, askQ } from './finalmix.js';
 import { shuffle } from './mathgen.js';
 import { SPELLING, SENTENCES } from './data.js';
 
@@ -134,22 +135,17 @@ export function tapPerson(id) {
   const f = F.getPerson(id); if (!f) return;
   sfx('pop');
   if (!f.quest) { const line = F.randomLine(id); F.sayBubble(id, line, Math.max(3.5, line.length / 14)); say(line); return; }
-  const q = quick(); F.setQuest(id, false); setQ('choice', { prompt: stripPics(q.prompt), options: q.options, answer: q.answer, id: q.id, long: q.long }, plainText(q.prompt));
-  const row = h('div', { class: 'choices' + (q.long ? ' long' : '') });
-  const card = h('div', { class: 'panel quest', style: { textAlign: 'center' } },
-    h('div', { class: 'quest-who' }, `${f.name} asks:`), h('div', { class: 'prompt', html: q.prompt }), row);
-  const ov = h('div', { class: 'overlay' }, card); document.body.append(ov);
-  let first = true;
-  for (const o of shuffle(q.options)) {
-    const b = h('button', { class: 'choice', onclick: async () => {
-      if (row.dataset.done || b.classList.contains('wrong')) return;
-      if (String(o) === String(q.answer)) { row.dataset.done = 1; b.classList.add('right'); sfx('good'); mark(q.id, true, first); giveCoins(first ? 4 : 1, b); burst(b, first ? 'Thank you!' : 'Got it!');
-        S.story.quests++; save(); await wait(900); ov.remove(); F.sayBubble(id, 'Thank you!'); setTimeout(topUpQuests, 25000); }
-      else { b.classList.add('wrong'); sfx('bad'); shake(b); if (first) mark(q.id, false, true, o); first = false; }
-    } }, String(o));
-    row.append(b);
-  }
-  card.append(h('button', { class: 'btn small paper', style: { marginTop: '16px' }, onclick: () => { ov.remove(); clearQ(); F.setQuest(id, true); } }, 'Maybe later'));
+  // Finals (Frank, Dec 27): the villagers ask about this term's finals content (Word Island words, Grammar Isle,
+  // Number Isle, Nature Isle), played with the islands' own question players, so mistakes go to the Oops Book as usual
+  const q = villagerQ(); F.setQuest(id, false);
+  const host = h('div', { class: 'quest-q' });
+  const card = h('div', { class: 'panel quest', style: { textAlign: 'center' } }, h('div', { class: 'quest-who' }, `${f.name} asks:`), host);
+  const ov = h('div', { class: 'overlay' }, card); document.body.append(ov); let gone = false;
+  card.append(h('button', { class: 'btn small paper', style: { marginTop: '16px' }, onclick: () => { gone = true; ov.remove(); clearQ(); F.setQuest(id, true); } }, 'Maybe later'));
+  Promise.resolve(askQ(host, q)).then(async first => {
+    if (gone) return; if (first) giveCoins(2, card);   // a little thank-you on top of the question's own coins
+    S.story.quests++; save(); await wait(600); ov.remove(); F.sayBubble(id, 'Thank you!'); setTimeout(topUpQuests, 25000);
+  }).catch(e => { console.warn('villager question', e); ov.remove(); clearQ(); F.setQuest(id, true); });
 }
 
 // ---------------------------------------------------------------- the finale: chase the Storm Cloud away

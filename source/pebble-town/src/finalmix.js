@@ -48,6 +48,14 @@ export function weakQs() {
   return [g(9, any(WEAK)), g(8, any(THERE_ARE)), g(11, any(THAN))];
 }
 
+// a villager's pop-up question (story.js): one question from the finals scope, about two English to one Math to one Science
+let lastV = '';
+export function villagerQ() {
+  for (let k = 0; k < 8; k++) { const r = Math.random(), q = r < 0.16 ? spellQ() : r < 0.3 ? vocabQ() : r < 0.4 ? soundQ() : r < 0.6 ? grammarQ() : r < 0.8 ? numberQ() : natureQ();
+    if (sameKey(q) !== lastV) { lastV = sameKey(q); return q; } }
+  return grammarQ();
+}
+
 // ---------------------------------------------------------------- playing one question
 // Sets what the question is (so a wrong answer is saved), then plays it with the island's own player.
 export function askQ(host, q) {
