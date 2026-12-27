@@ -3558,6 +3558,8 @@ function grownupExtras() {
       h('p', {}, h('label', {}, sfxBox, ' Sound effects')),
       h('p', { class: 'gu-note' }, 'Progress is saved on this device and in the cloud (see Cloud save above).'),
       h('div', { class: 'gu-row' }, h('button', { class: 'btn small teal', onclick: printList }, '🛠️ Practice list'), reset)),
+    sec('Photo credits', h('p', { class: 'gu-note' }, 'The Earth photos are free photos from Unsplash, used under the Unsplash License.'),
+      h('ul', {}, Object.entries(PHOTOS).map(([w, P]) => h('li', {}, `${w}: photo by `, h('a', { href: `https://unsplash.com/@${P.at}`, target: '_blank', rel: 'noopener' }, P.by), ' on ', h('a', { href: `https://unsplash.com/photos/${P.id}`, target: '_blank', rel: 'noopener' }, 'Unsplash'))))),
   ];
 }
 const AREA_NAME = { control: 'Launch Control', starmap: 'Star Map', cargo: 'Cargo Bay', docking: 'Docking Bay', robot: 'Robot Repair', comms: 'Comms Tower', signal: 'Signal Lab', log: 'Mission Log', science: 'Life Support Lab', launch: 'Launch Day', mission: "Today's Mission", crew: 'Crew radio', glitch: 'Glitch Box' };
@@ -7726,6 +7728,19 @@ function mergeEnglish() {
    a = the word as it appears in the example sentence.
    Only lessons up to WORDS_NOW are used; raise it as class moves on.
    ========================================================= */
+/* Photos from Earth: free Unsplash photos for some finals words (credits in photos/CREDITS.md and on the grown-ups page) */
+const PHOTOS = {
+  studio: { by: 'Clay Banks', at: 'claybanks', id: 'QnYqq6tlVq8', q: 'The painter keeps her brushes and paints in her art ___ .', a: 'studio', alts: [] },
+  feast: { by: 'Stefan Vladimirov', at: 'skv_creates', id: 'Q_Moi2xjieU', q: 'Grandma cooked a big ___ with ten dishes for the whole family.', a: 'feast', alts: [] },
+  slimy: { by: 'Rudolf-Peter Bakker', at: 'rudolf_peter_bakker', id: 'zbCL8rmn1CU', q: 'The slug left a wet, ___ trail on the path.', a: 'slimy', alts: [] },
+  huddle: { by: 'Angie Corbett-Kuiper', at: 'angiecorbettkuiper', id: '36QhC4ZafJE', q: 'The penguins ___ together to stay warm in the icy wind.', a: 'huddled', alts: ['huddle'] },
+  nectar: { by: 'Casey Tinsley', at: 'acaciabrooke', id: 'vrcucGO8TBE', q: 'The bee drinks sweet ___ from the flower.', a: 'nectar', alts: [] },
+  rubble: { by: 'Sebastian Schuster', at: 'sschusterphotoart', id: '-N2uIesTQ5U', q: 'After the earthquake, the house was only a pile of ___ .', a: 'rubble', alts: [] },
+  whirling: { by: 'Greg Johnson', at: 'tornadogreg', id: 'onCIfj_UIeQ', q: 'The ___ wind of the tornado spun dust high into the sky.', a: 'whirling', alts: [] },
+  timber: { by: 'Miri Mina', at: 'mirimina', id: 'EXMCLru2dzs', q: 'The workers cut the logs into ___ to build a cabin.', a: 'timber', alts: ['timbers'] },
+  ancient: { by: 'Laszlo Oveges', at: 'laszlooveges', id: 'NUZZCvfP03Y', q: 'This ___ temple was built more than 800 years ago.', a: 'ancient', alts: [] },
+};
+const photoSrc = w => 'photos/' + w + '.jpg';
 const WORDS_NOW = 15;
 const WORDS = [
  // Lesson 8
@@ -9655,7 +9670,8 @@ const MOCK = (() => {
     tfs.forEach(it => used.add(it.tp + it.q));
     const sents = take(RD.filter(it => /^[A-Z]/.test(it.a) && it.a.split(' ').length >= 4 && !used.has(it.tp + it.q)), 3); sents.forEach(it => used.add(it.tp + it.q));
     const mcs = take(RD.filter(it => !used.has(it.tp + it.q) && !sents.some(s => s.tp === it.tp && s.a === it.a)), 3);
-    const cues = shuffle(Object.entries(FIN_CUES).flatMap(([L, ls]) => take(ls, 2).map(([q, a]) => ({ q, a })))).slice(0, 9);
+    const cues = shuffle(Object.entries(FIN_CUES).flatMap(([L, ls]) => take(ls, 2).map(([q, a]) => ({ q, a })))).slice(0, 6);
+    const pics = take(Object.keys(PHOTOS), 3).map(w => ({ t: 'word', pts: 1, q: PHOTOS[w].q, a: PHOTOS[w].a, alts: PHOTOS[w].alts, img: w }));
     const gramWords = take(BANK_GRAMMAR.filter(it => ['some-any', 'compounds'].includes(it.tp) && it.k === 'choice' && !/\s/.test(it.a)), 10);
     const whose = take(OWNERS, 5).map(([o, os]) => { const pl = Math.random() < .5, t = rnd(pl ? WHOSE_P : WHOSE_S);
       return { t: 'whose', pts: 1, q: `(${t} / ${o})`, a: pl ? `Whose ${t} are these? They're ${os} ${t}.` : `Whose ${t} is this? It's ${os} ${t}.`, pl, thing: t, os }; });
@@ -9676,7 +9692,8 @@ const MOCK = (() => {
           ...sents.map(it => ({ t: 'ideas', pts: 2, q: it.q + ' (Answer in a complete sentence.)', a: it.a, groups: ideasOf(it.a) }))] }] },
       { name: 'Part B: Vocabulary (15%)', secs: [
         { title: 'A. Write the correct word in each sentence. The meaning is in brackets.', bank: shuffle(cues.map(c => c.a)), items: cues.map(c => ({ t: 'word', pts: 1, q: c.q, a: c.a })) },
-        { title: 'B. Choose THREE of these words and write your own sentence with each one.', bank: take(SENT_WORDS, 5), items: [0, 1, 2].map(() => ({ t: 'own', pts: 2, q: '' })) }] },
+        { title: 'B. Choose THREE of these words and write your own sentence with each one.', bank: take(SENT_WORDS, 5), items: [0, 1, 2].map(() => ({ t: 'own', pts: 2, q: '' })) },
+        { title: 'C. Transmissions from Earth! Look at each photo and write the missing word.', items: pics }] },
       { name: 'Part C: Grammar (40%)', secs: [
         { title: 'Part 1: some / any / no / every… Write the missing word.', items: gramWords.map(it => ({ t: 'word', pts: 1, q: it.q, a: it.a })) },
         { title: 'Part 2: Whose…? Write the question and the answer.', example: '(cat / Mia) → Whose cat is this? It’s Mia’s cat.', items: whose },
@@ -9790,7 +9807,7 @@ const MOCK = (() => {
     paper.parts.forEach((P, pi) => P.secs.forEach((S, si) => { const usedW = new Set();
       S.items.forEach((it, ii) => { const k = `${pi}.${si}.${ii}`, a = ans[k]; let r;
         if (it.t === 'mc' || it.t === 'tf') r = { pts: clean(a) === clean(it.a) ? it.pts : 0 };
-        else if (it.t === 'word') r = markWord(a, it.a, it.pts);
+        else if (it.t === 'word') r = markWord(a, it.a, it.pts, it.alts || []);
         else if (it.t === 'num') r = { pts: bare(a).replace(/[^0-9.]/g, '') === it.a ? it.pts : 0 };
         else if (it.t === 'ideas') r = markIdeas(a, it.groups, it.pts);
         else if (it.t === 'list') { const t = String(a || '').trim(), got = wordsIn(t), n = new Set(it.list.filter(x => got.includes(x)).map(x => x.replace(/s$/, ''))).size;
@@ -9828,7 +9845,7 @@ const MOCK = (() => {
 .mx-ex{font-style:italic;color:#555;margin:2px 0 8px}
 .mx-bank{border:1.5px solid #333;padding:6px 12px;margin:8px 0 12px;display:flex;flex-wrap:wrap;gap:6px 20px;justify-content:center;font-weight:600}
 .mx-pass{border:2px solid #333;padding:12px 18px;margin:8px 0 14px;background:#fff}.mx-pass h4{margin:0 0 6px;font:700 20px var(--display);text-align:center}.mx-pass p{margin:6px 0;text-indent:1.5em}
-.mx-q{margin:12px 0;position:relative}.mx-n{font-weight:700;margin-right:6px}.mx-again{display:inline-block;margin-left:4px;padding:0 6px;border-radius:8px;background:#ffe2c8;color:#c2410c;font-size:14px}
+.mx-q{margin:12px 0;position:relative}.mx-pic{margin:6px 0 8px;max-width:320px}.mx-pic img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;border:3px solid #1a3aa8;border-radius:6px;filter:saturate(1.05)}.mx-pic figcaption{font-size:12px;color:#556;margin-top:2px}.mx-pic-off{font-size:14px;color:#556;margin:4px 0}.mx-n{font-weight:700;margin-right:6px}.mx-again{display:inline-block;margin-left:4px;padding:0 6px;border-radius:8px;background:#ffe2c8;color:#c2410c;font-size:14px}
 .mx-gap{letter-spacing:2px}
 .mx input[type=text]{height:auto;line-height:1.3;margin:2px 3px;border-radius:0;box-shadow:none;font:inherit;font-size:19px;border:0;border-bottom:2px solid #555;background:#fffbe8;padding:2px 6px;min-width:170px;max-width:100%;color:#1a3aa8}
 .mx input.wide{width:100%;margin-top:4px}
@@ -9874,7 +9891,7 @@ const MOCK = (() => {
   }
   /* ---------- missed questions come back first ---------- */
   const AGAIN = { 'Part 1: some': 'en.gr.some', 'Part 2: Whose': 'en.gr.whose', 'Part 3: Possessive': 'en.gr.poss', 'Part 4: Imperatives': 'en.gr.imp', 'Part 5: Object': 'en.gr.objp', 'Part 6: Present': 'en.gr.prog',
-    'B. Answer the questions about your Journeys': 'en.rd.jr', 'A. Write the correct word': 'en.vo.cue', 'Write the word being described': 'sci.id', 'C. Forces': 'sci.mc', 'D. Check': 'sci.tf',
+    'B. Answer the questions about your Journeys': 'en.rd.jr', 'A. Write the correct word': 'en.vo.cue', 'C. Transmissions': 'en.vo.pic', 'Write the word being described': 'sci.id', 'C. Forces': 'sci.mc', 'D. Check': 'sci.tf',
     'E. Energy|Choose': 'sci.en.mc', 'E. Energy|Write TRUE': 'sci.en.tf', 'E. Energy|Write the kind': 'sci.en.def', 'F. Answer': 'sci.ex' };
   const againKey = (P, Sx) => { for (const [k, v] of Object.entries(AGAIN)) { const [a, b] = k.split('|'); if (b ? (P.name.startsWith(a) && String(Sx.title).startsWith(b)) : (String(Sx.title).startsWith(a) || P.name.startsWith(a))) return v; } return null; };
   const sig = it => it.t + '|' + it.q + '|' + it.a;
@@ -9947,6 +9964,7 @@ const MOCK = (() => {
         Sx.items.forEach((it, ii) => {
           const k = `${pi}.${si}.${ii}`, q = h('div', { class: 'mx-q' }); nQ++;
           const num = h('span', { class: 'mx-n' }, `${ii + 1}.`, it.again ? h('span', { class: 'mx-again', title: 'You missed this one before' }, '↺') : null);
+          if (it.img && PHOTOS[it.img]) ap(q, h('figure', { class: 'mx-pic' }, h('img', { src: photoSrc(it.img), alt: 'Photo for question ' + (ii + 1), loading: 'lazy', onerror: e => { e.target.parentNode.replaceWith(h('div', { class: 'mx-pic-off' }, '📡 Signal lost: no photo. Use the sentence.')); } }), h('figcaption', {}, `📡 Transmission from Earth · Photo: ${PHOTOS[it.img].by} / Unsplash`)));
           if (it.t === 'mc') ap(q, num, it.q, markTag(k, it), opts(k, it.o));
           else if (it.t === 'tf') ap(q, num, it.q, markTag(k, it), opts(k, ['True', 'False']));
           else if (it.t === 'word' || it.t === 'num') { const parts = String(it.q).split(/_{3,}/);
@@ -10252,7 +10270,8 @@ const TIPS = (() => {
   const reOf = v => new RegExp('\\b(' + [...new Set([formOf(v), v.w])].sort((a, b) => b.length - a.length).join('|') + ')\\w*', 'i');
   const zOf = v => WZ[v.w] || ['', v.w, v.def, v.ex, ''];
   const wordCard = v => { const z = zOf(v), POS = { n: ['noun', '#cce3fd'], v: ['verb', '#caecc8'], adj: ['adjective', '#f9dca4'], adv: ['adverb', '#e4deff'] }[v.pos] || ['word', '#e0e0e0'];
-    return C(v.w, `<div class="vz-word">${syl(z[1])}<button class="vz-say" type="button" onclick="event.stopPropagation();speak('${v.w}')">🔊</button></div>
+    const P = PHOTOS[v.w], pic = P ? `<figure class="vz-photo"><img src="${photoSrc(v.w)}" alt="${v.w}" loading="lazy" onerror="this.parentNode.remove()"><figcaption>📡 From Earth · Photo: ${P.by} / Unsplash</figcaption></figure>` : '';
+    return C(v.w, `${pic}<div class="vz-word">${syl(z[1])}<button class="vz-say" type="button" onclick="event.stopPropagation();speak('${v.w}')">🔊</button></div>
       <div class="vz-zh">${z[0]}</div>${tag(POS[0], POS[1])}<div class="vz-def">${z[2]}</div><div class="ar-ex">💬 ${z[3].replace(reOf(v), '<mark>$&</mark>')}</div>`, '', z[4] ? `Spelling: ${z[4]}` : ''); };
   const deckTopic = L => { const ws = WORDS.filter(v => v.L === L); return { id: 'L' + L, s: 'Words', g: 'Journeys words', ic: '🃏', t: `Lesson ${L} words`, cards: ws.map(wordCard),
     check: () => { const [a, b, c] = shuffle(ws.slice()).slice(0, 3), za = zOf(a), zb = zOf(b), zc = zOf(c), m = zb[3].match(reOf(b)), ans = m ? m[0].toLowerCase() : b.w;
@@ -10422,7 +10441,7 @@ const TIPS = (() => {
 .vz-flow,.vz-chain{display:flex;flex-wrap:wrap;align-items:stretch;gap:6px;margin:8px 0}.vz-step,.vz-en{flex:1 1 120px;background:#efeaff;border-radius:12px;padding:10px;font-size:16px;text-align:center}
 .vz-en .ic{font-size:30px}.vz-arr{align-self:center;color:#8a7ad8;font-size:22px;font-weight:700}
 .vz-qa{margin:10px 0;border-radius:14px;overflow:hidden;box-shadow:0 0 0 2px #e6e2f6}.vz-qa .q{background:#f1edff;padding:9px 12px;font-size:17px}.vz-qa .a{background:#e3f8ec;padding:9px 12px;font-size:18px}.vz-qa .a b{color:#0f7a45}.vz-qa .also{padding:6px 12px;font-size:14px;color:#6a6a80;background:#fff}
-.vz-syl{display:inline-flex;align-items:baseline;gap:2px;font-size:40px;font-weight:700;letter-spacing:1px}.vz-syl i{color:#bbb;font-style:normal}.vz-syl .c0{color:#e8423a}.vz-syl .c1{color:#1a7fd4}.vz-syl .c2{color:#18a058}.vz-syl .c3{color:#8a3ab9}
+.vz-photo{margin:0 0 8px}.vz-photo img{display:block;width:100%;max-width:340px;aspect-ratio:4/3;object-fit:cover;border-radius:10px;border:3px solid #fff;box-shadow:0 0 0 2px #1a3aa8}.vz-photo figcaption{font-size:12px;opacity:.75;margin-top:3px}.vz-syl{display:inline-flex;align-items:baseline;gap:2px;font-size:40px;font-weight:700;letter-spacing:1px}.vz-syl i{color:#bbb;font-style:normal}.vz-syl .c0{color:#e8423a}.vz-syl .c1{color:#1a7fd4}.vz-syl .c2{color:#18a058}.vz-syl .c3{color:#8a3ab9}
 .vz-word{display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap}.vz-say{font-size:24px;border:0;border-radius:50%;width:48px;height:48px;background:#ffd23f}
 .ar-card .vz-word~.vz-tag,.ar-card .vz-zh+.vz-tag{display:table;margin:4px auto}.vz-zh{text-align:center;font-size:30px;font-weight:700;color:#3a2f9e;margin:6px 0}.vz-def{font-size:20px;margin:8px 0 0;text-align:center}
 .vz-grid{display:grid;gap:8px;margin:8px 0}.vz-cell{background:#f4f1ff;border-radius:14px;padding:10px;text-align:center;font-size:16px}.vz-cell .ic{font-size:32px}.vz-cell b{display:block}.vz-cell small{display:block;color:#555;font-size:14px;margin-top:3px}
