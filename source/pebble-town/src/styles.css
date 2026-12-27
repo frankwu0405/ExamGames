@@ -950,3 +950,7 @@ body.pp-body .stage{position:static!important;display:block;padding:16px;overflo
 .st-opt{font-size:22px;min-width:120px} .st-opt.right{background:#BFEBC6;border-color:#2F8A47} .st-opt.wrong{background:#FFD3CC}
 .ex-study{margin:4px 0 8px}
 @media (max-width:700px){.st-books{grid-template-columns:repeat(2,1fr)}}
+.st-card.nopic{justify-content:center;background:#FFF7E3} .st-card.nopic b{font-size:28px;font-family:var(--display)} .st-hear{font-size:26px;opacity:.7}
+.ex-items.cols2>.ex-item.pic,.ex-items.cols3>.ex-item.pic,.ex-items.cols4>.ex-item.pic{flex-wrap:nowrap}
+.ex-items.cols2>.ex-item.pic>.ex-br,.ex-items.cols3>.ex-item.pic>.ex-br,.ex-items.cols4>.ex-item.pic>.ex-br{display:none}
+.st-result .big-emoji{font-size:84px;line-height:1.1}

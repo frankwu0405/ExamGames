@@ -43,7 +43,7 @@ function books() {
     return { id: 'w' + L, title: `Lesson ${L}: ${FINAL_SOUNDS[L] || ''}`, icon: '🔤', tips: WORD_TIPS[L] || [],
       cards: words.map(s => ({ k: hasPhoto(s.w) ? s.w : null, e: '', label: s.w, sayIt: `${s.w}. ${s.ctx.replace('___', s.w)}` })),
       extra: vocab.length ? ['Words to use', vocab.map(v => v.t.replace('___', v.w.toUpperCase()))] : null,
-      q: () => { const s = any(words); return [s.ctx, shuffle([s.w, ...shuffle(words.filter(x => x.w !== s.w)).slice(0, 2).map(x => x.w)]), s.w, s.w]; } };
+      q: () => { const s = any(words); return [s.ctx, shuffle([s.w, ...shuffle(words.filter(x => x.w !== s.w)).slice(0, 2).map(x => x.w)]), s.w]; } };
   });
   const gramPages = Object.entries(GRAM).map(([L, [title, icon, tips]]) => {
     const G = GHOMES.find(g => g.L === +L); if (!G) return null;
@@ -96,8 +96,8 @@ function book(B) {
       h('span', {}, p.icon), h('b', {}, p.title), h('i', {}, hasSticker(p.id) ? '⭐' : '☆'))))));
 }
 function cardEl(c) {
-  const el = h('button', { class: 'st-card', onclick: () => { sfx('tap'); if (c.sayIt || c.label) say(c.sayIt || c.label, { force: true, rate: 0.8 }); } },
-    c.k ? photoEl(c.k, c.e) : c.e ? h('span', { class: 'ph-emo' }, c.e) : '', h('b', {}, c.label), c.tag ? h('small', { class: 'st-tag t-' + c.tag.replace(/\W/g, '') }, c.tag) : '');
+  const el = h('button', { class: 'st-card' + (c.k || c.e ? '' : ' nopic'), onclick: () => { sfx('tap'); if (c.sayIt || c.label) say(c.sayIt || c.label, { force: true, rate: 0.8 }); } },
+    c.k ? photoEl(c.k, c.e) : c.e ? h('span', { class: 'ph-emo' }, c.e) : h('span', { class: 'st-hear' }, '🔊'), h('b', {}, c.label), c.tag ? h('small', { class: 'st-tag t-' + c.tag.replace(/\W/g, '') }, c.tag) : '');
   return el;
 }
 function showPage(id) {
