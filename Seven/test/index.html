@@ -3575,6 +3575,7 @@ function compactSave(lean) {
   o.items = Object.fromEntries(Object.entries(S.items).map(([k, r]) => [k, r.w > 0 && r.label && !lean ? [r.box, r.r, r.w, r.label] : [r.box, r.r, r.w]]));
   o.glitch = S.glitch.slice(0, lean ? 20 : 60).map(e => [e.key, e.gen || '', e.n, e.area || '', lean ? '' : (e.wrong || '')]);
   o.sentences = (S.sentences || []).slice(lean ? -8 : -20).map(x => [x.w, x.ok ? 1 : 0, lean ? '' : String(x.text).slice(0, 160)]);
+  if (Array.isArray(S.mockLog)) o.mockLog = S.mockLog.slice(0, 20).map(e => lean ? Object.assign({}, e, { miss: (e.miss || []).slice(0, 10) }) : e);
   if (lean && o.log && o.log.essay) o.log.essay = Object.assign({}, o.log.essay, { text: String(o.log.essay.text || '').slice(0, 300) });
   delete o.cloudCode; delete o.cloudOff;
   o.v = 2;
@@ -3612,8 +3613,15 @@ function shortenLink(long) {
     document.head.append(sc);
   });
 }
+/* the shared paper record (mockLog): newest first, at most 20, one entry per hand-in time */
+function joinMockLog(a, b) {
+  const seen = new Map();
+  [...(Array.isArray(a) ? a : []), ...(Array.isArray(b) ? b : [])].forEach(e => { if (!e || !e.at) return; const o = seen.get(e.at); if (!o || (e.teach != null && o.teach == null)) seen.set(e.at, e); });
+  return [...seen.values()].sort((x, y) => y.at - x.at).slice(0, 20);
+}
 function writeSave(o) {
   if (!o || !o.items) throw new Error('not a Rocket Base save');
+  try { const cur0 = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); if (cur0 && (cur0.mockLog || o.mockLog)) o.mockLog = joinMockLog(o.mockLog, cur0.mockLog); } catch (e) {}
   try { const cur = localStorage.getItem(SAVE_KEY); if (cur && !blankSave(JSON.parse(cur))) localStorage.setItem(PRE_KEY, cur); } catch (e) {} // keep a "before restore" copy
   localStorage.setItem(SAVE_KEY, JSON.stringify(o)); return o;
 }
@@ -9751,7 +9759,7 @@ const MOCK = (() => {
 .mx-ex{font-style:italic;color:#555;margin:2px 0 8px}
 .mx-bank{border:1.5px solid #333;padding:6px 12px;margin:8px 0 12px;display:flex;flex-wrap:wrap;gap:6px 20px;justify-content:center;font-weight:600}
 .mx-pass{border:2px solid #333;padding:12px 18px;margin:8px 0 14px;background:#fff}.mx-pass h4{margin:0 0 6px;font:700 20px var(--display);text-align:center}.mx-pass p{margin:6px 0;text-indent:1.5em}
-.mx-q{margin:12px 0;position:relative}.mx-n{font-weight:700;margin-right:6px}
+.mx-q{margin:12px 0;position:relative}.mx-n{font-weight:700;margin-right:6px}.mx-again{display:inline-block;margin-left:4px;padding:0 6px;border-radius:8px;background:#ffe2c8;color:#c2410c;font-size:14px}
 .mx-gap{letter-spacing:2px}
 .mx input[type=text]{height:auto;line-height:1.3;margin:2px 3px;border-radius:0;box-shadow:none;font:inherit;font-size:19px;border:0;border-bottom:2px solid #555;background:#fffbe8;padding:2px 6px;min-width:170px;max-width:100%;color:#1a3aa8}
 .mx input.wide{width:100%;margin-top:4px}
@@ -9773,11 +9781,63 @@ const MOCK = (() => {
 @media(max-width:700px){.mx-paper{padding:18px 14px;font-size:17px}}`));
   }
   const today = () => new Date().toISOString().slice(0, 10);
+  /* ---------- the shared paper record (main save S.mockLog, so it goes to the cloud) ---------- */
+  const SUB = { English: 'en', Science: 'sci', Math: 'ma' };
+  const cut = (t, n) => { t = String(t == null ? '' : t).replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n - 1) + '…' : t; };
+  const secName = (P, Sx, si) => { const p = String(P.name).replace(/\s*\([^)]*\)\s*$/, '').trim(); return cut(P.secs.length > 1 ? `${p} · ${String(Sx.title || '').split(/[.:]/)[0] || si + 1}` : p, 60); };
+  function logEntry(paper, ans, res, at, opt = {}) {
+    const secs = [], miss = []; let est = 0;
+    paper.parts.forEach((P, pi) => P.secs.forEach((Sx, si) => { const nm = secName(P, Sx, si); let got = 0, pos = 0;
+      Sx.items.forEach((it, ii) => { const k = `${pi}.${si}.${ii}`, r = res.res[k] || { pts: 0 }; got += r.pts; pos += it.pts; if (r.est) est = 1;
+        if (r.pts < it.pts && it.t !== 'essay') miss.push([cut(it.t === 'own' ? 'Write your own sentence with a word from the box' : (it.q || (it.n ? `Blank (${it.n})` : '')), 120), cut(ans[k], 80), cut(it.t === 'own' ? 'A sentence using a box word' : it.a, 90), nm]); });
+      secs.push([nm, half(got), pos]); }));
+    const e = { sub: SUB[paper.subject] || 'en', at, ms: Math.max(0, Math.round(paper.ms || 0)), score: opt.score != null ? opt.score : res.total, secs, miss: miss.slice(0, 30), est };
+    if (opt.teach != null) e.teach = opt.teach;
+    return e;
+  }
+  function logPut(e) { S.mockLog = joinMockLog([e], (S.mockLog || []).filter(x => x.at !== e.at)); save(); }
+  /* old Academy papers copied into the record once */
+  function copyOld() {
+    if (S.mockLogFrom) return; const D = load();
+    try { (D.hist || []).slice().reverse().forEach(x => { if (!x.paper || !x.ans || (S.mockLog || []).some(e => e.at === x.at)) return;
+      const res = mark(x.paper, x.ans); let e = logEntry(x.paper, x.ans, res, x.at, { score: x.score, teach: x.teacher != null ? x.score : null }); S.mockLog = joinMockLog([e], S.mockLog); }); } catch (err) {}
+    S.mockLogFrom = Date.now(); save();
+  }
+  /* ---------- missed questions come back first ---------- */
+  const AGAIN = { 'Part 1: some': 'en.gr.some', 'Part 2: Whose': 'en.gr.whose', 'Part 3: Possessive': 'en.gr.poss', 'Part 4: Imperatives': 'en.gr.imp', 'Part 5: Object': 'en.gr.objp', 'Part 6: Present': 'en.gr.prog',
+    'B. Answer the questions about your Journeys': 'en.rd.jr', 'A. Write the correct word': 'en.vo.cue', 'Write the word being described': 'sci.id', 'C. Forces': 'sci.mc', 'D. Check': 'sci.tf',
+    'E. Energy|Choose': 'sci.en.mc', 'E. Energy|Write TRUE': 'sci.en.tf', 'E. Energy|Write the kind': 'sci.en.def', 'F. Answer': 'sci.ex' };
+  const againKey = (P, Sx) => { for (const [k, v] of Object.entries(AGAIN)) { const [a, b] = k.split('|'); if (b ? (P.name.startsWith(a) && String(Sx.title).startsWith(b)) : (String(Sx.title).startsWith(a) || P.name.startsWith(a))) return v; } return null; };
+  const sig = it => it.t + '|' + it.q + '|' + it.a;
+  function againFirst(paper) {
+    const D = load(), due = D.due || {}; let n = 0;
+    paper.parts.forEach(P => P.secs.forEach(Sx => { const key = againKey(P, Sx), list = key && due[key]; if (!list || !list.length) return;
+      const here = new Set(Sx.items.map(sig)), max = Math.max(1, Math.ceil(Sx.items.length / 2)), put = [];
+      for (const it of list) { if (put.length >= max) break; if (here.has(sig(it)) || Sx.items.some(x => !x.again && x.a === it.a && x.t === it.t && x.q === it.q)) continue;
+        /* swap it for a new item worth the same points, so the paper stays out of 100 */
+        let j = Sx.items.findIndex(x => !x.again && x.pts === it.pts && x.t === it.t); if (j < 0) j = Sx.items.findIndex(x => !x.again && x.pts === it.pts); if (j < 0) continue;
+        Sx.items[j] = Object.assign(JSON.parse(JSON.stringify(it)), { again: 1, o: it.o && !it.fixed ? shuffle(it.o.slice()) : it.o }); here.add(sig(it)); put.push(j); }
+      if (!put.length) return; n += put.length;
+      Sx.items = [...Sx.items.filter(x => x.again), ...Sx.items.filter(x => !x.again)];
+      if (Sx.bank && Sx.items.every(it => it.t === 'word')) Sx.bank = shuffle(Sx.items.map(it => it.a)); }));
+    paper.again = n; return paper;
+  }
+  function noteAgain(paper, res) {
+    const D = load(), due = D.due || {};
+    paper.parts.forEach((P, pi) => P.secs.forEach((Sx, si) => { const key = againKey(P, Sx); if (!key) return; let list = due[key] || [];
+      Sx.items.forEach((it, ii) => { const r = res.res[`${pi}.${si}.${ii}`], s1 = sig(it); list = list.filter(x => sig(x) !== s1);
+        if (r && r.pts < it.pts) { const c = JSON.parse(JSON.stringify(it)); delete c.again; list.unshift(c); } });
+      if (list.length) due[key] = list.slice(0, 30); else delete due[key]; }));
+    D.due = due; store(D);
+  }
+  const dueCount = sub => { const d = load().due || {}; return Object.entries(d).filter(([k]) => k.startsWith(sub === 'Science' ? 'sci.' : 'en.')).reduce((t, [, l]) => t + l.length, 0); };
   function open(paper, ans, done, onExit) {
     addCss(); document.querySelector('.mx')?.remove();
     const root = h('div', { class: 'mx' }), D = load();
     const result = done ? mark(paper, ans) : null;
-    const saveDraft = () => { if (done) return; const d = load(); d.draft = { paper, ans, at: Date.now() }; store(d); };
+    let last = Date.now();
+    paper.tick = () => { const now = Date.now(), dt = now - last; last = now; if (dt > 0 && dt < 300000) paper.ms = (paper.ms || 0) + dt; };
+    const saveDraft = () => { if (done) return; paper.tick(); const d = load(); d.draft = { paper, ans, at: Date.now() }; store(d); };
     let nQ = 0;
     const input = (k, cls) => { const i = h('input', { type: 'text', class: cls || '', autocomplete: 'off', autocapitalize: 'off', autocorrect: 'off', spellcheck: 'false', value: ans[k] || '' });
       if (done) i.disabled = true; i.addEventListener('input', () => { ans[k] = i.value; saveDraft(); }); return i; };
@@ -9817,7 +9877,7 @@ const MOCK = (() => {
           p.append(rest); paperEl.append(p); return; }
         Sx.items.forEach((it, ii) => {
           const k = `${pi}.${si}.${ii}`, q = h('div', { class: 'mx-q' }); nQ++;
-          const num = h('span', { class: 'mx-n' }, `${ii + 1}.`);
+          const num = h('span', { class: 'mx-n' }, `${ii + 1}.`, it.again ? h('span', { class: 'mx-again', title: 'You missed this one before' }, '↺') : null);
           if (it.t === 'mc') ap(q, num, it.q, markTag(k, it), opts(k, it.o));
           else if (it.t === 'tf') ap(q, num, it.q, markTag(k, it), opts(k, ['True', 'False']));
           else if (it.t === 'word' || it.t === 'num') { const parts = String(it.q).split(/_{3,}/);
@@ -9854,8 +9914,11 @@ const MOCK = (() => {
     const total = paper.parts.reduce((t, P) => t + P.secs.reduce((u, S) => u + S.items.length, 0), 0);
     const empty = paper.parts.reduce((t, P, pi) => t + P.secs.reduce((u, S, si) => u + S.items.filter((it, ii) => !String(ans[`${pi}.${si}.${ii}`] || '').trim()).length, 0), 0);
     if (empty && !confirm(`${empty} of ${total} answers are still empty. Hand in anyway?`)) return;
-    const res = mark(paper, ans), D = load(), first = !(D.paidDay && D.paidDay[paper.subject] === today());
-    D.hist = D.hist || []; D.hist.unshift({ id: paper.code, subject: paper.subject, score: res.total, at: Date.now(), paper, ans });
+    if (paper.tick) paper.tick();
+    const res = mark(paper, ans), at = Date.now();
+    copyOld(); noteAgain(paper, res); logPut(logEntry(paper, ans, res, at));
+    const D = load(), first = !(D.paidDay && D.paidDay[paper.subject] === today());
+    D.hist = D.hist || []; D.hist.unshift({ id: paper.code, subject: paper.subject, score: res.total, at, paper, ans });
     D.hist = D.hist.slice(0, 20); D.best = D.best || {}; D.best[paper.subject] = Math.max(D.best[paper.subject] || 0, res.total);
     delete D.draft; if (first) { D.paidDay = D.paidDay || {}; D.paidDay[paper.subject] = today(); }
     store(D);
@@ -9866,11 +9929,12 @@ const MOCK = (() => {
     const r = rankOf(res.total);
     setTimeout(() => bolt(`${res.total} out of 100! That's ${r[1]} level.` + (gems ? ` +${gems} 💎 for today's exam.` : '') + (res.total >= 90 ? ' The Academy is proud of you!' : ' Look at the red marks, then try a new paper.'), { ms: 7000 }), 600);
   }
-  function make(kind) { const p = kind === 'Science' ? genScience() : genEnglish(); p.code = Math.random().toString(36).slice(2, 6).toUpperCase(); p.made = Date.now(); return p; }
+  function make(kind) { const p = againFirst(kind === 'Science' ? genScience() : genEnglish()); p.code = Math.random().toString(36).slice(2, 6).toUpperCase(); p.made = Date.now(); return p; }
 
   /* ---------- the Academy page ---------- */
   function academy() {
     addCss(); document.querySelector('.mx')?.remove();
+    copyOld();
     const D = load(), root = h('div', { class: 'mx' }), pg = h('div', { class: 'mx-paper', style: { fontFamily: 'var(--display)' } });
     const close = () => root.remove(), reopen = () => academy();
     const best = s => D.best && D.best[s] != null ? `${D.best[s]} · ${rankOf(D.best[s])[2]} ${rankOf(D.best[s])[1]}` : 'not taken yet';
@@ -9879,7 +9943,7 @@ const MOCK = (() => {
     pg.append(h('button', { class: 'mx-big', style: { background: '#6f5cff', margin: '8px auto 0' }, onclick: () => { SFX.tap(); TIPS.open(null, () => {}); } }, '📚 Study first: Star Archive tip runs'));
     if (D.draft) pg.append(h('button', { class: 'mx-big', style: { background: '#18a058' }, onclick: () => { root.remove(); open(D.draft.paper, D.draft.ans, false, reopen); } }, `▶ Continue my ${D.draft.paper.subject} paper`));
     const row = (s, ic, ok) => h('div', { style: { display: 'flex', alignItems: 'center', gap: '12px', margin: '14px 0', padding: '12px', border: '2px solid #ddd', borderRadius: '14px' } },
-      h('div', { style: { fontSize: '40px' } }, ic), h('div', { style: { flex: 1 } }, h('b', { style: { fontSize: '20px' } }, s), h('br'), h('small', {}, ok ? 'Best: ' + best(s) : 'Coming when the math review arrives')),
+      h('div', { style: { fontSize: '40px' } }, ic), h('div', { style: { flex: 1 } }, h('b', { style: { fontSize: '20px' } }, s), h('br'), h('small', {}, ok ? 'Best: ' + best(s) : 'Coming when the math review arrives'), ok && dueCount(s) ? h('small', { style: { display: 'block', color: '#c2410c' } }, `↺ ${dueCount(s)} missed question${dueCount(s) === 1 ? '' : 's'} will come back first`) : null),
       ok ? h('button', { class: 'btn orange', onclick: () => { if (D.draft && !confirm('Start a new paper? Your unfinished paper will be lost.')) return; const d = load(); delete d.draft; store(d); root.remove(); open(make(s), {}, false, reopen); } }, 'Start ✏️') : null);
     pg.append(row('English', '📖', true), row('Science', '🔬', true), row('Math', '🔢', false));
     if (D.hist && D.hist.length) {
@@ -9897,7 +9961,8 @@ const MOCK = (() => {
     const v = prompt('Teacher: writing score out of 25 for this paper (the computer guessed one):'); if (v == null) return;
     const n = Math.max(0, Math.min(25, half(parseFloat(v)))); if (isNaN(n)) return;
     const res = mark(x.paper, x.ans), k = Object.keys(res.res).find(k => res.res[k].est);
-    x.score = half(res.total - res.res[k].pts + n); x.teacher = n; D.best[x.subject] = Math.max(...D.hist.filter(h2 => h2.subject === x.subject).map(h2 => h2.score)); store(D); academy();
+    x.score = half(res.total - res.res[k].pts + n); x.teacher = n; D.best[x.subject] = Math.max(...D.hist.filter(h2 => h2.subject === x.subject).map(h2 => h2.score)); store(D);
+    copyOld(); const old = (S.mockLog || []).find(e => e.at === x.at); logPut(Object.assign(old || logEntry(x.paper, x.ans, res, x.at), { score: x.score, teach: x.score })); academy();
   }
   function card(closeMenu) {
     const D = load(), b = Object.values(D.best || {});
