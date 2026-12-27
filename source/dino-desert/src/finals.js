@@ -333,8 +333,9 @@ const WEEKLY = [['W1', 'The skunk sleeps in that hollow log.', 'hollow'], ['W6',
 const pickX = (w, n = 2) => { const al = 'aeiourstnlcdmpbgh'.split('').filter(c => !w.includes(c)); return al.sort(() => Math.random() - .5).slice(0, n).join(''); };
 const shuffled = a => a.slice().sort(() => Math.random() - .5);
 const WORD = [];
-// Lemon is in the Regular group (Frank, 25 Dec): the review's Advanced-only words are left out of the word questions
-export const ADV_ONLY = ['lounge', 'umpire', 'risky', 'punished', 'grown-ups', 'wigwam', 'deaf'];
+// Lemon is in the Regular group (Frank, 25 and 27 Dec). His review sheet lists lounge, umpire, risky, punished, grown-ups, wigwam and deaf
+// in its Regular word boxes, so no word is left out any more (27 Dec). Kept as an empty list in case an Advanced-only word turns up.
+export const ADV_ONLY = [];
 for (const tp in WORDS) {
   const set = WORDS[tp].filter(w => !ADV_ONLY.includes(w[0])), words = set.map(w => w[0]);
   // wrong options come from the same lesson's words and are picked fresh every time the question is asked (a version can be a function)

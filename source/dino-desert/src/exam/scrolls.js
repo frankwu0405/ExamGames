@@ -10,7 +10,7 @@ const WORD = Object.fromEntries(Object.values(WORDS).flat().map(([w, mean]) => [
 
 export const SCROLLS = [
   ...[['L9', '🎭'], ['L10', '💡'], ['L11', '⚾'], ['L12', '🕷️'], ['L13', '🧒'], ['L14', '🐕']].map(([tp, icon]) => ({ id: 's' + tp, sub: 'en', icon, name: TOPIC[tp], kind: 'Journeys story', facts: () => facts([tp], 7) })),
-  { id: 'words', sub: 'en', icon: '🔤', name: 'Lesson 9–14 words', kind: 'Words', pics: ['shadow', 'footsteps', 'fraction', 'advice', 'scowled', 'tugged', 'tribe', 'bowstring'],
+  { id: 'words', sub: 'en', icon: '🔤', name: 'Lesson 9–14 words', kind: 'Words', pics: ['shadow', 'footsteps', 'fraction', 'advice', 'scowled', 'tugged', 'tribe', 'bowstring', 'umpire', 'lounge'],
     caption: k => `${k}: ${WORD[k] || ''}`, lines: ['Say each word, spell it, then use it in a sentence of your own.', 'A word box sentence needs a capital letter and a full stop.'] },
   { id: 'g6', sub: 'en', icon: '🅰️', name: 'Nouns, a and an, is and are', kind: 'Grammar, Lesson 6',
     lines: ['a + a consonant sound: a dino, a tent, a bike.', 'an + a vowel sound (a, e, i, o, u): an egg, an apple, an hour.', 'Count nouns can be counted: one egg, two eggs.', 'Noncount nouns can\u2019t be counted: water, sand, milk.', 'One thing: is. More than one: are. The egg is big. The eggs are big.'] },
