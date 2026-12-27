@@ -23,15 +23,15 @@ export const ROOMS = [
     start: [['rugRound', 0, 0.6], ['sofa', 0.6, -1.7], ['plant', 3.3, -2.0]] },
   { id: 'bedroom', name: 'Bedroom', icon: '🛏', shape: 'disc', c: [0, 0], r: 4.0, f: 0, wall: [0xF6D3DD, 0xEFC2D0], floor: [0xC49A6C, 0xB78C5E], unlock: () => true,
     start: [['bed', -1.3, -1.3], ['rugRound', 1.3, 1.4], ['plant', 2.7, -2.4]] },
-  { id: 'study', name: 'Study', icon: '📚', shape: 'disc', c: [0, 0], r: 4.0, f: 1, wall: [0xCFE0F2, 0xBCD3EA], floor: [0xA9794B, 0x9B6C41], unlock: () => hasKey('study'), hint: 'The study is locked. A key to find soon!',
+  { id: 'study', name: 'Study', icon: '📚', shape: 'disc', c: [0, 0], r: 4.0, f: 1, wall: [0xCFE0F2, 0xBCD3EA], floor: [0xA9794B, 0x9B6C41], unlock: () => hasKey('study'), hint: '🔒 🚂 to Word Island → 🔑',
     start: [['desk', 0, -2.6], ['chair', 0, -1.2], ['rugSquare', 0, 1.6]] },
-  { id: 'craft', name: 'Craft room', icon: '🎨', shape: 'disc', c: [0, 0], r: 4.0, f: 2, wall: [0xF6E3B5, 0xEFD79C], floor: [0xB98A5A, 0xAD7E4F], unlock: () => hasKey('craft'), hint: 'The Craft room key comes when the train reaches Grammar Isle!',
+  { id: 'craft', name: 'Craft room', icon: '🎨', shape: 'disc', c: [0, 0], r: 4.0, f: 2, wall: [0xF6E3B5, 0xEFD79C], floor: [0xB98A5A, 0xAD7E4F], unlock: () => hasKey('craft'), hint: '🔒 🚂 to Grammar Isle → 🔑',
     start: [['rugRound', 0, 1.4], ['desk', 0, -2.6], ['chair', 0, -1.2]] },
-  { id: 'greenhouse', name: 'Greenhouse', icon: '🌱', shape: 'disc', c: [0, 0], r: 4.0, f: 3, wall: [0xCDEBCB, 0xBCE0B8], floor: [0x9B7B55, 0x8F6F4A], unlock: () => hasKey('greenhouse'), hint: 'The Greenhouse key comes when the train reaches Nature Isle!',
+  { id: 'greenhouse', name: 'Greenhouse', icon: '🌱', shape: 'disc', c: [0, 0], r: 4.0, f: 3, wall: [0xCDEBCB, 0xBCE0B8], floor: [0x9B7B55, 0x8F6F4A], unlock: () => hasKey('greenhouse'), hint: '🔒 🚂 to Nature Isle → 🔑',
     start: [['plant', -2.2, -2.2], ['plant', 2.2, -2.2], ['plant', 0, 2.6], ['pouf', 0, 0]] },
-  { id: 'clock', name: 'Clock room', icon: '🕰', shape: 'disc', c: [0, 0], r: 4.0, f: 4, wall: [0xE5DCF2, 0xD7CBEA], floor: [0x8A6A4A, 0x7E5E40], unlock: () => hasKey('clock'), hint: 'The Clock room key comes when the train reaches Number Isle!',
+  { id: 'clock', name: 'Clock room', icon: '🕰', shape: 'disc', c: [0, 0], r: 4.0, f: 4, wall: [0xE5DCF2, 0xD7CBEA], floor: [0x8A6A4A, 0x7E5E40], unlock: () => hasKey('clock'), hint: '🔒 🚂 to Number Isle → 🔑',
     start: [['globe', -2.0, -2.2], ['armchair', 1.6, -2.2], ['rugSquare', 0, 1.4]] },
-  { id: 'lamp', name: 'Lamp room', icon: '💡', shape: 'disc', c: [0, 0], r: 4.0, f: 5, wall: [0x5B6AA0, 0x4F5E94], floor: [0x6B5A48, 0x5F4F3E], unlock: () => ISLE_KEYS.every(k => hasKey(k.id)), hint: 'The Lamp room needs all four island keys!',
+  { id: 'lamp', name: 'Lamp room', icon: '💡', shape: 'disc', c: [0, 0], r: 4.0, f: 5, wall: [0x5B6AA0, 0x4F5E94], floor: [0x6B5A48, 0x5F4F3E], unlock: () => ISLE_KEYS.every(k => hasKey(k.id)), hint: '🔒 Needs 🔑🔑🔑🔑',
     start: [] },
 ];
 const ROOM = Object.fromEntries(ROOMS.map(r => [r.id, r]));
@@ -39,10 +39,10 @@ const FLOOR_ROOM = ['bedroom', 'study', 'craft', 'greenhouse', 'clock', 'lamp'];
 const NF = FLOOR_ROOM.length, TOP = NF - 1;   // floors in the tower; the Lamp room is always the top one
 // the four island keys: one comes with each train line (finals plan). The Lamp room opens when all four hang on the board.
 export const ISLE_KEYS = [
-  { id: 'study', isle: 'Word Island', room: 'Study', how: 'Open the train line to Word Island', col: 0xEF5B4C },
-  { id: 'craft', isle: 'Grammar Isle', room: 'Craft room', how: 'Bring the train to Grammar Isle', col: 0x4FB3D9 },
-  { id: 'greenhouse', isle: 'Nature Isle', room: 'Greenhouse', how: 'Bring the train to Nature Isle', col: 0x5DBA6B },
-  { id: 'clock', isle: 'Number Isle', room: 'Clock room', how: 'Bring the train to Number Isle', col: 0x7A5BA6 },
+  { id: 'study', isle: 'Word Island', room: 'Study', how: '🚂 to Word Island', col: 0xEF5B4C },
+  { id: 'craft', isle: 'Grammar Isle', room: 'Craft room', how: '🚂 to Grammar Isle', col: 0x4FB3D9 },
+  { id: 'greenhouse', isle: 'Nature Isle', room: 'Greenhouse', how: '🚂 to Nature Isle', col: 0x5DBA6B },
+  { id: 'clock', isle: 'Number Isle', room: 'Clock room', how: '🚂 to Number Isle', col: 0x7A5BA6 },
 ];
 export const keysHeld = () => ISLE_KEYS.filter(k => hasKey(k.id)).length;
 
@@ -424,12 +424,12 @@ export async function enter() {
   if (inHome || hooks.busy()) return; const P = T.places.storm; if (!P || P.disp < 0.9) { pip('Fix the Lighthouse first, then it can be your home!', { hold: 3000 }); return; }
   await WALK.setOn(false); sfx('whoosh'); wire(); const c = T.controls;
   saved = { pos: T.camera.position.clone(), tgt: c.target.clone(), min: c.minDistance, max: c.maxDistance, pmin: c.minPolarAngle, pmax: c.maxPolarAngle };
-  await fade(() => { inHome = true; if (!SH) buildHouse(); refreshLocks(); keyBoardKeys(); lampState(); labelsVisible(false); setTapBlock(true); document.body.classList.add('home-in'); c.enabled = true; c.enablePan = false; c.minDistance = 10; c.maxDistance = 96; c.minPolarAngle = 0.55; c.maxPolarAngle = 1.45; overview = false; focus = floorOf(av.y); applyVis(); focusCam(true); ui.refresh(); });
+  await fade(() => { inHome = true; if (!SH) buildHouse(); refreshLocks(); keyBoardKeys(); lampState(); labelsVisible(false); setTapBlock(true); document.body.classList.add('home-in'); c.enabled = true; c.enablePan = false; c.zoomToCursor = false; c.minDistance = 10; c.maxDistance = 96; c.minPolarAngle = 0.55; c.maxPolarAngle = 1.45; overview = false; focus = floorOf(av.y); applyVis(); focusCam(true); ui.refresh(); });
   if (!S.story.homeIntro2) { S.story.homeIntro2 = 1; save(); pip('Welcome home! Drag the empty space to turn the house. Tap the floor to walk, and tap the stairs to climb!', { hold: 6500 }); }
 }
 export async function leave() {
   if (!inHome) return; if (lookoutOn) await downFromLookout(); select(null); sfx('whoosh'); const c = T.controls;
-  await fade(() => { inHome = false; labelsVisible(true); setTapBlock(false); document.body.classList.remove('home-in'); c.minDistance = saved.min; c.maxDistance = saved.max; c.minPolarAngle = saved.pmin; c.maxPolarAngle = saved.pmax;
+  await fade(() => { inHome = false; labelsVisible(true); setTapBlock(false); document.body.classList.remove('home-in'); c.minDistance = saved.min; c.maxDistance = saved.max; c.minPolarAngle = saved.pmin; c.maxPolarAngle = saved.pmax; c.enablePan = true; c.zoomToCursor = true;
     WALK.placeAt(T.HOME.x, T.HOME.z); const d = new THREE.Vector3(T.HOME.x, T.Y0 + 1.5, T.HOME.z - 2); c.target.copy(d); T.camera.position.copy(d).add(new THREE.Vector3(0, 8, 14)); c.update(); });
 }
 export function rebuildAvatar() { if (SH) buildAvatar(); }

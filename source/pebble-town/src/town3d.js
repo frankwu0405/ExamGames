@@ -733,7 +733,9 @@ export function initTown(el, opts) {
   scene.fog = new THREE.Fog(0xCFEAF2, 70 * SP, 140 * SP);
   camera = new THREE.PerspectiveCamera(38, 1, 0.5, 420); camera.position.set(0, 33 * SP, 47 * SP);
   controls = new OrbitControls(camera, renderer.domElement);
-  controls.enableDamping = true; controls.dampingFactor = 0.08; controls.enablePan = false; controls.minDistance = 16; controls.maxDistance = 60 * SP;
+  controls.enableDamping = true; controls.dampingFactor = 0.08; controls.minDistance = 16; controls.maxDistance = 60 * SP;
+  // zoom toward the finger or the mouse, not the middle, and slide with two fingers (or right-drag) to look round the islands (Frank, Dec 27, like Rocket Base)
+  controls.enablePan = true; controls.screenSpacePanning = false; controls.zoomToCursor = true; controls.panSpeed = 0.9;
   controls.minPolarAngle = 0.35; controls.maxPolarAngle = 1.2; controls.rotateSpeed = 0.6; controls.zoomSpeed = 0.7;
   hemi = new THREE.HemisphereLight(0xEAF6FF, 0x8C7A5B, 1.35); scene.add(hemi);
   sun = new THREE.DirectionalLight(0xFFF2DA, 2.1); sun.position.set(-18 * SP, 32, 14 * SP); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
@@ -753,6 +755,11 @@ export function initTown(el, opts) {
   addEventListener('resize', resize); resize();
   clock = new THREE.Clock(); loop();
 }
+// panning can't wander off into the empty sky: the point the camera looks at stays over the town and its islands
+function keepInView() { const c = controls.target, p = camera.position; let dx = 0, dz = 0;
+  if (c.x < -100) dx = -100 - c.x; else if (c.x > 112) dx = 112 - c.x; if (c.z < -78) dz = -78 - c.z; else if (c.z > 30) dz = 30 - c.z;
+  if (dx || dz) { c.x += dx; c.z += dz; p.x += dx; p.z += dz; }
+  if (c.y < -1 || c.y > 8) { const y = Math.min(8, Math.max(-1, c.y)), d = y - c.y; c.y = y; p.y += d; } }
 let trainOn = false, railRoute = null;
 export function trainRunning(on) { trainOn = !!on || !!railRoute; if (train) train.car.visible = trainOn; }
 // the railway (rail.js): once open, the train runs the whole line, station ↔ Word Island, waiting a little at each end
@@ -830,7 +837,7 @@ function loop() {
   const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
   waterUniforms.uTime.value = t;
   if (flight) flight(); else if (followFn && followFn(dt)) { } else if (idleSpin) { const a = 0.0016; const p = camera.position, c = controls.target; const x = p.x - c.x, z = p.z - c.z; p.x = c.x + x * Math.cos(a) - z * Math.sin(a); p.z = c.z + x * Math.sin(a) + z * Math.cos(a); }
-  controls.update();
+  controls.update(); keepInView();
   animated.forEach(f => f(t));
   for (const f of ticks) { try { f(t, dt); } catch (e) { if (!f.bad) { f.bad = 1; console.error(e); } } }   // one broken tick must never stop the town drawing
   for (const k in places) { const P = places[k]; if (!P || !P.plot) continue;

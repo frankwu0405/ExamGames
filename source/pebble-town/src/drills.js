@@ -61,7 +61,7 @@ function front() {
   stop(); ui.clear(); hush(); const I = ISLE[isle], list = DRILLS[isle], best = rec(isle).best, st = LM.stageOf(isle), sx = stats(isle);
   ui.stage.append(h('div', { class: 'dr-front' },
     h('div', { class: 'dr-head', style: '--c:' + I.color }, h('div', { class: 'dr-head-ic' }, I.icon),
-      h('div', {}, h('b', {}, 'Quick-fire drills'), h('small', {}, `2 minutes each. Answer as many as you can! Your stars build the ${LM.NAME_OF[isle]}: step ${st} of 3 (${sx.got}/${sx.max} ★).`))),
+      h('div', {}, h('b', {}, 'Quick-fire drills'), h('small', {}, `⏱ 2 min · ⭐ → ${LM.NAME_OF[isle]} ${'▮'.repeat(st)}${'▯'.repeat(3 - st)} · ${sx.got}/${sx.max} ★`))),
     h('div', { class: 'dr-list' }, ...list.map(d => { const b = best[d.id] || 0;
       return h('button', { class: 'dr-card' + (b >= 3 ? ' full' : ''), style: '--c:' + I.color, onclick: () => { sfx('pop'); run(d); } },
         h('b', {}, d.name), h('small', {}, d.sub || ''), h('span', { class: 'dr-stars' }, stars(b))); }))));

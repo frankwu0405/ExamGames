@@ -218,12 +218,12 @@ function front() {
   ui.clear(); marked = false; hush();
   const lit = passedCount();
   ui.stage.append(h('div', { class: 'ex-front' },
-    h('div', { class: 'prompt' }, 'Practice papers, just like the real test!'),
+    h('div', { class: 'prompt' }, '📝 Pick a paper'),
     h('div', { class: 'ex-cards' }, ...PAPERS.map(P => { const r = S.exam && S.exam[P.id];
       return h('button', { class: 'ex-card', style: '--c:' + P.color, onclick: () => { sfx('pop'); start(P); } },
         h('div', { class: 'ex-card-ic' }, P.icon), h('b', {}, P.name), h('small', {}, P.day),
         h('span', { class: 'ex-card-score' + (r && r.best >= PASS ? ' ok' : '') }, r && r.runs ? `Best ${r.best} · last ${r.last}` : 'Not tried yet')); })),
-    h('p', { class: 'ex-note' }, `Every paper is new each time. Get ${PASS} or more on all three to light the Lighthouse lamp! (${lit}/3)`)));
+    h('p', { class: 'ex-note' }, `🎯 ${PASS}+ on all 3 papers → 💡 (${lit}/3)`)));
   pip(lit >= 3 ? 'The lamp is lit! Practise again any time.' : 'Pick a paper. Take your time, and check your answers!');
 }
 function start(P) {

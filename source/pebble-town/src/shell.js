@@ -418,7 +418,7 @@ function openShop(tab) {
   const list = h('div', { class: 'shop-list' });
   let intro = null;
   if (tab === 'fest') {
-    intro = h('p', { class: 'shop-note' }, 'Get ready for the Exam Day festival! Everything you buy appears on the islands, and joins the party when you light the lamp.');
+    intro = h('p', { class: 'shop-note' }, '🛍 Buy it → 🏝 it shows on the islands → 🎉 the party!');
     for (const f of FE.FEST) {
       const have = FE.owned(f.id), place = FE.canPlace(f), can = !have && place && S.coins >= f.price;
       const img = h('img', { class: 'shop-pic', alt: f.name }); imgs.push([img, () => FE.thumb(f)]);
@@ -438,7 +438,7 @@ function openShop(tab) {
         } }, h('i', { class: 'coin' }), String(d.price))));
     }
   } else {
-    intro = h('div', { class: 'shop-note' }, h('p', {}, 'Furniture is bought inside your Lighthouse, so you can put it right where you want it. The new rooms have their own special sets!'),
+    intro = h('div', { class: 'shop-note' }, h('p', {}, '🛋 Furniture: buy it inside your 🏠 Lighthouse.'),
       h('button', { class: 'btn green', onclick: () => { ov.remove(); HOME.enter().then(() => { if (HOME.isIn()) HOME.openFurniture(); }); } }, '🏠 Go home and shop'));
   }
   const ov = h('div', { class: 'overlay', onclick: e => { if (e.target === ov) ov.remove(); } }, h('div', { class: 'panel shop-panel' },
@@ -500,7 +500,7 @@ function openOops() { if (current || busy) return; audioInit(); sfx('whoosh'); h
 // the finals review screens: the practice test in the Lamp room, and the daily ticket at Central Station
 function openDrills(k) { if (current || busy) return; audioInit(); sfx('whoosh'); hush(); openScreen(DR.screenFor(k)); }
 function openExam() { if (current || busy) return; audioInit(); sfx('whoosh'); hush(); S.lastArea = 'exam'; openScreen(EX.HALL); }
-function openLamp() { if (current || busy) return; if (HOME.keysHeld() < 4) { pip('The Lamp room needs all four island keys!', { hold: 3000 }); return; } audioInit(); sfx('whoosh'); hush(); S.lastArea = 'lamp'; openScreen(LR.LAMP, true); }
+function openLamp() { if (current || busy) return; if (HOME.keysHeld() < 4) { pip('🔒 The Lamp room needs 🔑🔑🔑🔑', { hold: 3000 }); return; } audioInit(); sfx('whoosh'); hush(); S.lastArea = 'lamp'; openScreen(LR.LAMP, true); }
 // on the ticket screen: review cards that did not fit in today's ticket, and the residents' letters to read again
 LR.TICKET.extra = ui => { const more = dueCount() - 4, box = h('div', { class: 'ticket-extra' });
   if (more > 0) box.append(h('button', { class: 'btn paper', onclick: () => mailRound(ui) }, `📬 More review cards (${more})`));
@@ -574,26 +574,29 @@ function reviewTable(done) {
   const four = HOME.keysHeld() >= 4, L = S.lamp || {};
   const row = (ic, title, line, go, ok, cls = '') => h('div', { class: 'rail-job' + cls }, h('span', { class: 'rail-ic' }, ic), h('div', { class: 'rail-txt' }, h('b', {}, title), h('small', {}, line)),
     ok ? h('button', { class: 'btn small green', onclick: async e => { const ov = e.target.closest('.overlay'); if (ov) ov.remove(); await done(); goStep(go); } }, 'Go') : '');
-  return h('div', {}, h('h3', { style: { margin: '12px 0 6px' } }, '📝 Finals review'),
-    row(EX.allPassed() ? '🏫' : '📝', 'Exam Hall · practice papers', `Full English, Math and Science papers, new each time. ${EX.summary()}`, 'exam', true, EX.allPassed() ? ' done' : ''),
-    row(LR.lampLit() ? '💡' : four ? '🕯' : '🔒', 'Lamp room · practice test', !four ? 'Opens with all four island keys.' : L.runs ? `Best ${L.best}/${LR.N}` + (LR.lampLit() ? ' · the lamp is lit ✓' : ` · ${LR.GOAL} lights the lamp`) : `${LR.N} questions, like the real test. ${LR.GOAL} lights the lamp.`, 'lamp', four, LR.lampLit() ? ' done' : ''),
-    row('🎟', 'Daily ticket · Central Station', LR.ticketDone() ? 'Used today ✓ · a new one comes tomorrow' : `10 quick questions you need most · +${LR.TICKET_BONUS} coins`, 'ticket', RAIL.isOpen(), LR.ticketDone() ? ' done' : ''));
+  return h('div', {}, h('h3', { style: { margin: '12px 0 6px' } }, '📝 Practise for the test'),
+    row(EX.allPassed() ? '🏫' : '📝', 'Exam Hall', `📝 Practice papers · ${EX.summary()}`, 'exam', true, EX.allPassed() ? ' done' : ''),
+    row(LR.lampLit() ? '💡' : four ? '🕯' : '🔒', 'Lamp room', !four ? '🔒 Needs 🔑🔑🔑🔑' : L.runs ? `Best ${L.best}/${LR.N}` + (LR.lampLit() ? ' · 💡 lit ✓' : ` · 🎯 ${LR.GOAL} → 💡`) : `${LR.N} questions · 🎯 ${LR.GOAL} → 💡`, 'lamp', four, LR.lampLit() ? ' done' : ''),
+    row('🎟', 'Daily ticket', LR.ticketDone() ? '✓ Done today · new one tomorrow' : `10 questions · +${LR.TICKET_BONUS} 🪙`, 'ticket', RAIL.isOpen(), LR.ticketDone() ? ' done' : ''));
 }
-// the four island keys: which she has, and how to get the others
+// the four island keys, shown as pictures (Frank, Dec 27: less reading): each island → 🚂 → 🔑, then 🔑🔑🔑🔑 → 💡
+const KEY_ISLE_IC = { study: '🔤', craft: '✏️', greenhouse: '🌱', clock: '🔢' }, KEY_SHORT = { study: 'Word', craft: 'Grammar', greenhouse: 'Nature', clock: 'Number' };
 function keysTable(done) {
-  const n = nextStep();
-  return h('div', {}, h('h3', { style: { margin: '10px 0 6px' } }, `🔑 Island keys · ${HOME.keysHeld()}/4`),
-    ...HOME.ISLE_KEYS.map(K => { const got = HOME.hasKey(K.id), now = !got && n && n.go && ({ rail: 'study', gstreet: 'craft', gbridge: 'craft', nstreet: 'greenhouse', ustreet: 'clock' })[n.go] === K.id;
-      return h('div', { class: 'rail-job' + (got ? ' done' : '') }, h('span', { class: 'rail-ic' }, got ? '🔑' : '🔒'),
-        h('div', { class: 'rail-txt' }, h('b', {}, `${K.isle} → ${K.room}`), h('small', {}, got ? '✓ The key is on your key board.' : now && n.go !== 'rail' ? `${K.how} · ${n.txt.replace(' → 🔑', '')}` : K.how + (K.id === 'greenhouse' ? ` · places ${NI.placesLine()}` : K.id === 'clock' ? ` · places ${NU.placesLine()}` : ''))),
-        now && n.go !== 'rail' ? h('button', { class: 'btn small green', onclick: async e => { const ov = e.target.closest('.overlay'); if (ov) ov.remove(); await done(); goStep(n.go); } }, 'Go') : ''); }),
-    h('p', { style: { margin: '6px 0 0', fontSize: '15px', opacity: .8 } }, 'All four keys open the Lamp room at the top of your Lighthouse.'));
+  const n = nextStep(), held = HOME.keysHeld();
+  const nowId = n && n.go && ({ rail: 'study', gstreet: 'craft', gbridge: 'craft', nstreet: 'greenhouse', ustreet: 'clock' })[n.go];
+  const go = async e => { const ov = e.target.closest('.overlay'); if (ov) ov.remove(); await done(); goStep(n.go); };
+  return h('div', { class: 'keys-vis' }, h('h3', {}, `🔑 ${held} / 4`),
+    h('div', { class: 'key-strip' }, ...HOME.ISLE_KEYS.map(K => { const got = HOME.hasKey(K.id), now = !got && nowId === K.id;
+      return h('div', { class: 'key-tile' + (got ? ' got' : '') + (now ? ' now' : '') },
+        h('div', { class: 'key-row' }, h('span', { class: 'key-isle' }, KEY_ISLE_IC[K.id]), h('span', { class: 'key-train' }, '🚂'), h('span', { class: 'key-key' }, got ? '🔑' : '🔒')),
+        h('b', {}, KEY_SHORT[K.id]), now && n.go !== 'rail' ? h('button', { class: 'btn small green', onclick: go }, 'Go ▶') : got ? h('small', {}, '✓') : h('small', {}, ' ')); })),
+    h('div', { class: 'key-lamp' }, ...HOME.ISLE_KEYS.map((K, i) => h('span', { class: i < held ? 'on' : '' }, '🔑')), h('span', { class: 'key-arrow' }, '→'), h('span', { class: 'key-bulb' + (held >= 4 ? ' on' : '') }, '💡'), h('small', {}, 'Lamp room')));
 }
 function chapterPanel() {
   if (!S.story.finale) return null; const b = WI.buildStats();
   const rows = WBR.BRIDGE_ORDER.map(k => h('tr', {}, h('td', {}, WBR.isleName(k)), h('td', {}, WBR.bridgeDone(k) ? h('b', { style: { color: '#2A6E40' } }, '🌉 open') : `🌉 ${WBR.bridgeMarks(k)}/${WB_N} planks`), h('td', {}, k === 'word' ? `🔨 ${b.built}/${b.total} built` : '')));
-  return h('div', {}, RAIL.checklist(a => WALK.isOn() ? WALK.toPlace(a) : openArea(a)) || '', h('h3', { style: { margin: '0 0 6px' } }, 'Chapter 2 · Connect the islands'),
-    h('ol', { class: 'mission-steps' }, h('li', {}, 'Bring the train to every island before Exam Day.'), h('li', {}, 'Practise at the stations to finish the last buildings in town.'), h('li', {}, 'Practise with Builder Bob to build homes for new friends.')),
+  return h('div', {}, RAIL.checklist(a => WALK.isOn() ? WALK.toPlace(a) : openArea(a)) || '', h('h3', { style: { margin: '0 0 6px' } }, 'Chapter 2 · 🚂 Join the islands'),
+    h('div', { class: 'step-strip' }, ...[['🚂', 'Train to every island'], ['⭐', 'Finish the shops'], ['🔨', 'Build new homes']].map(([ic, t]) => h('div', { class: 'step' }, h('span', {}, ic), h('small', {}, t)))),
     keysTable(() => {}), reviewTable(() => {}),
     h('table', { class: 'report' }, ...rows), h('p', { style: { margin: '10px 0 0', opacity: .75 } }, '✓ Chapter 1: you saved Pebble Town!' + (S.story.town100 ? ' 🏅' : '')));
 }
@@ -611,7 +614,7 @@ function openSeaChart() {
   const card = (icon, name, line, ...btns) => h('div', { class: 'sea-card' }, h('div', { class: 'big-emoji' }, icon), h('b', {}, name), h('small', {}, line), h('div', { class: 'sea-btns' }, ...btns));
   const ov = h('div', { class: 'overlay', onclick: e => { if (e.target === ov) ov.remove(); } }, h('div', { class: 'panel sea' },
     h('button', { class: 'btn small paper close', onclick: () => ov.remove() }, 'Close'), h('h2', {}, '🗺 Sea chart'),
-    h('p', { class: 'sea-note' }, 'Four islands, one train. Bring the train to every island before Exam Day!'),
+    h('p', { class: 'sea-note' }, '🚂 → 🔤 ✏️ 🌱 🔢 · Bring the train to all 4 islands!'),
     h('div', { class: 'sea-grid' },
       card('📖', 'Word Island', wDone ? `🌉 open · 🔨 ${b.built}/${b.total} built` : `🌉 ${WBR.bridgeMarks('word')}/${WB_N} planks`,
         ...(wDone ? [btn('green', '🔨 Builder Bob', () => window.dispatchEvent(new Event('workshop'))), btn('paper', 'Visit', () => goTo('word'))] : [btn('green', '🌉 Build the bridge', () => window.dispatchEvent(new CustomEvent('bridge', { detail: 'word' }))), btn('paper', 'Look', () => goTo('word'))])),

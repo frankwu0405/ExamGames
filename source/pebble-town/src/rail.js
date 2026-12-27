@@ -130,11 +130,11 @@ export function roundDone(area, stars, shelf) {
   if (!met() || isOpen() || shelf || stars < 2) return; const J = JOBS.find(j => j.area === area); if (!J) return;
   const s = st(), n = s.jobs[area] || 0; if (n >= NEED) return; s.jobs[area] = n + 1; if (n + 1 >= NEED) s.pending = area; save();
 }
-export function stillToDo() { const left = JOBS.filter(J => (st().jobs[J.area] || 0) < NEED).map(J => `${J.icon} ${J.shop} (${st().jobs[J.area] || 0}/${NEED})`);
-  return left.length ? `The railway is not ready yet. Still to do: ${left.join(', ')}. A good round is 2★ or more!` : 'The railway is almost ready!'; }
+export function stillToDo() { const left = JOBS.filter(J => (st().jobs[J.area] || 0) < NEED).map(J => `${J.icon} ${'●'.repeat(st().jobs[J.area] || 0)}${'○'.repeat(NEED - (st().jobs[J.area] || 0))}`);
+  return left.length ? `🚂 Still to do: ${left.join(' · ')}` : 'The railway is almost ready!'; }
 export function jobLine(area) { const n = st().jobs[area] || 0; return isOpen() ? '' : n >= NEED ? '🚂 ✓' : `🚂 ${n}/${NEED}`; }
 export function roundNote(area) { const J = JOBS.find(j => j.area === area); if (!J || !met() || isOpen()) return ''; const n = st().jobs[area] || 0;
-  return n >= NEED ? '' : `🚂 Railway job: ${J.job.toLowerCase()} (${n}/${NEED} rounds)`; }
+  return n >= NEED ? '' : `🚂 ${'●'.repeat(n)}${'○'.repeat(NEED - n)}`; }
 
 // back in town after a round: show the new part going up; the line opens when all three are done
 export async function showPending(hooks) {
@@ -163,12 +163,12 @@ async function opening(hooks) {
 export function chip() { return met() && !isOpen() ? `🚂 Railway ${jobsDone()}/${JOBS.length}` : null; }
 export function checklist(go) {
   if (!met() || isOpen()) return null;
-  return h('div', { class: 'rail-list' }, h('h3', { style: { margin: '0 0 6px' } }, '🚂 The railway to Word Island'),
+  return h('div', { class: 'rail-list' }, h('h3', { style: { margin: '0 0 6px' } }, '🚂 → 🔤 Train to Word Island'),
     ...JOBS.map(J => { const n = Math.min(NEED, st().jobs[J.area] || 0), ok = n >= NEED;
       return h('div', { class: 'rail-job' + (ok ? ' done' : '') }, h('span', { class: 'rail-ic' }, J.icon),
-        h('div', { class: 'rail-txt' }, h('b', {}, J.shop), h('small', {}, ok ? '✓ ' + J.job : `${J.job} · ${n}/${NEED} good rounds`)),
+        h('div', { class: 'rail-txt' }, h('b', {}, J.shop), h('small', {}, ok ? '✓' : '●'.repeat(n) + '○'.repeat(NEED - n))),
         ok ? '' : h('button', { class: 'btn small green', onclick: e => { const ov = e.target.closest('.overlay'); if (ov) ov.remove(); go(J.area); } }, 'Go')); }),
-    h('p', { style: { margin: '6px 0 0', fontSize: '15px', opacity: .8 } }, 'A good round = 2★ or more with this term’s lessons.'));
+    h('p', { style: { margin: '6px 0 0', fontSize: '15px', opacity: .8 } }, '★★ round = ●'));
 }
 
 // ---------------------------------------------------------------- Line 2: Word Island → Grammar Isle (the Pebble Loop's second leg)

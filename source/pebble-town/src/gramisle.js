@@ -160,9 +160,9 @@ export const AREA = {
 };
 export function openHome(L) { cur = L; }
 function streetMenu(ui) {
-  menu(ui, 'Who needs help on Grammar Street?', GHOMES.map(G => {
+  menu(ui, '🏠 Who needs help?', GHOMES.map(G => {
     const n = homeRounds(G.L);
-    return { name: G.home, desc: `Lesson ${G.L}: ${G.blurb}`, pic: G.pic, count: [n, NEED, 'good rounds'], countText: n >= NEED ? 'Home ✓ · practise again' : `${n}/${NEED} good rounds`, go: () => round(ui, G) };
+    return { name: G.home, desc: G.blurb, pic: G.pic, count: [n, NEED, 'good rounds'], countText: n >= NEED ? '✓ Home' : '🔨 ' + '●'.repeat(n) + '○'.repeat(NEED - n), go: () => round(ui, G) };
   }));
   pip('Pick a home to help build!');
 }
@@ -201,7 +201,7 @@ export async function showPending(hooks) {
       await pip(`${o.G.who} moved in! Thank you, ${S.name}! 🎁 A present for your house: look in your Furniture bag.`, { mood: 'happy', hold: 4200 });
       const done = homesDone(); if (RAIL.isOpen()) await RAIL.layL2(done - 1);
       if (RAIL.isOpen()) await pip(done < GHOMES.length ? `The railway to Grammar Isle grows! ${done}/${GHOMES.length} 🚂` : 'The railway to Grammar Isle is finished! 🚂', { mood: 'happy', hold: 3200 });
-    } else await pip(`${o.G.home}: the walls are up! One more good round to finish it.`, { mood: 'happy', hold: 3400 });
+    } else await pip(`${o.G.home}: 🧱 walls up! One more ★★ round to finish.`, { mood: 'happy', hold: 3400 });
     await wait(400);
   }
   if (RAIL.canOpenL2(homesDone())) await RAIL.openLine2(hooks);

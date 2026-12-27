@@ -172,9 +172,9 @@ export const AREA = {
 };
 export function openPlace(id) { cur = id; }
 function isleMenu(ui) {
-  menu(ui, 'Which place on Number Isle will you build?', PLACES.map(P => {
+  menu(ui, '➗ Pick a place to build', PLACES.map(P => {
     const n = placeRounds(P.id);
-    return { name: P.name, desc: P.blurb, pic: P.pic, count: [n, NEED, 'good rounds'], countText: n >= NEED ? 'Built ✓ · practise again' : `${n}/${NEED} good rounds`, go: () => round(ui, P) };
+    return { name: P.name, desc: P.blurb, pic: P.pic, count: [n, NEED, 'good rounds'], countText: n >= NEED ? '✓ Built' : '🔨 ' + '●'.repeat(n) + '○'.repeat(NEED - n), go: () => round(ui, P) };
   }));
   pip('Pick a place to build with math!');
 }
@@ -210,7 +210,7 @@ export async function showPending(hooks) {
       await pip(`${o.P.who} moved in! Thank you, ${S.name}! 🎁 A present for your house: look in your Furniture bag.`, { mood: 'happy', hold: 4200 });
       const done = placesDone(); await layStretch(done - 1);
       await pip(done < L4_N ? `The railway to Number Isle grows! ${done}/${L4_N} 🚂` : 'The railway to Number Isle is finished! 🚂', { mood: 'happy', hold: 3200 });
-    } else await pip(`${o.P.name}: the walls are up! One more good round to finish it.`, { mood: 'happy', hold: 3400 });
+    } else await pip(`${o.P.name}: 🧱 walls up! One more ★★ round to finish.`, { mood: 'happy', hold: 3400 });
     await wait(400);
   }
   if (!s.open && placesDone() >= L4_N) {

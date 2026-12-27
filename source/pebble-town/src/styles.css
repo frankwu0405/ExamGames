@@ -896,3 +896,26 @@ body.pp-body .stage{position:static!important;display:block;padding:16px;overflo
   .ex-item.pic{border-color:#999}
   .ex-chip{background:#fff!important}
 }
+
+/* ---- the island keys as pictures (keysTable): each island → 🚂 → 🔑, then 🔑🔑🔑🔑 → 💡 */
+.keys-vis h3 { margin: 10px 0 8px; font-size: 22px; }
+.key-strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.key-tile { background: #F3EEE3; border: 3px solid #CFC6B4; border-radius: 14px; padding: 8px 4px; text-align: center; opacity: .62; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.key-tile.got { background: #FFF3C4; border-color: #E9B44C; opacity: 1; }
+.key-tile.now { background: #E8F7E4; border-color: #3E9B5C; opacity: 1; box-shadow: 0 0 0 3px #BFE6C4; }
+.key-row { display: flex; align-items: center; justify-content: center; gap: 2px; font-size: 24px; line-height: 1; }
+.key-row .key-train { font-size: 16px; }
+.key-tile b { font-size: 16px; }
+.key-tile small { font-size: 16px; color: #2A6E40; min-height: 18px; }
+.key-tile .btn { padding: 4px 10px; font-size: 15px; }
+.key-lamp { display: flex; align-items: center; justify-content: center; gap: 4px; margin-top: 10px; font-size: 24px; }
+.key-lamp span { filter: grayscale(1); opacity: .4; }
+.key-lamp span.on, .key-lamp .key-arrow { filter: none; opacity: 1; }
+.key-lamp .key-arrow { margin: 0 6px; color: #2E2A4F; font-weight: 700; }
+.key-lamp small { font-size: 16px; font-weight: 700; margin-left: 4px; }
+@media (max-width: 520px) { .key-row { font-size: 20px; } .key-tile b { font-size: 14px; } }
+/* a short row of pictured steps (chapter panel) */
+.step-strip { display: flex; gap: 8px; margin: 4px 0 8px; }
+.step-strip .step { flex: 1; background: #FFF6E2; border: 3px solid #2E2A4F; border-radius: 14px; padding: 8px 4px; text-align: center; }
+.step-strip .step span { display: block; font-size: 30px; line-height: 1.1; }
+.step-strip .step small { font-size: 15px; font-weight: 700; }

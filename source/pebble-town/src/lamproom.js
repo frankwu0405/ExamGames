@@ -20,14 +20,13 @@ export const LAMP = {
   bg: 'radial-gradient(ellipse at 50% 30%, #3B3F78 0%, #232659 55%, #171A40 100%)',
   enter(ui) {
     ui.clear(); const L = lamp();
-    const parts = TEST_PARTS.map(([, name, n]) => h('li', {}, h('b', {}, name), ` · ${n} questions`));
+    const parts = TEST_PARTS.map(([, name, n]) => h('li', {}, h('b', {}, name), ` · ${n}`));
     ui.stage.append(h('div', { class: 'qcard lamp-card' },
       h('div', { class: 'lamp-big' + (L.lit ? ' lit' : '') }, h('i')),
       h('div', { class: 'prompt big' }, L.lit ? 'The lamp is lit!' : 'Light the lamp!'),
-      h('div', { class: 'sub' }, `This is your practice test: ${N} questions, like the real one.`),
       h('ol', { class: 'lamp-parts' }, ...parts),
-      h('div', { class: 'sub' }, `Get ${GOAL} right to light the lamp.`),
-      L.runs ? h('div', { class: 'lamp-best' }, `Your best: ${L.best} / ${N}` + (L.last ? ` · last time ${TEST_PARTS.map(([k, name]) => `${name} ${L.last[k] || 0}/${L.last[k + 'N'] || 0}`).join(', ')}` : '')) : null,
+      h('div', { class: 'sub' }, `🎯 ${GOAL} / ${N} right → 💡`),
+      L.runs ? h('div', { class: 'lamp-best' }, `⭐ Best ${L.best} / ${N}`) : null,
       h('div', { class: 'lamp-btns' }, h('button', { class: 'btn red', onclick: () => runTest(ui) }, L.runs ? 'Take the test again' : 'Start the test'),
         L.lit ? h('button', { class: 'btn paper', onclick: () => { L.fest = 1; save(); ui.leave(); } }, '🎆 Watch the festival') : null)));
     pip(L.lit ? 'You lit the lamp! Practise again any time.' : 'Take your time. Read each question twice!');
