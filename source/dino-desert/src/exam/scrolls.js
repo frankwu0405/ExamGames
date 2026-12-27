@@ -37,7 +37,7 @@ export const SCROLLS = [
     pics: ['rice-and-corn', 'meat-and-eggs', 'milk-and-spinach', 'carrots', 'butter', 'teeth'], caption: k => ({ 'rice-and-corn': 'carbohydrates: energy', 'meat-and-eggs': 'proteins: growing', 'milk-and-spinach': 'calcium: bones and teeth', carrots: 'vitamins', butter: 'fats: a little is enough', teeth: 'our teeth' })[k] || k,
     facts: () => facts(['sci1', 'sci2', 'sci3'], 8) },
   { id: 'animals', sub: 'sci', icon: '🐾', name: 'Animals', kind: 'Science, Chapter 6',
-    pics: ['rabbit', 'snake', 'bat', 'seal', 'earthworm', 'monkey', 'elephant', 'frog'], caption: k => k.replace(/-/g, ' '), facts: () => facts(['sci4', 'sci5', 'sci6'], 8) },
+    pics: ['rabbit', 'snake', 'bat', 'seal', 'earthworm', 'monkey', 'blue-tang', 'squirrel'], caption: k => ({ rabbit: 'A rabbit hops.', snake: 'A snake slithers.', bat: 'A bat flies.', seal: 'A seal swims.', earthworm: 'An earthworm crawls.', monkey: 'A monkey swings.', 'blue-tang': 'A blue tang swims.', squirrel: 'A squirrel climbs.' })[k] || k, facts: () => facts(['sci4', 'sci5', 'sci6'], 8) },
   { id: 'm3', sub: 'ma', icon: '✖️', name: 'Times tables and fact families', kind: 'Maths, Chapter 3',
     lines: ['Tables 2 to 10 work both ways: 6 × 7 = 42 and 7 × 6 = 42.', 'A fact family uses 3 numbers: 3, 8, 24 → 3 × 8 = 24, 8 × 3 = 24, 24 ÷ 3 = 8, 24 ÷ 8 = 3.', 'Bar model: the parts are equal. How many in each × how many parts = the whole.', 'Word problems: Story, Equation, Calculation, then the answer with its unit (8 eggs, not just 8).'] },
   { id: 'm4', sub: 'ma', icon: '➗', name: '× and ÷ by one digit', kind: 'Maths, Chapter 4',

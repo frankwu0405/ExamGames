@@ -68,7 +68,7 @@ export const CSS = `
 .ex-adj { margin: 4px 0; } .ex-wtext { white-space: pre-wrap; font-size: 15px; background: #fffdf7; border: 1px solid #c9b48a; padding: 6px 8px; border-radius: 6px; margin: 4px 0; }
 @media (max-width: 600px) { .ex-paper { padding: 16px 14px 30px; font-size: 17px; } .ex-scorebox th, .ex-scorebox td { font-size: 11px; padding: 2px; } .ex-items.cols2, .ex-items.cols3 { grid-template-columns: 1fr; } }
 
-.ex-img { width: 150px; height: 110px; object-fit: cover; border: 2px solid #333; border-radius: 6px; background: #f3efe4; }
+.ex-img { width: 150px; height: 110px; object-fit: contain; background: #fff; border: 2px solid #333; border-radius: 6px; }
 .ex-img.small { width: 64px; height: 48px; border-width: 1.5px; flex: none; }
 .ex-items.table .ex-t { flex: 1; }
 .ex-wp { flex-basis: 100%; display: flex; gap: 10px; align-items: baseline; } .ex-wp p { margin: 0; font-size: 18px; line-height: 1.45; }
