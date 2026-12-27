@@ -2,6 +2,7 @@
 import { S, save, h, sfx, say, englishVoices, setVoice, resetAll, exportSave, importSave, isProtected, protectStorage, backupLink, shortenLink, unpackSave, writeSave } from './core.js';
 import { cloud, syncNow, turnOn, fetchSave, listBackups, backupNow, sendMessage, idFor, progressOf as saveProgress, summary } from './cloud.js';
 import { CREDITS } from './images.gen.js';
+import { PHOTO_CREDITS } from './photos.js';
 import { SPELLING, SENTENCES, GRAMMAR } from './data.js';
 import { progressOf, syncTown, previewFinale } from './shell.js';
 import { PLACE_NAMES } from './town3d.js';
@@ -69,6 +70,7 @@ function report() {
     ...sec('🧪 Test tools', devBox(() => ov.remove())),
     ...sec('Settings',
       h('p', {}, h('label', {}, 'Speaking speed ', rate)), h('p', {}, h('label', {}, 'Voice ', vsel)), h('p', {}, h('label', {}, sfxBox, ' Sound effects')),
+      h('details', { style: { fontSize: '14px', margin: '8px 0' } }, h('summary', {}, 'Photo credits (Unsplash, papers and Study)'), h('div', {}, 'Free to use under the ', h('a', { href: 'https://unsplash.com/license', target: '_blank' }, 'Unsplash License'), '.'), ...Object.entries(PHOTO_CREDITS).map(([k, c]) => h('div', {}, `${k}: photo by ${c.by} — `, h('a', { href: 'https://unsplash.com/photos/' + c.p, target: '_blank' }, 'Unsplash')))),
       h('details', { style: { fontSize: '14px', margin: '8px 0' } }, h('summary', {}, 'Picture credits (Wikimedia Commons)'), ...Object.entries(CREDITS).map(([k, c]) => h('div', {}, `${k}: “${c.t}” by ${c.by || 'unknown'}, ${c.lic} — `, h('a', { href: c.url, target: '_blank' }, 'source')))),
       h('p', { style: { fontSize: '16px' } }, 'Progress is saved in this browser on this device. '),
       h('div', { style: { display: 'flex', gap: '12px', flexWrap: 'wrap' } }, print, reset))));

@@ -12,7 +12,7 @@ const O = new THREE.Vector3(0, 90, -150);            // the house floats in the 
 const RT = 6.2, FH = 5.4, WH = 4.7, NSEG = 20;       // tower radius, floor pitch, wall height, wall pieces per floor
 const SHED = { c: [-10.9, 0], hw: 4.4, hd: 3.1, wh: 3.9 };
 const DOOR = [-5.6, SHED.c[1]];                      // the arch between the shed and the tower
-let hooks = { openOops() { }, openSeaChart() { }, openKeys() { }, openLamp() { }, busy: () => false };
+let hooks = { openOops() { }, openSeaChart() { }, openKeys() { }, openLamp() { }, openStudy() { }, busy: () => false };
 const deg = d => d * Math.PI / 180;
 
 // ---------------------------------------------------------------- the rooms (data)
@@ -195,6 +195,14 @@ function oopsShelf(parent) {   // a fixed bookshelf: tap it to open the Oops boo
   for (let r = 0; r < 3; r++) { b.box(2.8, 0.1, 0.6, 0xC58A5B, 0, 0.6 + r * 1.0, 0.32); for (let i = 0; i < 9; i++) b.box(0.22, 0.7, 0.5, i % 4 === 1 ? 0xEF5B4C : cols[(i + r * 2) % 6], -1.15 + i * 0.29, 1.0 + r * 1.0 - 0.3, 0.34, { rz: i === 6 && r === 1 ? 0.25 : 0, line: 0.02 }); }
   b.box(0.4, 0.5, 0.15, 0xFFF4D6, 1.0, 3.7, 0.2); b.box(0.12, 0.25, 0.17, 0xEF5B4C, 1.0, 3.7, 0.25, { line: 0 }); tapBox(g, 3.2, 3.6, 1.2, 0, 1.8, 0.3, () => hooks.openOops()); return g;
 }
+// the Study shelf in the living room (Dec 27): one big book per island, open without a key. Tap it to read and earn stickers.
+function studyShelf(parent) {
+  const g = new THREE.Group(); parent.add(g); const b = T.builder(g); b.group = g;
+  b.box(2.6, 1.3, 0.8, 0x9B6240, 0, 0.65, 0); b.box(2.4, 0.08, 0.6, 0xC58A5B, 0, 1.34, 0.02);
+  [0xEF5B4C, 0x4FB3D9, 0x7A5BA6, 0x5DBA6B].forEach((c, i) => { const x = -0.85 + i * 0.57; b.box(0.42, 1.0, 0.62, c, x, 1.88, 0, { rz: i === 3 ? -0.12 : 0, line: 0.03 }); b.box(0.3, 0.12, 0.64, 0xFFF4D6, x, 2.05, 0, { rz: i === 3 ? -0.12 : 0, line: 0 }); });
+  const sign = T.isleSign ? T.isleSign('📚 STUDY', 1.5, 0.36) : null; if (sign) { sign.position.set(0, 2.75, 0.1); g.add(sign); }
+  tapBox(g, 2.8, 3.0, 1.2, 0, 1.4, 0.2, () => hooks.openStudy()); return g;
+}
 // the big lamp in the top room: dark until she passes the practice test there (tap it to take the test)
 let lampGlass = null, lampLight = null;
 function lampFix(parent) {
@@ -271,6 +279,7 @@ function buildHouse() {
   for (let f = 1; f < NF; f++) { const v = new THREE.Mesh(new THREE.CylinderGeometry(RT - 0.5, RT - 0.5, WH - 0.2, 28), new THREE.MeshBasicMaterial({ color: 0x4A4F7A, transparent: true, opacity: 0.78, depthWrite: false })); v.position.y = f * FH + WH / 2 + 0.1; SH.add(v); veils[f] = v; }
   // fixed things: the Oops shelf and the lamp
   const sg = new THREE.Group(); sg.position.set(-2.6, FH, -1.2); sg.rotation.y = 1.2; SH.add(sg); const shelf = oopsShelf(sg); built.shelf = sg;
+  const stg = new THREE.Group(); stg.position.set(SHED.c[0] - 2.7, 0, SHED.c[1] + 2.2); stg.rotation.y = 0.5; SH.add(stg); studyShelf(stg); built.study = stg;
   const lg = new THREE.Group(); lg.position.set(0, TOP * FH, 0); SH.add(lg); lampFix(lg); built.lamp = lg; balconyDoor(wallOf(TOP, 270) ? wallOf(TOP, 270).g : SH, deg(270)).position.y += 0;
   avShadow = new THREE.Mesh(new THREE.CircleGeometry(0.5, 20), new THREE.MeshBasicMaterial({ color: 0x1E2148, transparent: true, opacity: 0.2, depthWrite: false })); avShadow.rotation.x = -Math.PI / 2; SH.add(avShadow);
   buildAvatar();

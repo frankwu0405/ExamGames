@@ -13,6 +13,7 @@ import { LESSONS } from './lessons.js';
 import { GHOMES } from './gramdata.js';
 import { PLACES as NPLACES, LOUDSOFT, FLOAT, LIVING } from './natureisle.js';
 import { shuffle, rnd, pick, numWord3 } from './mathgen.js';
+import { photoEl, SCI_PHOTO } from './photos.js';
 
 export const PASS = 80;
 export const PAPERS = [
@@ -47,8 +48,9 @@ const C = (c, ans, pts = 1, o = {}) => ({ c, ans, pts, ...o });
 // ================================================================= ENGLISH
 const NAMES = new Set(['I', 'Kay', 'Jay', 'Dee', 'Coach', 'Dr.', 'Lee', 'Jean', 'Ray', 'Theo', 'Mina', 'Wes', 'Tess', 'Rita', 'Max', 'Dot', 'Dudley', 'Sundays', 'Sunny', 'Shore', 'Mom', 'Dad', 'Ms.', 'Mr.']);
 const LONG = [12, 13].flatMap(L => LESSONS[L].spell.map(s => s.w));
-const SHORT = ['class', 'hunt', 'stamp', 'stuck', 'such', 'pond', 'bells', 'ducks', 'eggs', 'dishes', 'boxes', 'wishes', 'dresses', 'clock', 'fish', 'jump', 'milk', 'nest', 'sock', 'drum'];
-const PIC_WORDS = { paint: '🎨', clay: '🏺', train: '🚂', pail: '🪣', beach: '🏖️', teeth: '🦷', sheep: '🐑', sneeze: '🤧', wheel: '🛞', bells: '🔔', ducks: '🦆🦆', bikes: '🚲🚲', eggs: '🥚🥚', boxes: '📦📦', grapes: '🍇', dresses: '👗👗', stamp: '✉️', class: '🏫', tray: '🍽️', team: '⚽' };
+// finals words only: hunt, stamp and pond were taken out (Dec 27) because they are on the midterm list too
+const SHORT = ['class', 'stuck', 'such', 'bells', 'ducks', 'eggs', 'dishes', 'boxes', 'wishes', 'dresses', 'clock', 'fish', 'jump', 'milk', 'nest', 'sock', 'drum'];
+const PIC_WORDS = { paint: '🎨', clay: '🏺', train: '🚂', pail: '🪣', beach: '🏖️', teeth: '🦷', sheep: '🐑', sneeze: '🤧', wheel: '🛞', bells: '🔔', ducks: '🦆🦆', bikes: '🚲🚲', eggs: '🥚🥚', boxes: '📦📦', grapes: '🍇', dresses: '👗👗', class: '🏫', tray: '🍽️', team: '⚽', hay: '🌾', teach: '👩‍🏫', stage: '🎭', dishes: '🍽️' };
 const READ = [
   { title: 'The Gray Train', text: 'Jay drives the gray train. Every morning it leaves Central Station at eight. It goes over the long bridge to Word Island. Kids ride it to school, and Kay rides it to paint by the sea. When the train comes, the bell rings two times. Jay waves to everyone on the way!',
     q: [['Who drives the train?', 'Jay', ['Kay', 'Coach Dee']], ['What color is the train?', 'gray', ['red', 'blue']], ['Where does the train go?', 'to Word Island', ['to the mountains', 'to the zoo']],
@@ -81,7 +83,7 @@ const enSections = () => {
     { name: 'Phonics', ins: 'Circle the long a or long e word in each row. There are 2 in each row.', pts: 10,
       items: (() => { const L = shuffle(LONG), Sh = shuffle(SHORT); return Array.from({ length: 5 }, (_, i) => { const two = L.slice(i * 2, i * 2 + 2), one = Sh[i]; return { key: 'ph:' + two.join(','), segs: [C(shuffle([...two, one]), two, 2, { multi: 1, wide: 1 })] }; }); })() },
     { name: '', ins: 'Write the spelling word for each picture.', pts: 5, bank: shuffle(picks), cols: 3,
-      items: picUse.map(w => ({ key: 'pw:' + w, segs: [{ pic: PIC_WORDS[w] }, { br: 1 }, B(w, 1, 150)] })) },
+      items: picUse.map(w => ({ key: 'pw:' + w, segs: [{ pic: photoEl(w, PIC_WORDS[w]) }, { br: 1 }, B(w, 1, 150)] })) },
     { name: '', ins: 'Complete the sentences. Each word is used ONCE.', pts: 5, bank: shuffle([...vocab.map(v => v.w), decoyV]),
       items: vocab.map(v => { const [a, b] = v.t.split('___'); return { key: 'vb:' + v.w, segs: [a, B(v.w, 1, 140), b] }; }) },
     { name: 'Grammar', ins: 'There is or there are? Circle the correct answer.', pts: 6, ...pickG(8, 6) },
@@ -195,13 +197,13 @@ const sciSections = () => {
     { name: 'Part A', ins: 'Neatly CIRCLE the best answer.', pts: 14,
       items: choose(mc, 7, x => 'mc:' + x.k).map(({ it: [q, o, a], k }) => ({ key: 'mc:' + k, segs: [q, { br: 1 }, C(shuffle(o.slice()), a, 2, { abc: 1 })] })) },
     { name: 'Part B', ins: 'Do they sound loud or soft? Circle “loud” or “soft”.', pts: 12, cols: 3,
-      items: choose(LOUDSOFT, 6, x => 'ls:' + x[0]).map(([t, a]) => ({ key: 'ls:' + t, segs: [{ pic: emo(t) }, { br: 1 }, h('small', {}, plain(t)), { br: 1 }, C(['loud', 'soft'], a, 2)] })) },
+      items: choose(LOUDSOFT, 6, x => 'ls:' + x[0]).map(([t, a]) => ({ key: 'ls:' + t, segs: [{ pic: photoEl(SCI_PHOTO[plain(t)], emo(t)) }, { br: 1 }, h('small', {}, plain(t)), { br: 1 }, C(['loud', 'soft'], a, 2)] })) },
     { name: 'Part C', ins: 'Read and answer each question by circling True or False.', pts: 20,
       items: choose(tf, 10, x => 'tf:' + x[2]).map(([t, v, k]) => ({ key: 'tf:' + k, segs: [C(['True', 'False'], v ? 'True' : 'False', 2), '  ', t] })) },
     { name: 'Part D', ins: 'Write “Yes” if it is a living thing or “No” if it is not.', pts: 21, cols: 4,
-      items: choose(LIVING, 7, x => 'lv:' + x[0]).map(([t, l]) => ({ key: 'lv:' + t, segs: [{ pic: emo(t) }, { br: 1 }, h('small', {}, plain(t)), { br: 1 }, B(l ? 'yes' : 'no', 3, 90)] })) },
+      items: choose(LIVING, 7, x => 'lv:' + x[0]).map(([t, l]) => ({ key: 'lv:' + t, segs: [{ pic: photoEl(SCI_PHOTO[plain(t)], emo(t)) }, { br: 1 }, h('small', {}, plain(t)), { br: 1 }, B(l ? 'yes' : 'no', 3, 90)] })) },
     { name: 'Part E', ins: 'Will it float or sink? Circle the answer.', pts: 12, cols: 3,
-      items: choose(FLOAT, 6, x => 'fl:' + x[0]).map(([t, a]) => ({ key: 'fl:' + t, segs: [{ pic: emo(t) }, { br: 1 }, h('small', {}, plain(t)), { br: 1 }, C(['float', 'sink'], a, 2)] })) },
+      items: choose(FLOAT, 6, x => 'fl:' + x[0]).map(([t, a]) => ({ key: 'fl:' + t, segs: [{ pic: photoEl(SCI_PHOTO[plain(t)], emo(t)) }, { br: 1 }, h('small', {}, plain(t)), { br: 1 }, C(['float', 'sink'], a, 2)] })) },
     { name: 'Part F', ins: 'Write the correct word on the line.', pts: 21,
       items: choose(WORD, 7, x => 'wd:' + x[0]).map(([t, o, a]) => { const [x, y] = t.split('___'); return { key: 'wd:' + t, segs: [x, B(a, 3, 140), y, { br: 1 }, h('span', { class: 'ex-opts' }, `(${o.join(' / ')})`)] }; }) },
   ];
@@ -229,7 +231,7 @@ function front() {
 function start(P) {
   MISS = new Set(rec(P.id).miss || []);
   const secs = ({ en: enSections, ma: maSections, sci: sciSections })[P.id]();
-  paper = { P, secs }; draw();
+  paper = { P, secs, t0: Date.now() }; draw(); seedLog();
   ui.stage.scrollTop = 0;
 }
 const dayStr = () => new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
@@ -246,6 +248,7 @@ function draw() {
     const el = h('section', { class: 'ex-sec' },
       sec.name ? h('h3', { class: 'ex-part' }, sec.name) : '',
       h('div', { class: 'ex-ins' }, h('span', {}, sec.ins), h('span', { class: 'ex-pts' }, ptsEl, ` / ${sec.pts}`)));
+    sec.el = el;
     if (sec.ex) el.append(h('div', { class: 'ex-example' }, 'Ex: ', sec.ex));
     if (sec.bank) { sec.bankEls = sec.bank.map(w => h('span', {}, w)); el.append(h('div', { class: 'ex-bank' }, h('b', {}, 'Word Bank'), h('div', {}, ...sec.bankEls))); }
     if (sec.story) el.append(h('div', { class: 'ex-story' }, h('b', {}, sec.story.title), h('p', {}, sec.story.text)));
@@ -333,14 +336,15 @@ function mark() {
           else { const ok = s.sel.size === 1 && want.has([...s.sel][0]); if (ok) itemGot += s.pts; s.opts.forEach((e, j) => { if (want.has(s.c[j]) && !ok) e.classList.add('want'); }); s.opts[s.opts.length - 1].parentNode.after(tick(ok)); }
         } else if (s.o) { itemMax += s.pts; const ok = s.built.map(c => c.dataset.w).join(' ') === s.ans; if (ok) itemGot += s.pts; s.lineEl.append(tick(ok)); if (!ok) s.lineEl.after(fix(cap(s.ans) + s.end)); }
       }
-      got += itemGot; if (itemGot < itemMax) miss.push(it.key);
+      got += itemGot; if (itemGot < itemMax) { miss.push(it.key); sec.missed = sec.missed || []; sec.missed.push(it); }
     }
-    got = Math.min(got, sec.pts); sec.ptsEl.textContent = String(got); sec.ptsEl.classList.add('red'); total += got;
+    got = Math.min(got, sec.pts); sec.got = got; sec.ptsEl.textContent = String(got); sec.ptsEl.classList.add('red'); total += got;
   }
   total = Math.round(total);
   paper.scoreBox.querySelector('.ex-total').textContent = String(total); paper.scoreBox.classList.add('red');
   const r = rec(paper.P.id), wasBest = r.best, wasAll = allPassed();
-  r.runs++; r.last = total; r.best = Math.max(r.best, total); r.at = Date.now(); r.miss = miss.slice(0, 40); save();
+  r.runs++; r.last = total; r.best = Math.max(r.best, total); r.at = Date.now(); r.miss = miss.slice(0, 40); logPaper(total, r.at); save();
+  studyLinks();
   const coins = Math.round(total / 10) + (total >= 90 && wasBest < 90 ? 10 : 0); if (coins) giveCoins(coins);
   // all three papers at PASS or more: the Lighthouse lamp is lit (the same lamp the Lamp room lights)
   let lit = false; if (!wasAll && allPassed()) { const L = S.lamp = S.lamp || { runs: 0, best: 0, lit: 0 }; if (!L.lit) { L.lit = 1; L.fest = 1; lit = true; } save(); }
@@ -355,6 +359,54 @@ function mark() {
   sfx(total >= PASS ? 'fanfare' : 'great'); if (total >= PASS) confetti(innerWidth / 2, innerHeight / 3, 60);
   ui.stage.scrollTop = 0;
   pip(total >= PASS ? `${total}! Look at your paper: the red marks show the fixes.` : `${total}. Look at the red marks, then try a new paper!`, { mood: total >= PASS ? 'happy' : '' });
+}
+
+// ---------------------------------------------------------------- the shared paper record (aligned with Dino Valley and Rocket Base)
+// S.mockLog: newest first, at most 20. { sub, at, ms, score, secs: [[name, got, possible]], miss: [[question, her answer, right answer, section]], est }
+// est is 0: every part of a Pebble Town paper is marked exactly. teach (a grown-up's changed score) is left out: there is no re-marking here yet.
+const cut = (t, n) => { t = String(t == null ? '' : t).replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n - 1) + '…' : t; };
+const secName = sec => cut(sec.name || sec.ins, 40);
+const ansOfSeg = s => s.b ? s.b[0] : s.pair ? s.pair.join(' × ') : s.c ? [].concat(s.ans).join(', ') : s.o ? cap(s.ans) + (s.end || '') : '';
+const herSeg = s => s.b ? s.el.value.trim() : s.pair ? s.el.map(e => e.value.trim()).join(' × ') : s.c ? [...(s.sel || [])].join(', ') : s.o ? s.built.map(c => c.dataset.w).join(' ') : '';
+function itemText(it) {
+  const k = it.key || '';
+  if (k.startsWith('sp:')) return 'Spelling (listen and write): ' + k.slice(3);
+  if (k.startsWith('pw:')) return 'Write the word for the picture: ' + k.slice(3);
+  return it.segs.map(s => typeof s === 'string' ? s : !s ? '' : s.nodeType ? s.textContent : s.node ? '' : (s.b || s.c || s.o || s.pair) ? ' ___ ' : '').join('') || k;
+}
+function logPaper(total, at) {
+  const answerSegs = it => it.segs.filter(s => s && typeof s === 'object' && !s.nodeType && (s.b || s.c || s.o || s.pair));
+  const miss = [];
+  for (const sec of paper.secs) for (const it of (sec.missed || [])) { if (miss.length >= 30) break; const segs = answerSegs(it);
+    miss.push([cut(itemText(it), 120), cut(segs.map(herSeg).filter(Boolean).join(' | ') || '(blank)', 80), cut(segs.map(ansOfSeg).join(' | '), 90), secName(sec)]); }
+  const e = { sub: paper.P.id, at, ms: paper.t0 ? Math.max(0, at - paper.t0) : 0, score: total, secs: paper.secs.map(sec => [secName(sec), Math.round((sec.got || 0) * 2) / 2, sec.pts]), miss, est: 0 };
+  S.mockLog = [e, ...(S.mockLog || []).filter(x => x.at !== at)].sort((a, b) => b.at - a.at).slice(0, 20);
+}
+// once: earlier papers (before Dec 27 only their score and date were kept) go into the record too
+function seedLog() {
+  if (S.mockLogSeeded) return; S.mockLogSeeded = 1; const log = S.mockLog = S.mockLog || [];
+  for (const P of PAPERS) { const r = S.exam && S.exam[P.id]; if (r && r.at && r.runs && !log.some(x => x.at === r.at)) log.push({ sub: P.id, at: r.at, ms: 0, score: r.last || 0, secs: [], miss: [], est: 0 }); }
+  log.sort((a, b) => b.at - a.at); S.mockLog = log.slice(0, 20); save();
+}
+// each section that lost points gets a button to its page in the Lighthouse Study
+const PAGE_OF = { nw: 'n:signs', cb: 'n:clock', tt: 'n:clock', eg: 'n:eggs', ra: 'n:eggs', sh: 'n:picnic', dv: 'n:picnic', cp: 'n:well', cc: 'n:well', ml: 'n:well', wp: 'n:post',
+  ls: 's:band', lv: 's:farm', fl: 's:float', wd: 's:mill' };
+function studyPage(key) {
+  const [pre, rest = ''] = [key.slice(0, key.indexOf(':')), key.slice(key.indexOf(':') + 1)];
+  const lessonOf = w => { const x = FINAL_SPELL.find(s => s.w === w) || FINAL_VOCAB.find(v => v.w === w); return x ? 'w' + x.L : null; };
+  if (pre === 'sp' || pre === 'pw' || pre === 'vb') return lessonOf(rest);
+  if (pre === 'ph') return lessonOf(rest.split(',')[0]);
+  const g = pre.match(/^g(\d+)$/); if (g) return 'g' + g[1];
+  if (pre === 'mc') return 's:' + rest.split(':')[0];
+  if (pre === 'tf') { const id = rest.split(':')[0]; return NPLACES.some(P => P.id === id) ? 's:' + id : 's:bell'; }
+  return PAGE_OF[pre] || null;
+}
+function studyLinks() {
+  if (!T.openStudy) return;
+  for (const sec of paper.secs) { if (!sec.el || !(sec.got < sec.pts) || !sec.missed) continue;
+    const count = {}; for (const it of sec.missed) { const p = studyPage(it.key); if (p) count[p] = (count[p] || 0) + 1; }
+    const page = Object.keys(count).sort((a, b) => count[b] - count[a])[0]; if (!page) continue;
+    const ins = sec.el.querySelector('.ex-ins'); if (ins) ins.after(h('button', { class: 'btn small paper ex-study', onclick: () => { sfx('pop'); T.openStudy(page); } }, '📚 Read this in the Study')); }
 }
 
 // ---------------------------------------------------------------- the hall in town (3D), next to Central Station

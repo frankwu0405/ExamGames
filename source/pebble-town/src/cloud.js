@@ -32,6 +32,11 @@ export function mergeSaves(win, other) { const o = JSON.parse(JSON.stringify(win
   // Exam Hall papers: runs and best scores never go backwards
   if (other.drills) { const d = o.drills = o.drills || {}; for (const [isle, v] of Object.entries(other.drills)) { const m = d[isle] = d[isle] || { best: {} }; m.best = m.best || {}; for (const [id, st] of Object.entries((v && v.best) || {})) m.best[id] = Math.max(m.best[id] || 0, st || 0); m.runs = Math.max(m.runs || 0, (v && v.runs) || 0); } }   // quick-fire drills: best stars per drill never go down
   if (other.exam) { const e = o.exam = o.exam || {}; for (const [k, v] of Object.entries(other.exam)) { const m = e[k]; if (!m || (v.runs || 0) > (m.runs || 0)) e[k] = JSON.parse(JSON.stringify(v)); if (e[k] && m) e[k].best = Math.max(e[k].best || 0, m.best || 0, v.best || 0); } }
+  // the shared paper record: join both, one entry per hand-in time (the newer copy of an entry wins), newest 20
+  if (other.mockLog || o.mockLog) { const by = new Map(); for (const e of [...(other.mockLog || []), ...(o.mockLog || [])]) if (e && e.at) { const m = by.get(e.at); if (!m || (e.teach != null && m.teach == null)) by.set(e.at, e); }
+    o.mockLog = [...by.values()].sort((a, b) => b.at - a.at).slice(0, 20); if (other.mockLogSeeded) o.mockLogSeeded = 1; }
+  // Study stickers never disappear
+  if (other.study && other.study.st) { const t = o.study = o.study || { st: {} }; t.st = t.st || {}; for (const [k, v] of Object.entries(other.study.st)) if (!t.st[k]) t.st[k] = v; }
   // festival things she bought never disappear
   if (other.fest) o.fest = [...new Set([...(o.fest || []), ...other.fest])];
   // the practice test and the daily ticket: the best score, a lit lamp and a used ticket never go backwards

@@ -20,6 +20,7 @@ import * as EX from './examhall.js';
 import * as LM from './landmarks.js';
 import * as RW from './railway.js';
 import * as DR from './drills.js';
+import * as SDY from './study.js';
 import { LESSONS, letterHTML, letterText } from './lessons.js';
 import * as G from './guide.js';
 
@@ -215,7 +216,7 @@ function buildHud() {
       dockBtn('🛍', 'Shop', () => openShop(), 'shop-btn'),
       dockBtn('👁', 'Look', toggleSigns, 'eye-btn')));
   // from the house: step out properly first, and come back inside after the Oops Book
-  HOME.initHome(hud, { busy: () => busy || !!current, openOops: async () => { await HOME.leave(); backHome = true; openOops(); }, openSeaChart: async () => { await HOME.leave(); openSeaChart(); }, openKeys: () => openKeys(), openLamp: async () => { await HOME.leave(); backHome = true; openLamp(); } });
+  HOME.initHome(hud, { busy: () => busy || !!current, openOops: async () => { await HOME.leave(); backHome = true; openOops(); }, openSeaChart: async () => { await HOME.leave(); openSeaChart(); }, openKeys: () => openKeys(), openLamp: async () => { await HOME.leave(); backHome = true; openLamp(); }, openStudy: async () => { await HOME.leave(); backHome = true; openStudy(); } });
   ST.missionBanner(hud); setTimeout(() => { refreshOops(); refreshReadBtn(); }, 0); setInterval(refreshOops, 2500);
   return hud;
 }
@@ -505,6 +506,8 @@ function openLamp() { if (current || busy) return; if (HOME.keysHeld() < 4) { pi
 LR.TICKET.extra = ui => { const more = dueCount() - 4, box = h('div', { class: 'ticket-extra' });
   if (more > 0) box.append(h('button', { class: 'btn paper', onclick: () => mailRound(ui) }, `📬 More review cards (${more})`));
   const rr = rereadMenu(ui); if (rr) box.append(rr); return box.children.length ? box : null; };
+// the Lighthouse Study (Dec 27): open without a key, from the shelf at home, the review list, or a marked paper (straight to a page)
+async function openStudy(page) { if (busy) return; if (current) await leaveArea(); if (current) return; audioInit(); sfx('whoosh'); hush(); S.lastArea = 'study'; openScreen(SDY.openAt(page)); }
 function openTicket() { if (current || busy) return; audioInit(); sfx('whoosh'); hush(); S.lastArea = 'ticket'; openScreen(LR.TICKET); }
 function oopsMenu(ui) {
   ui.clear(); const list = S.oops || [];
@@ -567,6 +570,7 @@ function goStep(go) {
   else if (go === 'ustreet') window.dispatchEvent(new CustomEvent('ustreet', { detail: null }));
   else if (go === 'lamp') openLamp();
   else if (go === 'ticket') openTicket();
+  else if (go === 'study') openStudy();
   else if (go === 'exam') openExam();
 }
 // the two finals review screens, as rows with a Go button (in the chapter panel)
@@ -577,6 +581,7 @@ function reviewTable(done) {
   return h('div', {}, h('h3', { style: { margin: '12px 0 6px' } }, '📝 Practise for the test'),
     row(EX.allPassed() ? '🏫' : '📝', 'Exam Hall', `📝 Practice papers · ${EX.summary()}`, 'exam', true, EX.allPassed() ? ' done' : ''),
     row(LR.lampLit() ? '💡' : four ? '🕯' : '🔒', 'Lamp room', !four ? '🔒 Needs 🔑🔑🔑🔑' : L.runs ? `Best ${L.best}/${LR.N}` + (LR.lampLit() ? ' · 💡 lit ✓' : ` · 🎯 ${LR.GOAL} → 💡`) : `${LR.N} questions · 🎯 ${LR.GOAL} → 💡`, 'lamp', four, LR.lampLit() ? ' done' : ''),
+    row('📚', 'Study', `📖 → ✅ → ⭐ · ${SDY.stickerCount()} / ${SDY.pageCount()} stickers`, 'study', true),
     row('🎟', 'Daily ticket', LR.ticketDone() ? '✓ Done today · new one tomorrow' : `10 questions · +${LR.TICKET_BONUS} 🪙`, 'ticket', RAIL.isOpen(), LR.ticketDone() ? ' done' : ''));
 }
 // the four island keys, shown as pictures (Frank, Dec 27: less reading): each island → 🚂 → 🔑, then 🔑🔑🔑🔑 → 💡
@@ -656,4 +661,4 @@ window.addEventListener('workshop', e => { if (busy || current) return; sfx('pop
   WI.syncWordIsle(true); busy = true; WI.openWorkshop(HOOKS, e.detail).finally(() => { busy = false; if (WALK.isOn()) WALK.recenter(); }); });
 
 // test tools: station progress and opening/leaving a station
-T.progressOf = progressOf; T.openArea = a => openArea(a); T.leaveArea = () => leaveArea(); T.openLamp = () => openLamp(); T.openDrills = k => openDrills(k); T.openExam = () => openExam(); T.openTicket = () => openTicket(); T.addFin = (a, n) => { S.bricks['fin_' + a] = (S.bricks['fin_' + a] || 0) + n; save(); };
+T.progressOf = progressOf; T.openArea = a => openArea(a); T.leaveArea = () => leaveArea(); T.openLamp = () => openLamp(); T.openDrills = k => openDrills(k); T.openExam = () => openExam(); T.openStudy = p => openStudy(p); T.openTicket = () => openTicket(); T.addFin = (a, n) => { S.bricks['fin_' + a] = (S.bricks['fin_' + a] || 0) + n; save(); };

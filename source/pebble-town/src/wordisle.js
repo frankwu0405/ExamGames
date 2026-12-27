@@ -396,7 +396,8 @@ export const homesBuilt = () => Object.keys(st().parts).length;
 export const buildStats = () => ({ built: Object.keys(st().parts).length + Object.keys(st().decor).length, total: openHoods().reduce((n, H) => n + H.buildings.reduce((m, B) => m + B.parts.length, 0) + H.decor.length, 0) });
 
 // ---------------------------------------------------------------- the practice round: quick repeated questions on this lesson's words
-const SP11 = SPELL.slice(10), FILL11 = FILL.slice(5), VOC11 = VOCAB.slice(5);
+// built on first use (Dec 27): read at load time, these broke any page that loads the modules in another order (the print page)
+let SP11, FILL11, VOC11; const l11 = () => { if (!SP11) { SP11 = SPELL.slice(10); FILL11 = FILL.slice(5); VOC11 = VOCAB.slice(5); } };
 function roundItems(H, focus = []) {
   // words she knows less come up more, and the building she is looking at comes up most
   const s = st(), L = LESSONS[H.lesson], weight = w => (1 / (1 + (s.ok[w] || 0)) + (s.miss && s.miss[w] ? 0.6 : 0)) * (focus.includes(w) ? 3 : 1);
@@ -412,6 +413,7 @@ function roundItems(H, focus = []) {
     });
     return out;
   }
+  l11();
   for (let k = 0; k < 6; k++) {
     const kind = ['spell', 'plural', 'vocab', 'spell', 'vocab', 'plural'][k];
     if (kind === 'spell') { const it = pickW(SP11, x => x.w); out.push({ kind, w: it.w, it }); }
