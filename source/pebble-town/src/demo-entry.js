@@ -1,5 +1,6 @@
 // DEMO ONLY: the finished town. A made-up "Demo" player with every train line built and running, every island
 // finished, the landmarks at full size and the lighthouse lamp lit. Uses its own save key (sed in the build), cloud off.
+import './main.js';   // first, so the modules load in the same order as the live game (a different order broke the finals lists)
 import { S, load, save } from './core.js';
 import { SPELLING, SENTENCES, GRAMMAR, VOCAB } from './data.js';
 import { WB_N } from './town3d.js';
@@ -9,7 +10,6 @@ import { PLACES as NATURE } from './natureisle.js';
 import { PLACES as NUMBER } from './numberisle.js';
 import { devRail } from './rail.js';
 import { DRILLS } from './drills.js';
-import './main.js';
 
 // ?stage=1..4 shows the railway part way: 1 Line 1 only, 2 + Grammar Isle, 3 + Nature Isle, 4 (or none) everything, and the loop joins up
 const STAGE = +(new URLSearchParams(location.search).get('stage') || 4);
