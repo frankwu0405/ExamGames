@@ -35,7 +35,7 @@ export function walkAt(x, z, c = CLEAR) {
   for (const q of T.walkPads || []) { const dx = x - q.x, dz = z - q.z, cs = Math.cos(q.yaw), sn = Math.sin(q.yaw), lx = dx * cs - dz * sn, lz = dx * sn + dz * cs;
     if (Math.abs(lx) < q.hw - Math.min(c, 0.3) && Math.abs(lz) < q.hd - Math.min(c, 0.3)) return q.y; }
   // rope bridges (walkable once built), with a little run-up onto each shore; paths keep to the middle of the planks, not along the posts
-  for (const k of ['word', 'grammar']) { const W = BR[k]; if (!W || !isleOpen(k)) continue;
+  for (const k of ['word', 'grammar', 'nature', 'number']) { const W = BR[k]; if (!W || !isleOpen(k) || ((k === 'nature' || k === 'number') && !W.mended)) continue;
     const dx = x - W.a.x, dz = z - W.a.z, t = dx * W.dir.x + dz * W.dir.z, ac = dx * W.n.x + dz * W.n.z;
     if (t >= -3.2 && t <= W.len + 3.2 && Math.abs(ac) < 0.95 - Math.min(c, 0.45)) return (t <= 0 ? W.a.y : t >= W.len ? W.b.y : W.point(t / W.len).y) + 0.12; }
   // the river bridge

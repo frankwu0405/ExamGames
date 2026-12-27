@@ -25,11 +25,11 @@ export const LEGS = {
   CD: [[4.0, -58.6, -1, 0, 0, 8], [-16, -67.5, ...n2(-1, -0.1), 9, 8], [-39.0, -66.8, -1, 0, 6, 0], [-45.0, -66.8, -1, 0, 0, 0]],
   // Number → Nature: round Number Isle's north-west coast, then south over the sea to Nature Isle's north-east coast
   DE: [[-45.0, -66.8, -1, 0, 0, 8], [-64, -55, ...n2(-0.42, 1), 10, 12], [-71, -26, ...n2(0.12, 1), 9, 5], [-68.4, -12.4, 0.71, 0.70, 3, 0], [-64.2, -8.2, 0.71, 0.70, 0, 0]],
-  // Nature → Central: east over the sea (past the stubs of Number Isle's old bridge), then along the north shore
+  // Nature → Central: east over the sea (a little rail bridge over Number Isle's walking bridge), then along the north shore
   EA: [[-64.2, -8.2, 0.71, 0.70, 0, 7], [-46, -12.6, ...n2(1, -0.4), 10, 10], [-23.5, -21.2, ...n2(1, 0.22), 8, 8], [-10, -17.9, ...n2(1, 0.1), 5, 4], [-3.4, -16.75, 1, 0, 3, 3], [-0.65, -17.16, 1, 0, 2, 0], [7.8, -17.16, 1, 0, 0, 0]],
 };
 // where the track rises over a walking bridge: [x, z, peak height, half-length]
-export const HUMPS = [];   // (none needed: Number Isle's old bridge is only stubs at each end)
+export const HUMPS = [[-22.33, -20.94, 2.4, 9]];   // over Number Isle's walking bridge (repaired once its line opens)
 export const BASE_Y = 0.66;
 // at an island station the track comes down to the island's grass (the islands sit lower than Pebble Town)
 export const ISLE_Y = { word: 0.16, grammar: -0.04, nature: 0.06, number: -0.14 };

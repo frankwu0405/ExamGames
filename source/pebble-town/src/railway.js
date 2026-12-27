@@ -5,7 +5,7 @@
 //   CD Grammar → Number: laid by itself once both arms reach it, and then the train runs round the whole loop.
 // Her saved progress is the same as before (S.rail, S.gs, S.ni, S.nu): only what it draws has changed.
 import { S } from './core.js';
-import { T, isleGrow, setTrainRoute, trainRunning } from './town3d.js';
+import { T, isleGrow, setTrainRoute, trainRunning, mendBridge } from './town3d.js';
 import { STATIONS, legCurve, LEG_ORDER } from './railgeo.js';
 
 const V = (x, y, z) => new T.THREE.Vector3(x, y, z);
@@ -110,7 +110,7 @@ let state = null;
 export const loopClosed = () => !!(state && state.ab && state.bc && state.ea && state.de && state.loop);
 // what is open, straight from her save: Line 1 (shop jobs), the Grammar line (homes), Nature Isle's and Number Isle's lines (places)
 export const openState = () => ({ ab: !!(S.rail && S.rail.open), bc: !!(S.rail && S.rail.l2), ea: !!(S.ni && S.ni.open), de: !!(S.nu && S.nu.open), loop: !!(S.rail && S.rail.loop) });   // loop: the joining-up scene has played
-export function refresh() { return setService(openState(), COUNTS); }
+export function refresh() { const o = openState(); if (o.ea) mendBridge('nature'); if (o.de) mendBridge('number'); return setService(o, COUNTS); }   // an island's old bridge is mended with its line
 export function setService(s, counts) {
   state = s;
   const open = { AB: s.ab, BC: s.ab && s.bc, EA: s.ea, DE: s.ea && s.de, CD: s.ab && s.bc && s.ea && s.de && s.loop };

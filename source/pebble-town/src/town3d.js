@@ -1129,6 +1129,13 @@ export function bridgeSet(key, marks) { const W = BR[key]; if (!W) return;
   const posts = Math.floor(marks.length / 4); W.posts.forEach((p, k) => { p.visible = k < posts; W.ropes[k].forEach(r => r.visible = k < posts); });
   bridgeFog(key, marks.length / WB_N); bridgeGate(key, marks.length >= WB_N, false);
 }
+// Nature Isle's and Number Isle's old bridges were only stubs: once an island's train line opens, its bridge is mended too
+export function mendBridge(key) {
+  const W = BR[key]; if (!W || W.mended) return; const gate = W.gate, shown = W.group.visible;
+  scene.remove(W.group); W.group.traverse(o => { if (o.geometry) o.geometry.dispose(); });
+  const N = makeBridge(key, W.a, W.b); N.gate = gate; N.mended = true; N.group.visible = shown;
+  bridgeSet(key, 'w'.repeat(WB_N));
+}
 export function bridgeLay(key, i, gold) {
   const W = BR[key], m = W && W.planks[i]; if (!m) return Promise.resolve(); m.material.color.setHex(gold ? GOLD : WOOD); m.visible = true;
   const home = m.userData.home, t0 = performance.now(), rx = m.rotation.x;
