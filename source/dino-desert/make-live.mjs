@@ -13,6 +13,8 @@ if (/Desert King add-on/.test(html)) throw new Error('this valley page already h
 const swap = (from, to) => { const n = html.split(from).length - 1; if (n !== 1) throw new Error(`expected "${from}" once in the valley page, found ${n}`); html = html.replace(from, to); };
 swap('function Cd(t){let A=$M(t)', 'function Cd(t){if(window.__dvLock&&window.__dvLock(t))return;let A=$M(t)');
 swap('function rd(t){let A=jo();', 'function rd(t){if(window.__dvLock&&window.__dvLock(t&&t.id))return;let A=jo();');
+// the bridges to Ranch Meadow, Home Hill and Sunny Beach are built from the start: no amber needed to cross (Frank, 28 Dec: "Open them")
+swap('(j.zones||[]).includes("beach")&&!j.st["beach-bridge"]&&(j.st["beach-bridge"]=1),', '(j.zones||[]).includes("beach")&&!j.st["beach-bridge"]&&(j.st["beach-bridge"]=1),j.st["ranch-bridge"]=j.st["home-bridge"]=j.st["beach-bridge"]=1,');
 const r = await build({ entryPoints: ['src/valley/addon.js'], bundle: true, minify: true, format: 'iife', write: false, target: 'es2019', legalComments: 'none', define: { __TEST__: 'false' }, nodePaths, logLevel: 'warning' });
 const addon = r.outputFiles[0].text.replace(/<\/script/gi, '<\\/script');
 const at = html.lastIndexOf('</body>');

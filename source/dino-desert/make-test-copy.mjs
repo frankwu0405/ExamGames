@@ -20,6 +20,8 @@ if (/firestore\.googleapis/.test(html)) throw new Error('a cloud address is stil
 // the island's stations are shut during the Desert King story: every station opening and expedition stop asks the add-on first
 swap('function Cd(t){let A=$M(t)', 'function Cd(t){if(window.__dvLock&&window.__dvLock(t))return;let A=$M(t)');
 swap('function rd(t){let A=jo();', 'function rd(t){if(window.__dvLock&&window.__dvLock(t&&t.id))return;let A=jo();');
+// the bridges to Ranch Meadow, Home Hill and Sunny Beach are built from the start: no amber needed to cross (Frank, 28 Dec: "Open them")
+swap('(j.zones||[]).includes("beach")&&!j.st["beach-bridge"]&&(j.st["beach-bridge"]=1),', '(j.zones||[]).includes("beach")&&!j.st["beach-bridge"]&&(j.st["beach-bridge"]=1),j.st["ranch-bridge"]=j.st["home-bridge"]=j.st["beach-bridge"]=1,');
 html = html.replace(/<title>[^<]*<\/title>/, '<title>Dino Valley (test copy)</title><meta name="robots" content="noindex,nofollow">');
 
 const r = await build({ entryPoints: ['src/valley/addon.js'], bundle: true, minify: true, format: 'iife', write: false, target: 'es2019', legalComments: 'none', define: { __TEST__: 'true' }, nodePaths, logLevel: 'warning' });
