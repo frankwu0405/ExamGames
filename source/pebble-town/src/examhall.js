@@ -118,6 +118,9 @@ function orderItem(t, key) {
 const THINGS = [['🍎', 'apples'], ['🍪', 'cookies'], ['⭐', 'stars'], ['🥚', 'eggs'], ['🌸', 'flowers'], ['🐟', 'fish'], ['🧁', 'cupcakes'], ['🍓', 'strawberries']];
 const CAP = [['🥄', 'a spoon'], ['☕', 'a cup'], ['🍼', 'a bottle'], ['🫖', 'a teapot'], ['🪣', 'a bucket'], ['🛁', 'a bathtub'], ['🏊', 'a swimming pool']];
 const groupsPic = (g, n, e) => h('span', { class: 'ex-groups' }, ...Array.from({ length: g }, () => h('span', { class: 'ex-group' }, e.repeat(n))));
+// a list of n made items with no two alike (Dec 28: a paper could give the same sum twice); same(it) says when two are alike
+const distinct = (n, make, same = it => it.key) => { const out = [], seen = new Set(); for (let t = 0; out.length < n && t < 200; t++) { const it = make(); const k = same(it); if (seen.has(k)) continue; seen.add(k); out.push(it); } return out; };
+const pairKey = it => it.key.replace(/(\d)(\d)$/, (m, x, y) => x < y ? x + y : y + x);   // a and b in either order count as the same pair
 const maSections = () => {
   const nums = Array.from({ length: 5 }, (_, i) => i < 2 ? rnd(21, 99) : rnd(101, 999));
   const facts = choose(Array.from({ length: 30 }, (_, i) => [[2, 5, 10][i % 3], (i % 10) + 1]), 10, ([a, b]) => `tt:${a}x${b}`);
@@ -126,27 +129,27 @@ const maSections = () => {
     { name: 'Part A - Number Words', ins: 'Write the numbers.', pts: 5, ex: 'six hundred and seventy-four → 674',
       items: nums.map(n => ({ key: 'nw:' + n, segs: [numWord3(n), '  →  ', B(n, 1, 110, true)] })) },
     { name: 'Part B - Count by 2s, 5s and 10s', ins: 'Count on and fill in the blanks.', pts: 10,
-      items: Array.from({ length: 5 }, () => { const s = pick([2, 5, 10]), a = s * rnd(1, 6), seq = Array.from({ length: 5 }, (_, i) => a + i * s), gap = shuffle([1, 2, 3, 4]).slice(0, 2);
+      items: distinct(5, () => { const s = pick([2, 5, 10]), a = s * rnd(1, 6), seq = Array.from({ length: 5 }, (_, i) => a + i * s), gap = shuffle([1, 2, 3, 4]).slice(0, 2);
         return { key: `cb:${s}:${a}`, segs: seq.flatMap((v, i) => [i ? ', ' : '', gap.includes(i) ? B(v, 1, 70, true) : String(v)]) }; }) },
     { name: 'Part C - Times Tables', ins: 'Fill in the blanks.', pts: 10, cols: 2,
       items: facts.map(([a, b]) => ({ key: `tt:${a}x${b}`, segs: Math.random() < 0.7 ? [`${a} × ${b} = `, B(a * b, 1, 70, true)] : [`${a} × `, B(b, 1, 60, true), ` = ${a * b}`] })) },
     { name: 'Part D - Equal Groups', ins: 'Look at the picture. Fill in the blanks.', pts: 9,
-      items: Array.from({ length: 3 }, () => { const g = rnd(2, 5), n = rnd(2, 5), [e] = pick(THINGS);
+      items: distinct(3, () => { const g = rnd(2, 5), n = rnd(2, 5), [e] = pick(THINGS);
         return { key: `eg:${g}x${n}`, segs: [{ node: groupsPic(g, n, e) }, { br: 1 }, B(g, 1, 56, true), ' groups of ', B(n, 1, 56, true), ' = ', B(g * n, 1, 64, true)] }; }) },
     { name: 'Part E - Adding the Same Number', ins: 'Write the multiplication. Then find the answer.', pts: 6,
-      items: Array.from({ length: 3 }, () => { const g = rnd(2, 5), n = pick([2, 5, 10, 3, 4]);
+      items: distinct(3, () => { const g = rnd(2, 5), n = pick([2, 5, 10, 3, 4]);
         return { key: `ra:${g}x${n}`, segs: [Array(g).fill(n).join(' + ') + ' = ', B(g, 1, 56, true), ` × ${n} = `, B(g * n, 1, 64, true)] }; }) },
     { name: 'Part F - Sharing Equally', ins: 'Share them equally. How many does each one get?', pts: 8,
-      items: Array.from({ length: 4 }, () => { const k = rnd(2, 5), each = rnd(2, 5), [e, nm] = pick(THINGS), who = pick([['plates', '🍽️'], ['friends', '🧒'], ['baskets', '🧺'], ['boxes', '📦']]);
+      items: distinct(4, () => { const k = rnd(2, 5), each = rnd(2, 5), [e, nm] = pick(THINGS), who = pick([['plates', '🍽️'], ['friends', '🧒'], ['baskets', '🧺'], ['boxes', '📦']]);
         return { key: `sh:${k * each}/${k}`, segs: [{ node: h('span', { class: 'ex-row' }, e.repeat(k * each)) }, { br: 1 }, `${k * each} ${nm} shared equally by ${k} ${who[0]} ${who[1]}. Each gets `, B(each, 2, 64, true), '.'] }; }) },
     { name: 'Part G - Division', ins: 'Fill in the blanks.', pts: 8, cols: 2,
       items: divs.map(([a, b]) => ({ key: `dv:${a * b}/${a}`, segs: [`${a * b} ÷ ${a} = `, B(b, 1, 64, true)] })) },
     { name: 'Part H - Capacity', ins: 'Circle the one that holds MORE.', pts: 4,
-      items: Array.from({ length: 4 }, () => { const [i, j] = shuffle([...CAP.keys()]).slice(0, 2); return { key: `cp:${i}${j}`, segs: [C([CAP[i].join(' '), CAP[j].join(' ')], CAP[Math.max(i, j)].join(' '), 1, { wide: 1 })] }; }) },
+      items: distinct(4, () => { const [i, j] = shuffle([...CAP.keys()]).slice(0, 2); return { key: `cp:${i}${j}`, segs: [C([CAP[i].join(' '), CAP[j].join(' ')], CAP[Math.max(i, j)].join(' '), 1, { wide: 1 })] }; }, pairKey) },
     { name: '', log: 'Capacity: count the cups', ins: 'How many cups of water fill it? Count the cups.', pts: 6,
       items: shuffle(CAP.slice(2, 5)).map(([e, nm]) => { const n = nm === 'a bucket' ? rnd(7, 12) : nm === 'a teapot' ? rnd(4, 6) : rnd(2, 4); return { key: `cc:${n}`, segs: [`${e} ${nm.replace(/^a /, 'The ')} holds `, { node: h('span', { class: 'ex-row' }, '☕'.repeat(n)) }, '. That is ', B(n, 2, 56, true), ' cups.'] }; }) },
     { name: '', log: 'Capacity: more or less than', ins: 'Write more than or less than.', pts: 4,
-      items: Array.from({ length: 4 }, () => { const [i, j] = shuffle([...CAP.keys()]).slice(0, 2); return { key: `ml:${i}${j}`, segs: [`${plain(CAP[i][1]).replace(/^a /, 'A ')} holds `, B(i > j ? 'more than' : 'less than', 1, 130), ` ${CAP[j][1]}.`] }; }) },
+      items: distinct(4, () => { const [i, j] = shuffle([...CAP.keys()]).slice(0, 2); return { key: `ml:${i}${j}`, segs: [`${plain(CAP[i][1]).replace(/^a /, 'A ')} holds `, B(i > j ? 'more than' : 'less than', 1, 130), ` ${CAP[j][1]}.`] }; }, pairKey) },
     { name: 'Part I - Word Problems', ins: 'Read these problems carefully. Should you multiply (×) or divide (÷)? Remember to understand, plan, answer and check your answer.', pts: 30,
       items: (() => { const o = { t1: shuffle([0, 1, 2, 3, 4]), t2: shuffle([0, 1, 2, 3]), m: 0, d: 0 }; return Array.from({ length: 5 }, (_, i) => wordProblem(i, o)); })() },
   ];
