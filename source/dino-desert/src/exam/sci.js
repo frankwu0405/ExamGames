@@ -8,7 +8,7 @@ import { PICS } from './pics.js';
 // a picture from Lemon's review sheets when the question names that animal or food (never the answer: blanks and options are left out)
 const PW = { teeth: ['teeth', 'tooth', 'molar', 'molars', 'incisor', 'incisors', 'canines'], 'in-water': ['in water', 'in the water', 'in the sea'], 'on-land': ['on land'], 'in-a-pond': ['pond'],
   'blue-tang': ['blue tang', 'fish'], 'ice-cream': ['ice cream'], 'rice-and-corn': ['rice', 'corn'], 'meat-and-eggs': ['meat', 'egg', 'eggs'], 'milk-and-spinach': ['milk', 'spinach'], carrots: ['carrot', 'carrots'] };
-const picFor = t => { t = ' ' + String(t).toLowerCase().replace(/[^a-z ]/g, ' ') + ' ';
+const picFor = t => { t = (' ' + String(t).toLowerCase().replace(/[^a-z ]/g, ' ') + ' ').replace(/ milk teeth /g, ' teeth ');
   for (const k of PICS) { const ws = PW[k] || [k, k + 's']; if (ws.some(w => t.includes(' ' + w + ' '))) return k; } return null; };
 const withPic = (t, segs) => { const k = picFor(t); return k ? [{ img: k, small: 1, pic: '' }, ...segs] : segs; };
 
@@ -41,7 +41,11 @@ export function sciencePaper(miss) {
   const cloze = []; for (const x of ch(clozePool, 40, x => x.key)) if (cloze.length < 10 && !cloze.some(y => y.v.a.toLowerCase() === x.v.a.toLowerCase() || y.i === x.i)) cloze.push(x);
   const usedI = new Set(cloze.map(x => x.i));
   const circ = []; for (const x of ch(one(all('choice', v => v.o.length >= 3 && !/^\d+$/.test(v.a))), 60, x => x.key)) if (circ.length < 10 && !usedI.has(x.i)) { circ.push(x); usedI.add(x.i); }
-  const tf = []; for (const x of ch(one(all('tf')), 60, x => x.key)) if (tf.length < 10 && !usedI.has(x.i)) { tf.push(x); usedI.add(x.i); }
+  // true or false: about half of each, so the answers aren't nearly all True (the bank leans that way)
+  const tfPool = ch(one(all('tf')), 60, x => x.key).filter(x => !usedI.has(x.i)), half = { True: 0, False: 0 }, tf = [];
+  for (const x of tfPool) if (tf.length < 10 && half[x.v.a] < 5) { tf.push(x); half[x.v.a]++; }
+  for (const x of tfPool) if (tf.length < 10 && !tf.includes(x)) tf.push(x);
+  tf.sort(() => Math.random() - .5); tf.forEach(x => usedI.add(x.i));
   // D: match tables, 10 pairs in all
   const tables = []; let pairs = 0;
   for (const x of ch(one(all('match', v => v.pairs.length >= 3)), 20, x => x.key)) { if (pairs >= 10) break; let take = Math.min(x.v.pairs.length, 10 - pairs); if (10 - pairs - take === 1) take--; if (take < 2) continue; const p = shuffle(x.v.pairs).slice(0, take); tables.push({ ...x, p }); pairs += p.length; }

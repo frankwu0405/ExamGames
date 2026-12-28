@@ -56,6 +56,8 @@ const hasOwnNumber = it => { const t = it.segs.find(g => typeof g === 'string');
 // P = { id, name, grade }, secs = P.make(miss) as the tent makes them; who = the rider's name
 export function printModel(P, secs, who) {
   secs = secs.map(s => ({ ...s, pts: s.pts || s.items.reduce((n, it) => n + it.segs.reduce((m, g) => m + segPts(g), 0), 0) }));
+  // a picture that only decorates a question is printed once per paper; the labelled teeth chart is too small to read in a box, so it is left off
+  const seenPic = new Set();
   const sections = secs.map(s => {
     const title = [s.story, s.sub].filter(Boolean).join(' · ');
     const out = { part: s.part || '', title, ins: String(s.ins || '').replace(/\s*Tap 🔊[^.]*\./, ' Your grown-up reads each word.'), pts: s.pts, ex: s.ex, bank: s.bank, note: s.note && !/computer|grown-up/i.test(s.note) ? s.note : '', cols: s.cols };
@@ -68,15 +70,16 @@ export function printModel(P, secs, who) {
     }
     out.items = s.items.map(it => {
       const e = it.segs.find(g => g && g.essay);
-      if (e) return { num: false, wide: 1, segs: [{ html: essayHTML(s, e) }] };
-      const segs = it.segs.map(segOut).filter(x => x != null);
+      if (e) return { num: false, wide: 1, split: 1, segs: [{ html: essayHTML(s, e) }] };
+      let segs = it.segs.map(segOut).filter(x => x != null);
+      if (segs[0] && segs[0].img && typeof segs[1] === 'string') { if (seenPic.has(segs[0].img) || /\/teeth\.[a-z]+$/.test(segs[0].img)) segs = segs.slice(1); else seenPic.add(segs[0].img); }
       // a one-line question with its choices underneath reads better with the choices on their own line
       return { num: !hasOwnNumber(it) && s.items.length > 1 ? undefined : false, segs };
     });
     return out;
   });
   const key = secs.filter(s => s.items.length).map(s => ({
-    title: [s.part, s.story, s.sub].filter(Boolean).join(' · ') || 'Section', pts: s.pts,
+    title: ([s.part, s.story, s.sub].filter(Boolean).join(' · ') || 'Section').replace(/Pick the answer for each one\./, s.items.some(it => it.segs.some(g => g && g.sel)) ? 'Write the answer from the box.' : 'Pick the answer for each one.'), pts: s.pts,
     items: s.items.map(it => { const say = it.segs.find(g => g && g.say), ans = it.segs.filter(g => g && typeof g === 'object' && g.pts).map(ansOf).filter(Boolean);
       return { read: say ? say.say : '', ans: ans.join('  ·  ') }; }) }));
   return {

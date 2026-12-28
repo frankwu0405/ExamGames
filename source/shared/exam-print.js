@@ -15,7 +15,7 @@
 //     total: 100, code: 'paper version', sections: [SECTION], key: [KEYSEC], keyNote: 'line for the grown-up' }
 //   SECTION = { part: 'Part A: Words', title: 'Spelling', ins: 'Listen and write.', pts: 10, ex: 'example text',
 //     bank: ['word', ...], passage: { title, paras: [...], pic }, note, cols: 1-4, num: true (number the items), items: [ITEM] }
-//   ITEM = { segs: [SEG], wide, num: false (no number: the item text has its own) } · SEG =
+//   ITEM = { segs: [SEG], wide, num: false (no number: the item text has its own), split: true (a long item, like an essay, that may run over a page) } · SEG =
 //     'text' · { br } · { pic: '🦷' } big emoji picture · { img: url, alt, pic: emoji fallback, small }
 //     { line: width in em (default 7), num } a write-on line · { circle: [options], style: 'paren' | 'abc' | 'tf' | 'list' }
 //     { write: number of ruled lines } · { words: 'scrambled / words' } · { col: ['34', '× 6'] } column sum
@@ -31,8 +31,9 @@ export const ExamPrint = (() => {
     if (typeof g === 'string' || typeof g === 'number') return `<span class="t">${esc(g)}</span>`;
     if (g.br) return '<span class="br"></span>';
     if (g.html) return g.html;
-    if (g.img) return `<span class="ph${g.small ? ' sm' : ''}"><img src="${esc(g.img)}" alt="${esc(g.alt || '')}" onerror="this.parentNode.outerHTML='<span class=&quot;emo&quot;>${esc(g.pic || '')}</span>'"></span>`;
-    if (g.pic) return `<span class="emo">${esc(g.pic)}</span>`;
+    // every picture, photo or emoji, sits in the same size of box (Frank, 28 Dec: pictures all the same size)
+    if (g.img) return `<span class="ph"><img src="${esc(g.img)}" alt="${esc(g.alt || '')}" onerror="this.parentNode.className='ph emo';this.parentNode.textContent=${esc(JSON.stringify(g.pic || ''))}"></span>`;
+    if (g.pic) return `<span class="ph emo">${esc(g.pic)}</span>`;
     if (g.listen != null) return `<span class="listen">(listen)</span>`;
     if (g.line != null) return `<span class="ln" style="width:${Math.max(2.5, +g.line || 7)}em"></span>`;
     if (g.check) return '<span class="chk"></span>';
@@ -61,10 +62,12 @@ export const ExamPrint = (() => {
     const pas = s.passage ? `<div class="pas">${s.passage.title ? `<div class="ptitle">${esc(s.passage.title)}${s.passage.pic ? ' ' + esc(s.passage.pic) : ''}</div>` : ''}${(s.passage.paras || []).map(p => `<p>${esc(p)}</p>`).join('')}</div>` : '';
     let n = n0;
     const items = (s.items || []).map(it => { const num = s.num === false || it.num === false ? '' : `<span class="n">${++n}.</span>`;
-      return `<div class="it${it.wide ? ' wide' : ''}">${num}<span class="body">${(it.segs || []).map(seg).join('')}</span></div>`; });
+      // a picture followed by its sentence sits beside it; a long writing item (an essay) may run on to the next page
+      const g0 = (it.segs || [])[0], side = g0 && (g0.img || g0.pic) && typeof it.segs[1] === 'string';
+      return `<div class="it${it.wide ? ' wide' : ''}${side ? ' side' : ''}${it.split ? ' split' : ''}">${num}<span class="body">${(it.segs || []).map(seg).join('')}</span></div>`; });
     const cols = Math.max(1, Math.min(4, s.cols || 1));
     // the heading travels with the first question (or the passage), so a section never starts at the foot of a column
-    const first = items.length ? (cols === 1 ? items.shift() : `<div class="items c${cols}">${items.splice(0, cols).join('')}</div>`) : '';
+    const first = items.length && !/class="it[^"]*split/.test(items[0]) ? (cols === 1 ? items.shift() : `<div class="items c${cols}">${items.splice(0, cols).join('')}</div>`) : '';
     const top = pas.length > 1400 ? `<div class="keep">${head.join('')}</div>${pas}<div class="keep">${first}</div>` : `<div class="keep">${head.join('')}${pas}${first}</div>`;
     return { html: `<section class="sec">${top}<div class="items c${cols}">${items.join('')}</div></section>`, n };
   }
@@ -133,7 +136,7 @@ body{margin:0;background:#d9d6cf;color:#000;font:13pt/1.45 Andika,"Comic Neue",A
 .pas{border:.3mm solid #666;padding:2mm 4mm;margin:0 0 2mm;font-size:12pt}.pas p{margin:.8mm 0}.ptitle{font-weight:700;text-align:center}
 .items{display:block;margin-right:-6mm}.items.c1{margin-right:0}.items>.it{width:100%}.items.c2>.it{width:calc(50% - 6mm);margin-right:6mm}.items.c3>.it{width:calc(33.3% - 6mm);margin-right:6mm}.items.c4>.it{width:calc(25% - 6mm);margin-right:6mm}
 .it{display:block;padding-left:7mm;break-inside:avoid;page-break-inside:avoid;margin:0 0 1.4mm;min-width:0}.it .n{float:left;width:7mm;margin-left:-7mm;font-weight:700;line-height:2}.it .body{display:block;line-height:2}.items.c2>.it,.items.c3>.it,.items.c4>.it{display:inline-block;vertical-align:top}
-.keep{break-inside:avoid;page-break-inside:avoid}.keep .it{margin-bottom:1.6mm}
+.keep{break-inside:avoid;page-break-inside:avoid}.it.split{break-inside:auto;page-break-inside:auto}.it.side .body{position:relative;padding-left:29mm;min-height:27.5mm}.it.side .body>.ph:first-child{position:absolute;left:0;top:0;margin:.5mm 0 0}.keep .it{margin-bottom:1.6mm}
 .t{white-space:pre-wrap}.br{display:block;height:0}
 .ln{display:inline-block;border-bottom:.35mm solid #000;height:1.25em;vertical-align:baseline;margin:0 1mm;max-width:100%}.ln.fill{flex:1;width:auto;min-width:30mm}
 .chk{display:inline-block;width:6mm;height:6mm;border:.35mm solid #000;vertical-align:middle;margin:0 2mm}
@@ -146,13 +149,14 @@ body{margin:0;background:#d9d6cf;color:#000;font:13pt/1.45 Andika,"Comic Neue",A
 .boxes{display:flex;flex-direction:column;gap:1.5mm;width:100%;margin-top:1mm}.bx{display:flex;gap:2mm;align-items:flex-end;border:.3mm solid #000;padding:1mm 2mm;flex-wrap:wrap}.bx>b{min-width:24mm}.bx .write{flex:1;width:auto}
 .grp{display:inline-flex;gap:2mm;flex-wrap:wrap}.grp span{border:.35mm solid #000;border-radius:3mm;padding:0 1.5mm;font-size:15pt;line-height:1.4}.erow{font-size:15pt;letter-spacing:.4mm;line-height:1.4}.cap{display:block;font-size:11pt;line-height:1.3}
 .emo{font-size:26pt;line-height:1.15;margin:0 1.5mm;vertical-align:middle}
-.ph{display:inline-block;width:28mm;height:28mm;border:.35mm solid #000;overflow:hidden;vertical-align:middle;margin:.5mm 2mm .5mm 0;background:#fff}.ph.sm{width:20mm;height:20mm}.ph img{width:100%;height:100%;object-fit:cover;display:block}
+.ph{display:inline-block;width:26mm;height:26mm;border:.35mm solid #000;overflow:hidden;vertical-align:middle;margin:.5mm 2mm .5mm 0;background:#fff}.ph img{width:100%;height:100%;object-fit:contain;display:block}.ph.emo{display:inline-flex;align-items:center;justify-content:center;font-size:30pt;line-height:1;margin:.5mm 2mm .5mm 0;letter-spacing:-1mm}
 table{border-collapse:collapse}td,th{border:.3mm solid #000;padding:.8mm 2mm;font-size:11pt}
 .end{text-align:center;font-style:italic;margin:4mm 0 0;font-size:11pt;break-inside:avoid}
 .key{break-before:page;page-break-before:always;margin-top:12mm;padding-top:6mm;border-top:.6mm dashed #888;font-size:11pt}
 .khead{font-size:15pt;border-bottom:.5mm solid #000;margin-bottom:1mm}.knote{font-style:italic;margin:1mm 0 3mm}
 .ksec{break-inside:avoid;margin:0 0 3mm}.ksec ol{margin:1mm 0 0 7mm;padding:0;columns:2;column-gap:8mm}.ksec li{break-inside:avoid;margin:0 0 .6mm}.rd{font-weight:700}
 .nokey .key{display:none}.one+.one{break-before:page;page-break-before:always;margin-top:14mm;padding-top:8mm;border-top:.6mm dashed #888}.after{break-before:page;page-break-before:always;margin-top:12mm}
+.s-A4 .title{font-size:15pt}.s-A4 .items.c3>.it,.s-A4 .items.c4>.it{width:calc(50% - 6mm)}.s-A4 .school{font-size:10.5pt}
 .g-dino .head,.g-dino.one .head{border-style:double;border-width:1.6mm}
 .g-rocket .school::before,.g-rocket .school::after{content:" ★ "}
 .g-pebble .head{border-radius:5mm}

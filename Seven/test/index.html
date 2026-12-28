@@ -7067,7 +7067,7 @@ GM.css = `#qo.k-gap,#qo.k-fix,#qo.k-build{display:block!important;grid-template-
 const G_R=(q,a,o,hq,ha,alts)=>({s:'Grammar',k:'choice',q,a,o,hard:{k:'type',q:hq||q.replace('___','_____')+' Type the missing word.',a:ha||a,say:ha||a,alts}});
 const BANK_GRAMMAR=[
  /* Unit 6: some / any / no */
- G_R('There is ___ wine in the bottle. It is half full.','some',['some','any','a']),
+ G_R('There is ___ juice in the bottle. It is half full.','some',['some','any','a']),
  G_R('Are there ___ letters for me?','any',['any','a','much'],'There aren’t _____ letters for me today. Type the missing word.'),
  G_R('There aren’t ___ newspapers on the table.','any',['some','any','no']),
  G_R('There isn’t ___ milk in the glass.','any',['any','no','some']),
@@ -7325,7 +7325,7 @@ const FIN_CUES = {
     ['I was so nervous that my sweaty hands ___ (spread) the ink in my writing book.', 'smeared'],
     ['My parents are ___ (worried) that I might not pass fourth grade because I got 50% on my exam!', 'concerned'],
     ["I didn't have money to buy a real Tesla, so I decided to make a ___ (mini version) of it instead.", 'model'],
-    ['Mr. Jay gained 10 kg at the Thanksgiving ___ (big meal) because he ate too much!', 'feast'],
+    ['Mr. Jay ate so much at the Thanksgiving ___ (big meal) that he needed a nap!', 'feast'],
     ['The sunrise was ___ (beautiful), with bright colors filling the sky.', 'glorious'],
     ['A ___ (line) of lightning lit up the dark sky during the storm.', 'streak'],
     ["Be careful not to ___ (pull) on the dog's leash; it might hurt him.", 'yank'],
@@ -7333,7 +7333,7 @@ const FIN_CUES = {
     ['The artist spent hours working in her cozy ___ (work room).', 'studio']],
   9: [['The student was NOT ___ (honest/real) when he said sorry to the teacher, because he was laughing when he said it.', 'genuine'],
     ["The lunch looked so ___ (greasy) that I didn't want to eat it.", 'slimy'],
-    ["Mr. Enoc asked Ms. Kelly to ___ (say sorry) to him for saying that he's ugly.", 'apologize'],
+    ["Mr. Enoc asked Ms. Kelly to ___ (say sorry) to him for stepping on his foot.", 'apologize'],
     ['When I did my science project, I had to use a book as a ___ (something to get information) to learn more about planets.', 'reference'],
     ["The students didn't want to admit that it was their ___ (responsibility) for their bad test scores.", 'fault'],
     ['May I ___ a pen, please? (use it, then give it back)', 'borrow'],
@@ -7497,7 +7497,7 @@ const BANK_ENERGY = [
     { k: 'type', q: 'In hospitals, doctors use ______ to see inside the body. Type the word.', a: 'ultrasound', say: 'ultrasound' }),
   TF('energy', 'life', 'Fuels can be burnt in power stations to make electricity.', 'True',
     { k: 'choice', q: 'What can be burnt in power stations to make electricity?', a: 'fuels', o: ['sand', 'fuels', 'ice'] }),
-  TF('energy', 'life', 'Our bodies use food energy only to keep us cold.', 'False',
+  TF('energy', 'life', 'Our bodies use food energy only to keep us warm.', 'False',
     { k: 'choice', q: 'Our bodies use food energy to…', a: 'move, grow and keep warm', o: ['keep us cold', 'move, grow and keep warm', 'make sound only'] }, 'Food energy keeps us warm and lets us move.'),
   TF('energy', 'life', 'A clock uses energy from wind to work.', 'False',
     { k: 'choice', q: 'Where does a clock get its energy?', a: 'from batteries (electrical energy)', o: ['from the wind', 'from batteries (electrical energy)', 'from rubbing hands'] }, 'A clock uses electrical energy.'),
@@ -7555,7 +7555,7 @@ const BANK_FORCES=[
  {s:'Science',tp:'forces',sub:'push',k:'choice',q:'A force is a push or a ___.',a:'pull',o:['pull','speed','magnet'],hard:{k:'tiles',q:'A force is a push or a ___. Spell it.',a:'pull'}},
  {s:'Science',tp:'forces',sub:'push',k:'tf',q:'A toy car on a table starts moving by itself, with no force.',a:'False',hint:'Something has to push or pull it.',hard:{k:'choice',q:'A toy car on a table is not moving. What do we say it is?',a:'at rest',o:['at rest','at speed','attracted']}},
  {s:'Science',tp:'forces',sub:'push',k:'choice',q:'A rolling toy car slows down and stops. Which force stops it?',a:'friction',o:['friction','magnetic force','speed'],hard:{k:'type',q:'The force that slows a rolling car down is called ___. Type it.',a:'friction',say:'friction'}},
- {s:'Science',tp:'forces',sub:'push',k:'tf',q:'On a very smooth surface, a moving toy car keeps going at the same speed in a straight line.',a:'True',hint:'Smooth means almost no opposing force.',hard:{k:'choice',q:'Why does the toy car keep going on a very smooth surface?',a:'No opposing force acts on it',o:['No opposing force acts on it','It is very heavy','A magnet pulls it']}},
+ {s:'Science',tp:'forces',sub:'push',k:'tf',q:'On a very smooth surface, a moving toy car keeps rolling for a long time before it stops.',a:'True',hint:'Smooth means almost no opposing force.',hard:{k:'choice',q:'Why does the toy car keep going on a very smooth surface?',a:'No opposing force acts on it',o:['No opposing force acts on it','It is very heavy','A magnet pulls it']}},
  {s:'Science',tp:'forces',sub:'push',k:'choice',q:'Which one needs the MOST force to push?',a:'a lorry',o:['a car','a lorry','a bicycle'],hint:'Heavier things need more force.',hard:{k:'choice',q:'A man pushes a car, then a lorry. Why does the lorry need more force?',a:'It has more mass',o:['It has more mass','It is a different colour','It has more wheels']}},
  {s:'Science',tp:'forces',sub:'push',k:'choice',q:'A ball and a box have the same size and mass. Which is easier to push?',a:'the ball',o:['the ball','the box','both the same'],hint:'Think about the shape.',hard:{k:'choice',q:'Why is a car without wheels hard to move?',a:'Its shape drags on the ground',o:['Its shape drags on the ground','It loses its mass','It becomes magnetic']}},
  {s:'Science',tp:'forces',sub:'push',k:'choice',q:'A box is pushed with MORE force. What happens?',a:'It goes faster and farther',o:['It goes faster and farther','It goes slower','It does not move'],hard:{k:'order',q:'Put these pushes in order, from the box going the shortest distance to the longest.',a:['a gentle tap','a push with one hand','a push with both hands']}},
@@ -9547,7 +9547,7 @@ function moreToggle(on) { const p = $('#morePop'); if (!p) return; p.classList.t
 //     total: 100, code: 'paper version', sections: [SECTION], key: [KEYSEC], keyNote: 'line for the grown-up' }
 //   SECTION = { part: 'Part A: Words', title: 'Spelling', ins: 'Listen and write.', pts: 10, ex: 'example text',
 //     bank: ['word', ...], passage: { title, paras: [...], pic }, note, cols: 1-4, num: true (number the items), items: [ITEM] }
-//   ITEM = { segs: [SEG], wide, num: false (no number: the item text has its own) } · SEG =
+//   ITEM = { segs: [SEG], wide, num: false (no number: the item text has its own), split: true (a long item, like an essay, that may run over a page) } · SEG =
 //     'text' · { br } · { pic: '🦷' } big emoji picture · { img: url, alt, pic: emoji fallback, small }
 //     { line: width in em (default 7), num } a write-on line · { circle: [options], style: 'paren' | 'abc' | 'tf' | 'list' }
 //     { write: number of ruled lines } · { words: 'scrambled / words' } · { col: ['34', '× 6'] } column sum
@@ -9563,8 +9563,9 @@ var ExamPrint = (() => {
     if (typeof g === 'string' || typeof g === 'number') return `<span class="t">${esc(g)}</span>`;
     if (g.br) return '<span class="br"></span>';
     if (g.html) return g.html;
-    if (g.img) return `<span class="ph${g.small ? ' sm' : ''}"><img src="${esc(g.img)}" alt="${esc(g.alt || '')}" onerror="this.parentNode.outerHTML='<span class=&quot;emo&quot;>${esc(g.pic || '')}</span>'"></span>`;
-    if (g.pic) return `<span class="emo">${esc(g.pic)}</span>`;
+    // every picture, photo or emoji, sits in the same size of box (Frank, 28 Dec: pictures all the same size)
+    if (g.img) return `<span class="ph"><img src="${esc(g.img)}" alt="${esc(g.alt || '')}" onerror="this.parentNode.className='ph emo';this.parentNode.textContent=${esc(JSON.stringify(g.pic || ''))}"></span>`;
+    if (g.pic) return `<span class="ph emo">${esc(g.pic)}</span>`;
     if (g.listen != null) return `<span class="listen">(listen)</span>`;
     if (g.line != null) return `<span class="ln" style="width:${Math.max(2.5, +g.line || 7)}em"></span>`;
     if (g.check) return '<span class="chk"></span>';
@@ -9593,10 +9594,12 @@ var ExamPrint = (() => {
     const pas = s.passage ? `<div class="pas">${s.passage.title ? `<div class="ptitle">${esc(s.passage.title)}${s.passage.pic ? ' ' + esc(s.passage.pic) : ''}</div>` : ''}${(s.passage.paras || []).map(p => `<p>${esc(p)}</p>`).join('')}</div>` : '';
     let n = n0;
     const items = (s.items || []).map(it => { const num = s.num === false || it.num === false ? '' : `<span class="n">${++n}.</span>`;
-      return `<div class="it${it.wide ? ' wide' : ''}">${num}<span class="body">${(it.segs || []).map(seg).join('')}</span></div>`; });
+      // a picture followed by its sentence sits beside it; a long writing item (an essay) may run on to the next page
+      const g0 = (it.segs || [])[0], side = g0 && (g0.img || g0.pic) && typeof it.segs[1] === 'string';
+      return `<div class="it${it.wide ? ' wide' : ''}${side ? ' side' : ''}${it.split ? ' split' : ''}">${num}<span class="body">${(it.segs || []).map(seg).join('')}</span></div>`; });
     const cols = Math.max(1, Math.min(4, s.cols || 1));
     // the heading travels with the first question (or the passage), so a section never starts at the foot of a column
-    const first = items.length ? (cols === 1 ? items.shift() : `<div class="items c${cols}">${items.splice(0, cols).join('')}</div>`) : '';
+    const first = items.length && !/class="it[^"]*split/.test(items[0]) ? (cols === 1 ? items.shift() : `<div class="items c${cols}">${items.splice(0, cols).join('')}</div>`) : '';
     const top = pas.length > 1400 ? `<div class="keep">${head.join('')}</div>${pas}<div class="keep">${first}</div>` : `<div class="keep">${head.join('')}${pas}${first}</div>`;
     return { html: `<section class="sec">${top}<div class="items c${cols}">${items.join('')}</div></section>`, n };
   }
@@ -9665,7 +9668,7 @@ body{margin:0;background:#d9d6cf;color:#000;font:13pt/1.45 Andika,"Comic Neue",A
 .pas{border:.3mm solid #666;padding:2mm 4mm;margin:0 0 2mm;font-size:12pt}.pas p{margin:.8mm 0}.ptitle{font-weight:700;text-align:center}
 .items{display:block;margin-right:-6mm}.items.c1{margin-right:0}.items>.it{width:100%}.items.c2>.it{width:calc(50% - 6mm);margin-right:6mm}.items.c3>.it{width:calc(33.3% - 6mm);margin-right:6mm}.items.c4>.it{width:calc(25% - 6mm);margin-right:6mm}
 .it{display:block;padding-left:7mm;break-inside:avoid;page-break-inside:avoid;margin:0 0 1.4mm;min-width:0}.it .n{float:left;width:7mm;margin-left:-7mm;font-weight:700;line-height:2}.it .body{display:block;line-height:2}.items.c2>.it,.items.c3>.it,.items.c4>.it{display:inline-block;vertical-align:top}
-.keep{break-inside:avoid;page-break-inside:avoid}.keep .it{margin-bottom:1.6mm}
+.keep{break-inside:avoid;page-break-inside:avoid}.it.split{break-inside:auto;page-break-inside:auto}.it.side .body{position:relative;padding-left:29mm;min-height:27.5mm}.it.side .body>.ph:first-child{position:absolute;left:0;top:0;margin:.5mm 0 0}.keep .it{margin-bottom:1.6mm}
 .t{white-space:pre-wrap}.br{display:block;height:0}
 .ln{display:inline-block;border-bottom:.35mm solid #000;height:1.25em;vertical-align:baseline;margin:0 1mm;max-width:100%}.ln.fill{flex:1;width:auto;min-width:30mm}
 .chk{display:inline-block;width:6mm;height:6mm;border:.35mm solid #000;vertical-align:middle;margin:0 2mm}
@@ -9678,13 +9681,14 @@ body{margin:0;background:#d9d6cf;color:#000;font:13pt/1.45 Andika,"Comic Neue",A
 .boxes{display:flex;flex-direction:column;gap:1.5mm;width:100%;margin-top:1mm}.bx{display:flex;gap:2mm;align-items:flex-end;border:.3mm solid #000;padding:1mm 2mm;flex-wrap:wrap}.bx>b{min-width:24mm}.bx .write{flex:1;width:auto}
 .grp{display:inline-flex;gap:2mm;flex-wrap:wrap}.grp span{border:.35mm solid #000;border-radius:3mm;padding:0 1.5mm;font-size:15pt;line-height:1.4}.erow{font-size:15pt;letter-spacing:.4mm;line-height:1.4}.cap{display:block;font-size:11pt;line-height:1.3}
 .emo{font-size:26pt;line-height:1.15;margin:0 1.5mm;vertical-align:middle}
-.ph{display:inline-block;width:28mm;height:28mm;border:.35mm solid #000;overflow:hidden;vertical-align:middle;margin:.5mm 2mm .5mm 0;background:#fff}.ph.sm{width:20mm;height:20mm}.ph img{width:100%;height:100%;object-fit:cover;display:block}
+.ph{display:inline-block;width:26mm;height:26mm;border:.35mm solid #000;overflow:hidden;vertical-align:middle;margin:.5mm 2mm .5mm 0;background:#fff}.ph img{width:100%;height:100%;object-fit:contain;display:block}.ph.emo{display:inline-flex;align-items:center;justify-content:center;font-size:30pt;line-height:1;margin:.5mm 2mm .5mm 0;letter-spacing:-1mm}
 table{border-collapse:collapse}td,th{border:.3mm solid #000;padding:.8mm 2mm;font-size:11pt}
 .end{text-align:center;font-style:italic;margin:4mm 0 0;font-size:11pt;break-inside:avoid}
 .key{break-before:page;page-break-before:always;margin-top:12mm;padding-top:6mm;border-top:.6mm dashed #888;font-size:11pt}
 .khead{font-size:15pt;border-bottom:.5mm solid #000;margin-bottom:1mm}.knote{font-style:italic;margin:1mm 0 3mm}
 .ksec{break-inside:avoid;margin:0 0 3mm}.ksec ol{margin:1mm 0 0 7mm;padding:0;columns:2;column-gap:8mm}.ksec li{break-inside:avoid;margin:0 0 .6mm}.rd{font-weight:700}
 .nokey .key{display:none}.one+.one{break-before:page;page-break-before:always;margin-top:14mm;padding-top:8mm;border-top:.6mm dashed #888}.after{break-before:page;page-break-before:always;margin-top:12mm}
+.s-A4 .title{font-size:15pt}.s-A4 .items.c3>.it,.s-A4 .items.c4>.it{width:calc(50% - 6mm)}.s-A4 .school{font-size:10.5pt}
 .g-dino .head,.g-dino.one .head{border-style:double;border-width:1.6mm}
 .g-rocket .school::before,.g-rocket .school::after{content:" ★ "}
 .g-pebble .head{border-radius:5mm}
@@ -10216,13 +10220,13 @@ const MOCK = (() => {
      Printing a paper never changes the save, the Academy history or mockLog. ---------- */
   function printModel(paper) {
     const E = ExamPrint.esc, sections = [], key = [];
-    const lineQ = q => { const parts = String(q).split(/_{3,}/); return parts.length > 1 ? [parts[0], { line: 9 }, parts.slice(1).join('___')] : [String(q), ' ', { line: 9 }]; };
+    const lineQ = q => { const parts = String(q).split(/_{3,}/); return parts.length > 1 ? [parts[0], { line: 7 }, parts.slice(1).join('___')] : [String(q), ' ', { line: 7 }]; };
     paper.parts.forEach((P, pi) => P.secs.forEach((Sx, si) => {
       const out = { part: si === 0 ? P.name : '', title: Sx.title || '', pts: secPts(Sx, null), ex: Sx.example, bank: Sx.bank, items: [] }, k = [];
       if (Sx.passage) out.passage = { title: Sx.passage.title, paras: Sx.passage.text };
       if (Sx.graph) { const G = Sx.graph, W = 300, H = 170, mx = Math.max(...G.d) || 1, pts = G.t.map((t, i) => `${40 + i * 60},${150 - G.d[i] / mx * 120}`).join(' ');
         out.html = `<div class="keep" style="display:flex;gap:6mm;align-items:center;flex-wrap:wrap;margin:1mm 0 2mm"><table><tr><th>Time (min)</th>${G.t.map(t => `<td>${t}</td>`).join('')}</tr><tr><th>Distance (m)</th>${G.d.map(d => `<td>${d}</td>`).join('')}</tr></table>` +
-          `<svg viewBox="0 0 ${W + 30} ${H + 20}" width="${W + 30}" height="${H + 20}"><path d="M40 150H${W + 20}M40 150V15" stroke="#000" fill="none"/><polyline points="${pts}" fill="none" stroke="#000" stroke-width="2.5"/>${G.t.map((t, i) => `<text x="${40 + i * 60}" y="168" font-size="12" text-anchor="middle">${t}</text><circle cx="${40 + i * 60}" cy="${150 - G.d[i] / mx * 120}" r="4" fill="#000"/>`).join('')}<text x="${W - 10}" y="185" font-size="12">time (min)</text><text x="4" y="12" font-size="12">distance (m)</text></svg></div>`; }
+          `<svg viewBox="0 0 ${W + 60} ${H + 20}" width="${W + 60}" height="${H + 20}"><path d="M40 150H${W + 20}M40 150V15" stroke="#000" fill="none"/><polyline points="${pts}" fill="none" stroke="#000" stroke-width="2.5"/>${G.t.map((t, i) => `<text x="${40 + i * 60}" y="168" font-size="12" text-anchor="middle">${t}</text><circle cx="${40 + i * 60}" cy="${150 - G.d[i] / mx * 120}" r="4" fill="#000"/>`).join('')}<text x="${W - 10}" y="185" font-size="12">time (min)</text><text x="4" y="12" font-size="12">distance (m)</text></svg></div>`; }
       if (Sx.cloze) { let rest = E(Sx.cloze); Sx.items.forEach(it => { rest = rest.replace(`[${it.n}]`, `<b>(${it.n})</b><span class="ln" style="width:8em"></span>`); k.push({ ans: it.a + (it.either ? ' (either order with its pair)' : '') }); });
         out.html = (out.html || '') + `<p style="line-height:2.3;margin:1mm 0">${rest}</p>`; }
       else Sx.items.forEach(it => {
@@ -10239,7 +10243,7 @@ const MOCK = (() => {
           `<table style="margin:1.5mm 0"><tr>${['Content', 'Organization', 'Grammar & Vocabulary', 'Creativity', 'Format'].map(c => `<th>${c}</th>`).join('')}</tr><tr>${'<td>&nbsp;&nbsp;&nbsp; / 5</td>'.repeat(5)}</tr></table>` +
           `<div class="write">${'<div class="rl"></div>'.repeat(26)}</div></div>` }];
         else segs = [it.q || '', { write: 1 }];
-        out.items.push({ num: it.t === 'essay' ? false : undefined, segs: [...pic, ...segs] });
+        out.items.push({ num: it.t === 'essay' ? false : undefined, split: it.t === 'essay' ? 1 : undefined, segs: [...pic, ...segs] });
         const ans = it.t === 'mc' ? `${'abcde'[it.o.indexOf(it.a)]}. ${it.a}` : it.t === 'tf' ? it.a + (it.box ? (it.a === 'True' ? ' (✓)' : ' (✗)') : '')
           : it.t === 'ideas' || it.t === 'list' ? 'e.g. ' + it.a : it.t === 'own' ? 'Own sentence with a word from the box: the word 1, 6+ words ½, capital and full stop ½'
           : it.t === 'essay' ? 'Out of 25: Content, Organization, Grammar & Vocabulary, Creativity, Format, 5 each' : it.a + (it.alts && it.alts.length ? ` (also ${it.alts.join(', ')})` : '');

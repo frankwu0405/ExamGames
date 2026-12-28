@@ -77,27 +77,27 @@ const READ = [
   { title: 'Ben\'s Red Kite', pic: '🪁', text: ['Ben has a red kite. It has a long yellow tail. Every Saturday, Ben and his dad go to the hill near the river to fly it.', 'One windy day, the string broke! The kite flew over the trees. Ben was very sad. He looked and looked, but he could not find it.', 'The next morning, a girl knocked on the door. She had the red kite in her hands. "It was in my garden," she said. Ben smiled and said, "Thank you!" Now they fly the kite together.'],
     q: [['What color is Ben\'s kite?', 'red', ['blue', 'yellow']], ['Where do Ben and his dad fly the kite?', 'on the hill near the river', ['at school', 'on the beach']]],
     s: [['What happened on the windy day?', [['string', 'broke', 'flew', 'away']], 'The string broke and the kite flew away.', 1], ['Who brought the kite back?', [['girl']], 'A girl brought the kite back.', 1]],
-    me: 'Would you like to fly a kite? Why or why not?' },
+    me: 'Would you like to fly a kite? Why or why not?', meEx: 'Yes, I would like to fly a kite because it is fun to watch it go up high.' },
   { title: 'The Lost Hat', pic: '👒', text: ['Mia has a big green hat. She wears it to school every day. One day, she could not find her hat.', 'She looked under her bed. She looked in the kitchen. She looked in the car. It was not there!', 'Then Mia heard a "meow." Her cat, Pip, was sleeping inside the hat in the garden. Mia laughed. "Pip, that is my hat, not your bed!"'],
     q: [['What color is Mia\'s hat?', 'green', ['red', 'black']], ['What is the cat\'s name?', 'Pip', ['Mia', 'Max']]],
     s: [['Where did Mia look for her hat?', [['bed', 'kitchen', 'car']], 'She looked under her bed, in the kitchen and in the car.', 1], ['Where was the hat?', [['garden', 'cat', 'pip']], 'The hat was in the garden, with Pip sleeping in it.', 1]],
-    me: 'What is your favorite thing to wear? Why?' },
+    me: 'What is your favorite thing to wear? Why?', meEx: 'My favorite thing to wear is my blue hoodie because it is soft and warm.' },
   { title: 'Grandpa\'s Garden', pic: '🥕', text: ['Lily\'s grandpa has a small garden behind his house. He grows carrots, beans and big red tomatoes.', 'Every morning, Lily helps him. She gives the plants water, and Grandpa pulls out the weeds. Some days, the birds try to eat the beans!', 'In summer, they pick the tomatoes. Grandma makes tomato soup for dinner. Lily says it is the best soup in the world.'],
     q: [['Where is the garden?', 'behind Grandpa\'s house', ['at school', 'in the park']], ['Who makes tomato soup?', 'Grandma', ['Lily', 'Grandpa']]],
     s: [['What does Grandpa grow?', [['carrots', 'beans', 'tomatoes']], 'He grows carrots, beans and tomatoes.', 2], ['How does Lily help in the garden?', [['water']], 'She gives the plants water.', 1]],
-    me: 'What would you like to grow in a garden? Why?' },
+    me: 'What would you like to grow in a garden? Why?', meEx: 'I would like to grow tomatoes because I can make soup with them.' },
   { title: 'The Rainy Day', pic: '🌧️', text: ['On Sunday, Sam wanted to play soccer in the park. But it was raining hard. Sam was not happy.', 'His mom said, "Let\'s make a fort in the living room!" They used chairs, blankets and pillows. Sam\'s little sister brought her teddy bear.', 'They read books in the fort and ate popcorn. When the rain stopped, Sam said, "Can we play in the fort again next time it rains?"'],
     q: [['What did Sam want to do?', 'play soccer in the park', ['go swimming', 'read a book']], ['What did they eat in the fort?', 'popcorn', ['pizza', 'ice cream']]],
     s: [['Why couldn\'t Sam play in the park?', [['rain', 'raining']], 'He couldn\'t play because it was raining.', 1], ['What did they use to make the fort?', [['chairs', 'blankets', 'pillows']], 'They used chairs, blankets and pillows.', 2]],
-    me: 'What do you like to do on a rainy day? Why?' },
+    me: 'What do you like to do on a rainy day? Why?', meEx: 'I like to read books on a rainy day because it is cozy inside.' },
   { title: 'Toby the Turtle', pic: '🐢', text: ['Toby is a small turtle. He lives in a pond at Kai\'s school. Toby likes to sit on a big rock in the sun.', 'Every day after lunch, Kai gives Toby some lettuce. Toby eats it very slowly. The other kids like to watch him.', 'One day, Toby was not on his rock. The kids were worried. Then Kai saw him swimming under the water. "There he is!" Kai shouted. Everyone cheered.'],
     q: [['Where does Toby live?', 'in a pond at Kai\'s school', ['in a box at home', 'in the sea']], ['What does Kai give Toby?', 'lettuce', ['bread', 'fish']]],
     s: [['Where does Toby like to sit?', [['rock']], 'He likes to sit on a big rock in the sun.', 1], ['Where was Toby when he was not on his rock?', [['swimming', 'water', 'under']], 'He was swimming under the water.', 1]],
-    me: 'What kind of pet would you like to have? Why?' },
+    me: 'What kind of pet would you like to have? Why?', meEx: 'I would like to have a dog because dogs are loyal and fun.' },
   { title: 'The School Fair', pic: '🎪', text: ['Every year, Ana\'s school has a fair. This year, Ana\'s class made cookies to sell. Ana made fifty chocolate cookies with her mom.', 'At the fair, there were games, music and a big bouncy castle. Ana sold all of her cookies before lunch!', 'The class used the money to buy new books for the library. Ana felt proud. "Next year, I will make one hundred cookies," she said.'],
     q: [['What did Ana\'s class make?', 'cookies', ['cakes', 'hats']], ['When did Ana sell all her cookies?', 'before lunch', ['at night', 'after school']]],
     s: [['What was at the fair?', [['games', 'music', 'castle']], 'There were games, music and a bouncy castle.', 1], ['What did the class buy with the money?', [['books']], 'They bought new books for the library.', 1]],
-    me: 'What would you like to sell at a school fair? Why?' },
+    me: 'What would you like to sell at a school fair? Why?', meEx: 'I would like to sell cookies because everyone loves them.' },
 ];
 // the finals essay's topic is tied to the Journeys stories (Test Scope)
 const TOPICS3 = ['My Own Big Invention (like Aleck)', 'A Puppet Show I Would Make', 'If I Had a Helper Dog', 'A New Ending for Anansi', 'If I Were the Umpire', 'The Day I Told the Truth (like Little Mud-Face)'];
@@ -175,7 +175,7 @@ export function englishPaper(miss) {
       items: [
         ...R.q.map(([q, a, o], i) => ({ key: `rd:${R.title}:${i}`, segs: [`${i + 1}. ${q}`, { br: 1 }, C(shuffle([a, ...o]), a, 2, { abc: 1 })] })),
         ...R.s.map(([q, keys, model, need], i) => ({ key: `rd:${R.title}:s${i}`, segs: [`${i + 3}. ${q} (sentence)`, { br: 1 }, SENT({ keys, model, pts: 2, need: 1, some: need })] })),
-        { key: `rd:${R.title}:me`, segs: [`5. ${R.me} (sentence)`, { br: 1 }, SENT({ open: 1, model: 'Any answer with a reason, for example: I would like a dog because dogs are loyal.', pts: 2 })] }] },
+        { key: `rd:${R.title}:me`, segs: [`5. ${R.me} (sentence)`, { br: 1 }, SENT({ open: 1, model: 'Any answer with a reason, for example: ' + (R.meEx || 'I would like a dog because dogs are loyal.'), pts: 2 })] }] },
     { part: 'Writing', sub: 'Choose 1 topic and write a 3-paragraph essay.', pts: 15, essay: shuffle(TOPICS3).slice(0, 2), scroll: 'essay', items: [{ key: 'wr', segs: [{ essay: 1, three: 1, pts: 15 }] }] },
   ];
 }

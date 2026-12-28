@@ -10,8 +10,12 @@ const qr = (q, r) => r ? `${q} R ${r}` : String(q);
 const col = (a, op, b) => ({ col: [String(a), op + ' ' + b] });
 // like Lemon's practice book (Ex. 1.4): 2-digit × 1-digit with regrouping in the ones or the tens, answers up to 3 digits
 function mulPair(oneDigit) { for (;;) { const n = ri(2, 9), a = oneDigit ? ri(2, 9) : ri(12, 99); if (oneDigit || (a % 10 && ((a % 10) * n >= 10 || Math.floor(a / 10) * n >= 10))) return [a, n]; } }
+// Estimating ÷: the rounded number must share out evenly, so the estimate is a whole number (90 ÷ 3, not 100 ÷ 3)
+function estDiv() { for (;;) { const d = ri(2, 9), t = ri(3, 9) * 10, x = t + ri(-4, 4); if (t % d === 0 && x % 10 && near10(x) === t) return [x, d, t]; } }
 function divPair(rem) { for (;;) { const d = ri(2, 9), q = ri(11, 39), r = rem ? ri(1, d - 1) : 0, x = q * d + r; if (x >= 24 && x <= 99) return [x, d, q, r]; } }
 const near10 = n => Math.round(n / 10) * 10;
+// n made items with no two alike (Frank, 28 Dec: a paper must not ask the same thing twice); key(it) says when two are alike
+const uniq = (n, make, key = it => JSON.stringify(it)) => { const out = [], seen = new Set(); for (let t = 0; out.length < n && t < 500; t++) { const it = make(out.length); const k = key(it); if (seen.has(k)) continue; seen.add(k); out.push(it); } return out; };
 const bar = (parts, each, total) => ({ bar: { parts, each: String(each), total: String(total) } });
 // [story, units]; a = how many in each, n = how many groups
 const MUL = [
@@ -28,29 +32,30 @@ const DIV = [
 
 export function mathsPaper() {
   // A: tables 2–10, both ways round (Ch. 3)
-  const facts = Array.from({ length: 12 }, (_, i) => { const a = ri(2, 10), b = ri(2, 10);
+  const facts = uniq(12, i => { const a = ri(2, 10), b = ri(2, 10);
     return i % 3 === 2 ? { key: 'mf', segs: [`${a} × `, B(b, 1, 60, true), ` = ${a * b}`] } : i % 3 === 1 ? { key: 'mf', segs: [`${a * b} ÷ ${a} = `, B(b, 1, 60, true)] } : { key: 'mf', segs: [`${a} × ${b} = `, B(a * b, 1, 70, true)] }; });
   // B: fact families (Ch. 3)
-  const fams = Array.from({ length: 3 }, () => { let a, b; do { a = ri(3, 9); b = ri(3, 9); } while (a === b); const p = a * b;
+  const fams = uniq(3, () => { let a, b; do { a = ri(3, 9); b = ri(3, 9); } while (a === b); const p = a * b;
     return { key: 'mff', segs: [`Numbers: ${a}, ${b}, ${p}`, { br: 1 }, `${a} × ${b} = ${p}   ·   ${b} × ${a} = `, B(p, 1, 60, true), `   ·   ${p} ÷ ${a} = `, B(b, 1, 50, true), `   ·   ${p} ÷ `, B(b, 1, 50, true), ` = ${a}`] }; });
   // C: × 0, × 1, and with regrouping (Ch. 4)
   const z = ri(12, 99), o = ri(12, 99);
   const zero = [{ key: 'm0', segs: [`${z} × 0 = `, B(0, 1, 60, true)] }, { key: 'm1', segs: [`1 × ${o} = `, B(o, 1, 60, true)] }];
-  const muls = [mulPair(true), ...Array.from({ length: 4 }, () => mulPair(false))];
+  const muls = [mulPair(true), ...uniq(4, () => mulPair(false))];
   // D: division, with remainders (Ch. 4)
-  const divs = shuffle([0, 0, 1, 1, 1]).map(r => divPair(r));
+  const divs = uniq(5, i => divPair([0, 0, 1, 1, 1][i]), ([x, d]) => x + '/' + d).sort(() => Math.random() - .5);
   // E: odd or even, estimating (Ch. 4)
-  const odd = Array.from({ length: 4 }, () => { const n = ri(11, 199); return { key: 'mo', segs: [`${n} is `, C(['odd', 'even'], n % 2 ? 'odd' : 'even', 1)] }; });
-  const [ea, en] = mulPair(false), er = near10(ea), [ex, ed] = divPair(false), exr = near10(ex);
+  const odd = uniq(4, () => { const n = ri(11, 199); return { key: 'mo', segs: [`${n} is `, C(['odd', 'even'], n % 2 ? 'odd' : 'even', 1)] }; });
+  const [ea, en] = mulPair(false), er = near10(ea), [ex, ed, exr] = estDiv();
   const est = [{ key: 'me', segs: [`Estimate ${ea} × ${en}. Round ${ea} to the nearest ten: `, B(er, 1, 60, true), ` × ${en} = `, B(er * en, 1, 70, true)] },
-    { key: 'me', segs: [`Estimate ${ex} ÷ ${ed}. Round ${ex} to the nearest ten: `, B(exr, 1, 60, true), ` ÷ ${ed} is about `, B([...new Set([String(Math.round(exr / ed)), String(Math.floor(exr / ed))])], 1, 60, true)] }];
+    { key: 'me', segs: [`Estimate ${ex} ÷ ${ed}. Round ${ex} to the nearest ten: `, B(exr, 1, 60, true), ` ÷ ${ed} is about `, B(exr / ed, 1, 60, true)] }];
   // F: mental strategies (Ch. 6)
-  const p100 = Array.from({ length: 3 }, () => { const a = ri(11, 89); return { key: 'mp', segs: [`${a} + `, B(100 - a, 1, 60, true), ' = 100'] }; });
-  const p1000 = Array.from({ length: 3 }, () => { const a = ri(1, 19) * 50; return { key: 'mp', segs: [`${a} + `, B(1000 - a, 1, 70, true), ' = 1,000'] }; });
-  const ment = Array.from({ length: 4 }, (_, i) => { const base = ri(120, 680), step = pick([3, 20, 40, 100, 200, 300]);
+  const p100 = uniq(3, () => { const a = ri(11, 89); return { key: 'mp', segs: [`${a} + `, B(100 - a, 1, 60, true), ' = 100'] }; });
+  const p1000 = uniq(3, () => { const a = ri(1, 19) * 50; return { key: 'mp', segs: [`${a} + `, B(1000 - a, 1, 70, true), ' = 1,000'] }; });
+  // a take-away never goes below zero: the step is always smaller than the number (28 Dec: 134 − 300 came up)
+  const ment = uniq(4, i => { const base = ri(120, 680), step = pick(i % 2 ? [3, 20, 40, 100, 200, 300].filter(x => x < base - 10) : [3, 20, 40, 100, 200, 300]);
     return i % 2 ? { key: 'mm', segs: [`${base} − ${step} = `, B(base - step, 1, 70, true)] } : { key: 'mm', segs: [`${base} + ${step} = `, B(base + step, 1, 70, true)] }; });
-  const dbl = Array.from({ length: 3 }, () => { const a = ri(13, 49); return { key: 'md', segs: [`Double ${a} = `, B(a * 2, 1, 70, true)] }; });
-  const half = Array.from({ length: 2 }, () => { const a = ri(30, 100) * 2; return { key: 'mh', segs: [`Half of ${a} = `, B(a / 2, 1, 70, true)] }; });
+  const dbl = uniq(3, () => { const a = ri(13, 49); return { key: 'md', segs: [`Double ${a} = `, B(a * 2, 1, 70, true)] }; });
+  const half = uniq(2, () => { const a = ri(30, 100) * 2; return { key: 'mh', segs: [`Half of ${a} = `, B(a / 2, 1, 70, true)] }; });
   // G: word problems in the Story / Equation / Calculation / Answer box (Ch. 3, 4 and 6)
   const [ma, mn] = mulPair(false), [mt, mu] = pick(MUL)(ma, mn), [dx, dd, dq] = divPair(false), [dt, du] = pick(DIV)(dx, dd);
   const ga = ri(120, 480), gb = ri(2, 4) * 100;
