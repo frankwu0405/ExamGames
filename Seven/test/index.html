@@ -9853,7 +9853,8 @@ const MOCK = (() => {
     const mcs = take(RD.filter(it => !used.has(it.tp + it.q) && !sents.some(s => s.tp === it.tp && s.a === it.a)), 3);
     const cues = shuffle(Object.entries(FIN_CUES).flatMap(([L, ls]) => take(ls, 2).map(([q, a]) => ({ q, a })))).slice(0, 6);
     const pics = take(Object.keys(PHOTOS), 3).map(w => ({ t: 'word', pts: 1, q: PHOTOS[w].q, a: PHOTOS[w].a, alts: PHOTOS[w].alts, img: w }));
-    const gramWords = take(BANK_GRAMMAR.filter(it => ['some-any', 'compounds'].includes(it.tp) && it.k === 'choice' && !/\s/.test(it.a)), 10);
+    const gramWords = take(BANK_GRAMMAR.filter(it => ['some-any', 'compounds'].includes(it.tp) && it.k === 'choice' && /^(some|any|no|every)/i.test(it.a) && !/\s/.test(it.a)), 10);
+    const gramItems = gramWords.map(it => { const hq = it.hard && it.hard.k === 'type' && it.hard.a === it.a ? String(it.hard.q).replace(/\s*Type (the missing word|it)( as one word)?\.\s*$/, '').replace(/_{4,}/, '___') : it.q; return { t: 'word', pts: 1, q: hq, a: it.a, alts: (it.hard && it.hard.alts) || [] }; });
     const whose = take(OWNERS, 5).map(([o, os]) => { const pl = Math.random() < .5, t = rnd(pl ? WHOSE_P : WHOSE_S);
       return { t: 'whose', pts: 1, q: `(${t} / ${o})`, a: pl ? `Whose ${t} are these? They're ${os} ${t}.` : `Whose ${t} is this? It's ${os} ${t}.`, pl, thing: t, os }; });
     const poss = take(Object.keys(POSS), 5).map(p => { const t = rnd(THINGS), pron = Math.random() < .5;
@@ -9876,7 +9877,7 @@ const MOCK = (() => {
         { title: 'B. Choose THREE of these words and write your own sentence with each one.', bank: take(SENT_WORDS, 5), items: [0, 1, 2].map(() => ({ t: 'own', pts: 2, q: '' })) },
         { title: 'C. Transmissions from Earth! Look at each photo and write the missing word.', items: pics }] },
       { name: 'Part C: Grammar (40%)', secs: [
-        { title: 'Part 1: some / any / no / every… Write the missing word.', items: gramWords.map(it => { const hq = it.hard && it.hard.k === 'type' && it.hard.a === it.a ? String(it.hard.q).replace(/\s*Type (the missing word|it)( as one word)?\.\s*$/, '').replace(/_{4,}/, '___') : it.q; return { t: 'word', pts: 1, q: hq, a: it.a, alts: (it.hard && it.hard.alts) || [] }; }) },
+        { title: 'Part 1: some / any / no / every and their words (someone, anything, nowhere, everywhere…). Write the missing word from the box.', bank: shuffle([...new Set(gramItems.map(it => it.a.toLowerCase()))]), items: gramItems },
         { title: 'Part 2: Whose…? Write the question and the answer.', example: '(cat / Mia) → Whose cat is this? It’s Mia’s cat.', items: whose },
         { title: 'Part 3: Possessive adjectives and pronouns. Write the correct word for the person in brackets.', items: poss },
         { title: 'Part 4: Imperatives. What kind of imperative is it? Choose order, warning, advice, instructions or offer.', items: imp },
@@ -10086,7 +10087,7 @@ const MOCK = (() => {
         Sx.items[j] = Object.assign(JSON.parse(JSON.stringify(it)), { again: 1, o: it.o && !it.fixed ? shuffle(it.o.slice()) : it.o }); here.add(sig(it)); put.push(j); }
       if (!put.length) return; n += put.length;
       Sx.items = [...Sx.items.filter(x => x.again), ...Sx.items.filter(x => !x.again)];
-      if (Sx.bank && Sx.items.every(it => it.t === 'word')) Sx.bank = shuffle(Sx.items.map(it => it.a)); }));
+      if (Sx.bank && Sx.items.every(it => it.t === 'word')) Sx.bank = shuffle([...new Set(Sx.items.map(it => String(it.a).toLowerCase()))]); }));
     paper.again = n; return paper;
   }
   function noteAgain(paper, res) {
