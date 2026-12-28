@@ -13,6 +13,8 @@ import { sound } from './engine/sound.js';
 import { FINALS, TOPIC } from './finals.js';
 const BANK = FINALS;
 
+// spelling words are read out loud with the browser's own voice (no audio files)
+const speak = t => { try { if (!window.speechSynthesis) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.rate = .75; u.lang = 'en-US'; speechSynthesis.speak(u); } catch { } };
 const qp = h('div', { class: 'qp hide' }); document.querySelector('.ui').append(qp);
 const shuf = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const norm = t => String(t).trim().toLowerCase().replace(/[“”"]/g, '').replace(/[’]/g, "'").replace(/\s+/g, ' ').replace(/\s*([,.!?])\s*/g, '$1 ').replace(/[.!?]\s*$/, '').trim();
@@ -38,7 +40,7 @@ export function variant(it, hard, only) {
 // which questions each part of the desert asks (Frank's finals units)
 export const POOLS = {
   reading: FINALS.filter(it => it.s === 'Reading'), science: FINALS.filter(it => it.s === 'Science'),
-  words: FINALS.filter(it => it.s === 'Words' || it.s === 'Grammar'), maths: FINALS.filter(it => it.s === 'Maths'), all: FINALS };
+  words: FINALS.filter(it => it.s === 'Words' || it.s === 'Spelling' || it.s === 'Grammar'), maths: FINALS.filter(it => it.s === 'Maths'), all: FINALS };
 // Each layer leads with its own subject; about 30% of its questions come from the other subjects (the layers before it, and maths,
 // so Lemon never goes a whole layer without maths). Dec 25 playtest.
 export const MIX = { reading: ['maths'], science: ['reading', 'maths'], words: ['reading', 'science', 'maths'], maths: ['reading', 'science', 'words'] };
@@ -112,7 +114,9 @@ export function ask(o = {}) {
     else if (v.k === 'type') { const inp = h('input', { class: 'typein', autocomplete: 'off', autocapitalize: 'off', autocorrect: 'off', spellcheck: 'false', 'aria-label': 'Type your answer' });
       const okT = t => [v.a, ...(v.alt || [])].some(a => norm(t) === norm(a)) || (v.key && (' ' + norm(t).replace(/[,.!?]/g, '') + ' ').includes(' ' + norm(v.key) + ' '));
       const go = () => { const t = inp.value; if (!t.trim()) return; end(okT(t), inp, t); }; const g = B('Attack!', 'go'); g.onclick = go;
-      inp.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') go(); }; box.append(inp, g); if (!v.long && !v.key) msg.textContent = v.a.length === 1 ? '1 letter.' : `${v.a.length} letters.`; setTimeout(() => inp.focus(), 60); }
+      inp.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') go(); };
+      if (v.say) { const hearB = B('🔊 Hear it again', 'hear'); hearB.onclick = () => { speak(v.say); inp.focus(); }; box.append(hearB); setTimeout(() => speak(v.say), 250); } // spelling: the word is read out loud
+      box.append(inp, g); if (!v.say && !v.long && !v.key) msg.textContent = v.a.length === 1 ? '1 letter.' : `${v.a.length} letters.`; setTimeout(() => inp.focus(), 60); }
     else if (v.k === 'tiles') { const w = v.a, sl = h('div', { class: 'slots' }), row = h('div', { class: 'tiles' }); [...w].forEach(() => sl.append(h('span'))); box.append(sl, row); const got = [];
       const draw = () => [...sl.children].forEach((s, i) => { s.textContent = got[i] ? got[i].textContent : ''; s.classList.toggle('f', !!got[i]); });
       shuf([...w, ...(v.x || '').split('')]).forEach(ch => { const b = B(ch); b.onclick = () => { got.push(b); b.disabled = true; draw(); if (got.length === w.length) { const s = got.map(x => x.textContent).join(''); end(s === w, sl, s); } }; row.append(b); });

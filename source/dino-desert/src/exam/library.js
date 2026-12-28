@@ -4,7 +4,7 @@
 // Story and science facts come from the true sentences and answers in finals.js, so the cards say what the papers ask.
 import { h } from '../engine/ui.js';
 import { sound } from '../engine/sound.js';
-import { FINALS, TOPIC, WORDS } from '../finals.js';
+import { FINALS, TOPIC, WORDS, SPELL, SPELL_RULE, spellSay } from '../finals.js';
 import { PICS, picSrc } from './pics.js';
 
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -16,7 +16,7 @@ window.__qSay = speak;
 // ---------------------------------------------------------------- the drawing kit (HTML strings, like Rocket Base)
 const C = (t, body, ex, trap) => ({ t, body, ex, trap });
 const MC = (q, a, o, why) => ({ q, a, o, why });
-const TY = (q, a, why, alts) => ({ q, a, type: 1, why, alts });
+const TY = (q, a, why, alts, say) => ({ q, a, type: 1, why, alts, say });
 const tbl = (head, rows) => `<table class="lb-t">${head ? `<tr>${head.map(x => `<th>${x}</th>`).join('')}</tr>` : ''}${rows.map(r => `<tr>${r.map(x => `<td>${x}</td>`).join('')}</tr>`).join('')}</table>`;
 const flow = items => `<div class="lb-flow">${items.map(x => `<div class="lb-step">${x}</div>`).join('<div class="lb-arr">➜</div>')}</div>`;
 const tag = (t, c) => `<span class="lb-tag" style="background:${c}">${t}</span>`;
@@ -51,21 +51,30 @@ const wordCard = W => { const [w, mean] = W, z = ZH[w] || ['', w], ex = exOf(W);
     <div class="lb-zh">${z[0]}</div><div class="lb-def">${E_(mean)}</div>${ex ? `<div class="lb-ex">💬 ${markW(ex, w)}</div>` : ''}`); };
 const deck = (key, n) => { const ws = WORDS[key];
   return { id: 'w' + n, sub: 'Words', ic: '🃏', t: `Lesson ${n} words`, cards: ws.map(wordCard),
-    check: () => { const [a, b, c] = shuffle(ws).slice(0, 3), sb = ((b[2] || []).find(x => (x.match(/___/g) || []).length === 1) || '');
-      return [TY(`Type the English word for <span class="lb-zh" style="font-size:24px">${(ZH[a[0]] || [''])[0]}</span>`, a[0], `${a[0]} = ${(ZH[a[0]] || [''])[0]}`),
-        sb ? TY(`Fill the gap: “${E_(sb.replace('___', '_____'))}”`, b[0], `${b[0]}: ${b[1]}`) : MC(`What does “${b[0]}” mean?`, b[1], shuffle([b[1], ...shuffle(ws.filter(x => x !== b)).slice(0, 2).map(x => x[1])]), ''),
-        MC(`What does “${c[0]}” mean?`, c[1], shuffle([c[1], ...shuffle(ws.filter(x => x !== c)).slice(0, 2).map(x => x[1])]), `${c[0]} = ${(ZH[c[0]] || [''])[0]}`)]; } }; };
+    // vocabulary is about meaning (Frank, 28 Dec): three "what does it mean?" picks, one of them inside a sentence
+    check: () => { const [a, b, c] = shuffle(ws).slice(0, 3), wrong = W => shuffle(ws.filter(x => x !== W)).slice(0, 2).map(x => x[1]), sb = exOf(b);
+      return [MC(`What does “${a[0]}” mean?`, a[1], shuffle([a[1], ...wrong(a)]), `${a[0]} = ${(ZH[a[0]] || [''])[0]}`),
+        sb ? MC(`${markW(sb, b[0])}<br>What does “${b[0]}” mean here?`, b[1], shuffle([b[1], ...wrong(b)]), `${b[0]} = ${(ZH[b[0]] || [''])[0]}`) : MC(`What does “${b[0]}” mean?`, b[1], shuffle([b[1], ...wrong(b)]), ''),
+        MC(`What does “${c[0]}” mean?`, c[1], shuffle([c[1], ...wrong(c)]), `${c[0]} = ${(ZH[c[0]] || [''])[0]}`)]; } }; };
+// spelling decks (Lessons 8–14): hear each word, see how it is spelled, then hear 3 and type them
+const sayBtn = (say, big) => `<button class="lb-say${big ? ' big' : ''}" type="button" data-s="${E_(say)}" onclick="event.stopPropagation();window.__qSay(this.dataset.s)">🔊</button>`;
+const spDeck = (tp, n) => { const ws = SPELL[tp], half = Math.ceil(ws.length / 2), rule = SPELL_RULE[tp];
+  const chips = list => `<div class="lb-spl">${list.map(w => `<span>${sayBtn(spellSay(w))}<b>${E_(w)}</b></span>`).join('')}</div>`;
+  return { id: 'sp' + n, sub: 'Spelling', ic: '🔤', t: `Lesson ${n} spelling`, cards: [C(rule, chips(ws.slice(0, half)), 'Tap 🔊 to hear a word.'), C('More words', chips(ws.slice(half)))],
+    check: () => shuffle(ws).slice(0, 3).map(w => TY(`Listen and spell the word. ${sayBtn(spellSay(w), 1)}`, w, rule + '.', w === 'March' ? ['march'] : [], spellSay(w))) }; };
 
 // ---------------------------------------------------------------- the topics
 const story = (tp, ic) => { const q = choices([tp]), t = trues([tp]);
-  const cards = [C('The answers the exam wants', q.slice(0, 4).map(v => qa(v.q, v.a)).join(''))];
-  if (q.length > 4) cards.push(C('More answers', q.slice(4, 8).map(v => qa(v.q, v.a)).join('')));
+  // only the comprehension questions on the English review, with its answers (Frank, 28 Dec)
+  const cards = [C('The review questions', q.slice(0, 3).map(v => qa(v.q, v.a)).join(''))];
+  if (q.length > 3) cards.push(C('More review questions', q.slice(3, 6).map(v => qa(v.q, v.a)).join('')));
   if (t.length) cards.push(C('These are TRUE', `<div class="lb-true">${t.slice(0, 5).map(x => `<div>✅ ${E_(x)}</div>`).join('')}</div>`, '', 'A True/False sentence that changes one word is False!'));
   return { id: 's' + tp, sub: 'Stories', ic, t: TOPIC[tp], cards, check: bankCheck([tp]) }; };
 
 export const TOPICS = [
   story('L9', '🎭'), story('L10', '💡'), story('L11', '⚾'), story('L12', '🕷️'), story('L13', '🧒'), story('L14', '🐕'),
   ...['W1', 'W2', 'W3', 'W4', 'W5', 'W6'].map((k, i) => deck(k, 9 + i)),
+  ...Object.keys(SPELL).map(tp => spDeck(tp, +tp.slice(2))),
   // ---------------- grammar, Lessons 6–10
   { id: 'g6', sub: 'Grammar', ic: '🅰️', t: 'a / an · count nouns · is / are', cards: [
     C('a or an?', tbl(['Next sound', 'Use', 'Example'], [['b, d, t, p…', tag('a', G), '<b>a</b> dino · <b>a</b> tent'], ['a, e, i, o, u', tag('an', B), '<b>an</b> egg · <b>an</b> owl · <b>an</b> apple']]), 'Listen to the sound, not the letter.', ''),
@@ -142,9 +151,9 @@ export const TOPICS = [
     C('Animals help us', grid([['🥛', 'food', 'milk, eggs, fish', G], ['🧶', 'objects', 'wool for sweaters', B], ['🐕', 'work', 'rescue dogs', Y], ['🐫', 'travel', 'camels in the desert', P]], 2), 'Care: food, air, water, clean homes, the vet.', '')],
     check: bankCheck(['sci6']) },
 ];
-const TABS = ['Stories', 'Words', 'Grammar', 'Writing', 'Maths', 'Science'];
+const TABS = ['Stories', 'Words', 'Spelling', 'Grammar', 'Writing', 'Maths', 'Science'];
 export const topicById = id => TOPICS.find(t => t.id === id) || TOPICS.find(t => t.id === ALIAS[id]);
-const ALIAS = { words: 'w9' };
+const ALIAS = { words: 'w9', spelling: 'sp8' };
 const checksOf = T => typeof T.check === 'function' ? T.check() : T.check;
 
 // ---------------------------------------------------------------- the screens
@@ -193,7 +202,9 @@ const css = `
 .lb-essay{background:#fff;border:2px dashed #d8c8a0;border-radius:12px;padding:12px;font-size:17px;line-height:1.7}.lb-essay .e1{background:#ffe07a}.lb-essay .e2{background:#caecc8}.lb-essay .e3{background:#cce3fd}.lb-essay .e4{background:#e4deff}
 .lb-fam{display:flex;gap:14px;align-items:center;flex-wrap:wrap}.lb-fam .tri{width:120px;height:104px;clip-path:polygon(50% 0,100% 100%,0 100%);background:#ffb64a;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding-bottom:10px;font-size:24px;font-weight:700;line-height:1.1}.lb-fam .tri span{font-size:18px}.lb-fam>div:last-child{flex:1;min-width:200px}
 .lb-bar{display:flex;border:3px solid #2b1d12;max-width:420px;margin:8px auto 0}.lb-bar i{flex:1;text-align:center;padding:8px 0;border-left:3px solid #2b1d12;background:#fff6d8;font-style:normal;font-weight:700}.lb-bar i:first-child{border-left:0}.lb-bartot{max-width:420px;margin:4px auto 0;text-align:center;border-top:3px solid #888;font-weight:700}
-.lb-card mark{background:#ffe07a;padding:0 3px;border-radius:4px}`;
+.lb-card mark{background:#ffe07a;padding:0 3px;border-radius:4px}
+.lb-spl{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}.lb-spl span{display:flex;align-items:center;gap:8px;background:#f3ead6;border-radius:14px;padding:6px 10px;font-size:22px}.lb-spl .lb-say{width:40px;height:40px;font-size:18px;flex:none}
+.lb-say.big{display:block;margin:12px auto 0;width:70px;height:70px;font-size:32px}`;
 let styled = false;
 const addCss = () => { if (styled) return; styled = true; document.head.append(h('style', {}, css)); };
 const mended = () => L.E.scrolls = L.E.scrolls || {};
@@ -231,6 +242,7 @@ function check(T, back) {
     const after = ok => { if (ok) { right++; sound('right'); } else sound('wrong');
       card.append(h('div', { class: 'lb-why' }, h('b', { class: ok ? '' : 'no' }, ok ? '✓ Right! ' : `✗ It\u2019s \u201c${q.a}\u201d. `), q.why || ''));
       next.append(h('button', { onclick: () => { sound('pop'); k++; if (k < CH.length) step(); else finish(T, right, CH.length, back); } }, k < CH.length - 1 ? 'Next ➜' : 'Finish 🏁')); };
+    if (q.say) setTimeout(() => speak(q.say), 250);
     if (q.type) { const inp = h('input', { type: 'text', autocomplete: 'off', autocapitalize: 'off', autocorrect: 'off', spellcheck: 'false' }), go = h('button', {}, 'Check');
       const nrm = x => String(x).trim().toLowerCase().replace(/[’‘]/g, '\'').replace(/\s+/g, ' ');
       const sub = () => { if (!inp.value.trim()) return; inp.disabled = true; go.remove(); after([q.a, ...(q.alts || [])].some(a => nrm(a) === nrm(inp.value))); };

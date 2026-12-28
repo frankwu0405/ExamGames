@@ -3,11 +3,13 @@
 // from this term's finals content (Lessons 9–14, the S1E2 words and grammar). A new paper is made every time.
 // Points follow the finals Test Scope (Sem. 1 Exam 2, Frank 27 Dec): Words 30 (Spelling 10 · Sentence Patterns 4 · Vocabulary 16),
 //   Grammar 30 (Lessons 6–10: A 5 · B 5 · C 5 · D 4 · E 4 · F 4 · G 3), Journeys 15 (five stories × 3) · Unseen Reading 10 · Writing 15 (3-paragraph essay, A–G)
-import { WORDS, ADV_ONLY, FINALS } from '../finals.js';
+import { WORDS, ADV_ONLY, FINALS, SPELL, spellSay } from '../finals.js';
 import { shuffle, pick, choose, B, C, SENT, EXACT, OWN, contentWords } from './kit.js';
 import { PICS } from './pics.js';
 
 const WS = W => 'w' + (8 + +String(W.tp).slice(1)); // the Scroll Library's word deck for this word (W1 = Lesson 9)
+// spelling words are their own lists (Lessons 8–14), not the vocabulary words (Frank, 28 Dec)
+const SPW = Object.entries(SPELL).flatMap(([tp, list]) => list.map(w => ({ w, sc: 'sp' + tp.slice(2) })));
 const REG = Object.entries(WORDS).flatMap(([tp, list]) => list.filter(w => !ADV_ONLY.includes(w[0])).map(([w, mean, sents]) => ({ tp, w, mean, sents })));
 const EMO = { canoe: '🛶', wheelchair: '🦽', footsteps: '👣', applause: '👏', laboratory: '🔬', experiment: '🧪', invention: '💡', mist: '🌫️', bowstring: '🏹', athletes: '🏃🏃‍♀️', scowled: '😠', shadow: '🌳🌑', genius: '🧠', replay: '📺⏪', steep: '⛰️', simmering: '🍲' };
 const NAMES = ['I', 'Dash', 'Lemon', 'Aleck', 'Anansi', 'Tom', 'Grandma', 'Grandpa', 'Mom', 'Mr.', 'Strong', 'Wind', 'Rainbow', 'Star', 'Taiwan', 'Brick', 'Tops', 'Bo', 'Mud-Face', 'Little'];
@@ -115,7 +117,7 @@ export function englishPaper(miss) {
   const gapW = ch(REG.filter(W => !used.has(W.w) && W.sents.some(s => (s.match(/___/g) || []).length === 1 && !s.startsWith('___'))), 4, W => 'va:' + W.w); gapW.forEach(W => used.add(W.w));
   const decoy = shuffle(REG.filter(W => !used.has(W.w))).slice(0, 2); decoy.forEach(W => used.add(W.w));
   const ownW = shuffle(REG.filter(W => !used.has(W.w) && !W.w.includes('-'))).slice(0, 6); ownW.forEach(W => used.add(W.w));
-  const spell = ch(REG.filter(W => !used.has(W.w) && /^[a-z]+$/.test(W.w) && W.w.length <= 11), 10, W => 'sp:' + W.w);
+  const spell = ch(SPW, 10, W => 'sp:' + W.w);
   const pats = []; for (const p of ch(patternPool(), 40, p => p.key)) if (pats.length < 2 && !pats.some(q => q.w === p.w) && !used.has(p.w)) pats.push(p);
 
   // grammar
@@ -144,8 +146,8 @@ export function englishPaper(miss) {
   const R = ch(READ, 1, r => 'rd:' + r.title)[0];
 
   return [
-    { part: 'Spelling', scroll: 'words', ins: 'Listen. Write the spelling word. Tap 🔊 to hear it again.', pts: 10, cols: 2,
-      items: spell.map(W => { const s = W.sents.find(x => !x.startsWith('___')) || W.sents[0]; return { key: 'sp:' + W.w, scroll: WS(W), segs: [{ say: `${W.w}. ${s.replace('___', W.w)} ${W.w}.` }, B(W.w, 1, 190)] }; }) },
+    { part: 'Spelling', scroll: 'sp8', ins: 'Listen. Write the spelling word. Tap 🔊 to hear it again.', pts: 10, cols: 2,
+      items: spell.map(W => ({ key: 'sp:' + W.w, scroll: W.sc, segs: [{ say: spellSay(W.w) }, B(W.w === 'March' ? ['March', 'march'] : W.w, 1, 190)] })) },
     { part: 'Sentence Patterns', scroll: 'words', ins: 'Put the words in order. Write the sentence.', pts: 4,
       items: pats.map((p, i) => ({ key: p.key, scroll: p.sc, segs: [`${i + 1}. `, { words: scramble(p.t) }, { br: 1 }, EXACT([p.t], 2)] })) },
     { part: 'Vocabulary', scroll: 'words', sub: 'A. Write the vocabulary word that completes each sentence.', pts: 4, bank: shuffle([...gapW, ...decoy].map(W => W.w)),

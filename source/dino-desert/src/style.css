@@ -68,6 +68,7 @@ canvas { display: block; }
 .qo.k-type { grid-template-columns: 1fr auto; }
 .typein { font: 700 26px var(--body); padding: 10px 14px; border: 3px solid var(--ink); border-radius: 12px; min-width: 0; }
 .qo.k-type button.go { padding: 10px 18px; font-size: 22px; background: #ffb64a; border-radius: 14px; }
+.qo.k-type button.hear { grid-column: 1 / -1; justify-self: center; font-size: 26px; background: #cce3fd; padding: 10px 22px; }
 .qo.k-tiles, .qo.k-order, .qo.k-match { grid-template-columns: 1fr; }
 .slots { display: flex; gap: 6px; justify-content: center; } .slots span { width: 42px; height: 48px; border-bottom: 4px solid var(--ink); font: 400 32px var(--display); text-align: center; }
 .slots span.f { color: #b3562a; }

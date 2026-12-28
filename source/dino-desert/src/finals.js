@@ -16,262 +16,45 @@ const Sc = tp => (...vs) => ({ s: 'Science', tp, vs });
 
 // ======================= STORY ISLAND (Reading, Lessons 9–14) =======================
 const L9 = R('L9'), L10 = R('L10'), L11 = R('L11'), L12 = R('L12'), L13 = R('L13'), L14 = R('L14');
+// Only the comprehension questions on Lemon's English Review S1E2 (Regular group), answered the way its answer key does
+// (Frank, 28 Dec: no questions on small details of the stories). Each question is asked as a pick, and some also as a typed key word.
 const STORY = [
   // ---- Lesson 9 · Puppets Around the World
-  L9(ch('Where might the very first puppets have come from?', 'Egypt', ['China', 'Egypt', 'Japan']),
-    ch('The first puppets may have been made in…', 'Egypt', ['England', 'Egypt', 'Scotland']),
-    tf('The first puppets may have come from Egypt.', true), tf('The first puppets came from Japan.', false),
-    tl('Spell the country where the first puppets may have come from.', 'Egypt', 'ai'), ty('The first puppets may have come from ___. (a country)', 'Egypt')),
-  L9(ch('What were the first puppets made of?', 'wood', ['wood', 'paper', 'cloth']),
-    ch('What made the parts of the first puppets move?', 'strings', ['strings', 'sticks', 'wires']),
-    tf('The first puppets had strings that made their parts move.', true), tf('The first puppets were made of paper.', false),
-    ty('The first puppets were made of wood, and ___ made their parts move.', 'strings', ['string']), tl('Spell what the first puppets were made of.', 'wood', 'ae')),
-  L9(ch('What were shadow puppets made from?', 'paper', ['paper', 'wood', 'cloth']),
-    ch('Where did shadow puppets come from?', 'Southeast Asia', ['Southeast Asia', 'Egypt', 'Scotland']),
-    tf('Shadow puppets are flat.', true), tf('Shadow puppets are fat and round, like dolls.', false),
-    ty('Shadow puppets are made of ___. (p…)', 'paper'), tl('Spell what shadow puppets are made of.', 'paper', 'oe')),
-  L9(ch('How do you move a shadow puppet?', 'with the stick it is attached to', ['with the stick it is attached to', 'by pulling strings', 'by putting your hand inside']),
-    tf('A shadow puppet is moved with a stick.', true), tf('You put your hand inside a shadow puppet to move it.', false),
-    ty('A shadow puppet is moved by the ___ it is attached to.', 'stick'), tl('Spell it: a shadow puppet is held on a ___.', 'stick', 'ae')),
-  L9(ch('What does the audience see at a shadow puppet show?', 'shadows on a silk screen', ['shadows on a silk screen', 'the people holding the puppets', 'puppets on strings']),
-    ch('Shadow puppets are held up behind a screen made of…', 'silk', ['silk', 'wood', 'glass']),
-    tf('At a shadow show, you can see the people holding the puppets.', false), tf('Shadow puppets make big shadows on a screen.', true),
-    ty('The shadow puppets are behind a ___ screen.', 'silk'), tl('Spell what the screen is made of.', 'silk', 'ae')),
-  L9(ch('Where are Bunraku puppets from?', 'Japan', ['Japan', 'China', 'Egypt']),
-    ch('Which puppets come from Japan?', 'Bunraku puppets', ['Bunraku puppets', 'shadow puppets', 'sock puppets']),
-    tf('Bunraku puppets come from Japan.', true), tf('Bunraku puppets come from Egypt.', false),
-    tl('Spell the country Bunraku puppets come from.', 'Japan', 'eo'), ty('Bunraku puppets come from ___. (a country)', 'Japan')),
-  L9(ch('How many people does it take to move one Bunraku puppet?', '3', ['1', '2', '3']),
-    ch('How big can a Bunraku puppet be?', 'as big as a person', ['as big as a person', 'as small as a finger', 'as big as a house']),
-    tf('One person can move a Bunraku puppet alone.', false), tf('A Bunraku puppet can be as big as a person.', true),
-    nm('How many people move one Bunraku puppet?', 3), ty('A Bunraku puppet can be as big as a ___. (p…)', 'person')),
-  L9(ch('How do Bunraku puppets move?', 'smoothly, never jerky', ['smoothly, never jerky', 'in jerky jumps', 'they cannot move']),
-    tf('The movements of Bunraku puppets are never jerky.', true), tf('Bunraku puppets move in jerky jumps.', false),
-    ty('Bunraku puppets never make ___ moves. (j…)', 'jerky')),
-  L9(ch('Long ago in China, hand puppets were made of…', 'hollow wood', ['hollow wood', 'paper', 'clay']),
-    ch('Where were hand puppets made of hollow wood?', 'China', ['China', 'Japan', 'Southeast Asia']),
-    tf('A sock puppet is a kind of hand puppet.', true), tf('Long ago in China, hand puppets were made of paper.', false),
-    ty('Long ago in ___, hand puppets were made of hollow wood.', 'China'), tl('Spell it: hand puppets in China were made of hollow ___.', 'wood', 'ae')),
-  L9(ch('At a puppet show, the fans clap when the hero fights the…', 'dragon', ['dragon', 'giant', 'tiger']),
-    ch('What do fans do when the dragon is on stage?', 'They boo.', ['They boo.', 'They clap.', 'They cheer.']),
-    tf('Puppet theaters often have small stages.', true), tf('Fans clap for the dragon and boo the hero.', false),
-    ty('When the hero fights the dragon, the fans give ___. (clapping)', 'applause')),
-  L9(ch('Long ago, how did many people learn the news?', 'from puppet shows', ['from puppet shows', 'from TV', 'from newspapers']),
-    ch('Why did people learn the news from puppet shows?', 'There was no TV or newspaper.', ['There was no TV or newspaper.', 'Puppets could talk.', 'It was free.']),
-    tf('Puppet shows can teach lessons and history.', true), tf('Long ago, people watched the news on TV.', false),
-    ty('Long ago, people learned the ___ from puppet shows.', 'news')),
-  L9(or('Put the steps in order: make a sock puppet.', ['Get an old sock.', 'Draw a face on it.', 'Put your hand in.', 'Make it talk!']),
-    or('Put all the steps in order: make a sock puppet.', ['Ask a grown-up for an old sock.', 'Draw a face on the foot part.', 'Stick your hand in the sock.', 'Use your fingers to make a mouth.', 'Move the mouth up and down.']),
-    ch('Where do you draw the face on a sock puppet?', 'on the foot part', ['on the foot part', 'on the top part', 'on your hand']),
-    ch('What makes the sock puppet\'s mouth?', 'your fingers', ['your fingers', 'a button', 'a stick']),
-    ty('To make a sock puppet, put your ___ inside the sock.', 'hand')),
-
+  L9(ch('Where was the first puppet made?', 'in Egypt', ['in Japan', 'in China']), ty('The first puppets were made in ___. (a country)', 'Egypt')),
+  L9(ch('What are shadow puppets made of? How do they move?', 'They are made of paper and moved by sticks.', ['They are made of wood and moved by strings.', 'They are made of cloth and moved by hand.']),
+    ty('Shadow puppets are made of ___ and moved by sticks.', 'paper')),
+  L9(ch('How do people make Bunraku puppets move smoothly?', 'Three people work together to move one puppet.', ['One person pulls long strings.', 'A machine moves the puppet.']),
+    ty('Bunraku puppets: ___ men work together to move one puppet.', 'three', ['3'])),
+  L9(ch('What can people learn from puppet shows?', 'history, news and a lesson', ['how to cook dinner', 'how to build a house'])),
+  L9(ch('When do fans give applause during a puppet show?', 'when a hero fights a dragon', ['when the lights go off', 'when a puppet falls asleep'])),
   // ---- Lesson 10 · Aleck's Big Ideas
-  L10(ch('Where was Aleck born?', 'Scotland', ['Scotland', 'England', 'the United States']),
-    ch('In what year was Aleck born?', '1847', ['1847', '1869', '1960']),
-    tf('Aleck was born in Scotland.', true), tf('Aleck was born in the United States.', false),
-    tl('Spell the country where Aleck was born.', 'Scotland', 'ie'), nm('What year was Aleck born?', 1847)),
-  L10(ch('What was Aleck most interested in?', 'sound', ['sound', 'light', 'music']),
-    ch('Why did Aleck start wondering how sound travels?', 'He got lost and heard his father calling.', ['He got lost and heard his father calling.', 'His dog barked very loudly.', 'He heard a telephone ring.']),
-    tf('Aleck got lost and heard his father calling from far away.', true), tf('Aleck was not interested in sound.', false),
-    ty('Aleck wanted to know how ___ travels. (s…)', 'sound')),
-  L10(ch('Aleck and his brothers made a machine that sounded like…', 'a baby crying', ['a baby crying', 'a dog barking', 'a train']),
-    ch('What did the neighbors think when they heard the machine?', 'that a real baby was crying', ['that a real baby was crying', 'that a dog was lost', 'that a train was coming']),
-    tf('Aleck\'s machine sounded like a crying baby.', true), tf('Aleck\'s first machine sounded like a train.', false),
-    ty('The machine sounded like a crying ___.', 'baby')),
-  L10(ch('What did Aleck teach his dog to say?', '"How are you, grandmamma?"', ['"How are you, grandmamma?"', '"Mr. Watson, come here."', '"Hello, Scotland!"']),
-    ch('How did Aleck help his dog "talk"?', 'He moved the dog\'s jaws and voice box.', ['He moved the dog\'s jaws and voice box.', 'He gave it a telephone.', 'He played it music.']),
-    tf('Aleck taught his dog to say "How are you, grandmamma?"', true), tf('Aleck\'s dog learned to say "Mr. Watson, come here."', false),
-    or('Put the dog\'s words in order.', ['How', 'are', 'you,', 'grandmamma?'])),
-  L10(ch('When Aleck was 14, he made a machine that…', 'took the shell off wheat', ['took the shell off wheat', 'sent voices through wires', 'cooled the air']),
-    nm('How old was Aleck when he made the wheat machine?', 14), tf('At 14, Aleck made a machine to take the shell off wheat.', true),
-    tf('At 14, Aleck invented the telephone.', false), ty('Aleck\'s machine took the shell off ___. (w…)', 'wheat')),
-  L10(ch('Why did Aleck want to help people who could not hear?', 'His mother was deaf.', ['His mother was deaf.', 'His dog was deaf.', 'His teacher was deaf.']),
-    ch('Aleck\'s mother could not…', 'hear', ['hear', 'see', 'walk']),
-    tf('Aleck\'s mother was deaf.', true), tf('Aleck\'s father was deaf.', false),
-    ty('Aleck\'s mother was deaf. She could not ___. (h…)', 'hear')),
-  L10(ch('What did Aleck learn about in England?', 'electricity', ['electricity', 'puppets', 'wheat']),
-    ch('Where did Aleck move and become a teacher?', 'the United States', ['the United States', 'Japan', 'Egypt']),
-    tf('Aleck learned about electricity in England.', true), tf('Aleck became a teacher in Scotland and never moved.', false),
-    ty('In England, Aleck learned about e___.', 'electricity')),
-  L10(ch('Who did Aleck marry?', 'Mabel Hubbard', ['Mabel Hubbard', 'Bright Eyes', 'Tom Watson']),
-    ch('Mabel Hubbard could not…', 'hear', ['hear', 'see', 'read']),
-    tf('Aleck married Mabel Hubbard, who could not hear.', true), tf('Aleck married Tom Watson\'s sister.', false),
-    ty('Aleck married Mabel ___.', 'Hubbard')),
-  L10(ch('What was Aleck\'s biggest invention?', 'the telephone', ['the telephone', 'the radio', 'the light bulb']),
-    ch('Who helped Aleck make the telephone?', 'Tom Watson', ['Tom Watson', 'Mabel Hubbard', 'his dog']),
-    tf('Aleck and Tom Watson made the telephone.', true), tf('Aleck invented the television.', false),
-    tl('Spell Aleck\'s biggest invention.', 'telephone', 'f'), ty('Aleck\'s helper was Tom ___.', 'Watson')),
-  L10(ch('What were the first words sent by telephone?', '"Mr. Watson, come here."', ['"Mr. Watson, come here."', '"How are you, grandmamma?"', '"Hello, Mabel!"']),
-    or('Put the first telephone words in order.', ['Mr.', 'Watson,', 'come', 'here.']),
-    tf('The first telephone message was "Mr. Watson, come here."', true),
-    ty('The first telephone words: "Mr. Watson, come ___."', 'here')),
-  L10(ch('What else did Aleck invent?', 'an air conditioner and a metal detector', ['an air conditioner and a metal detector', 'a stopwatch and a camera', 'a radio and a TV']),
-    tf('Aleck also made an early air conditioner and a metal detector.', true), tf('The telephone was the only thing Aleck ever made.', false),
-    ch('What was Aleck\'s full name?', 'Alexander Graham Bell', ['Alexander Graham Bell', 'Tom Watson', 'Aleck Hubbard']),
-    ty('Aleck\'s full name was Alexander Graham ___.', 'Bell')),
-  L10(or('Put Aleck\'s life in order.', ['Born in Scotland', 'Made a wheat machine', 'Studied in England', 'Invented the telephone']),
-    or('Put Aleck\'s life in order.', ['Born in Scotland in 1847', 'Taught his dog to "talk"', 'Learned about electricity in England', 'Moved to the United States', 'Sent the first telephone message']),
-    ch('Aleck said: "All really big discoveries are the results of…"', 'thought', ['thought', 'luck', 'money']),
-    ty('"All really big discoveries are the results of ___." (t…)', 'thought')),
-
+  L10(ch('When and where was Aleck born?', 'in Scotland in 1847', ['in America in 1900', 'in Japan in 1847']), ty('Aleck was born in ___ in 1847.', 'Scotland')),
+  L10(ch('What does the wheat machine do?', 'It takes the shell off wheat.', ['It plants wheat seeds.', 'It bakes bread.']), ty('The wheat machine takes the ___ off wheat.', 'shell')),
+  L10(ch('Why was Aleck curious about sound?', 'He wanted to help his mom and deaf people hear.', ['He wanted to be a famous singer.', 'He wanted to make loud noises.'])),
+  L10(ch('What job did Aleck do in the United States?', 'He was a teacher.', ['He was a farmer.', 'He was a doctor.']), ty('In the United States, Aleck was a ___.', 'teacher')),
+  L10(ch('What do you call the machine that sends messages through a wire?', 'a telephone', ['a television', 'a radio']), ty('The machine that sends messages through a wire is a ___.', 'telephone')),
   // ---- Lesson 11 · Sports, Exactly
-  L11(ch('When was the first stopwatch for sports invented?', '1869', ['1869', '1847', '1960']),
-    ch('The first sports stopwatch could measure a ___ of a second.', 'fraction', ['fraction', 'hundred', 'minute']),
-    tf('The first stopwatch for sports was invented in 1869.', true), tf('Stopwatches were invented after computers.', false),
-    nm('What year was the first stopwatch for sports invented?', 1869)),
-  L11(ch('By the 1960s, watches could time a race to one ___ of a second.', 'hundredth', ['tenth', 'hundredth', 'thousandth']),
-    ch('Today, computers can time a race to one ___ of a second.', 'thousandth', ['tenth', 'hundredth', 'thousandth']),
-    tf('Today\'s computers can measure a thousandth of a second.', true), tf('In the 1960s, watches could only measure whole minutes.', false),
-    or('From the oldest to the newest timing.', ['a fraction of a second (1869)', 'a hundredth of a second (1960s)', 'a thousandth of a second (today)'])),
-  L11(ch('Why did people start using cameras at races?', 'to see who crossed the finish line first', ['to see who crossed the finish line first', 'to make the race longer', 'to take pictures of the fans']),
-    ch('How many photos a second can the new digital cameras take?', '3,000', ['30', '300', '3,000']),
-    tf('Long ago, it took minutes to develop the film.', true), tf('Cameras show who started the race last.', false),
-    nm('How many photos a second can new digital cameras take?', 3000)),
-  L11(ch('What does instant replay show?', 'an important play again, up close and in slow motion', ['an important play again, up close and in slow motion', 'the next game', 'the fans cheering']),
-    ch('Before the 1960s, football on TV was…', 'not very popular', ['not very popular', 'on every day', 'in slow motion']),
-    tf('Instant replay shows a play again in slow motion.', true), tf('Instant replay makes the game go faster.', false),
-    ty('Instant ___ lets you watch a play again right away.', 'replay'), tl('Spell it: instant ___.', 'replay', 'o')),
-  L11(ch('In baseball, instant replay can show if a hit is a home run or a…', 'foul', ['foul', 'goal', 'false start']),
-    ch('In tennis, cameras and a computer show…', 'exactly where the ball lands', ['exactly where the ball lands', 'how fast a player runs', 'who has the best racket']),
-    tf('In tennis, a computer can show where the ball hit the ground.', true), tf('Instant replay is only used in tennis.', false),
-    ty('In baseball, replay shows a home run or a ___. (f…)', 'foul')),
-  L11(ch('A runner leaves the blocks before the gun. That is a…', 'false start', ['false start', 'home run', 'foul']),
-    ch('A start is "false" if the runner leaves less than eleven ___ of a second after the gun.', 'hundredths', ['hundredths', 'minutes', 'thousands']),
-    tf('Leaving the blocks too fast after the gun is a false start.', true), tf('A false start is a home run in baseball.', false),
-    ty('Leaving the blocks too early is a ___ start.', 'false')),
-  L11(ch('What did the soccer rule makers decide?', 'Do not use replay on the field.', ['Do not use replay on the field.', 'Use replay for every play.', 'Use replay only at the end of the game.']),
-    ch('In soccer, who makes the call?', 'a person', ['a person', 'a machine', 'a camera']),
-    tf('The soccer rule makers want a person, not a machine, to make the call.', true), tf('In soccer, a computer always makes the call.', false),
-    ty('In soccer, a ___ makes the call, not a machine. (p…)', 'person')),
-  L11(mt('Match each sport to how technology helps.', [['baseball', 'home run or foul'], ['tennis', 'where the ball lands'], ['running', 'who finished first']]),
-    mt('Match each one.', [['stopwatch', 'measures time'], ['camera', 'photo finish'], ['instant replay', 'see a play again'], ['computer', 'a thousandth of a second']]),
-    ch('Which sport decided NOT to use replay on the field?', 'soccer', ['soccer', 'tennis', 'baseball'])),
-
+  L11(ch('Why did people start to use cameras in sports games?', 'It can be very hard to see who wins a close race.', ['Cameras make the games longer.', 'The players wanted photos of themselves.'])),
+  L11(ch('Which came first: stopwatches or instant replay?', 'the stopwatch', ['instant replay', 'They came at the same time.'])),
+  L11(ch('What sport does not use instant replay and listens to the referee\'s decision?', 'soccer', ['tennis', 'football']), ty('___ games do not use instant replay on the field.', 'Soccer')),
+  L11(ch('What happens when there is a false start in a race?', 'The athletes go back to the starting line and start over.', ['The race is over and nobody wins.', 'The runner who moved first wins.'])),
   // ---- Lesson 12 · Anansi's Bad Hair Day
-  L12(ch('At the start of the story, Anansi had…', 'thick, glossy hair', ['thick, glossy hair', 'no hair', 'a big green hat']),
-    ch('What was Anansi like?', 'handsome but very lazy', ['handsome but very lazy', 'hard-working and kind', 'bald and grumpy']),
-    tf('Anansi was very lazy.', true), tf('At first, Anansi was bald.', false),
-    ty('Anansi was handsome but very ___. (l…)', 'lazy'), tl('Spell what Anansi was: not hard-working.', 'lazy', 'oe')),
-  L12(ch('What did Anansi\'s wife ask him to do?', 'pick corn', ['pick corn', 'cook stew', 'fix the roof']),
-    ch('Who picked the corn while Anansi rested?', 'his wife', ['his wife', 'his friend', 'nobody']),
-    tf('Anansi\'s wife wanted him to pick corn.', true), tf('Anansi loved to pick corn.', false),
-    ty('Anansi\'s wife wanted him to pick ___.', 'corn'), tl('Spell what Anansi was sent to pick.', 'corn', 'ae')),
-  L12(ch('What was Anansi\'s wife cooking?', 'bean stew', ['bean stew', 'corn soup', 'fish']),
-    ch('What did Anansi do when he smelled the stew?', 'He ran home, hungry.', ['He ran home, hungry.', 'He went to sleep.', 'He picked more corn.']),
-    tf('Anansi smelled the bean stew and ran home.', true), tf('Anansi\'s wife was cooking rice.', false),
-    ty('Anansi\'s wife cooked bean ___.', 'stew'), tl('Spell it: bean ___.', 'stew', 'ao')),
-  L12(ch('What was in the bowl Anansi\'s wife brought to the field?', 'just water', ['just water', 'bean stew', 'corn']),
-    tf('The bowl in the field was full of stew.', false), tf('Anansi\'s wife brought him a bowl of water.', true),
-    ty('In the field, the bowl had only ___ in it.', 'water')),
-  L12(ch('Where did Anansi hide the hot stew?', 'in his hat', ['in his hat', 'in his shoe', 'under the bed']),
-    ch('Why did Anansi put the hat full of stew on his head?', 'His wife walked in and he wanted to hide it.', ['His wife walked in and he wanted to hide it.', 'He wanted to keep warm.', 'It was raining.']),
-    tf('Anansi tugged the hat full of stew onto his head.', true), tf('Anansi hid the stew in a pot.', false),
-    ty('Anansi filled his ___ with hot stew.', 'hat'), tl('Spell where Anansi hid the stew.', 'hat', 'eo')),
-  L12(ch('Anansi said he was shaking because it was…', 'Hat-Shaking Day', ['Hat-Shaking Day', 'his birthday', 'very cold']),
-    tf('Anansi said, "Today is Hat-Shaking Day!"', true), tf('Anansi shook his head because he was cold.', false),
-    ty('Anansi said, "Today is Hat-___ Day!"', 'Shaking')),
-  L12(ch('What happened to Anansi\'s hair?', 'The hot stew burned it off.', ['The hot stew burned it off.', 'It grew longer.', 'His wife cut it.']),
-    ch('Why does Anansi hide in the tall grass?', 'He is bald and ashamed.', ['He is bald and ashamed.', 'He likes the shade.', 'He is playing a game.']),
-    tf('After the stew, Anansi was bald.', true), tf('Anansi\'s hair grew back the next day.', false),
-    ty('Anansi hides in the tall ___.', 'grass'), ch('Anansi was as bald as a…', 'kernel of corn', ['kernel of corn', 'bean', 'rock'])),
-  L12(or('Put the story in order.', ['Anansi is lazy.', 'He fills his hat with stew.', 'His wife walks in.', 'The stew burns his head.', 'He hides in the tall grass.']),
-    or('Put the story in order.', ['His wife asks him to pick corn.', 'He gulps a bowl of water.', 'He sneaks home.', 'He hides the stew in his hat.', 'He rips off his hat.']),
-    or('Put the story in order.', ['Anansi smells the stew.', 'He runs home to eat.', 'His wife sends him back.', 'His hair burns off.'])),
-
+  L12(ch('What is Anansi like?', 'He is lazy and full of excuses.', ['He is hard-working and honest.', 'He is shy and quiet.']), ty('Anansi is ___ and full of excuses.', 'lazy')),
+  L12(ch('What was Anansi\'s wife cooking?', 'bean stew', ['corn soup', 'fish pie']), ty('Anansi\'s wife was cooking bean ___.', 'stew')),
+  L12(ch('What does Anansi pick in the field?', 'corn', ['beans', 'flowers']), ty('In the field, Anansi picked ___.', 'corn')),
+  L12(ch('Why does Anansi tell his wife it is "Hat-Shaking Day"?', 'He hid the hot bean stew in his hat and doesn\'t want her to know.', ['It is a real holiday in his village.', 'His hat is full of bugs.'])),
   // ---- Lesson 13 · Little Mud-Face
-  L13(ch('Why was the little sister called Little Mud-Face?', 'Her face and arms were always dirty.', ['Her face and arms were always dirty.', 'She liked to play in mud.', 'She lived in a mud house.']),
-    ch('How did the two older sisters treat her?', 'They were mean and made her work.', ['They were mean and made her work.', 'They helped her cook.', 'They gave her new clothes.']),
-    tf('The older sisters were kind to Little Mud-Face.', false), tf('Little Mud-Face had two older sisters.', true),
-    nm('How many daughters did the hunter have?', 3)),
-  L13(ch('Who was Bright Eyes?', 'Strong Wind\'s sister', ['Strong Wind\'s sister', 'the oldest sister', 'the hunter']),
-    ch('Who could see Strong Wind?', 'Bright Eyes', ['Bright Eyes', 'everyone', 'the oldest sister']),
-    tf('Strong Wind and Bright Eyes were looking for someone who tells the truth.', true), tf('Everyone in the village could see Strong Wind.', false),
-    ty('Strong Wind\'s sister was called Bright ___.', 'Eyes')),
-  L13(ch('Only someone who ___ could live with Strong Wind and Bright Eyes.', 'tells the truth', ['tells the truth', 'is the prettiest', 'can fish']),
-    tf('Strong Wind wanted someone who tells the truth.', true), tf('Strong Wind wanted the richest girl in the village.', false),
-    ty('Only someone who tells the ___ may live with us.', 'truth'), tl('Spell what Strong Wind wanted: someone who tells the ___.', 'truth', 'e')),
-  L13(mt('What did each sister say the bowstring was made of?', [['Oldest Sister', 'the hide of a deer'], ['Middle Sister', 'braided grass'], ['Little Mud-Face', 'a rainbow']]),
-    ch('What did Oldest Sister say the bowstring was made of?', 'the hide of a deer', ['the hide of a deer', 'braided grass', 'a rainbow']),
-    ch('What did Middle Sister say the bowstring was made of?', 'braided grass', ['the hide of a deer', 'braided grass', 'a rainbow']),
-    tf('Oldest Sister really could see Strong Wind.', false), tf('The older sisters did not tell the truth.', true)),
-  L13(ch('What was Strong Wind\'s bowstring really made of?', 'a rainbow', ['a rainbow', 'braided grass', 'the hide of a deer']),
-    ch('How did Bright Eyes know Little Mud-Face told the truth?', 'She said the bowstring was a rainbow.', ['She said the bowstring was a rainbow.', 'She had the nicest clothes.', 'She came first.']),
-    tf('Little Mud-Face said the bowstring was made from a rainbow.', true),
-    ty('Little Mud-Face said the bowstring was made from a ___.', 'rainbow'), tl('Spell what the bowstring was made of.', 'rainbow', 'e')),
-  L13(ch('What was Little Mud-Face\'s new name?', 'Rainbow Star', ['Rainbow Star', 'Bright Eyes', 'Strong Wind']),
-    tf('Little Mud-Face got the new name Rainbow Star.', true), tf('Little Mud-Face\'s new name was Bright Eyes.', false),
-    ty('Her new name was Rainbow ___.', 'Star'), tl('Spell her new name: Rainbow ___.', 'Star', 'eo')),
-  L13(ch('What did Little Mud-Face walk over to reach the lake?', 'rugged land and steep hills', ['rugged land and steep hills', 'a busy road', 'a bridge of gold']),
-    ch('What covered the lake?', 'mist', ['mist', 'ice', 'flowers']),
-    tf('The lake was covered in mist.', true), ty('The lake was covered in ___. (m…)', 'mist')),
-  L13(ch('What is the lesson of the story?', 'Tell the truth.', ['Tell the truth.', 'Wear your best clothes.', 'Always be the first one there.']),
-    ch('"Someone who tells the truth will always be able to…"', 'see the truth', ['see the truth', 'win a prize', 'find gold']),
-    or('Put the story in order.', ['The sisters are mean to Little Mud-Face.', 'Oldest Sister gives a wrong answer.', 'Middle Sister gives a wrong answer.', 'Little Mud-Face sees the rainbow bowstring.', 'She becomes Rainbow Star.'])),
-
+  L13(ch('How is Strong Wind different from the other characters?', 'Most people cannot see him. Only Bright Eyes can.', ['He is the tallest one in the village.', 'He can fly like a bird.'])),
+  L13(ch('What is Strong Wind\'s bowstring made of?', 'a rainbow', ['a spider web', 'gold']), ty('Strong Wind\'s bowstring is made of a ___.', 'rainbow')),
+  L13(ch('How did Little Mud-Face get her name?', 'Her arms and face were always dirty.', ['She liked to play in the rain.', 'She was born next to a muddy river.'])),
+  L13(ch('How is Little Mud-Face different from her sisters?', 'She was honest, and her sisters were not.', ['She was older than her sisters.', 'She was meaner than her sisters.']),
+    ty('Little Mud-Face was ___, and her sisters were not.', 'honest')),
   // ---- Lesson 14 · Dogs That Help
-  L14(mt('Match each person to how a helper dog helps.', [['someone who can\'t see', 'guides them'], ['someone who can\'t hear', 'nudges them'], ['someone who can\'t walk', 'brings them things']]),
-    ch('A helper dog can guide a person who…', 'can\'t see', ['can\'t see', 'is hungry', 'is sleeping']),
-    ch('A helper dog nudges a person who…', 'can\'t hear', ['can\'t hear', 'can\'t see', 'is happy']),
-    tf('Some dogs bring things to people who can\'t walk.', true)),
-  L14(ch('Where do puppies learn to be helper dogs?', 'at special schools', ['at special schools', 'at the vet', 'at the park']),
-    ch('Who teaches the dogs?', 'dog trainers', ['dog trainers', 'doctors', 'police officers']),
-    tf('Helper dogs go to special schools.', true), tf('Helper dogs learn everything by themselves.', false),
-    ty('Dogs learn at schools from dog ___. (t…)', 'trainers', ['trainer'])),
-  L14(ch('What do the dogs learn at school?', 'red light from green light, and how to act on a bus', ['red light from green light, and how to act on a bus', 'how to chase cats', 'how to do tricks for a show']),
-    tf('Dogs learn to obey their owner.', true), tf('Dogs learn to chase other animals.', false),
-    ch('Helper dogs learn to obey their…', 'owner', ['owner', 'friends', 'neighbors'])),
-  L14(ch('When does a seeing-eye dog cross the street?', 'when the light is green', ['when the light is green', 'when the light is red', 'whenever it wants']),
-    ch('How does a seeing-eye dog walk?', 'not too fast and not too slow', ['not too fast and not too slow', 'very fast', 'very slowly']),
-    tf('A seeing-eye dog stops at a red light.', true), tf('A seeing-eye dog runs as fast as it can.', false),
-    ty('A seeing-eye dog crosses at a ___ light.', 'green')),
-  L14(ch('What does a hearing dog do when there is a sound?', 'It alerts its owner.', ['It alerts its owner.', 'It barks at the sound.', 'It hides under the bed.']),
-    tf('A hearing dog lets its owner know about sounds.', true), tf('A hearing dog cannot hear.', false),
-    ty('A hearing dog ___ its owner to a sound. (al…)', 'alerts', ['alert'])),
-  L14(ch('What can a dog do for someone in a wheelchair?', 'turn lights on and off', ['turn lights on and off', 'cook dinner', 'pay at the shop']),
-    ch('Which is a job helper dogs can do?', 'push a wheelchair', ['push a wheelchair', 'read a letter', 'cook soup']),
-    tf('Helper dogs can pick things up for their owners.', true), tf('Helper dogs can read letters for their owners.', false)),
-  L14(ch('The dog and its owner live as…', 'partners', ['partners', 'strangers', 'enemies']),
-    ch('Helper dogs are called heroes and…', 'loyal friends', ['loyal friends', 'lazy pets', 'wild animals']),
-    tf('Helper dogs are heroes and loyal friends.', true), ty('Helper dogs are heroes and ___ friends. (l…)', 'loyal')),
-  L14(ch('How many times a day should you take a dog outside?', 'at least two', ['at least two', 'one', 'never']),
-    mt('Caring for a dog: match each one.', [['run', 'outside two times a day'], ['doctor', 'shots to stay healthy'], ['clean', 'brush and bath'], ['food', 'healthy food and water']]),
-    tf('A dog needs healthy food and plenty of water.', true), tf('A dog never needs to see a doctor.', false),
-    nm('Take your dog outside at least how many times a day?', 2)),
-
-  // ---- from the S1E2 review's comprehension answers
-  L9(ch('What can people learn from puppet shows?', 'history, news and lessons', ['history, news and lessons', 'how to make a TV show', 'how to sew socks']), ch('How do people make Bunraku puppets move smoothly?', 'Three people work together.', ['Three people work together.', 'They use long strings.', 'One person pulls strings.']),
-    ty('Puppet shows can teach you history, news and a ___. (l…)', 'lesson', ['lessons'])),
-  L11(ch('Why did people start to use cameras at races?', 'It can be very hard to see who wins a close race.', ['It can be very hard to see who wins a close race.', 'The runners wanted pictures.', 'The fans were bored.']),
-    ch('Which came first: the stopwatch or instant replay?', 'the stopwatch', ['the stopwatch', 'instant replay']), tf('Instant replay came before the stopwatch.', false)),
-  L11(ch('What happens after a false start?', 'The athletes go back to the starting line and start over.', ['The athletes go back to the starting line and start over.', 'The fastest runner wins.', 'The race ends.']),
-    tf('After a false start, the runners start the race again.', true), ty('After a false start, the athletes go back to the starting ___.', 'line')),
-  L10(ch('Why was Aleck curious about sound?', 'He wanted to help deaf people, like his mom, hear.', ['He wanted to help deaf people, like his mom, hear.', 'He wanted to be a singer.', 'He liked loud music.']),
-    ch('What do you call the machine that sends messages through a wire?', 'a telephone', ['a telephone', 'a stopwatch', 'a metal detector']), ch('What job did Aleck do in the United States?', 'teacher', ['teacher', 'puppet maker', 'farmer']),
-    ty('In the United States, Aleck was a ___.', 'teacher')),
-  L12(ch('What is Anansi like?', 'lazy and full of excuses', ['lazy and full of excuses', 'kind and hard-working', 'brave and honest']), ch('Why did Anansi say it was "Hat-Shaking Day"?', 'He didn\'t want his wife to know the hot stew was in his hat.', ['He didn\'t want his wife to know the hot stew was in his hat.', 'It was a real holiday.', 'He wanted to dance.']),
-    ty('Anansi was lazy and full of ___. (e…)', 'excuses')),
-  L13(ch('How is Little Mud-Face different from her sisters?', 'She is honest, and they are not.', ['She is honest, and they are not.', 'She is older.', 'She is meaner.']), ch('How is Strong Wind different from the others?', 'Most people cannot see him.', ['Most people cannot see him.', 'He is a giant.', 'He cannot talk.']),
-    ty('Little Mud-Face was ___, and her sisters were not. (h…)', 'honest')),
-  L14(ch('Why must a dog go to school before it can be a helper dog?', 'There is a lot to learn.', ['There is a lot to learn.', 'It needs to make friends.', 'It must learn tricks for shows.']), ch('How are a helper dog and its owner partners?', 'They take care of and help each other.', ['They take care of and help each other.', 'They race each other.', 'They live in different houses.']),
-    tf('A helper dog and its owner take care of each other.', true)),
+  L14(ch('Why must a dog go to school before it can become a helper dog?', 'There is a lot to learn.', ['It has to learn to read.', 'It has to make friends with cats.'])),
+  L14(ch('How are a helper dog and its owner partners?', 'They take care of and help each other.', ['They play soccer together.', 'They go to school together every day.'])),
+  L14(ch('What are two ways a person can take care of a dog?', 'Take it out to run and feed it healthy food.', ['Give it candy and keep it inside all day.', 'Let it sleep outside in the rain.'])),
+  L14(ch('What are two things a helper dog might do for a person who can\'t walk?', 'It can pick things up and turn the lights on and off.', ['It can drive a car and cook dinner.', 'It can read books and write letters.'])),
 ];
-
-// Reading on a card (Dec 25 playtest): the questions also come with a short card made of the lesson's own facts (from this bank,
-// nothing new), and Lemon finds the answer on the card and types it. The answer word must be on the card.
-{ const byLesson = {}; STORY.forEach(it => (byLesson[it.tp] = byLesson[it.tp] || []).push(it));
-  const facts = it => it.vs.filter(v => v.k === 'tf' && v.a === 'True').map(v => v.q);
-  Object.values(byLesson).forEach(list => list.forEach((it, i) => {
-    const t = it.vs.find(v => v.k === 'type'), c = t && it.vs.find(v => v.k === 'choice' && /\?$/.test(v.q) && v.a.toLowerCase().includes(t.a.toLowerCase())), mine = facts(it);
-    if (!t || !c || !mine.length || /\b(never|not)\b/.test(c.a)) return;
-    // the card must hold the answer: one of its facts has the answer and most of the question's own words
-    const STOP = ['what', 'where', 'which', 'when', 'were', 'does', 'that', 'with', 'from', 'have', 'they', 'their', 'there', 'this', 'into', 'many', 'much', 'made', 'make', 'could', 'the', 'and', 'was', 'did', 'his', 'her', 'who', 'how', 'are', 'for', 'you', 'can', 'its', 'him', 'she'];
-    const qw = c.q.toLowerCase().match(/[a-z]{3,}/g).filter(w => !STOP.includes(w) && !c.a.toLowerCase().includes(w)).map(w => w.slice(0, 4));
-    const holds = f => { const fl = f.toLowerCase(); return fl.includes(t.a.toLowerCase()) && qw.filter(w => fl.includes(w)).length >= (qw.length <= 3 ? qw.length : Math.ceil(qw.length * .75)); };
-    if (!mine.some(holds)) return;
-    const near = [list[i - 1], list[i + 1]].filter(Boolean).map(x => facts(x)[0]).filter(Boolean);
-    it.vs.push({ k: 'type', passage: [near[0], ...mine, near[1]].filter(Boolean).join(' '), q: c.q + ' Find it on the card and type it.', a: t.a, alt: [c.a, ...(t.alt || [])], key: t.a, long: true });
-  })); }
 
 // ======================= WORD ISLAND (the highlighted words of Lessons 9–14) =======================
 // each word: what it means, and at least three sentences of its own (___ marks the word)
@@ -340,31 +123,55 @@ for (const tp in WORDS) {
   const set = WORDS[tp].filter(w => !ADV_ONLY.includes(w[0])), words = set.map(w => w[0]);
   // wrong options come from the same lesson's words and are picked fresh every time the question is asked (a version can be a function)
   const others = w => shuffled(words.filter(x => x !== w)).slice(0, 3);
-  set.forEach(([w, mean, sents], i) => {
+  // vocabulary is about meaning (Frank, 28 Dec): Lemon only picks the right meaning, never spells a vocabulary word
+  const means = w => shuffled(set.filter(x => x[0] !== w)).slice(0, 2).map(x => x[1]);
+  set.forEach(([w, mean, sents]) => {
     const why = `"${w}" means ${mean}.`;
     WORD.push({ s: 'Words', tp, word: w, why, vs: [
-      () => ch(`What does "${w}" mean?`, mean, [mean, ...shuffled(set.filter(x => x[0] !== w)).slice(0, 2).map(x => x[1])]),
-      () => ch(`Which word means "${mean}"?`, w, [w, ...others(w)]),
-      () => mt('Match each word to what it means.', [[w, mean], ...shuffled(set.filter(x => x[0] !== w)).slice(0, 3).map(x => [x[0], x[1]])]),
-      ty(`Type the word that means "${mean}". (${w[0]}…)`, w),
-      tl(`Spell the word that means "${mean}".`, w, pickX(w)),
+      () => ch(`What does "${w}" mean?`, mean, [mean, ...means(w)]),
+      () => ch(`What does "${w}" mean?`, mean, [mean, ...means(w)]),
     ] });
-    // its sentences: every sentence is asked as choose, type and spell
-    sents.forEach((s0, j) => WORD.push({ s: 'Words', tp, word: w, why: s0.replace('___', w), vs: [
-      () => ch(s0, w, [w, ...others(w)]),
-      ty(s0 + ` (Type the missing word: it means "${mean}", ${w[0]}…)`, w),
-      tl(s0 + ' (Spell the missing word.)', w, pickX(w)),
-      j === 0 ? () => mt('Match each sentence to its missing word.', [[s0, w], ...shuffled(set.filter(x => x[0] !== w)).slice(0, 3).map(x => [x[2][0], x[0]])]) : () => ch(s0, w, [w, ...others(w)]),
+    // its sentences: read the word in a sentence, then pick what it means
+    sents.forEach(s0 => WORD.push({ s: 'Words', tp, word: w, why: s0.replace('___', w) + ' ' + why, vs: [
+      () => ch(`${s0.replace('___', '“' + w + '”')} What does "${w}" mean here?`, mean, [mean, ...means(w)]),
     ] }));
   });
 }
 
 WEEKLY.forEach(([tp, sent, key]) => { const words = sent.replace(/\.$/, '').split(' '); words[words.length - 1] += '.';
   const vs = [or('Put the words in order to make the sentence.', words), or('Make the sentence.', words)];
-  if (key) { const gap = sent.replace(new RegExp('\\b' + key + '\\b'), '___'), pool = (WORDS[tp] || []).map(w => w[0]).filter(x => !ADV_ONLY.includes(x) && x !== key && x !== key + 's' && x + 's' !== key);
+  if (false && key) { const gap = sent.replace(new RegExp('\\b' + key + '\\b'), '___'), pool = (WORDS[tp] || []).map(w => w[0]).filter(x => !ADV_ONLY.includes(x) && x !== key && x !== key + 's' && x + 's' !== key);
     const ent = Object.values(WORDS).flat().find(w => w[0] === key || w[0] === key + 's' || w[0] + 's' === key);
     vs.push(() => ch(gap, key, [key, ...shuffled(pool).slice(0, 2)]), ty(gap + ` (Type the missing word${ent ? `: it means "${ent[1]}"` : ''}, ${key[0]}…)`, key)); }
   WORD.push({ s: 'Words', tp, why: sent, vs }); });
+
+// ======================= SPELLING (Lemon's spelling lists, Lessons 8–14, typed by Frank on 28 Dec) =======================
+// Spelling words are NOT the vocabulary words. In a fight the word is read out loud (the browser's own voice) and Lemon types it.
+// Words that sound like other words (Lesson 12 and a few more) are read in a sentence, like a spelling test.
+export const SPELL = {
+  SP8: ['knock', 'knew', 'knee', 'knife', 'knot', 'wreck', 'wrap', 'write', 'stretch', 'watch', 'itch', 'patch', 'wrinkle', 'knuckle'],
+  SP9: ['clown', 'powder', 'frown', 'crowd', 'power', 'crown', 'thousand', 'round', 'sound', 'count', 'cloud', 'blouse', 'mountain', 'coward'],
+  SP10: ['talk', 'wall', 'salt', 'always', 'chalk', 'raw', 'crawl', 'lawn', 'awful', 'cross', 'cloth', 'cost', 'often', 'strawberry'],
+  SP11: ['choice', 'point', 'voice', 'join', 'oil', 'coin', 'noise', 'spoil', 'joint', 'toy', 'boy', 'joy', 'poison', 'destroy'],
+  SP12: ['hole', 'whole', 'its', 'it\'s', 'hear', 'here', 'won', 'one', 'our', 'hour', 'their', 'there', 'peace', 'piece'],
+  SP13: ['couldn\'t', 'hasn\'t', 'haven\'t', 'doesn\'t', 'aren\'t', 'wouldn\'t', 'I\'d', 'what\'s', 'let\'s', 'there\'s', 'he\'s', 'they\'re', 'wasn\'t', 'weren\'t'],
+  SP14: ['barking', 'March', 'artist', 'market', 'acorn', 'horse', 'storm', 'north', 'chore', 'stork', 'thorn', 'forest', 'fortune'],
+};
+export const SPELL_RULE = { SP8: 'Silent k (kn), silent w (wr) and -tch', SP9: 'ow and ou, like in "cow"', SP10: 'a, aw and o, like in "talk" and "saw"', SP11: 'oi and oy, like in "boy"',
+  SP12: 'Homophones: words that sound the same', SP13: 'Contractions: two words made short with \'', SP14: 'ar and or, like in "car" and "horn"' };
+// a sentence for each word that sounds like another word, and for each contraction (heard, not shown)
+export const SPELL_SAY = {
+  knew: 'I knew the answer.', knot: 'Tie a knot in the rope.', wrap: 'Wrap the present.', write: 'Write your name.', round: 'The ball is round.', raw: 'Don\'t eat raw meat.',
+  hole: 'The mouse ran into a hole.', whole: 'He ate the whole cake.', its: 'The dog wagged its tail.', 'it\'s': 'It\'s a sunny day.', hear: 'I can hear the bird.', here: 'Come over here.',
+  won: 'Our team won the game.', one: 'I have one dog.', our: 'This is our house.', hour: 'Wait one hour.', their: 'They washed their hands.', there: 'Put the box over there.',
+  peace: 'The two kings made peace.', piece: 'Can I have a piece of cake?',
+  'couldn\'t': 'I couldn\'t find my shoe.', 'hasn\'t': 'She hasn\'t eaten lunch.', 'haven\'t': 'We haven\'t seen it.', 'doesn\'t': 'He doesn\'t like rain.', 'aren\'t': 'They aren\'t home.',
+  'wouldn\'t': 'The door wouldn\'t open.', 'I\'d': 'I\'d like some juice.', 'what\'s': 'What\'s your name?', 'let\'s': 'Let\'s go to the park.', 'there\'s': 'There\'s a cat on the roof.',
+  'he\'s': 'He\'s my brother.', 'they\'re': 'They\'re my friends.', 'wasn\'t': 'It wasn\'t me.', 'weren\'t': 'We weren\'t late.',
+  March: 'My birthday is in March.', horse: 'She rides a horse.', chore: 'Washing dishes is a chore.', stork: 'A stork is a big bird.' };
+export const spellSay = w => SPELL_SAY[w] ? `${w}. ${SPELL_SAY[w]} ${w}.` : `${w}. ${w}.`;
+const SPELLING = Object.entries(SPELL).flatMap(([tp, list]) => list.map(w => ({ s: 'Spelling', tp, word: w, why: SPELL_RULE[tp] + '.',
+  vs: [{ k: 'type', q: 'Listen and spell the word. 🔊', a: w, say: spellSay(w), alt: w === 'March' ? ['march'] : undefined }] })));
 
 // ======================= SCIENCE ISLAND (Ch. 3 Food and Nutrients, Ch. 6 Animals) =======================
 const S1 = Sc('sci1'), S2 = Sc('sci2'), S3 = Sc('sci3'), S4 = Sc('sci4'), S5 = Sc('sci5'), S6 = Sc('sci6');
@@ -672,7 +479,8 @@ const PRODK = ['type', 'tiles', 'num', 'order', 'build', 'steps'];
 export const TOPIC = { L9: 'Puppets Around the World', L10: 'Aleck\'s Big Ideas', L11: 'Sports, Exactly', L12: 'Anansi\'s Bad Hair Day', L13: 'Little Mud-Face', L14: 'Dogs That Help',
   W1: 'Lesson 9 words', W2: 'Lesson 10 words', W3: 'Lesson 11 words', W4: 'Lesson 12 words', W5: 'Lesson 13 words', W6: 'Lesson 14 words',
   sci1: 'Food and nutrients', sci2: 'Our teeth', sci3: 'Healthy teeth and water', sci4: 'Animal homes and sizes', sci5: 'Who eats what', sci6: 'How animals move',
-  G1: 'a, an, the', G2: 'is or are, many or much', G3: 'How often, -ing words' };
-export const FINALS = [...STORY, ...WORD, ...GRAMMAR, ...SCIENCE, ...MATHS];
+  G1: 'a, an, the', G2: 'is or are, many or much', G3: 'How often, -ing words',
+  SP8: 'Lesson 8 spelling', SP9: 'Lesson 9 spelling', SP10: 'Lesson 10 spelling', SP11: 'Lesson 11 spelling', SP12: 'Lesson 12 spelling', SP13: 'Lesson 13 spelling', SP14: 'Lesson 14 spelling' };
+export const FINALS = [...STORY, ...WORD, ...SPELLING, ...GRAMMAR, ...SCIENCE, ...MATHS];
 export const byTp = tp => FINALS.filter(it => it.tp === tp);
 export const bySubject = s => FINALS.filter(it => it.s === s);

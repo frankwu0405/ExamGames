@@ -5,7 +5,7 @@
 // Riding lifts the map's fog where you go, and where you are is saved.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { makeDino, updateDino, tickWaits, play, setMood, addArmour, addPaint, addScar, addSpikes } from './engine/dino.js';
+import { makeDino, updateDino, tickWaits, play, setMood, addArmour, addPaint, addScar, addSpikes, wound } from './engine/dino.js';
 import { updateRider } from './engine/rider.js';
 import { FX } from './engine/fx.js';
 import { sound } from './engine/sound.js';
@@ -412,12 +412,12 @@ async function strayFight(s) {
   meTag.classList.add('hidden'); foeTag.classList.add('hidden'); me.look = d.look = null;
   if (myHp <= 0) return tired(s);
   // the guard falls
-  s.st = 'dead'; d.alive = false; play(d, 'death', { speed: 1, hold: true }); sound('smash', .8); setMood(d, 'dead');
+  s.st = 'dead'; d.alive = false; d._fainted = true; play(d, 'death', { speed: 1, hold: true }); sound('smash', .8); setMood(d, 'dead');
   const lst = ensureLayer(sv, L.n); lst.beaten = (lst.beaten || 0) + 1; if (pat) { patrolN++; lst.patrol = (lst.patrol || 0) + 1; } keepNow(); updHud();
   const need = L.strays.need, b = lst.beaten;
   ban(pat ? 'PATROL!' : b <= need ? 'GUARD BEATEN!' : 'WON!', pat ? `${patrolN} beaten today` : b <= need ? `${b} of ${need}` : '', 1500); sound('start'); setMood(me, 'happy', 3);
-  setTimeout(() => { const y0 = d.root.position.y; tween(2, k => { d.root.position.y = y0 - k * 4; }).then(() => { world.remove(d.root); world.remove(s.alert); s.st = 'gone'; }); }, 2500);
   await wait(1.4, true);
+  await faintPoof(d, .06, true); world.remove(d.root); world.remove(s.alert); s.st = 'gone';
   if (false) await bridgeDown(); // the drawbridges are down from the start (Frank, 28 Dec)
   else if (pat) say(tops ? 'Tops' : 'Dash', ['Good patrol!', 'The valley is safer now.', 'Another one? Let\'s go!'][patrolN % 3], 2400);
   else if (b < need) say(tops ? 'Tops' : 'Dash', ['Good bite, Dash!', 'That\'s another one!', 'They\'re running scared!'][b % 3], 2600);
@@ -483,7 +483,7 @@ async function packPhase(ph) {
     d.root.position.copy(p); d.root.rotation.y = yawOf(T); setMood(d, 'fierce'); world.add(d.root); minions.push(d); }
   sound('roar', 1.2); await wait(.8, true);
   for (const d of minions) { if (myHp <= 0) break; d.root.rotation.y = yawOf(flat(me.root.position).sub(flat(d.root.position))); await glide(d, ground(me.root.position.clone().addScaledVector(flat(d.root.position).sub(flat(me.root.position)).normalize(), 11)), .5);
-    const ok = await duel(d, 1, d.name); if (!ok) break; sound('pop'); fx.pop(d, 4, d.len * .25); d.gone = true; }
+    const ok = await duel(d, 1, d.name); if (!ok) break; await faintPoof(d); }
   foe = rj; return myHp > 0; }
 async function bossLost() {
   meTag.classList.add('hidden'); foeTag.classList.add('hidden'); ban('DASH IS TIRED', 'Rest at the oasis, then try again.', 1800); setMood(me, 'hurt', 3); play(rj, 'attack', { speed: .5 }); sound('roar', .8); await wait(1.8, true);
@@ -514,16 +514,28 @@ async function bossFight() {
     say('Grumble', 'Thank you, little ones. I\'m going home.', 3000); rj.root.rotation.y = yawOf(rightOf(fortU)); await glide(rj, ground(rj.root.position.clone().addScaledVector(rightOf(fortU), 70)), 4, 'walk'); world.remove(rj.root); rj.gone = true;
     if (fx.bits.some(b => b.meat)) await eatMeat(.5);
   } else {
-    ban('FINISH HIM!', '', 1000); await lunge(me, rj, true); slowmo(.15, .7); flash(.9); sound('pop'); sound('splat', 1.5); S.shake = .7; fx.pop(rj, 12, rj.len * .3); rj.gone = true; await wait(1.2, true);
-    await eatMeat(.9); }
+    ban('FINISH HIM!', '', 1000); await lunge(me, rj, true); slowmo(.15, .7); flash(.9);
+    await faintPoof(rj, .9); }
   ensureLayer(sv, L.n).bossBeaten = true; keepNow();
   await freeFriend(); await gateBreaks();
 }
-async function eatMeat(k) { const meat = fx.bits.filter(b => b.meat); if (!meat.length) return; const c = V(); meat.forEach(b => c.add(b.m.position)); c.multiplyScalar(1 / meat.length); ground(c);
-  say(who(), 'Eat up, Dash! It makes you stronger!', 2600); me.root.rotation.y = yawOf(flat(c).sub(flat(me.root.position))); await glide(me, ground(c.clone().addScaledVector(flat(me.root.position).sub(flat(c)).normalize(), me.len * .6)), .6, 'walk');
+// every beaten enemy (strays, packs, bosses, the King): it faints, Dash scratches it, and it poofs into cartoon meat (Frank, 28 Dec)
+async function faintPoof(t, eatK, quick) {
+  if (!t._fainted) { t._fainted = true; play(t, 'death', { speed: 1, hold: true }); setMood(t, 'dead'); sound('smash', .8); await wait(1.1, true); }
+  const tp = t.root.position.clone(), d = flat(tp).sub(flat(me.root.position)).normalize(), L0 = t.len * (t.root.scale.x || 1);
+  setShot(tp.clone().addScaledVector(rightOf(d), L0 * 1.1 + 7).addScaledVector(d, -5).add(V(0, 4 + L0 * .25, 0)), tp.clone().add(V(0, L0 * .2, 0)), .3);
+  face2(me, tp); await glide(me, ground(tp.clone().addScaledVector(d, -(L0 * .4 + me.len * .35))), .4, 'run');
+  const atk = play(me, 'attack', { speed: 1.3, at: .45 }); await atk.hit;
+  sound('rip'); S.shake = .5; flash(.4); const sp = tp.clone().add(V(0, L0 * .2, 0)); try { wound(t, sp, L0 * .06); } catch (e) {} fx.blood(sp, 0, 6, .6); await wait(.6, true);
+  sound('pop'); sound('splat', 1.4); S.shake = .5; fx.pop(t, Math.max(4, Math.min(20, Math.round(L0 * .6))), Math.max(.6, L0 * .22)); t.gone = true; await wait(.9, true);
+  if (eatK != null) await eatMeat(eatK, quick); else S.shot = null;
+}
+const face2 = (a, p) => { a.root.rotation.y = yawOf(flat(p).sub(flat(a.root.position))); };
+async function eatMeat(k, quick) { const meat = fx.bits.filter(b => b.meat); if (!meat.length) return; const c = V(); meat.forEach(b => c.add(b.m.position)); c.multiplyScalar(1 / meat.length); ground(c);
+  if (!quick) say(who(), 'Eat up, Dash! It makes you stronger!', 2600); me.root.rotation.y = yawOf(flat(c).sub(flat(me.root.position))); await glide(me, ground(c.clone().addScaledVector(flat(me.root.position).sub(flat(c)).normalize(), me.len * .6)), .6, 'walk');
   setShot(c.clone().addScaledVector(rightOf(fortU), 12).addScaledVector(fortU, -3).add(V(0, 6, 0)), c.clone().add(V(0, 1.5, 0)), .4);
   for (let i = 0; i < 2; i++) { const atk = play(me, 'attack', { speed: 1.5, at: .45 }); await atk.hit; sound('chomp'); S.shake = .25; await atk.end; }
-  sound('slurp'); await fx.suck(() => me.B.head.getWorldPosition(V()), 1.4, () => sound('gulp')); await wait(.4, true); growDash(k); keepNow(); await wait(1.6, true); S.shot = null; }
+  sound('slurp'); await fx.suck(() => me.B.head.getWorldPosition(V()), quick ? 1 : 1.4, () => sound('gulp')); await wait(.4, true); growDash(k); keepNow(); await wait(quick ? .5 : 1.6, true); S.shot = null; }
 async function freeFriend() {
   const F = TH().frees; if (!F || (sv.freed || []).includes(F.id)) return;
   const d = F.make(); setMood(d, 'scared'); const at0 = ground(fortC.clone().addScaledVector(fortU, -14).addScaledVector(rightOf(fortU), 8)); d.root.position.copy(at0); d.root.rotation.y = yawOf(fortU); world.add(d.root); captive = d;
@@ -589,8 +601,8 @@ async function kingFight() {
   // the team charge: everyone at once
   ban('TEAM CHARGE!', team.map(f => f.name).concat('Dash').join(' + '), 1800); sound('roar', 1.2);
   await Promise.all([lunge(me, king, true), ...team.map((f, i) => wait(.15 * (i + 1), true).then(() => lunge(f, king, true)))]);
-  slowmo(.15, 1); flash(1); sound('pop'); sound('splat', 1.6); S.shake = 1.2; fx.pop(king, 20, king.len * .35); king.gone = true; await wait(1.6, true);
-  await eatMeat(1); sv.palace = true; keepNow(); ban('THE DESERT KING IS BEATEN!', 'Everyone can go home', 2600); sound('start'); await wait(2.6, true);
+  slowmo(.15, 1); flash(1); king._fainted = false;
+  await faintPoof(king, 1); sv.palace = true; keepNow(); ban('THE DESERT KING IS BEATEN!', 'Everyone can go home', 2600); sound('start'); await wait(2.6, true);
   busy = false; mode = 'ride';
   await card({ kick: 'You did it!', title: 'Everyone is home!', text: `The Desert King is beaten, Ranger ${ranger0()}. All the dinos are free and on their way home to the valley. The desert stays open for rides.`, go: 'Back to the valley',
     extra: h('button', { class: 'go ghost', onclick: () => { document.querySelector('.start') && document.querySelector('.start').remove(); setControls(true); hud.classList.remove('hidden'); } }, 'Keep riding') });
