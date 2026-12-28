@@ -110,7 +110,7 @@ export function showMap(sv, { onRide, onLanding, onChange, onExam, onSave }) {
   // the panel at the bottom: about the chosen layer, and the button to ride in
   const freed = (sv.freed || []).length, toastEl = h('div', { class: 'mtoast' }), panel = h('div', { class: 'mpanel' });
   function toast(t) { toastEl.textContent = t; toastEl.classList.remove('on'); void toastEl.offsetWidth; toastEl.classList.add('on'); }
-  let cur = Math.max(0, st.map(s => s.open && !s.boss).lastIndexOf(true));
+  let cur = Math.max(0, st.map(s => s.open && !s.boss).indexOf(true)); // the first layer not yet won
   function pick(i) {
     const s = st[i]; if (!s.open) return;
     cur = i; sound('pop'); draw();
