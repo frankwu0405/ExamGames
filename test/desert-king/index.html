@@ -8715,6 +8715,8 @@ table{border-collapse:collapse}td,th{border:.3mm solid #000;padding:.8mm 2mm;fon
  .s-A3 .key{columns:3;column-gap:8mm;column-rule:.3mm solid #ccc}.s-A3 .key .khead,.s-A3 .key .knote{column-span:all}
  .s-A3 .ksec ol{columns:1}
  .key,.one+.one,.after{margin-top:0;padding-top:0;border-top:0}
+ /* A4 pages printed two to a sheet: each paper and the answer key start on a fresh sheet (an odd page), with a blank page before them when needed */
+ .s-A4 .key,.s-A4 .one+.one{break-before:right;page-break-before:right}
  .s-A3 .head{width:100%}
  /* stay inside the printable area even where the device ignores the page margins (iPhone, iPad) */
  html,body{width:auto;margin:0;padding:0;overflow:visible}
