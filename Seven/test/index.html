@@ -7064,7 +7064,7 @@ GM.css = `#qo.k-gap,#qo.k-fix,#qo.k-build{display:block!important;grid-template-
 /* ---------- grammar, part 1: Units 6–8 and Revision 1 (some/any/no/every, possessive case, possessive forms, a/an/the).
    Extra items aim at the mistakes corrected in red in his book: "and" for "any", "There are not blankets", "his/your sister",
    "her/our hair", "it's/its", "thies/their", "the girls' school", "the butcher's", "nobody/nothing" as one word. ---------- */
-const G_R=(q,a,o,hq,ha)=>({s:'Grammar',k:'choice',q,a,o,hard:{k:'type',q:hq||q.replace('___','_____')+' Type the missing word.',a:ha||a,say:ha||a}});
+const G_R=(q,a,o,hq,ha,alts)=>({s:'Grammar',k:'choice',q,a,o,hard:{k:'type',q:hq||q.replace('___','_____')+' Type the missing word.',a:ha||a,say:ha||a,alts}});
 const BANK_GRAMMAR=[
  /* Unit 6: some / any / no */
  G_R('There is ___ wine in the bottle. It is half full.','some',['some','any','a']),
@@ -7083,15 +7083,15 @@ const BANK_GRAMMAR=[
  {s:'Grammar',k:'tf',q:'We use “some” in “not” sentences, like “There isn’t some water in the vase.”',a:'False',hint:'Not sentences use “any”: There isn’t any water.',
    hard:{k:'choice',q:'Pick the right sentence.',a:'There isn’t any water in the vase.',o:['There isn’t some water in the vase.','There isn’t any water in the vase.','There isn’t no water in the vase.']}},
  /* Unit 6: every and the compounds */
- G_R('___ dog has got four legs.','Every',['Every','Some','Any']),
- G_R('There’s ___ in the bathroom. I can hear the shower.','someone',['anyone','everyone','someone']),
+ G_R('___ dog has got four legs. (all dogs)','Every',['Every','Some','Any'],null,null,['each']),
+ G_R('There’s ___ in the bathroom. I can hear the shower, but I don’t know who it is. (a person)','someone',['anyone','everyone','someone'],null,null,['somebody']),
  G_R('This bag is empty. There’s ___ in it.','nothing',['something','nothing','no-one'],'This bag is empty. There’s _____ in it. (One word!) Type it.'),
- G_R('Look! There’s snow ___ .','everywhere',['everywhere','somewhere','anywhere']),
+ G_R('Look! There’s snow ___ : on the roofs, on the cars and on the trees! (every place)','everywhere',['everywhere','somewhere','anywhere']),
  G_R('Is there ___ in your pocket?','anything',['anything','anywhere','everywhere'],'I checked my pocket. There isn’t _____ in it. Type the missing word.'),
- G_R('There are no people. ___ is there.','Nobody',['Nobody','Somebody','Anybody'],'There are no people. _____ is there. (One word!) Type it.','Nobody'),
- G_R('There is no shade ___ .','anywhere',['anywhere','somewhere','nowhere']),
- G_R('It’s night. ___ is in bed.','Everyone',['Everyone','Anyone','No-one']),
- G_R('The thief isn’t ___ . Father can’t find him.','anywhere',['anywhere','everywhere','nowhere']),
+ G_R('There are no people. ___ is there. (no person)','Nobody',['Nobody','Somebody','Anybody'],'There are no people. _____ is there. (no person, one word!) Type it.','Nobody',['no one','no-one']),
+ G_R('It’s so sunny! There is no shade ___ . (not in any place)','anywhere',['anywhere','somewhere','nowhere']),
+ G_R('It’s night. ___ is in bed: Mom, Dad, my sister and me. (all the people)','Everyone',['Everyone','Anyone','No-one'],null,null,['everybody']),
+ G_R('The thief isn’t ___ . Father looked in every room and can’t find him. (not in any place)','anywhere',['anywhere','everywhere','nowhere']),
  {s:'Grammar',k:'choice',q:'Everybody ___ hungry.',a:'is',o:['is','are','am'],hint:'Every- words always take a singular verb.',
    hard:{k:'type',q:'Everything _____ quiet. (is or are?) Type it.',a:'is',say:'is'}},
  {s:'Grammar',k:'match',q:'Match the opposites.',pairs:[['everyone','no-one'],['everywhere','nowhere'],['everything','nothing']],
@@ -7681,7 +7681,7 @@ function bankQ(key) {
     return { ...base, kind: `${topic} · Write it`, t: 'jtype', kw: keyWords(v.a), a: v.a, q: base.q + '<span class="w-ex">Answer in a full sentence.</span>' };
   if (v.k === 'choice') return { ...base, o: shuffle(v.o.slice()), a: v.a };
   if (v.k === 'tf') return { ...base, o: ['True', 'False'], a: v.a };
-  if (v.k === 'type' || v.k === 'num' || v.k === 'tiles') return { ...base, t: 'type', a: v.a, alts: [v.a, String(v.a).replace(/’/g, "'")] };
+  if (v.k === 'type' || v.k === 'num' || v.k === 'tiles') return { ...base, t: 'type', a: v.a, alts: [v.a, String(v.a).replace(/’/g, "'"), ...(v.alts || [])] };
   return { ...base, t: 'gq', v };
 }
 
@@ -9876,7 +9876,7 @@ const MOCK = (() => {
         { title: 'B. Choose THREE of these words and write your own sentence with each one.', bank: take(SENT_WORDS, 5), items: [0, 1, 2].map(() => ({ t: 'own', pts: 2, q: '' })) },
         { title: 'C. Transmissions from Earth! Look at each photo and write the missing word.', items: pics }] },
       { name: 'Part C: Grammar (40%)', secs: [
-        { title: 'Part 1: some / any / no / every… Write the missing word.', items: gramWords.map(it => { const hq = it.hard && it.hard.k === 'type' && it.hard.a === it.a ? String(it.hard.q).replace(/\s*Type (the missing word|it)( as one word)?\.\s*$/, '').replace(/_{4,}/, '___') : it.q; return { t: 'word', pts: 1, q: hq, a: it.a }; }) },
+        { title: 'Part 1: some / any / no / every… Write the missing word.', items: gramWords.map(it => { const hq = it.hard && it.hard.k === 'type' && it.hard.a === it.a ? String(it.hard.q).replace(/\s*Type (the missing word|it)( as one word)?\.\s*$/, '').replace(/_{4,}/, '___') : it.q; return { t: 'word', pts: 1, q: hq, a: it.a, alts: (it.hard && it.hard.alts) || [] }; }) },
         { title: 'Part 2: Whose…? Write the question and the answer.', example: '(cat / Mia) → Whose cat is this? It’s Mia’s cat.', items: whose },
         { title: 'Part 3: Possessive adjectives and pronouns. Write the correct word for the person in brackets.', items: poss },
         { title: 'Part 4: Imperatives. What kind of imperative is it? Choose order, warning, advice, instructions or offer.', items: imp },

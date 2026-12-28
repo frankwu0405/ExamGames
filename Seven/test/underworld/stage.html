@@ -1023,7 +1023,7 @@ GM.css = `#qo.k-gap,#qo.k-fix,#qo.k-build{display:block!important;grid-template-
 /* ---------- grammar, part 1: Units 6–8 and Revision 1 (some/any/no/every, possessive case, possessive forms, a/an/the).
    Extra items aim at the mistakes corrected in red in his book: "and" for "any", "There are not blankets", "his/your sister",
    "her/our hair", "it's/its", "thies/their", "the girls' school", "the butcher's", "nobody/nothing" as one word. ---------- */
-const G_R=(q,a,o,hq,ha)=>({s:'Grammar',k:'choice',q,a,o,hard:{k:'type',q:hq||q.replace('___','_____')+' Type the missing word.',a:ha||a,say:ha||a}});
+const G_R=(q,a,o,hq,ha,alts)=>({s:'Grammar',k:'choice',q,a,o,hard:{k:'type',q:hq||q.replace('___','_____')+' Type the missing word.',a:ha||a,say:ha||a,alts}});
 const BANK_GRAMMAR=[
  /* Unit 6: some / any / no */
  G_R('There is ___ wine in the bottle. It is half full.','some',['some','any','a']),
@@ -1042,15 +1042,15 @@ const BANK_GRAMMAR=[
  {s:'Grammar',k:'tf',q:'We use “some” in “not” sentences, like “There isn’t some water in the vase.”',a:'False',hint:'Not sentences use “any”: There isn’t any water.',
    hard:{k:'choice',q:'Pick the right sentence.',a:'There isn’t any water in the vase.',o:['There isn’t some water in the vase.','There isn’t any water in the vase.','There isn’t no water in the vase.']}},
  /* Unit 6: every and the compounds */
- G_R('___ dog has got four legs.','Every',['Every','Some','Any']),
- G_R('There’s ___ in the bathroom. I can hear the shower.','someone',['anyone','everyone','someone']),
+ G_R('___ dog has got four legs. (all dogs)','Every',['Every','Some','Any'],null,null,['each']),
+ G_R('There’s ___ in the bathroom. I can hear the shower, but I don’t know who it is. (a person)','someone',['anyone','everyone','someone'],null,null,['somebody']),
  G_R('This bag is empty. There’s ___ in it.','nothing',['something','nothing','no-one'],'This bag is empty. There’s _____ in it. (One word!) Type it.'),
- G_R('Look! There’s snow ___ .','everywhere',['everywhere','somewhere','anywhere']),
+ G_R('Look! There’s snow ___ : on the roofs, on the cars and on the trees! (every place)','everywhere',['everywhere','somewhere','anywhere']),
  G_R('Is there ___ in your pocket?','anything',['anything','anywhere','everywhere'],'I checked my pocket. There isn’t _____ in it. Type the missing word.'),
- G_R('There are no people. ___ is there.','Nobody',['Nobody','Somebody','Anybody'],'There are no people. _____ is there. (One word!) Type it.','Nobody'),
- G_R('There is no shade ___ .','anywhere',['anywhere','somewhere','nowhere']),
- G_R('It’s night. ___ is in bed.','Everyone',['Everyone','Anyone','No-one']),
- G_R('The thief isn’t ___ . Father can’t find him.','anywhere',['anywhere','everywhere','nowhere']),
+ G_R('There are no people. ___ is there. (no person)','Nobody',['Nobody','Somebody','Anybody'],'There are no people. _____ is there. (no person, one word!) Type it.','Nobody',['no one','no-one']),
+ G_R('It’s so sunny! There is no shade ___ . (not in any place)','anywhere',['anywhere','somewhere','nowhere']),
+ G_R('It’s night. ___ is in bed: Mom, Dad, my sister and me. (all the people)','Everyone',['Everyone','Anyone','No-one'],null,null,['everybody']),
+ G_R('The thief isn’t ___ . Father looked in every room and can’t find him. (not in any place)','anywhere',['anywhere','everywhere','nowhere']),
  {s:'Grammar',k:'choice',q:'Everybody ___ hungry.',a:'is',o:['is','are','am'],hint:'Every- words always take a singular verb.',
    hard:{k:'type',q:'Everything _____ quiet. (is or are?) Type it.',a:'is',say:'is'}},
  {s:'Grammar',k:'match',q:'Match the opposites.',pairs:[['everyone','no-one'],['everywhere','nowhere'],['everything','nothing']],
@@ -1518,7 +1518,7 @@ function ask(m,mini){const it=pickQ(mini),qp=$('qp'),box=$('qo'),qm=$('qm');let 
       shuf([...w,...extra]).forEach(ch=>{const b=B(ch);b.onclick=()=>{got.push(b);b.disabled=true;draw();if(got.length===w.length)end(got.map(x=>x.textContent).join('')===w,sl);};row.appendChild(b);});
       const u=B('Undo','undo');u.onclick=()=>{const l=got.pop();if(l)l.disabled=false;draw();};row.appendChild(u);}
     else if(v.k==='type'){const inp=document.createElement('input');inp.className='typein';inp.autocomplete='off';inp.setAttribute('autocapitalize','off');inp.spellcheck=false;inp.setAttribute('aria-label','Type your answer');
-      const g=B('Slash!','go');const go=()=>{const t=inp.value.trim().toLowerCase();if(!t)return;end(GM.norm(t)===GM.norm(v.a)||(v.a==='apologize'&&t==='apologise'),inp);};g.onclick=go;inp.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')go();};
+      const g=B('Slash!','go');const go=()=>{const t=inp.value.trim().toLowerCase();if(!t)return;end(GM.norm(t)===GM.norm(v.a)||(v.alts||[]).some(x=>GM.norm(t)===GM.norm(x))||(v.a==='apologize'&&t==='apologise'),inp);};g.onclick=go;inp.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')go();};
       box.append(inp,g);setTimeout(()=>inp.focus(),50);qm.textContent=`${v.a.length} letters. ${qm.textContent}`;}
     else if(v.k==='gap'||v.k==='fix'||v.k==='build'){GM.ui(v,box,(ok,e)=>end(ok,e));if(v.why)qm.dataset.why=v.why;}
     else if(v.k==='order'){const list=document.createElement('div');list.className='olist';v.a.forEach((_,i)=>{const s=document.createElement('div');s.textContent=(i+1)+'.';list.appendChild(s);});box.appendChild(list);
