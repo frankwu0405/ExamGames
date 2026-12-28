@@ -756,7 +756,8 @@ export function initTown(el, opts) {
   clock = new THREE.Clock(); loop();
 }
 // panning can't wander off into the empty sky: the point the camera looks at stays over the town and its islands
-function keepInView() { const c = controls.target, p = camera.position; let dx = 0, dz = 0;
+// T.camFree: a view away from the town (the Lighthouse rooms float high above the sea) is never pulled back to the town box
+function keepInView() { if (T.camFree) return; const c = controls.target, p = camera.position; let dx = 0, dz = 0;
   if (c.x < -100) dx = -100 - c.x; else if (c.x > 112) dx = 112 - c.x; if (c.z < -78) dz = -78 - c.z; else if (c.z > 30) dz = 30 - c.z;
   if (dx || dz) { c.x += dx; c.z += dz; p.x += dx; p.z += dz; }
   if (c.y < -1 || c.y > 8) { const y = Math.min(8, Math.max(-1, c.y)), d = y - c.y; c.y = y; p.y += d; } }

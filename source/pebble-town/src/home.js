@@ -433,12 +433,12 @@ export async function enter() {
   if (inHome || hooks.busy()) return; const P = T.places.storm; if (!P || P.disp < 0.9) { pip('Fix the Lighthouse first, then it can be your home!', { hold: 3000 }); return; }
   await WALK.setOn(false); sfx('whoosh'); wire(); const c = T.controls;
   saved = { pos: T.camera.position.clone(), tgt: c.target.clone(), min: c.minDistance, max: c.maxDistance, pmin: c.minPolarAngle, pmax: c.maxPolarAngle };
-  await fade(() => { inHome = true; if (!SH) buildHouse(); refreshLocks(); keyBoardKeys(); lampState(); labelsVisible(false); setTapBlock(true); document.body.classList.add('home-in'); c.enabled = true; c.enablePan = false; c.zoomToCursor = false; c.minDistance = 10; c.maxDistance = 96; c.minPolarAngle = 0.55; c.maxPolarAngle = 1.45; overview = false; focus = floorOf(av.y); applyVis(); focusCam(true); ui.refresh(); });
+  await fade(() => { inHome = true; T.camFree = true; if (!SH) buildHouse(); refreshLocks(); keyBoardKeys(); lampState(); labelsVisible(false); setTapBlock(true); document.body.classList.add('home-in'); c.enabled = true; c.enablePan = false; c.zoomToCursor = false; c.minDistance = 10; c.maxDistance = 96; c.minPolarAngle = 0.55; c.maxPolarAngle = 1.45; overview = false; focus = floorOf(av.y); applyVis(); focusCam(true); ui.refresh(); });
   if (!S.story.homeIntro2) { S.story.homeIntro2 = 1; save(); pip('Welcome home! Drag the empty space to turn the house. Tap the floor to walk, and tap the stairs to climb!', { hold: 6500 }); }
 }
 export async function leave() {
   if (!inHome) return; if (lookoutOn) await downFromLookout(); select(null); sfx('whoosh'); const c = T.controls;
-  await fade(() => { inHome = false; labelsVisible(true); setTapBlock(false); document.body.classList.remove('home-in'); c.minDistance = saved.min; c.maxDistance = saved.max; c.minPolarAngle = saved.pmin; c.maxPolarAngle = saved.pmax; c.enablePan = true; c.zoomToCursor = true;
+  await fade(() => { inHome = false; T.camFree = false; labelsVisible(true); setTapBlock(false); document.body.classList.remove('home-in'); c.minDistance = saved.min; c.maxDistance = saved.max; c.minPolarAngle = saved.pmin; c.maxPolarAngle = saved.pmax; c.enablePan = true; c.zoomToCursor = true;
     WALK.placeAt(T.HOME.x, T.HOME.z); const d = new THREE.Vector3(T.HOME.x, T.Y0 + 1.5, T.HOME.z - 2); c.target.copy(d); T.camera.position.copy(d).add(new THREE.Vector3(0, 8, 14)); c.update(); });
 }
 export function rebuildAvatar() { if (SH) buildAvatar(); }
