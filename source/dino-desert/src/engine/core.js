@@ -7,7 +7,8 @@ export const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 export const lerp = (a, b, k) => a + (b - a) * k, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export const ease = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2, eOut = x => 1 - Math.pow(1 - x, 3), eIn = x => x * x * x;
 export const wrapA = a => Math.atan2(Math.sin(a), Math.cos(a)), angLerp = (a, b, k) => a + wrapA(b - a) * k;
-export const h = (tag, attrs = {}, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(attrs)) { if (v == null || v === false) continue; if (k === 'class') e.className = v; else if (k === 'html') e.innerHTML = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else e.setAttribute(k, v); } kids.flat().forEach(c => c != null && c !== false && e.append(c.nodeType ? c : document.createTextNode(c))); return e; };
+import { h, card } from './ui.js';
+export { h, card };
 export const Q = new URLSearchParams(location.search);
 
 // ---------------- renderer, camera, light
@@ -73,10 +74,6 @@ export const hush = () => { sayEl.className = 'say'; };
 export const ban = (t, sub, ms = 1300) => { banner.innerHTML = ''; banner.append(t); if (sub) banner.append(h('small', {}, sub)); banner.animate([{ opacity: 0, transform: 'translate(-50%,-50%) scale(1.5)' }, { opacity: 1, transform: 'translate(-50%,-50%) scale(1)', offset: .15 }, { opacity: 1, offset: .75 }, { opacity: 0, transform: 'translate(-50%,-60%) scale(.96)' }], { duration: ms, easing: 'ease-out' }); };
 export const flash = (s = 1) => flashEl.animate([{ opacity: .9 * s }, { opacity: 0 }], { duration: 420, easing: 'ease-out' });
 // a story card over the scene; resolves when the button is pressed
-export function card({ kick, title, text, go = 'Go!', extra } = {}) {
-  return new Promise(res => { const c = h('div', { class: 'start' }, h('div', { class: 'card' }, kick && h('div', { class: 'kick' }, kick), h('h1', {}, title), text && h('p', {}, text), extra,
-    h('button', { class: 'go', onclick: () => { c.remove(); res(); } }, go))); document.body.append(c); });
-}
 // fade the whole screen to dark and back, running fn while it is dark
 const fadeEl = h('div', { class: 'fade' }); document.body.append(fadeEl);
 export async function fade(fn, ms = 450) { fadeEl.classList.add('on'); await new Promise(r => setTimeout(r, ms)); await fn(); await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); fadeEl.classList.remove('on'); }

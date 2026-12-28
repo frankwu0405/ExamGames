@@ -112,17 +112,14 @@ export function showMap(sv, { onRide, onLanding, onChange, onExam, onSave }) {
   function toast(t) { toastEl.textContent = t; toastEl.classList.remove('on'); void toastEl.offsetWidth; toastEl.classList.add('on'); }
   let cur = Math.max(0, st.map(s => s.open && !s.boss).lastIndexOf(true));
   function pick(i) {
-    const s = st[i]; if (!s.open) { sound('wrong'); toast(i === 0 ? 'Win the fight at the landing first.' : `Beat ${LAYERS[i - 1].boss} to break the gate.`); return; }
+    const s = st[i]; if (!s.open) return;
     cur = i; sound('pop'); draw();
   }
   function draw() {
     panel.innerHTML = '';
-    if (!sv.landing) { panel.append(h('div', { class: 'mp-txt' }, h('b', {}, 'The landing'), h('span', {}, 'A raider guards the sand in front of the King’s outer wall.')), h('button', { class: 'go', onclick: () => { sound('start'); onLanding && onLanding(); } }, 'Ride to the landing')); return; }
     const L = LAYERS[cur], s = st[cur], pips = h('span', { class: 'pips big' }); for (let k = 0; k < L.strays.need; k++) pips.append(h('i', { class: k < s.beaten ? '' : 'off' }));
     panel.append(h('div', { class: 'mp-txt' }, h('b', {}, `${L.n}. ${L.name}`),
-      s.boss ? h('span', {}, `${L.boss} is beaten. Ride in to patrol: more guards, more practice.`) : s.fortOpen ? h('span', {}, `${L.boss}’s drawbridge is down. Ride to the fort!`)
-        : h('span', {}, `Guards beaten ${s.beaten} / ${L.strays.need} `, pips),
-      s.boss || s.fortOpen ? null : h('span', { class: 'small' }, `Beat ${L.strays.need} of the King’s guards to open ${L.boss}’s fort.`)),
+      s.boss ? h('span', {}, `${L.boss} is beaten. Ride in to patrol: more guards, more practice.`) : h('span', {}, `${L.boss}’s drawbridge is down. Ride to the fort, or fight guards on the way.`)),
     h('button', { class: 'go', onclick: () => { sound('start'); onRide && onRide(L); } }, s.boss && !(L.n === 4 && !sv.palace) ? 'Patrol!' : 'Ride in!'));
   }
   draw();
@@ -156,7 +153,7 @@ function grownups(sv, onChange, onSave) {
     hold.onpointerdown = () => { t0 = performance.now(); iv = setInterval(() => { const k = (performance.now() - t0) / 1500; fill.style.width = Math.min(100, k * 100) + '%'; if (k >= 1) { stop(); show(); } }, 30); };
     hold.onpointerup = hold.onpointerleave = stop; hold.oncontextmenu = e => e.preventDefault();
     function show() { panel.innerHTML = ''; const row = (txt, key) => h('label', { class: 'gsw' }, h('input', { type: 'checkbox', ...(sv[key] ? { checked: '' } : {}), onchange: e => { sv[key] = e.target.checked; onChange && onChange(); } }), txt);
-      panel.append(h('div', { class: 'kick' }, 'Grown-ups'), h('h1', {}, 'Settings'), row('Open every layer (skip the dates)', 'openAll'), row('Hard questions everywhere', 'hard'),
+      panel.append(h('div', { class: 'kick' }, 'Grown-ups'), h('h1', {}, 'Settings'), row('Hard questions everywhere', 'hard'),
         h('p', { class: 'small' }, 'Layers open one after another. When the finals dates are set, they will also open by date.'), missed(sv), examGrownups(sv, onSave || (() => { })), h('button', { class: 'go', onclick: () => { ov.remove(); onChange && onChange(); } }, 'Done')); }
   }; return b;
 }

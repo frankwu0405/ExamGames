@@ -320,7 +320,7 @@ function keepIn(p, pad) {
 }
 function target() {
   const st = layerState(sv, L);
-  if (st.beaten < L.strays.need) { let best = null, bd = 1e9; for (const s of alive()) { const d = s.d.root.position.distanceTo(me.root.position); if (d < bd) { bd = d; best = s; } } return best ? best.d.root.position : null; }
+  if (false) { let best = null, bd = 1e9; for (const s of alive()) { const d = s.d.root.position.distanceTo(me.root.position); if (d < bd) { bd = d; best = s; } } return best ? best.d.root.position : null; }
   if (st.boss && !(L.n === 4 && !sv.palace)) { let best = null, bd = 1e9; for (const s of alive()) { const d = s.d.root.position.distanceTo(me.root.position); if (d < bd) { bd = d; best = s; } } return best ? best.d.root.position : null; }
   return gateP;
 }
@@ -418,9 +418,9 @@ async function strayFight(s) {
   ban(pat ? 'PATROL!' : b <= need ? 'GUARD BEATEN!' : 'WON!', pat ? `${patrolN} beaten today` : b <= need ? `${b} of ${need}` : '', 1500); sound('start'); setMood(me, 'happy', 3);
   setTimeout(() => { const y0 = d.root.position.y; tween(2, k => { d.root.position.y = y0 - k * 4; }).then(() => { world.remove(d.root); world.remove(s.alert); s.st = 'gone'; }); }, 2500);
   await wait(1.4, true);
-  if (b === need) await bridgeDown();
+  if (false) await bridgeDown(); // the drawbridges are down from the start (Frank, 28 Dec)
   else if (pat) say(tops ? 'Tops' : 'Dash', ['Good patrol!', 'The valley is safer now.', 'Another one? Let\'s go!'][patrolN % 3], 2400);
-  else if (b < need) say(tops ? 'Tops' : 'Dash', b === need - 1 ? `One more guard, and ${L.boss} has to open up!` : ['Good bite, Dash!', 'That\'s another one!', 'They\'re running scared!'][b % 3], 2600);
+  else if (b < need) say(tops ? 'Tops' : 'Dash', ['Good bite, Dash!', 'That\'s another one!', 'They\'re running scared!'][b % 3], 2600);
   mode = 'ride'; foe = null; setControls(true); hud.classList.remove('hidden'); busy = false; spawnT = 3; calmT = 5;
 }
 async function tired(s) {
@@ -675,7 +675,7 @@ export async function runLayer(layer, save, o = {}) {
   spawnStray(true, false); spawnStray(false, false);
   updHud(); const st = ensureLayer(sv, L.n), first = !st.seen; st.seen = true; keepNow();
   if (layerState(sv, L).boss && !(L.n === 4 && !sv.palace)) await card({ kick: 'Patrol', title: L.name, text: `${L.boss} is beaten, but the King sent more guards. Beat as many as you like. Each one asks 3 questions, from everything you have learned.`, go: 'Patrol!' });
-  else if (first) await card({ kick: 'Layer ' + L.n, title: L.name, text: `The King's guards roam the ${L.short}. Beat ${L.strays.need} of them and ${L.boss} has to lower his drawbridge. Tops' arrow shows the way. The oasis is your rest stop and the way home.`, go: 'Ride!' });
+  else if (first) await card({ kick: 'Layer ' + L.n, title: L.name, text: `The King's guards roam the ${L.short}, and ${L.boss}'s drawbridge is down. Ride to the fort whenever you like, and fight guards on the way for practice. Tops' arrow shows the way. The oasis is your rest stop and the way home.`, go: 'Ride!' });
   sound('start'); S.shot = null; mode = 'ride'; setControls(true); hud.classList.remove('hidden'); if (!AUTO) hint.classList.remove('hidden');
-  say(tops ? 'Tops' : 'Dash', first ? 'Guards ahead! They\'ll come to us. Follow my arrow!' : `Back in the ${L.short}. Follow my arrow!`, 3400);
+  say(tops ? 'Tops' : 'Dash', first ? `The fort is open! Follow my arrow to ${L.boss}.` : `Back in the ${L.short}. Follow my arrow!`, 3400);
 }

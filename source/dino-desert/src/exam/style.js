@@ -96,4 +96,14 @@ export const CSS = `
 .ex-scrollpics { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 12px; } .ex-scrollpics figure { margin: 0; width: 150px; } .ex-scrollpics figcaption { font-size: 14px; line-height: 1.3; margin-top: 4px; }
 .ex-scrolllines { font-size: 19px; line-height: 1.5; padding-left: 22px; margin: 0 0 16px; } .ex-scrolllines li { margin-bottom: 6px; }
 .ex-check { max-width: 760px; margin: 0 auto; }
+
+/* the same buttons and cards as the desert page, so the exam also looks right on the valley page (Frank, 28 Dec) */
+.exam, .dkx { --ink: #2b1d12; --paper: #fff7e6; --display: 'Lilita One', 'Arial Rounded MT Bold', sans-serif; --body: 'Andika', system-ui, sans-serif; font-family: var(--body); color: var(--ink); }
+.exam .mbtn { font: 400 18px var(--display); padding: 8px 14px; border: 3px solid var(--ink); border-radius: 12px; background: var(--paper); color: var(--ink); text-decoration: none; cursor: pointer; box-shadow: 0 4px 0 var(--ink); }
+.exam .go, .dkx .go { font: 400 26px var(--display); padding: 14px 30px; border: 4px solid var(--ink); border-radius: 18px; background: #ffb64a; color: var(--ink); box-shadow: 0 6px 0 var(--ink); cursor: pointer; }
+.exam .go:active, .dkx .go:active { transform: translateY(4px); box-shadow: 0 2px 0 var(--ink); } .exam .go.ghost, .dkx .go.ghost { background: var(--paper); margin-right: 10px; }
+.dkx.start { position: fixed; inset: 0; display: grid; place-items: center; background: radial-gradient(ellipse at 50% 40%, rgba(255,214,150,.2), rgba(43,29,18,.82)); z-index: 9200; }
+.dkx .card { background: var(--paper); border: 4px solid var(--ink); border-radius: 26px; padding: 22px 26px 24px; width: min(520px, 92vw); text-align: center; box-shadow: 0 10px 0 rgba(43,29,18,.9); transform: rotate(-1deg); }
+.dkx .card h1 { font: 400 42px var(--display); margin: 0; line-height: 1; } .dkx .card p { font-size: 18px; margin: 10px 0 18px; } .dkx .card .kick { font: 400 14px var(--display); letter-spacing: .18em; color: #b3562a; text-transform: uppercase; }
+body.dk-exam-on .exam { z-index: 9100; } .exam .go.small, .dkx .go.small { font-size: 22px; padding: 10px 20px; }
 `;

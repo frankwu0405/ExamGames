@@ -28,8 +28,9 @@ export const LANDING = { x: -R[5] + 22, z: 34 };
 // progress in a layer, from the desert save
 export function layerState(sv, L) {
   const s = (sv.layers && sv.layers[L.n]) || {};
-  const prev = L.n === 1 ? !!sv.landing : !!((sv.layers || {})[L.n - 1] || {}).boss;
-  return { open: !!sv.openAll || prev, beaten: s.beaten || 0, boss: !!s.boss, fortOpen: (s.beaten || 0) >= L.strays.need, fog: s.fog || [], cages: s.cages || [] };
+  // Frank, 28 Dec: no unlock steps. Every layer is open from the start and every fort's drawbridge is down; the guards are still
+  // there to fight for practice, and each boss still has to be beaten to free his friend (the King's Palace follows Grumble).
+  return { open: true, beaten: s.beaten || 0, boss: !!s.boss, fortOpen: true, fog: s.fog || [], cages: s.cages || [] };
 }
 export function ensureLayer(sv, n) { sv.layers = sv.layers || {}; return sv.layers[n] || (sv.layers[n] = { beaten: 0, boss: false, fog: [], cages: [] }); }
 // lift the fog around a spot (the slice you're in and the ones beside it)

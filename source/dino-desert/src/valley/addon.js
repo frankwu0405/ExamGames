@@ -7,6 +7,8 @@
 import { Group, Mesh, InstancedMesh, PlaneGeometry, BoxGeometry, DodecahedronGeometry, CylinderGeometry, ConeGeometry, RingGeometry, CircleGeometry, SphereGeometry, TorusGeometry,
   MeshLambertMaterial, MeshBasicMaterial, Sprite, SpriteMaterial, CanvasTexture, Color, Vector3, Object3D, DoubleSide, SRGBColorSpace, RepeatWrapping, Float32BufferAttribute } from 'three';
 
+import { openExam } from '../exam/exam.js';
+import { setPicBase } from '../exam/pics.js';
 const TEST = typeof __TEST__ !== 'undefined' && __TEST__;
 const DESERT_URL = 'desert/';
 const EXIT = { x: -39.5, z: -34.8 }; // the island's edge where the tracks go over (north-west rim of the main island)
@@ -215,6 +217,8 @@ const CSS = `body.dk-shut .plabel{filter:grayscale(1);opacity:.62}body.dk-shut .
 .desert-card h2{font-family:'Lilita One',system-ui,sans-serif;font-weight:400;font-size:30px;margin:6px 0 8px;color:#9b1d17}
 .desert-card p{font-size:17px;line-height:1.45;margin:0 0 16px}
 .desert-go{position:fixed;z-index:60;transform:translate(-50%,-120%);white-space:nowrap;font:700 15px Andika,system-ui,sans-serif;padding:9px 14px;border-radius:999px;border:3px solid #2d2416;background:#ffd27a;color:#2d2416;box-shadow:0 4px 0 #2d2416;cursor:pointer;display:none}
+.dk-exam-btn{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:60;display:none;font:400 21px 'Lilita One',system-ui,sans-serif;padding:9px 20px;border-radius:16px;border:3px solid #2b1d12;background:#fff3d6;color:#2b1d12;box-shadow:0 5px 0 #2b1d12;cursor:pointer}
+.dk-exam-btn.on{display:block}.dk-exam-btn:active{transform:translate(-50%,3px);box-shadow:0 2px 0 #2b1d12}
 .desert-go.on{display:block;animation:dgo 1.6s ease-in-out infinite}@keyframes dgo{50%{transform:translate(-50%,-135%)}}
 body.cinema-on .desert-go,body.no-labels-story .desert-go{display:none!important}
 .desert-dlg.king{background:#2a1a10;border-color:#120a05;box-shadow:0 7px 0 #120a05,0 0 40px rgba(180,60,20,.45);color:#fbe9d2}
@@ -382,10 +386,21 @@ function buildDust() { // big soft clouds of sand far off toward the King's land
   const refreshDinos = () => { try { app.refreshValley(); } catch { realSet(homeList(lastList)); } };
 
   let leaving = false, raiding = false, busy = false, tremble = false;
-  const stationsShut = () => raiding || raidDone();
+  const stationsShut = () => raiding; // the stations stay open after the raid: no unlock steps (Frank, 28 Dec)
   // the "step onto the sand" button over the exit spot
   const go = el('button', { class: 'desert-go', onclick: () => (metDash() && !hasSaddle() ? findSaddle : rideOff)() }, '🏜️ Step onto the sand');
   document.body.append(go);
+  // Old Quill's mock exam, right here on the main island (Frank, 28 Dec: "make it easily accessible in the main game").
+  // It uses the same records as the desert's tent (S().desert.exam), and the shared exam record at the top of the save.
+  setPicBase('desert/pics/');
+  let examOn = false;
+  const openQuill = () => { if (examOn) return; examOn = true; skipAll = false;
+    const j = S(), d = j.desert = j.desert || {};
+    if (!Object.getOwnPropertyDescriptor(d, 'mockLog')) Object.defineProperty(d, 'mockLog', { get: () => j.mockLog, set: v => { j.mockLog = v; }, enumerable: false, configurable: true });
+    try { V.lockControls(true); } catch { } document.body.classList.add('dk-exam-on');
+    openExam(d, () => app.save(), { who: j.name || 'Lemon', valley: true, onClose: () => { examOn = false; document.body.classList.remove('dk-exam-on'); try { V.lockControls(false); } catch { } app.save(); } }); };
+  const examBtn = el('button', { class: 'dk-exam-btn', onclick: () => openQuill() }, '📜 Mock exam');
+  document.body.append(examBtn);
   const hudShown = () => { const h = document.getElementById('hud'); return h && !h.classList.contains('hidden'); };
   let t0 = performance.now();
   (function tick() {
@@ -402,6 +417,7 @@ function buildDust() { // big soft clouds of sand far off toward the King's land
       if (d > 40) { dr.sp.position.set(tx, groundY(tx, tz), tz); }
       if (d > 1.6) steer(dr, tx, tz, d > 9 ? 4.5 : 2.4); else { dr.tx = dr.sp.position.x; dr.tz = dr.sp.position.z; dr.pause = .5; } }
     document.body.classList.toggle('dk-shut', stationsShut());
+    examBtn.classList.toggle('on', hudShown() && !examOn && !busy && !leaving && !raiding && !document.body.classList.contains('cinema-on'));
     if (dr) dr.sp.rotation.z = tremble ? Math.sin(t * 38) * .05 : 0;
     shed.userData.ring.visible = metDash() && !hasSaddle(); exit.userData.ring.visible = !metDash() || hasSaddle();
     if (shed.userData.ring.visible) { const k = .5 + .5 * Math.sin(t * 3); shed.userData.ring.scale.setScalar(1 + k * .15); shed.userData.ring.material.opacity = .5 + k * .4; }

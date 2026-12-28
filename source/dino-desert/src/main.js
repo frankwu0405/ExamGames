@@ -74,6 +74,6 @@ async function ride(L) { hideMap(); leaveFight(); await runLayer(L, sv, { save: 
   if (NOGL) return toMap();
   if (Q.has('landing')) return landing();
   if (Q.get('layer')) { const L = LAYERS[+Q.get('layer') - 1]; if (L) return ride(L); }
-  if (!sv.landing && !Q.has('map')) return landing();
+  // the landing fight is on the map for whenever Lemon wants it; nothing has to be won first (Frank, 28 Dec)
   toMap();
 })();

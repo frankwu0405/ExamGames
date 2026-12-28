@@ -5,7 +5,7 @@
 // Grade 4 papers Frank sent, until Lemon's own maths and science pages come. Papers in progress are saved; the last 20 marked
 // papers (score, sections, what was missed, the writing) are kept for the grown-ups' settings, where the computer's estimates
 // for the writing and the own sentences can be changed.
-import { h, card } from '../engine/core.js';
+import { h, card } from '../engine/ui.js';
 import { sound } from '../engine/sound.js';
 import { englishPaper } from './en.js';
 import { sciencePaper } from './sci.js';
@@ -40,23 +40,27 @@ const addStyle = () => { if (styled) return; styled = true; document.head.append
 const speak = t => { try { if (!window.speechSynthesis) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.rate = .75; u.lang = 'en-US'; speechSynthesis.speak(u); } catch { } };
 
 let root = null, ctx = null;
+const tentBack = () => ctx && ctx.valley ? '← Old Quill\u2019s papers' : '← Old Quill\u2019s tent';
 const close = () => { if (root) root.remove(); root = null; try { speechSynthesis.cancel(); } catch { } };
 
 // ---------------------------------------------------------------- the tent
-export async function openExam(sv, keep, { onClose, who = 'Lemon', direct } = {}) {
-  addStyle(); const E = st(sv); ctx = { sv, keep, onClose, who }; backfill(sv, keep);
+export async function openExam(sv, keep, { onClose, who = 'Lemon', direct, valley } = {}) {
+  addStyle(); const E = st(sv); ctx = { sv, keep, onClose, who, valley }; backfill(sv, keep);
   if (!E.met) { E.met = 1; keep();
-    await card({ kick: 'The sand flats', title: 'Old Quill\u2019s tent',
+    if (valley) await card({ kick: 'A visitor on the island', title: 'Old Quill',
+      text: `An old Protoceratops walks up the path with a bag of scrolls, ink on her beak. \u201cI was the Desert King\u2019s scribe. I wrote the Royal Exam for every rider in the kingdom, but the King tore up my scrolls. So I came here.\u201d She holds out a quill. \u201cEvery paper I write is new, just like your real exam at school, and I mark it out of 100. Show the King what a thinking rider can do, ${who}.\u201d`,
+      go: 'Let\u2019s start' });
+    else await card({ kick: 'The sand flats', title: 'Old Quill\u2019s tent',
       text: `An old Protoceratops peeks out of a tent, ink on her beak. \u201cI was the King\u2019s scribe. I wrote the Royal Exam for every rider in the kingdom. The King tore up my scrolls. He says riders only need to fight.\u201d She holds out a quill. \u201cEvery paper I write is new, just like your real exam at school, and I mark it out of 100. Show the King what a thinking rider can do, ${who}.\u201d`,
       go: 'Into the tent' }); }
   const P = direct && PAPERS.find(p => p.id === direct); if (P) return start(P);
   front();
 }
-function shell(...kids) { close(); root = h('div', { class: 'exam' }, ...kids); document.body.append(root); root.scrollTop = 0; return root; }
+function shell(...kids) { close(); root = h('div', { class: 'exam' }, ...kids); ['keydown', 'keyup', 'keypress'].forEach(t => root.addEventListener(t, e => e.stopPropagation())); document.body.append(root); root.scrollTop = 0; return root; }
 function front() {
   const E = st(ctx.sv);
   shell(h('div', { class: 'ex-tent' },
-    h('div', { class: 'ex-tenthead' }, h('button', { class: 'mbtn', onclick: () => { close(); ctx.onClose && ctx.onClose(); } }, '← Back to the map'), h('b', {}, 'Old Quill\u2019s tent')),
+    h('div', { class: 'ex-tenthead' }, h('button', { class: 'mbtn', onclick: () => { close(); ctx.onClose && ctx.onClose(); } }, ctx.valley ? '← Back to the valley' : '← Back to the map'), h('b', {}, ctx.valley ? 'Old Quill\u2019s mock exam' : 'Old Quill\u2019s tent')),
     h('div', { class: 'ex-quill' }, h('div', { class: 'ex-quillpic' }, '🦕📜'), h('p', {}, E.runs.length ? pickLine(E) : '\u201cPick a paper. Read every question slowly, and check your answers before you hand it in.\u201d')),
     h('div', { class: 'ex-cards' }, ...PAPERS.map(P => { const best = E.best[P.id], d = E.draft[P.id], seal = best != null && sealOf(best), runs = E.runs.filter(r => r.id === P.id);
       return h('div', { class: 'ex-card' }, h('div', { class: 'ex-card-ic' }, P.icon), h('b', {}, P.name),
@@ -116,7 +120,7 @@ function draw(paper, res) {
     sheet.append(sec);
   });
   if (!marked) sheet.append(h('div', { class: 'ex-end' }, h('div', { class: 'ex-bubble' }, 'Now go back and check ', h('u', {}, 'all'), ' your answers!'), h('button', { class: 'go', onclick: () => handIn(paper) }, '✋ Hand in my paper')));
-  const top = h('div', { class: 'ex-top' }, h('button', { class: 'mbtn', onclick: () => { ctx.keep(); front(); } }, marked ? '← Old Quill\u2019s tent' : '← Save and leave'),
+  const top = h('div', { class: 'ex-top' }, h('button', { class: 'mbtn', onclick: () => { ctx.keep(); front(); } }, marked ? tentBack() : '← Save and leave'),
     marked ? h('button', { class: 'mbtn', onclick: () => start(P) }, 'A new paper') : h('span', { class: 'ex-small' }, 'Your answers are saved as you go.'),
     marked ? null : h('button', { class: 'mbtn', onclick: () => { sound('pop'); ExamPrint.open(printModel(P, paper.secs, ctx.who)); } }, '🖨 Print this paper'));
   shell(top, res ? resultCard(res, P) : null, sheet);
@@ -145,7 +149,7 @@ function openScroll(id, back) {
   if (lines.length) page.append(h('ul', { class: 'ex-scrolllines' }, ...lines.map(t => h('li', {}, t))));
   if (S.passage) page.append(h('div', { class: 'ex-passage' }, h('p', {}, S.passage)));
   page.append(h('button', { class: 'go', onclick: () => { sound('start'); mendCheck(S, ret); } }, E.scrolls[id] ? 'Answer 3 questions again' : '🩹 Mend it: 3 questions'));
-  shell(h('div', { class: 'ex-top' }, h('button', { class: 'mbtn', onclick: ret }, back ? '← Back to my paper' : '← Old Quill\u2019s tent')), page);
+  shell(h('div', { class: 'ex-top' }, h('button', { class: 'mbtn', onclick: ret }, back ? '← Back to my paper' : tentBack())), page);
 }
 function mendCheck(S, ret) {
   const items = checkFor(S), E = st(ctx.sv);
@@ -271,7 +275,7 @@ function essayEl(s, v, put, res, r) {
 function handIn(paper) {
   const all = segsOf(paper), empty = all.filter(x => !has(paper.ans[x.id])).length;
   sound('pop');
-  const ov = h('div', { class: 'start', style: 'z-index:30' }, h('div', { class: 'card' }, h('div', { class: 'kick' }, 'Old Quill'), h('h1', {}, 'Did you check?'),
+  const ov = h('div', { class: 'start dkx', style: 'z-index:30' }, h('div', { class: 'card' }, h('div', { class: 'kick' }, 'Old Quill'), h('h1', {}, 'Did you check?'),
     h('p', {}, empty ? `${empty} question${empty > 1 ? 's are' : ' is'} still empty. Look again, or hand it in.` : 'Every question has an answer. Well done!'),
     h('button', { class: 'go ghost', onclick: () => ov.remove() }, 'Check again'), h('button', { class: 'go', onclick: () => { ov.remove(); mark(paper); } }, 'Hand it in')));
   document.body.append(ov);
