@@ -211,6 +211,8 @@ function buildHud() {
     h('div', { class: 'dock' },
       dockBtn('🚶', 'Walk', () => { if (busy || current) return; sfx('tap'); WALK.setOn(!WALK.isOn()); }, 'walk-btn'),
       // one button for today's work: a new resident's letter when there is one, otherwise the daily ticket
+      // one shortcut to test practice (Frank, Dec 28): the mock exam papers and the cheat sheets, from anywhere in town
+      dockBtn('📝', 'Test', openTestMenu, 'test-btn'),
       dockBtn('🎟', 'Today', () => WI.unreadLetters().length || !RAIL.isOpen() ? openMail() : openTicket(), 'mail-btn', h('b', { class: 'mail-count' }, '0')),
       dockBtn('📕', 'Oops', openOops, 'oops-btn', h('b', { class: 'oops-count' }, '0')),
       dockBtn('🛍', 'Shop', () => openShop(), 'shop-btn'),
@@ -506,6 +508,17 @@ function openLamp() { if (current || busy) return; if (HOME.keysHeld() < 4) { pi
 LR.TICKET.extra = ui => { const more = dueCount() - 4, box = h('div', { class: 'ticket-extra' });
   if (more > 0) box.append(h('button', { class: 'btn paper', onclick: () => mailRound(ui) }, `📬 More review cards (${more})`));
   const rr = rereadMenu(ui); if (rr) box.append(rr); return box.children.length ? box : null; };
+// the Test button: two big choices, the practice papers and the cheat sheets (the Study)
+function openTestMenu() {
+  if (busy || current) return; audioInit(); sfx('pop');
+  const go = fn => () => { ov.remove(); fn(); };
+  const ov = h('div', { class: 'overlay', onclick: e => { if (e.target === ov) ov.remove(); } }, h('div', { class: 'panel test-menu' },
+    h('button', { class: 'btn small paper close', onclick: () => ov.remove() }, 'Close'), h('h2', {}, '📝 Get ready for the test'),
+    h('div', { class: 'test-pick' },
+      h('button', { class: 'test-card', style: '--c:#EF5B4C', onclick: go(openExam) }, h('span', {}, '📝'), h('b', {}, 'Mock exam'), h('small', {}, 'English · Math · Science')),
+      h('button', { class: 'test-card', style: '--c:#4FB3D9', onclick: go(() => openStudy()) }, h('span', {}, '📚'), h('b', {}, 'Cheat sheets'), h('small', {}, `⭐ ${SDY.stickerCount()} / ${SDY.pageCount()} stickers`)))));
+  document.body.append(ov);
+}
 // the Lighthouse Study (Dec 27): open without a key, from the shelf at home, the review list, or a marked paper (straight to a page)
 async function openStudy(page) { if (busy) return; if (current) await leaveArea(); if (current) return; audioInit(); sfx('whoosh'); hush(); S.lastArea = 'study'; openScreen(SDY.openAt(page)); }
 function openTicket() { if (current || busy) return; audioInit(); sfx('whoosh'); hush(); S.lastArea = 'ticket'; openScreen(LR.TICKET); }
@@ -661,4 +674,4 @@ window.addEventListener('workshop', e => { if (busy || current) return; sfx('pop
   WI.syncWordIsle(true); busy = true; WI.openWorkshop(HOOKS, e.detail).finally(() => { busy = false; if (WALK.isOn()) WALK.recenter(); }); });
 
 // test tools: station progress and opening/leaving a station
-T.progressOf = progressOf; T.openArea = a => openArea(a); T.leaveArea = () => leaveArea(); T.openLamp = () => openLamp(); T.openDrills = k => openDrills(k); T.openExam = () => openExam(); T.openStudy = p => openStudy(p); T.openTicket = () => openTicket(); T.addFin = (a, n) => { S.bricks['fin_' + a] = (S.bricks['fin_' + a] || 0) + n; save(); };
+T.progressOf = progressOf; T.openArea = a => openArea(a); T.leaveArea = () => leaveArea(); T.openLamp = () => openLamp(); T.openDrills = k => openDrills(k); T.openExam = () => openExam(); T.openTestMenu = () => openTestMenu(); T.openStudy = p => openStudy(p); T.openTicket = () => openTicket(); T.addFin = (a, n) => { S.bricks['fin_' + a] = (S.bricks['fin_' + a] || 0) + n; save(); };
