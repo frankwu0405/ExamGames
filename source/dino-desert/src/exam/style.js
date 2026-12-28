@@ -106,4 +106,13 @@ export const CSS = `
 .dkx .card { background: var(--paper); border: 4px solid var(--ink); border-radius: 26px; padding: 22px 26px 24px; width: min(520px, 92vw); text-align: center; box-shadow: 0 10px 0 rgba(43,29,18,.9); transform: rotate(-1deg); }
 .dkx .card h1 { font: 400 42px var(--display); margin: 0; line-height: 1; } .dkx .card p { font-size: 18px; margin: 10px 0 18px; } .dkx .card .kick { font: 400 14px var(--display); letter-spacing: .18em; color: #b3562a; text-transform: uppercase; }
 body.dk-exam-on .exam { z-index: 9100; } .exam .go.small, .dkx .go.small { font-size: 22px; padding: 10px 20px; }
+
+/* the Royal Exam page, laid out like Rocket Base's Star Academy (Frank, 28 Dec) */
+.ex-study { display: flex; gap: 14px; align-items: center; width: 100%; text-align: left; margin: 4px 0 12px; padding: 12px 16px; border: 4px solid var(--ink); border-radius: 18px; background: linear-gradient(#fff3d6, #f6d79a); box-shadow: 0 6px 0 var(--ink); cursor: pointer; font: inherit; color: var(--ink); }
+.ex-study .ic { font-size: 44px; } .ex-study b { display: block; font: 400 24px var(--display); } .ex-study small { font-size: 15px; }
+.ex-row2 { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; margin: 10px 0; padding: 12px 14px; background: var(--paper); border: 3px solid var(--ink); border-radius: 16px; }
+.ex-row2-ic { font-size: 42px; } .ex-row2-txt { flex: 1; min-width: 140px; display: flex; flex-direction: column; gap: 2px; align-items: flex-start; } .ex-row2-txt b { font: 400 24px var(--display); }
+.ex-due { color: #c2410c; font-weight: 700; }
+.ex-hist2 { margin-top: 16px; background: var(--paper); border: 3px solid var(--ink); border-radius: 16px; padding: 12px 14px; } .ex-hist2 b { font: 400 20px var(--display); }
+.ex-hist2 table { width: 100%; border-collapse: collapse; margin-top: 6px; font-size: 16px; } .ex-hist2 th, .ex-hist2 td { text-align: left; padding: 5px 6px; border-top: 1px solid #e6d9bd; }
 `;

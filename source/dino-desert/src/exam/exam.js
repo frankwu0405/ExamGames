@@ -12,7 +12,7 @@ import { sciencePaper } from './sci.js';
 import { mathsPaper } from './ma.js';
 import { markSeg, markOwn, markEssay, markEssay3, ESSAY_MAX, sentenceForm } from './kit.js';
 import { picSrc, CREDITS } from './pics.js';
-import { SCROLLS, scrollById, quizItems } from './scrolls.js';
+import { TOPICS as SCROLLS, topicById as scrollById, openLibrary } from './library.js';
 import { CSS } from './style.js';
 import { printPaper, printModel } from './print.js';
 import { ExamPrint } from '../../../shared/exam-print.js';
@@ -44,44 +44,38 @@ const tentBack = () => ctx && ctx.valley ? '← Old Quill\u2019s papers' : '← 
 const close = () => { if (root) root.remove(); root = null; try { speechSynthesis.cancel(); } catch { } };
 
 // ---------------------------------------------------------------- the tent
-export async function openExam(sv, keep, { onClose, who = 'Lemon', direct, valley } = {}) {
-  addStyle(); const E = st(sv); ctx = { sv, keep, onClose, who, valley }; backfill(sv, keep);
+export async function openExam(sv, keep, { onClose, who = 'Lemon', direct, valley, reward, library } = {}) {
+  addStyle(); const E = st(sv); ctx = { sv, keep, onClose, who, valley, reward };
+  if (library) return openLibrary({ E, keep, reward, onDone: onClose }); backfill(sv, keep);
   if (!E.met) { E.met = 1; keep();
     if (valley) await card({ kick: 'A visitor on the island', title: 'Old Quill',
-      text: `An old Protoceratops walks up the path with a bag of scrolls, ink on her beak. \u201cI was the Desert King\u2019s scribe. I wrote the Royal Exam for every rider in the kingdom, but the King tore up my scrolls. So I came here.\u201d She holds out a quill. \u201cEvery paper I write is new, just like your real exam at school, and I mark it out of 100. Show the King what a thinking rider can do, ${who}.\u201d`,
-      go: 'Let\u2019s start' });
+      text: '\u201cI was the Desert King\u2019s scribe. He tore up my scrolls, so I came here. Every paper I write is new, and I mark it out of 100.\u201d', go: 'Let\u2019s start' });
     else await card({ kick: 'The sand flats', title: 'Old Quill\u2019s tent',
-      text: `An old Protoceratops peeks out of a tent, ink on her beak. \u201cI was the King\u2019s scribe. I wrote the Royal Exam for every rider in the kingdom. The King tore up my scrolls. He says riders only need to fight.\u201d She holds out a quill. \u201cEvery paper I write is new, just like your real exam at school, and I mark it out of 100. Show the King what a thinking rider can do, ${who}.\u201d`,
+      text: '\u201cI was the Desert King\u2019s scribe. He tore up my scrolls. Every paper I write is new, and I mark it out of 100.\u201d',
       go: 'Into the tent' }); }
   const P = direct && PAPERS.find(p => p.id === direct); if (P) return start(P);
   front();
 }
 function shell(...kids) { close(); root = h('div', { class: 'exam' }, ...kids); ['keydown', 'keyup', 'keypress'].forEach(t => root.addEventListener(t, e => e.stopPropagation())); document.body.append(root); root.scrollTop = 0; return root; }
 function front() {
-  const E = st(ctx.sv);
+  const E = st(ctx.sv), nM = SCROLLS.filter(S => E.scrolls[S.id]).length, nT = SCROLLS.length;
+  const row = P => { const best = E.best[P.id], d = E.draft[P.id], seal = best != null && sealOf(best), due = (E.miss[P.id] || []).length;
+    return h('div', { class: 'ex-row2' }, h('div', { class: 'ex-row2-ic' }, P.icon),
+      h('div', { class: 'ex-row2-txt' }, h('b', {}, P.name), h('small', {}, best != null ? `Best ${fmt1(best)}` : 'Not tried yet'), seal ? h('span', { class: 'ex-seal ' + seal[1] }, seal[2]) : null,
+        due ? h('small', { class: 'ex-due' }, `↺ ${due} missed questions come back first`) : null),
+      d ? h('button', { class: 'go small', onclick: () => { sound('pop'); draw(d); } }, '▶ Carry on') : h('button', { class: 'go small', onclick: () => { sound('start'); start(P); } }, 'Start ✏️'),
+      d ? h('button', { class: 'linkish', onclick: () => { if (confirm('Throw away this paper and start a new one?')) { delete E.draft[P.id]; ctx.keep(); start(P); } } }, 'New paper') : null,
+      h('button', { class: 'mbtn', title: 'A new paper to print, with its answer key', onclick: () => { sound('pop'); printPaper(P, new Set(E.miss[P.id] || []), ctx.who); } }, '🖨')); };
+  const medal = s => s ? (s[1] === 'gold' ? ' 🥇' : s[1] === 'silver' ? ' 🥈' : ' 🥉') : '';
+  const hist = E.runs.length ? h('div', { class: 'ex-hist2' }, h('b', {}, 'My papers'), h('table', {}, h('tr', {}, h('th', {}, 'Date'), h('th', {}, 'Paper'), h('th', {}, 'Score')),
+    ...E.runs.slice(0, 8).map(r => { const P = PAPERS.find(p => p.id === r.id); return h('tr', {}, h('td', {}, new Date(r.at).toLocaleDateString()), h('td', {}, P ? P.icon + ' ' + P.name : r.id), h('td', {}, h('b', {}, fmt1(r.score)), medal(sealOf(r.score)))); }))) : null;
   shell(h('div', { class: 'ex-tent' },
-    h('div', { class: 'ex-tenthead' }, h('button', { class: 'mbtn', onclick: () => { close(); ctx.onClose && ctx.onClose(); } }, ctx.valley ? '← Back to the valley' : '← Back to the map'), h('b', {}, ctx.valley ? 'Old Quill\u2019s mock exam' : 'Old Quill\u2019s tent')),
-    h('div', { class: 'ex-quill' }, h('div', { class: 'ex-quillpic' }, '🦕📜'), h('p', {}, E.runs.length ? pickLine(E) : '\u201cPick a paper. Read every question slowly, and check your answers before you hand it in.\u201d')),
-    h('div', { class: 'ex-cards' }, ...PAPERS.map(P => { const best = E.best[P.id], d = E.draft[P.id], seal = best != null && sealOf(best), runs = E.runs.filter(r => r.id === P.id);
-      return h('div', { class: 'ex-card' }, h('div', { class: 'ex-card-ic' }, P.icon), h('b', {}, P.name),
-        h('small', {}, runs.length ? `Best ${fmt1(best)} · last ${fmt1(runs[0].score)} · ${runs.length} paper${runs.length > 1 ? 's' : ''}` : 'Not tried yet'),
-        seal ? h('span', { class: 'ex-seal ' + seal[1] }, seal[2]) : h('span', { class: 'ex-seal none' }, '70 for a seal'),
-        d ? [h('button', { class: 'go small', onclick: () => { sound('pop'); draw(d); } }, `Carry on (${answered(d)} done)`), h('button', { class: 'linkish', onclick: () => { if (confirm('Throw away this paper and start a new one?')) { delete E.draft[P.id]; ctx.keep(); start(P); } } }, 'Start a new paper')]
-          : h('button', { class: 'go small', onclick: () => { sound('start'); start(P); } }, 'New paper')); })),
-    h('p', { class: 'ex-small' }, 'Every paper is different. 70 earns a bronze seal, 80 silver, 90 gold.'),
-    // printing (Frank, 28 Dec): a new paper on paper, with its answer key; it never touches the save, the drafts or mockLog
-    h('div', { class: 'ex-printrow' }, h('span', { class: 'ex-small' }, '🖨 Print a new paper:'), ...PAPERS.map(P => h('button', { class: 'mbtn', onclick: () => { sound('pop'); printPaper(P, new Set(E.miss[P.id] || []), ctx.who); } }, P.name))), wall()));
+    h('div', { class: 'ex-tenthead' }, h('button', { class: 'mbtn', onclick: () => { close(); ctx.onClose && ctx.onClose(); } }, ctx.valley ? '← Valley' : '← Map'), h('b', {}, '🦕 The Royal Exam')),
+    h('div', { class: 'ex-quill' }, h('div', { class: 'ex-quillpic' }, '🦕📜'), h('p', {}, h('b', {}, 'Old Quill: '), E.runs.length ? pickLine(E) : '\u201cA new paper every time, marked out of 100, like the real one.\u201d', h('br'), h('small', {}, '🥉 70 · 🥈 80 · 🥇 90'))),
+    h('button', { class: 'ex-study', onclick: () => { sound('pop'); openLibrary({ E, keep: ctx.keep, reward: ctx.reward, onDone: () => front() }); } }, h('span', { class: 'ic' }, '📜'), h('span', {}, h('b', {}, 'Study first: the Scroll Library'), h('small', {}, `${nM} of ${nT} scrolls mended`))),
+    ...PAPERS.map(row), hist));
 }
-// the tent wall: the King's torn scrolls, one per finals topic
-function wall() {
-  const E = st(ctx.sv), n = SCROLLS.filter(S => E.scrolls[S.id]).length;
-  return h('div', { class: 'ex-wall' }, h('div', { class: 'ex-wallhead' }, h('b', {}, 'The King\u2019s torn scrolls'), h('span', { class: 'ex-small' }, `${n} of ${SCROLLS.length} mended`)),
-    h('p', { class: 'ex-small' }, n ? 'Read a torn scroll and pass its 3 questions to tape it back on the wall.' : '\u201cThe King ripped every one. Read a scroll, answer its 3 questions, and I can tape it back together.\u201d'),
-    h('div', { class: 'ex-scrolls' }, ...SUBS.map(([sub, name]) => h('div', { class: 'ex-scrollgrp' }, h('small', {}, name), ...SCROLLS.filter(S => S.sub === sub).map(S =>
-      h('button', { class: 'ex-scroll' + (E.scrolls[S.id] ? ' mended' : ''), onclick: () => { sound('pop'); openScroll(S.id); } }, h('span', { class: 'ic' }, S.icon), h('span', {}, S.name), E.scrolls[S.id] ? h('span', { class: 'tape' }, '✓') : null))))));
-}
-const SUBS = [['en', 'English'], ['ma', 'Maths'], ['sci', 'Science']];
-function pickLine(E) { const b = Math.max(...Object.values(E.best)); return b >= 90 ? '\u201cThe King heard about your gold seal. He roared so loud the sand shook! Another paper?\u201d' : b >= 80 ? '\u201cSilver! The King\u2019s own guards never scored that. Can you reach 90?\u201d' : '\u201cEvery paper is new. Look at the red marks, then try again. You\u2019re getting closer.\u201d'; }
+function pickLine(E) { const b = Math.max(...Object.values(E.best)); return b >= 90 ? '\u201cGold! The King roared so loud the sand shook.\u201d' : b >= 80 ? '\u201cSilver! Can you reach 90?\u201d' : '\u201cLook at the red marks, then try a new paper.\u201d'; }
 
 // ---------------------------------------------------------------- making a paper
 function start(P) {
@@ -116,7 +110,7 @@ function draw(paper, res) {
     const list = h('div', { class: 'ex-items' + (s.cols ? ' cols' + s.cols : '') + (s.table ? ' table' : '') + (s.head ? ' grid' : '') });
     s.items.forEach((it, ii) => list.append(itemEl(paper, s, it, si, ii, put, res)));
     sec.append(list);
-    if (res) { const lost = lostScrolls(s, si, res); if (lost.length) sec.append(h('div', { class: 'ex-scrollbtns' }, ...lost.map(S => h('button', { class: 'ex-scrollbtn', onclick: () => { sound('pop'); openScroll(S.id, () => draw(paper, res)); } }, `📜 Mend the scroll: ${S.name}`)))); }
+    if (res) { const lost = lostScrolls(s, si, res); if (lost.length) sec.append(h('div', { class: 'ex-scrollbtns' }, ...lost.map(S => h('button', { class: 'ex-scrollbtn', onclick: () => { sound('pop'); openLibrary({ E: st(ctx.sv), keep: ctx.keep, reward: ctx.reward, id: S.id, onDone: () => draw(paper, res) }); } }, `📜 ${S.ic} ${S.t}`)))); }
     sheet.append(sec);
   });
   if (!marked) sheet.append(h('div', { class: 'ex-end' }, h('div', { class: 'ex-bubble' }, 'Now go back and check ', h('u', {}, 'all'), ' your answers!'), h('button', { class: 'go', onclick: () => handIn(paper) }, '✋ Hand in my paper')));
@@ -129,55 +123,6 @@ function draw(paper, res) {
 function lostScrolls(s, si, res) {
   const ids = []; s.items.forEach((it, ii) => it.segs.forEach((g, gi) => { const r = res.marks[`${si}.${ii}.${gi}`], id = it.scroll || s.scroll; if (r && r.got < r.max && id && !ids.includes(id)) ids.push(id); }));
   return ids.map(scrollById).filter(Boolean);
-}
-// ---------------------------------------------------------------- a torn scroll: read it, then 3 questions to mend it
-const PAPER_OF = { en: 'en', ma: 'ma', sci: 'sci' };
-const quick = it => it.segs.every(g => !g || typeof g !== 'object' || !g.pts || g.b || g.c || g.sel);
-function checkFor(S) {
-  const own = quizItems(S); if (own) return own.sort(() => Math.random() - .5).slice(0, 3);
-  const P = PAPERS.find(p => p.id === PAPER_OF[S.sub]), got = [], keys = new Set();
-  for (let n = 0; n < 25 && got.length < 3; n++) for (const sec of P.make(new Set())) for (const it of sec.items)
-    if ((it.scroll || sec.scroll) === S.id && quick(it) && !keys.has(it.key + qText(it)) && got.length < 3 && Math.random() < .6) { keys.add(it.key + qText(it)); got.push({ ...it, bank: sec.bank, cols: 0 }); }
-  return got;
-}
-function openScroll(id, back) {
-  const S = scrollById(id), E = st(ctx.sv); if (!S) return;
-  const ret = back || front, page = h('div', { class: 'ex-scrollpage' + (E.scrolls[id] ? ' mended' : '') });
-  page.append(h('div', { class: 'ex-scrollkind' }, S.kind), h('h2', {}, S.icon + ' ' + S.name));
-  if (S.pics) page.append(h('div', { class: 'ex-scrollpics' }, ...S.pics.map(k => h('figure', {}, imgEl(k, '', 0), h('figcaption', {}, S.caption ? S.caption(k) : k)))));
-  const lines = [...(S.lines || []), ...(S.facts ? S.facts() : [])];
-  if (lines.length) page.append(h('ul', { class: 'ex-scrolllines' }, ...lines.map(t => h('li', {}, t))));
-  if (S.passage) page.append(h('div', { class: 'ex-passage' }, h('p', {}, S.passage)));
-  page.append(h('button', { class: 'go', onclick: () => { sound('start'); mendCheck(S, ret); } }, E.scrolls[id] ? 'Answer 3 questions again' : '🩹 Mend it: 3 questions'));
-  shell(h('div', { class: 'ex-top' }, h('button', { class: 'mbtn', onclick: ret }, back ? '← Back to my paper' : tentBack())), page);
-}
-function mendCheck(S, ret) {
-  const items = checkFor(S), E = st(ctx.sv);
-  if (!items.length) { E.scrolls[S.id] = Date.now(); ctx.keep(); return mended(S, ret); }
-  const paper = { id: 'q', secs: [{ items }], ans: {} }, put = (id, v) => { paper.ans[id] = v; };
-  const body = h('div', { class: 'ex-paper ex-check' }, h('h3', { class: 'ex-part' }, `Mend the scroll: ${S.name}`), h('p', { class: 'ex-small' }, 'Get all 3 right to tape it back on the wall.'));
-  const bank = [...new Set(items.flatMap(it => it.bank || []))].filter(w => items.some(it => it.bank && it.segs.some(g => g && g.b && g.b.includes(w))));
-  if (bank.length > 1) body.append(h('div', { class: 'ex-bank' }, ...bank.sort().map(w => h('span', {}, w))));
-  const list = h('div', { class: 'ex-items' }); items.forEach((it, ii) => list.append(itemEl(paper, paper.secs[0], it, 0, ii, put, null))); body.append(list);
-  body.append(h('button', { class: 'go', onclick: () => {
-    const marks = {}; let ok = 0, all = 0;
-    items.forEach((it, ii) => it.segs.forEach((g, gi) => { if (!g || typeof g !== 'object' || !g.pts) return; const k = `0.${ii}.${gi}`, r = markSeg(g, paper.ans[k]); marks[k] = r; all++; if (r.got >= r.max) ok++; }));
-    if (ok === all) { sound('grow'); E.scrolls[S.id] = Date.now(); ctx.keep(); return mended(S, ret); }
-    sound('wrong'); const res = { marks };
-    const again = h('div', { class: 'ex-paper ex-check' }, h('h3', { class: 'ex-part' }, `${ok} of ${all} right`), h('p', {}, '\u201cAlmost! Look at the red marks, read the scroll again, and try 3 new questions.\u201d'));
-    const l2 = h('div', { class: 'ex-items' }); items.forEach((it, ii) => l2.append(itemEl(paper, paper.secs[0], it, 0, ii, put, res))); again.append(l2,
-      h('button', { class: 'go ghost', onclick: () => openScroll(S.id, ret === front ? null : ret) }, 'Read the scroll again'), h('button', { class: 'go', onclick: () => mendCheck(S, ret) }, '3 new questions'));
-    shell(h('div', { class: 'ex-top' }, h('button', { class: 'mbtn', onclick: ret }, '← Back')), again);
-  } }, 'Check my answers'));
-  shell(h('div', { class: 'ex-top' }, h('button', { class: 'mbtn', onclick: () => openScroll(S.id, ret === front ? null : ret) }, '← The scroll')), body);
-}
-async function mended(S, ret) {
-  const E = st(ctx.sv), n = SCROLLS.filter(x => E.scrolls[x.id]).length, done = n === SCROLLS.length;
-  close();
-  await card({ kick: 'Old Quill', title: 'Taped back on the wall!', text: `\u201c${S.name}: mended! That\u2019s ${n} of ${SCROLLS.length}.\u201d Old Quill presses the last strip of tape down with her beak.`, go: 'Great' });
-  if (done && !E.allMended) { E.allMended = Date.now(); ctx.keep();
-    await card({ kick: 'From far across the sand', title: 'The Desert King roars', text: '\u201cMY SCROLLS! Every one of them, back on the wall?! A rider who READS everything I tore up\u2026 Old Quill, you traitor! Rider, this changes nothing!\u201d But his roar sounds a little worried.', go: 'Back to the tent' }); }
-  ret === front ? front() : ret();
 }
 function scoreBox(E, id, total) {
   const runs = E.runs.filter(r => r.id === id), bands = [[100, 101], [90, 100], [80, 90], [70, 80], [60, 70], [0, 60]], cnt = b => runs.filter(r => r.score >= b[0] && r.score < b[1]).length;
@@ -337,9 +282,9 @@ export function examGrownups(sv, keep) {
     row.append(det); box.append(row);
   });
   const nm = SCROLLS.filter(S => E.scrolls[S.id]);
-  box.append(h('p', { class: 'small' }, `Torn scrolls mended: ${nm.length} of ${SCROLLS.length}${nm.length ? ' (' + nm.map(S => S.name).join(', ') + ')' : ''}.`), h('p', { class: 'small' }, CREDITS));
+  box.append(h('p', { class: 'small' }, `Scrolls mended: ${nm.length} of ${SCROLLS.length}${nm.length ? ' (' + nm.map(S => S.t).join(', ') + ')' : ''}.`), h('p', { class: 'small' }, CREDITS));
   return box;
 }
 export const sealsText = sv => { const E = sv.exam; if (!E) return ''; return PAPERS.map(P => { const s = E.best[P.id] != null && sealOf(E.best[P.id]); return s ? `${P.icon}${s[1] === 'gold' ? '🥇' : s[1] === 'silver' ? '🥈' : '🥉'}` : ''; }).join(''); };
 // test hook: fill the paper on screen with the right answers (for checking the marking)
-export const _test = { start: id => start(PAPERS.find(p => p.id === id)), sentenceForm, scroll: id => openScroll(id) };
+export const _test = { start: id => start(PAPERS.find(p => p.id === id)), sentenceForm, scroll: id => openLibrary({ E: st(ctx.sv), keep: ctx.keep, id }) };

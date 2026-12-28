@@ -74,6 +74,6 @@ export function mathsPaper() {
       items: divs.map(([x, d, q, r]) => ({ key: 'mdv', segs: [`${x} ÷ ${d} = `, B([qr(q, r), r ? `${q}R${r}` : String(q)], 3, 110, true)] })) },
     { part: 'SECTION E. Odd, Even and Estimating', scroll: 'm4', ins: 'Circle odd or even. Then estimate by rounding to the nearest ten. (1 point each)', pts: 8, items: [...odd, ...est] },
     { part: 'SECTION F. Mental Maths', scroll: 'm6', ins: 'Work these out in your head. (1 point each)', pts: 15, cols: 3, items: [...p100, ...p1000, ...ment, ...dbl, ...half] },
-    { part: 'SECTION G. Word Problems', scroll: 'm3', ins: 'Read the story. Write the equation, show your calculation, and write the answer with units. (4 points each, 6 for the two-step problems)', pts: 24, items: words },
+    { part: 'SECTION G. Word Problems', scroll: 'mw', ins: 'Read the story. Write the equation, show your calculation, and write the answer with units. (4 points each, 6 for the two-step problems)', pts: 24, items: words },
   ];
 }

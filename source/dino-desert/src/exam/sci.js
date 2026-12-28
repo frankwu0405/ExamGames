@@ -14,7 +14,7 @@ const withPic = (t, segs) => { const k = picFor(t); return k ? [{ img: k, small:
 
 const SCI = FINALS.filter(it => it.s === 'Science');
 const all = (k, test = () => true) => SCI.flatMap((it, i) => it.vs.map((v, j) => ({ v, key: `s:${i}:${j}`, i })).filter(x => typeof x.v !== 'function' && x.v.k === k && !x.v.passage && test(x.v)));
-const SCR = i => ['sci1', 'sci2', 'sci3'].includes(SCI[i].tp) ? 'food' : 'animals';
+const SCR = i => ({ sci1: 'food', sci2: 'teeth', sci3: 'teeth', sci4: 'animals', sci5: 'animals', sci6: 'moving' })[SCI[i].tp] || 'animals'; // the Scroll Library topic
 const one = list => { const seen = new Set(); return list.filter(x => !seen.has(x.i) && seen.add(x.i)); };
 const clean = q => q.replace(/\s*\([^)]*…\)\s*$/, '').replace(/\s*\((m|p|e|n|b|a|h|c|o|f|t|de|s)…\)/g, '').trim();
 // E: complete sentences, written for this paper from the bank's facts

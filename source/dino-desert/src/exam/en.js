@@ -7,6 +7,7 @@ import { WORDS, ADV_ONLY, FINALS } from '../finals.js';
 import { shuffle, pick, choose, B, C, SENT, EXACT, OWN, contentWords } from './kit.js';
 import { PICS } from './pics.js';
 
+const WS = W => 'w' + (8 + +String(W.tp).slice(1)); // the Scroll Library's word deck for this word (W1 = Lesson 9)
 const REG = Object.entries(WORDS).flatMap(([tp, list]) => list.filter(w => !ADV_ONLY.includes(w[0])).map(([w, mean, sents]) => ({ tp, w, mean, sents })));
 const EMO = { canoe: '🛶', wheelchair: '🦽', footsteps: '👣', applause: '👏', laboratory: '🔬', experiment: '🧪', invention: '💡', mist: '🌫️', bowstring: '🏹', athletes: '🏃🏃‍♀️', scowled: '😠', shadow: '🌳🌑', genius: '🧠', replay: '📺⏪', steep: '⛰️', simmering: '🍲' };
 const NAMES = ['I', 'Dash', 'Lemon', 'Aleck', 'Anansi', 'Tom', 'Grandma', 'Grandpa', 'Mom', 'Mr.', 'Strong', 'Wind', 'Rainbow', 'Star', 'Taiwan', 'Brick', 'Tops', 'Bo', 'Mud-Face', 'Little'];
@@ -17,7 +18,7 @@ function patternPool() {
   for (const W of REG) for (const s of W.sents) {
     const t = s.startsWith('___') ? W.w[0].toUpperCase() + W.w.slice(1) + s.slice(3) : s.replace('___', W.w);
     const n = t.split(' ').length;
-    if (n >= 5 && n <= 9 && !/[,"“:;!]|\. [A-Z]/.test(t) && /[.?]$/.test(t)) out.push({ key: 'sp:' + t, t, w: W.w });
+    if (n >= 5 && n <= 9 && !/[,"“:;!]|\. [A-Z]/.test(t) && /[.?]$/.test(t)) out.push({ key: 'sp:' + t, t, w: W.w, sc: WS(W) });
   }
   return out;
 }
@@ -144,15 +145,15 @@ export function englishPaper(miss) {
 
   return [
     { part: 'Spelling', scroll: 'words', ins: 'Listen. Write the spelling word. Tap 🔊 to hear it again.', pts: 10, cols: 2,
-      items: spell.map(W => { const s = W.sents.find(x => !x.startsWith('___')) || W.sents[0]; return { key: 'sp:' + W.w, segs: [{ say: `${W.w}. ${s.replace('___', W.w)} ${W.w}.` }, B(W.w, 1, 190)] }; }) },
+      items: spell.map(W => { const s = W.sents.find(x => !x.startsWith('___')) || W.sents[0]; return { key: 'sp:' + W.w, scroll: WS(W), segs: [{ say: `${W.w}. ${s.replace('___', W.w)} ${W.w}.` }, B(W.w, 1, 190)] }; }) },
     { part: 'Sentence Patterns', scroll: 'words', ins: 'Put the words in order. Write the sentence.', pts: 4,
-      items: pats.map((p, i) => ({ key: p.key, segs: [`${i + 1}. `, { words: scramble(p.t) }, { br: 1 }, EXACT([p.t], 2)] })) },
+      items: pats.map((p, i) => ({ key: p.key, scroll: p.sc, segs: [`${i + 1}. `, { words: scramble(p.t) }, { br: 1 }, EXACT([p.t], 2)] })) },
     { part: 'Vocabulary', scroll: 'words', sub: 'A. Write the vocabulary word that completes each sentence.', pts: 4, bank: shuffle([...gapW, ...decoy].map(W => W.w)),
-      items: gapW.map(W => { const s = pick(W.sents.filter(x => (x.match(/___/g) || []).length === 1 && !x.startsWith('___'))), [a, b] = s.split('___'); return { key: 'va:' + W.w, segs: [a, B(W.w, 1, 150), b] }; }) },
+      items: gapW.map(W => { const s = pick(W.sents.filter(x => (x.match(/___/g) || []).length === 1 && !x.startsWith('___'))), [a, b] = s.split('___'); return { key: 'va:' + W.w, scroll: WS(W), segs: [a, B(W.w, 1, 150), b] }; }) },
     { scroll: 'words', sub: 'B. Write the vocabulary word that best matches the picture or definition.', pts: 6, bank: shuffle([...picW, ...defW].map(W => W.w)), cols: 3,
-      items: [...picW.map(W => ({ key: 'vp:' + W.w, pic: 1, segs: [{ pic: EMO[W.w] || '🖼️', img: PICS.has(W.w) ? W.w : null }, { br: 1 }, B(W.w, 1, 150)] })),
-        ...defW.map(W => ({ key: 'vd:' + W.w, segs: [B(W.w, 1, 150), ': ' + W.mean[0].toUpperCase() + W.mean.slice(1) + '.'] }))] },
-    { scroll: 'words', sub: 'C. Choose 3 of the words below and make your own sentences.', pts: 6, bank: ownW.map(W => W.w), note: 'The computer checks the word, the capital letter and the full stop. A grown-up can change the mark.',
+      items: [...picW.map(W => ({ key: 'vp:' + W.w, scroll: WS(W), pic: 1, segs: [{ pic: EMO[W.w] || '🖼️', img: PICS.has(W.w) ? W.w : null }, { br: 1 }, B(W.w, 1, 150)] })),
+        ...defW.map(W => ({ key: 'vd:' + W.w, scroll: WS(W), segs: [B(W.w, 1, 150), ': ' + W.mean[0].toUpperCase() + W.mean.slice(1) + '.'] }))] },
+    { scroll: 'own', sub: 'C. Choose 3 of the words below and make your own sentences.', pts: 6, bank: ownW.map(W => W.w), note: 'The computer checks the word, the capital letter and the full stop. A grown-up can change the mark.',
       items: [0, 1, 2].map(i => ({ key: 'vc' + i, segs: [`${i + 1}. `, OWN(ownW.map(W => W.w), 2)] })) },
     { part: 'Grammar', sub: 'A. Circle the correct word.', pts: 5, scroll: 'g6', items: gA },
     { sub: useIng ? 'B. Write the -ing form.' : 'B. Write the plural (more than one).', pts: 5, scroll: useIng ? 'g10' : 'g6',

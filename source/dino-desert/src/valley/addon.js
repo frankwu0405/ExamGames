@@ -217,8 +217,9 @@ const CSS = `body.dk-shut .plabel{filter:grayscale(1);opacity:.62}body.dk-shut .
 .desert-card h2{font-family:'Lilita One',system-ui,sans-serif;font-weight:400;font-size:30px;margin:6px 0 8px;color:#9b1d17}
 .desert-card p{font-size:17px;line-height:1.45;margin:0 0 16px}
 .desert-go{position:fixed;z-index:60;transform:translate(-50%,-120%);white-space:nowrap;font:700 15px Andika,system-ui,sans-serif;padding:9px 14px;border-radius:999px;border:3px solid #2d2416;background:#ffd27a;color:#2d2416;box-shadow:0 4px 0 #2d2416;cursor:pointer;display:none}
-.dk-exam-btn{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:60;display:none;font:400 21px 'Lilita One',system-ui,sans-serif;padding:9px 20px;border-radius:16px;border:3px solid #2b1d12;background:#fff3d6;color:#2b1d12;box-shadow:0 5px 0 #2b1d12;cursor:pointer}
-.dk-exam-btn.on{display:block}.dk-exam-btn:active{transform:translate(-50%,3px);box-shadow:0 2px 0 #2b1d12}
+.dk-exam-btn{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:60;display:none;gap:10px}
+.dk-exam-btn.on{display:flex}.dk-exam-btn button{font:400 20px 'Lilita One',system-ui,sans-serif;padding:8px 16px;border-radius:16px;border:3px solid #2b1d12;background:#fff3d6;color:#2b1d12;box-shadow:0 5px 0 #2b1d12;cursor:pointer;line-height:1.1}
+.dk-exam-btn button:last-child{background:#ffd98a}.dk-exam-btn small{display:block;font:700 12px Andika,system-ui,sans-serif;opacity:.75}.dk-exam-btn button:active{transform:translateY(3px);box-shadow:0 2px 0 #2b1d12}
 .desert-go.on{display:block;animation:dgo 1.6s ease-in-out infinite}@keyframes dgo{50%{transform:translate(-50%,-135%)}}
 body.cinema-on .desert-go,body.no-labels-story .desert-go{display:none!important}
 .desert-dlg.king{background:#2a1a10;border-color:#120a05;box-shadow:0 7px 0 #120a05,0 0 40px rgba(180,60,20,.45);color:#fbe9d2}
@@ -394,12 +395,14 @@ function buildDust() { // big soft clouds of sand far off toward the King's land
   // It uses the same records as the desert's tent (S().desert.exam), and the shared exam record at the top of the save.
   setPicBase('desert/pics/');
   let examOn = false;
-  const openQuill = () => { if (examOn) return; examOn = true; skipAll = false;
+  const openQuill = lib => { if (examOn) return; examOn = true; skipAll = false;
     const j = S(), d = j.desert = j.desert || {};
     if (!Object.getOwnPropertyDescriptor(d, 'mockLog')) Object.defineProperty(d, 'mockLog', { get: () => j.mockLog, set: v => { j.mockLog = v; }, enumerable: false, configurable: true });
     try { V.lockControls(true); } catch { } document.body.classList.add('dk-exam-on');
-    openExam(d, () => app.save(), { who: j.name || 'Lemon', valley: true, onClose: () => { examOn = false; document.body.classList.remove('dk-exam-on'); try { V.lockControls(false); } catch { } app.save(); } }); };
-  const examBtn = el('button', { class: 'dk-exam-btn', onclick: () => openQuill() }, '📜 Mock exam');
+    const reward = n => { j.amber = (j.amber || 0) + n; app.save(); };
+    openExam(d, () => app.save(), { who: j.name || 'Lemon', valley: true, library: lib, reward, onClose: () => { examOn = false; document.body.classList.remove('dk-exam-on'); try { V.lockControls(false); } catch { } app.save(); } }); };
+  // two places on the main island, like Rocket Base's Star Academy and Star Archive (Frank, 28 Dec)
+  const examBtn = el('div', { class: 'dk-exam-btn' }, el('button', { onclick: () => openQuill(false) }, '🦕 Royal Exam', el('small', {}, 'mock papers · out of 100')), el('button', { onclick: () => openQuill(true) }, '📜 Scroll Library', el('small', {}, 'study cards · 3 questions')));
   document.body.append(examBtn);
   const hudShown = () => { const h = document.getElementById('hud'); return h && !h.classList.contains('hidden'); };
   let t0 = performance.now();
