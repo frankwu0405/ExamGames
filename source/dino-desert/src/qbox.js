@@ -40,7 +40,8 @@ export function variant(it, hard, only) {
 // which questions each part of the desert asks (Frank's finals units)
 export const POOLS = {
   reading: FINALS.filter(it => it.s === 'Reading'), science: FINALS.filter(it => it.s === 'Science'),
-  words: FINALS.filter(it => it.s === 'Words' || it.s === 'Spelling' || it.s === 'Grammar'), maths: FINALS.filter(it => it.s === 'Maths'), all: FINALS };
+  words: FINALS.filter(it => it.s === 'Words' || it.s === 'Spelling' || it.s === 'Grammar'), maths: FINALS.filter(it => it.s === 'Maths'), all: FINALS,
+  spelling: FINALS.filter(it => it.s === 'Spelling'), vocab: FINALS.filter(it => it.s === 'Words') }; // the last two only for ?qtest
 // Each layer leads with its own subject; about 30% of its questions come from the other subjects (the layers before it, and maths,
 // so Lemon never goes a whole layer without maths). Dec 25 playtest.
 export const MIX = { reading: ['maths'], science: ['reading', 'maths'], words: ['reading', 'science', 'maths'], maths: ['reading', 'science', 'words'] };
