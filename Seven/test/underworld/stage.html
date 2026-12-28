@@ -1026,27 +1026,27 @@ GM.css = `#qo.k-gap,#qo.k-fix,#qo.k-build{display:block!important;grid-template-
 const G_R=(q,a,o,hq,ha)=>({s:'Grammar',k:'choice',q,a,o,hard:{k:'type',q:hq||q.replace('___','_____')+' Type the missing word.',a:ha||a,say:ha||a}});
 const BANK_GRAMMAR=[
  /* Unit 6: some / any / no */
- G_R('There is ___ wine in the bottle.','some',['some','any','a']),
- G_R('Are there ___ letters for me?','any',['some','any','no']),
+ G_R('There is ___ wine in the bottle. It is half full.','some',['some','any','a']),
+ G_R('Are there ___ letters for me?','any',['any','a','much'],'There aren’t _____ letters for me today. Type the missing word.'),
  G_R('There aren’t ___ newspapers on the table.','any',['some','any','no']),
  G_R('There isn’t ___ milk in the glass.','any',['any','no','some']),
- G_R('Would you like ___ cake?','some',['any','no','some'],'Would you like _____ cake? (You are offering it nicely.) Type the missing word.'),
- G_R('Could I have ___ water, please?','some',['some','any','no']),
- G_R('Tim is ill but I’ve got ___ medicine.','no',['nothing','no','a']),
- G_R('There is ___ money on the table.','some',['a','any','some']),
- G_R('Have they got ___ blankets? No, they haven’t.','any',['some','any','and'],'Have they got _____ blankets? (Careful: not “and”!) Type the missing word.'),
+ G_R('Would you like ___ cake?','some',['many','no','some'],'Here, have _____ cake! I made lots. Type the missing word.'),
+ G_R('Could I have ___ water, please?','some',['some','many','a'],'Please give me _____ water. I’m thirsty. Type the missing word.'),
+ G_R('Tim is ill but I’ve got ___ medicine.','no',['nothing','no','a'],'Tim is ill, and I can’t help him. I’ve got _____ medicine. Type the missing word.'),
+ G_R('There is ___ money on the table. I can see it!','some',['a','any','some']),
+ G_R('Have they got ___ blankets? No, they haven’t.','any',['any','and','a'],'They haven’t got _____ blankets. (Careful: not “and”!) Type the missing word.'),
  {s:'Grammar',k:'choice',q:'Which sentence is right?',a:'I have got no bread.',o:['I haven’t got no bread.','I have got no bread.','I have got any bread.'],hint:'Never two “no” words together.',
-   hard:{k:'type',q:'Fix it: “There are not blankets.” Type the right word for the gap: There are ___ blankets.',a:'no',say:'no'}},
+   hard:{k:'type',q:'Fix it: “There are not blankets.” Type ONE word that means “not any”: There are ___ blankets.',a:'no',say:'no'}},
  {s:'Grammar',k:'tf',q:'“I haven’t got any bread.” and “I have got no bread.” mean the same thing.',a:'True',hint:'No = not any.',
    hard:{k:'choice',q:'Which one is WRONG?',a:'I haven’t got no bread.',o:['I haven’t got any bread.','I have got no bread.','I haven’t got no bread.']}},
- {s:'Grammar',k:'tf',q:'We use “some” in questions, like “Is there some water in the vase?”',a:'False',hint:'Questions use “any”: Is there any water?',
-   hard:{k:'choice',q:'Pick the right question.',a:'Is there any water in the vase?',o:['Is there some water in the vase?','Is there any water in the vase?','Is there no water in the vase?']}},
+ {s:'Grammar',k:'tf',q:'We use “some” in “not” sentences, like “There isn’t some water in the vase.”',a:'False',hint:'Not sentences use “any”: There isn’t any water.',
+   hard:{k:'choice',q:'Pick the right sentence.',a:'There isn’t any water in the vase.',o:['There isn’t some water in the vase.','There isn’t any water in the vase.','There isn’t no water in the vase.']}},
  /* Unit 6: every and the compounds */
  G_R('___ dog has got four legs.','Every',['Every','Some','Any']),
  G_R('There’s ___ in the bathroom. I can hear the shower.','someone',['anyone','everyone','someone']),
  G_R('This bag is empty. There’s ___ in it.','nothing',['something','nothing','no-one'],'This bag is empty. There’s _____ in it. (One word!) Type it.'),
  G_R('Look! There’s snow ___ .','everywhere',['everywhere','somewhere','anywhere']),
- G_R('Is there ___ in your pocket?','anything',['anything','something','anywhere']),
+ G_R('Is there ___ in your pocket?','anything',['anything','anywhere','everywhere'],'I checked my pocket. There isn’t _____ in it. Type the missing word.'),
  G_R('There are no people. ___ is there.','Nobody',['Nobody','Somebody','Anybody'],'There are no people. _____ is there. (One word!) Type it.','Nobody'),
  G_R('There is no shade ___ .','anywhere',['anywhere','somewhere','nowhere']),
  G_R('It’s night. ___ is in bed.','Everyone',['Everyone','Anyone','No-one']),
@@ -1179,11 +1179,11 @@ const G_MISS=(tp,s,at,a,o,why)=>({s:'Grammar',tp,k:'fix',miss:1,q:'One word is m
 const G_BLD=(tp,q,a,x,hx)=>({s:'Grammar',tp,k:'build',q,a,x,hard:{k:'build',q,a,x:hx||x.concat(x)}});
 BANK_GRAMMAR.push(
  /* some / any / no */
- G_FIX('some-any',['Have','they','got','and','blankets?'],3,'any',['any','some','no'],'Questions use “any”.'),
+ G_FIX('some-any',['They','haven’t','got','and','blankets.'],3,'any',['any','a','no'],'Not sentences use “any”: They haven’t got any blankets.'),
  G_FIX('some-any',['There','are','not','blankets.'],2,'no',['no','any','some'],'There are no blankets. (or: There aren’t any blankets.)'),
  G_FIX('some-any',['I','haven’t','got','no','bread.'],3,'any',['any','some','a'],'Never two negatives: I haven’t got any bread.'),
  G_BLD('some-any','Build it: say they have no medicine.',['They','haven’t','got','any','medicine.'],['some','no']),
- G_BLD('some-any','Build the question about milk.',['Is','there','any','milk?'],['some','Are']),
+ G_BLD('some-any','Build the question about milk.',['Is','there','any','milk?'],['a','Are']),
  /* compounds and every */
  G_FIX('compounds',['Everybody','are','hungry.'],1,'is',['is','are','be'],'Every- words take a singular verb.'),
  G_FIX('compounds',['No','body','is','there.'],0,'Nobody',['Nobody','Anybody','Somebody'],'Nobody is one word.'),
