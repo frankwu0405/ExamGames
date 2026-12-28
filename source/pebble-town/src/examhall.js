@@ -195,7 +195,8 @@ const WORD = [
 const sciSections = () => {
   const mc = NPLACES.flatMap(P => P.items.map((it, i) => ({ it, k: `${P.id}:${i}` }))).filter(({ it }) => it[1].length >= 3 && !/True or false/i.test(it[0]));
   const tfPlace = NPLACES.flatMap(P => P.items.map((it, i) => ({ it, k: `${P.id}:${i}` }))).filter(({ it }) => /True or false\?/.test(it[0])).map(({ it, k }) => [it[0].replace(/\s*True or false\?/, ''), it[2] === 'True' ? 1 : 0, k]);
-  const tf = [...TF.map(([t, v], i) => [t, v, 'tf' + i]), ...tfPlace];
+  // the same sentence can be in TF and on a Nature Isle place: keep it once, so a paper never asks it twice (Dec 28)
+  const seenT = new Set(), tf = [...TF.map(([t, v], i) => [t, v, 'tf' + i]), ...tfPlace].filter(([t]) => { const k = norm(t); if (seenT.has(k)) return false; seenT.add(k); return true; });
   return [
     { name: 'Part A', ins: 'Neatly CIRCLE the best answer.', pts: 14,
       items: choose(mc, 7, x => 'mc:' + x.k).map(({ it: [q, o, a], k }) => ({ key: 'mc:' + k, segs: [q, { br: 1 }, C(shuffle(o.slice()), a, 2, { abc: 1 })] })) },
