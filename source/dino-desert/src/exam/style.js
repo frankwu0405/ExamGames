@@ -4,6 +4,7 @@ export const CSS = `
 .exam input, .exam textarea, .exam select { font: 700 19px var(--body); color: #1d3f8a; user-select: text; -webkit-user-select: text; }
 .ex-top { display: flex; gap: 10px; align-items: center; justify-content: space-between; max-width: 880px; margin: 0 auto 10px; }
 .ex-small { font-size: 14px; opacity: .75; }
+.ex-printrow { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center; margin: 6px 0 12px; }
 .ex-tent { max-width: 880px; margin: 0 auto; }
 .ex-tenthead { display: flex; align-items: center; gap: 14px; } .ex-tenthead b { font: 400 30px var(--display); }
 .ex-quill { display: flex; gap: 14px; align-items: center; background: var(--paper); border: 4px solid var(--ink); border-radius: 20px 20px 20px 4px; padding: 12px 16px; margin: 14px 0; box-shadow: 0 6px 0 rgba(43,29,18,.85); }

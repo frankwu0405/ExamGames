@@ -768,7 +768,8 @@ body.home-in .home-room{display:block}
 .ex-card-ic{font-size:54px}.ex-card b{font-family:var(--display);font-size:30px}.ex-card small{font-size:15px;opacity:.75}
 .ex-card-score{margin-top:4px;font-size:16px;font-weight:700;background:#EFE8D8;border-radius:10px;padding:3px 10px}.ex-card-score.ok{background:#CDEBCB}
 .ex-note{font-family:var(--read);font-size:19px;max-width:700px;text-align:center;opacity:.85}
-.ex-top{align-self:flex-start;max-width:900px;width:100%;margin:0 auto}
+.ex-top{align-self:flex-start;max-width:900px;width:100%;margin:0 auto;display:flex;justify-content:space-between;gap:10px}
+.ex-printrow{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;font-family:var(--read);font-size:17px}
 .ex-paper{background:#FAFCFF;color:#1F1D33;width:min(900px,100%);padding:26px 30px 40px;border-radius:4px;box-shadow:0 2px 0 #CFC6B0,0 10px 30px rgba(46,42,79,.25);font-family:var(--read);font-size:20px;line-height:1.5;user-select:none;-webkit-user-select:none}
 .ex-head{display:flex;align-items:center;gap:14px;justify-content:center;text-align:center;margin-bottom:10px}
 .ex-crest{font-size:40px;background:#2E2A4F;color:#fff;border-radius:50% 50% 40% 40%;width:58px;height:58px;display:grid;place-items:center}

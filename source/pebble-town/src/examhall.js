@@ -14,6 +14,8 @@ import { GHOMES } from './gramdata.js';
 import { PLACES as NPLACES, LOUDSOFT, FLOAT, LIVING } from './natureisle.js';
 import { shuffle, rnd, pick, numWord3 } from './mathgen.js';
 import { photoEl, SCI_PHOTO } from './photos.js';
+import { printModel } from './examprint.js';
+import { ExamPrint } from '../../shared/exam-print.js';
 
 export const PASS = 80;
 export const PAPERS = [
@@ -226,9 +228,15 @@ function front() {
       return h('button', { class: 'ex-card', style: '--c:' + P.color, onclick: () => { sfx('pop'); start(P); } },
         h('div', { class: 'ex-card-ic' }, P.icon), h('b', {}, P.name), h('small', {}, P.day),
         h('span', { class: 'ex-card-score' + (r && r.best >= PASS ? ' ok' : '') }, r && r.runs ? `Best ${r.best} · last ${r.last}` : 'Not tried yet')); })),
-    h('p', { class: 'ex-note' }, `🎯 ${PASS}+ on all 3 papers → 💡 (${lit}/3)`)));
+    h('p', { class: 'ex-note' }, `🎯 ${PASS}+ on all 3 papers → 💡 (${lit}/3)`),
+    h('div', { class: 'ex-printrow' }, h('span', {}, '🖨 Print a new paper:'), ...PAPERS.map(P => h('button', { class: 'btn small paper', onclick: () => printNew(P) }, P.name)))));
   pip(lit >= 3 ? 'The lamp is lit! Practise again any time.' : 'Pick a paper. Take your time, and check your answers!');
 }
+// printing (Frank, 28 Dec): a new paper on paper, in the shared A3 layout with its answer key. It reads her missed questions
+// (so they come first, like on screen) but never changes her save, the paper record or the paper she is doing.
+export function makeSecs(id) { const keep = MISS; MISS = new Set((S.exam && S.exam[id] && S.exam[id].miss) || []); try { return ({ en: enSections, ma: maSections, sci: sciSections })[id](); } finally { MISS = keep; } }
+export const modelFor = (P, secs) => printModel(P, secs, S.name || '');
+function printNew(P) { sfx('pop'); ExamPrint.open(modelFor(P, makeSecs(P.id))); }
 function start(P) {
   MISS = new Set(rec(P.id).miss || []);
   const secs = ({ en: enSections, ma: maSections, sci: sciSections })[P.id]();
@@ -260,7 +268,8 @@ function draw() {
   }
   sheet.append(h('div', { class: 'ex-end' }, h('div', { class: 'ex-bubble' }, 'Now, go back and check ', h('u', {}, 'all'), ' your answers!'),
     h('button', { class: 'btn green big', onclick: handIn }, '✋ Hand in my paper')));
-  ui.stage.append(h('div', { class: 'ex-top' }, h('button', { class: 'btn small paper', onclick: () => { if (confirm('Leave this paper? Your answers will not be kept.')) front(); } }, '← Papers')), sheet);
+  ui.stage.append(h('div', { class: 'ex-top' }, h('button', { class: 'btn small paper', onclick: () => { if (confirm('Leave this paper? Your answers will not be kept.')) front(); } }, '← Papers'),
+    h('button', { class: 'btn small paper', onclick: () => { sfx('pop'); ExamPrint.open(modelFor(P, secs)); } }, '🖨 Print this paper')), sheet);
   paper.sheet = sheet; paper.scoreBox = scoreBox;
 }
 function itemEl(it, sec) {

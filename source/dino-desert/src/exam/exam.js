@@ -14,6 +14,8 @@ import { markSeg, markOwn, markEssay, markEssay3, ESSAY_MAX, sentenceForm } from
 import { picSrc, CREDITS } from './pics.js';
 import { SCROLLS, scrollById, quizItems } from './scrolls.js';
 import { CSS } from './style.js';
+import { printPaper, printModel } from './print.js';
+import { ExamPrint } from '../../../shared/exam-print.js';
 
 export const PAPERS = [
   { id: 'en', name: 'English', icon: '📖', grade: 'GRADE 3 ENGLISH', make: englishPaper },
@@ -62,7 +64,9 @@ function front() {
         seal ? h('span', { class: 'ex-seal ' + seal[1] }, seal[2]) : h('span', { class: 'ex-seal none' }, '70 for a seal'),
         d ? [h('button', { class: 'go small', onclick: () => { sound('pop'); draw(d); } }, `Carry on (${answered(d)} done)`), h('button', { class: 'linkish', onclick: () => { if (confirm('Throw away this paper and start a new one?')) { delete E.draft[P.id]; ctx.keep(); start(P); } } }, 'Start a new paper')]
           : h('button', { class: 'go small', onclick: () => { sound('start'); start(P); } }, 'New paper')); })),
-    h('p', { class: 'ex-small' }, 'Every paper is different. 70 earns a bronze seal, 80 silver, 90 gold.'), wall()));
+    h('p', { class: 'ex-small' }, 'Every paper is different. 70 earns a bronze seal, 80 silver, 90 gold.'),
+    // printing (Frank, 28 Dec): a new paper on paper, with its answer key; it never touches the save, the drafts or mockLog
+    h('div', { class: 'ex-printrow' }, h('span', { class: 'ex-small' }, '🖨 Print a new paper:'), ...PAPERS.map(P => h('button', { class: 'mbtn', onclick: () => { sound('pop'); printPaper(P, new Set(E.miss[P.id] || []), ctx.who); } }, P.name))), wall()));
 }
 // the tent wall: the King's torn scrolls, one per finals topic
 function wall() {
@@ -113,7 +117,8 @@ function draw(paper, res) {
   });
   if (!marked) sheet.append(h('div', { class: 'ex-end' }, h('div', { class: 'ex-bubble' }, 'Now go back and check ', h('u', {}, 'all'), ' your answers!'), h('button', { class: 'go', onclick: () => handIn(paper) }, '✋ Hand in my paper')));
   const top = h('div', { class: 'ex-top' }, h('button', { class: 'mbtn', onclick: () => { ctx.keep(); front(); } }, marked ? '← Old Quill\u2019s tent' : '← Save and leave'),
-    marked ? h('button', { class: 'mbtn', onclick: () => start(P) }, 'A new paper') : h('span', { class: 'ex-small' }, 'Your answers are saved as you go.'));
+    marked ? h('button', { class: 'mbtn', onclick: () => start(P) }, 'A new paper') : h('span', { class: 'ex-small' }, 'Your answers are saved as you go.'),
+    marked ? null : h('button', { class: 'mbtn', onclick: () => { sound('pop'); ExamPrint.open(printModel(P, paper.secs, ctx.who)); } }, '🖨 Print this paper'));
   shell(top, res ? resultCard(res, P) : null, sheet);
 }
 // the scrolls of the items that lost points in a section (an item's own scroll first, else the section's)
