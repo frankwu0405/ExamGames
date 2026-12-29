@@ -9892,9 +9892,13 @@ const MOCK = (() => {
     const sents = take(RD.filter(it => /^[A-Z]/.test(it.a) && it.a.split(' ').length >= 4 && !used.has(it.tp + it.q)), 3); sents.forEach(it => used.add(it.tp + it.q));
     const mcs = take(RD.filter(it => !used.has(it.tp + it.q) && !sents.some(s => s.tp === it.tp && s.a === it.a)), 3);
     /* Journeys part: 5 written answers, one story each where it can (FINAL_STORIES limits the stories) */
-    const jour = (() => { const ok = RD.filter(it => /^[A-Z]/.test(it.a) && it.a.split(' ').length >= 4 && (!FINAL_STORIES || FINAL_STORIES.includes(it.tp))), out = [], tps = new Set();
-      for (const it of shuffle(ok.slice())) { if (out.length >= 5) break; if (!tps.has(it.tp) || tps.size >= new Set(ok.map(x => x.tp)).size) { out.push(it); tps.add(it.tp); } }
-      for (const it of shuffle(ok.slice())) { if (out.length >= 5) break; if (!out.includes(it)) out.push(it); } return out; })();
+    /* Journeys part: the review sheet's own questions (3 per story, Lessons 8 to 15), one story each:
+       4 choose-the-answer (1 point) and 3 written in complete sentences (2 points) = 10 */
+    const jour = (() => { const ok = RD.filter(it => /^r(8|9|1[0-5])$/.test(it.tp) && (!FINAL_STORIES || FINAL_STORIES.includes(it.tp))), by = {};
+      ok.forEach(it => (by[it.tp] = by[it.tp] || []).push(it));
+      const tps = shuffle(Object.keys(by)).slice(0, 7), picks = tps.map(tp => rnd(by[tp]));
+      while (picks.length < 7 && ok.length > picks.length) { const it = rnd(ok); if (!picks.includes(it)) picks.push(it); }
+      return { mc: picks.slice(0, 4), wr: picks.slice(4) }; })();
     const cues = shuffle(Object.entries(FIN_CUES).flatMap(([L, ls]) => take(ls, 2).map(([q, a]) => ({ q, a })))).slice(0, 6);
     const pics = take(Object.keys(PHOTOS), 3).map(w => ({ t: 'word', pts: 1, q: PHOTOS[w].q, a: PHOTOS[w].a, alts: PHOTOS[w].alts, img: w }));
     const gramWords = take(BANK_GRAMMAR.filter(it => ['some-any', 'compounds'].includes(it.tp) && it.k === 'choice' && /^(some|any|no|every)/i.test(it.a) && !/\s/.test(it.a)), 10);
@@ -9912,8 +9916,9 @@ const MOCK = (() => {
     return { subject: 'English', title: 'Grade 4 English Mock Final', parts: [
       { name: 'Part A: Reading Comprehension (20%)', secs: [
         { title: 'A. Read the story and choose the correct answer.', passage: P, items: P.qs.map(([q, a, w]) => ({ t: 'mc', pts: 1, q, a, o: shuffle([a, ...w]) })) },
-        { title: 'B. Answer the questions about your Journeys stories in complete sentences.', items: [
-          ...jour.map(it => ({ t: 'ideas', pts: 2, q: it.q + ' (Answer in a complete sentence.)', a: it.a, groups: ideasOf(it.a) }))] }] },
+        { title: 'B. Answer the questions about your Journeys stories. Choose the answer for 1–4. Write complete sentences for 5–7.', items: [
+          ...jour.mc.map(it => ({ t: 'mc', pts: 1, q: it.q, a: it.a, o: shuffle(it.o.slice()) })),
+          ...jour.wr.map(it => ({ t: 'ideas', pts: 2, q: it.q + ' (Answer in a complete sentence.)', a: it.a, groups: ideasOf(it.a) }))] }] },
       { name: 'Part B: Vocabulary (15%)', secs: [
         { title: 'A. Write the correct word in each sentence. The meaning is in brackets.', bank: shuffle(cues.map(c => c.a)), items: cues.map(c => ({ t: 'word', pts: 1, q: c.q, a: c.a })) },
         { title: 'B. Choose THREE of these words and write your own sentence with each one.', bank: take(SENT_WORDS, 5), items: [0, 1, 2].map(() => ({ t: 'own', pts: 2, q: '' })) },
