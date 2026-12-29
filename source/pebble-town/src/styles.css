@@ -968,4 +968,4 @@ body.pp-body .stage{position:static!important;display:block;padding:16px;overflo
 /* FOCUS town (Dec 29): only the railway and the islands are signposted; the shop, look and tickets buttons rest */
 body.focus-town .place-label.focus-off, body.focus-town .cave-label{display:none!important}
 body.focus-town #hud .dock .shop-btn, body.focus-town #hud .dock .eye-btn{display:none!important}
-body.focus-town #hud .dock .mail-btn:not(.has){display:none!important}
+body.focus-town #hud .dock .mail-btn{display:none!important}

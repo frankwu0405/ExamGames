@@ -21,7 +21,7 @@ export default {
 const fid = v => 'flib:' + v.w;
 function finalsMenu(ui) {
   setShelf(false);
-  menu(ui, 'New words: Lessons 10–13', [
+  menu(ui, 'New words: Lessons 8–15', [
     { name: 'Which picture?', desc: 'Tap the right picture.', pic: '🖼️', go: () => fRound(ui, 'pic') },
     { name: 'Fill the sentence', desc: 'Pick the word that fits.', pic: '🧩', color: '#FFE07A', go: () => fRound(ui, 'fill') },
     { name: 'Build the sentence', desc: 'Put the words in order.', pic: '🧱', color: '#CFE8FF', go: () => fRound(ui, 'build') },

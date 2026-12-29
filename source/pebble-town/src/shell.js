@@ -406,6 +406,7 @@ function tileMeter(c, key) {
 }
 // Simple menu of cards inside a place
 export function menu(ui, intro, cards) {
+  if (FOCUS) cards = cards.filter(c => c && c.name !== 'Midterm shelf');   // Dec 29: the midterm shelves rest (her midterm work is kept)
   ui.clear();
   if (intro) ui.stage.append(h('div', { class: 'prompt' }, intro));
   const grid = h('div', { class: 'menu-grid' });
@@ -507,7 +508,7 @@ function mailRound(ui) {
 }
 let announced = '';
 function refreshOops() { const un = WI.unreadLetters(), m = Math.min(6, dueCount()) + un.length;
-  if (un.length && announced !== un.join() && !current && hudEl && !hudEl.classList.contains('hidden')) { announced = un.join(); setTimeout(() => { if (!current) pip(`📬 A letter from ${LESSONS[un[0]].from}! Tap 📬 Letter.`, { hold: 3500 }); }, 1200); } const tOpen = !FOCUS && RAIL.isOpen() && !LR.ticketDone(), badge = un.length ? String(un.length) : tOpen ? '!' : '';
+  if (!FOCUS && un.length && announced !== un.join() && !current && hudEl && !hudEl.classList.contains('hidden')) { announced = un.join(); setTimeout(() => { if (!current) pip(`📬 A letter from ${LESSONS[un[0]].from}! Tap 📬 Letter.`, { hold: 3500 }); }, 1200); } const tOpen = !FOCUS && RAIL.isOpen() && !LR.ticketDone(), badge = un.length ? String(un.length) : tOpen ? '!' : '';
   document.querySelectorAll('.mail-count').forEach(e => e.textContent = badge); document.querySelectorAll('.mail-btn').forEach(b => { b.classList.toggle('has', !!badge); const ic = b.querySelector('.dock-ic'), sm = b.querySelector('small'); if (ic) ic.textContent = un.length ? '📬' : '🎟'; if (sm) sm.textContent = un.length ? 'Letter' : 'Today'; });
  const n = (S.oops || []).length; document.querySelectorAll('.oops-count').forEach(e => e.textContent = String(n)); document.querySelectorAll('.oops-btn').forEach(b => b.classList.toggle('has', n > 0)); }
 const OOPS = { id: 'oops', title: 'Oops Book — Try again!', bg: 'linear-gradient(#FFF4DC 0 70%, #FFE0C9 70%)', enter: ui => oopsMenu(ui) };
@@ -581,17 +582,22 @@ function missionChip() {
 // the one next thing to do, and the key it leads to (finals plan: every train line brings one island key)
 function nextStep() {
   if (!RAIL.met()) return null;
+  // Dec 29 (Frank): one island at a time. Each island: build its bridge, then lay its train line by finishing its places; the train brings its key.
   if (!RAIL.isOpen()) return { txt: `${RAIL.chip()} → 🔑`, go: 'rail' };
-  if (!RAIL.l2Open()) return GS.streetOpen() ? { txt: `🏠 Grammar homes ${GS.streetLine().replace(' homes', '')} → 🔑`, go: 'gstreet' } : { txt: `🌉 Grammar Isle ${WBR.bridgeMarks('grammar')}/${WB_N} → 🔑`, go: 'gbridge' };
+  if (!WBR.bridgeDone('grammar')) return { txt: `🌉 Grammar Isle ${WBR.bridgeMarks('grammar')}/${WB_N}`, go: 'gbridge' };
+  if (!RAIL.l2Open()) return { txt: `🏠 Grammar homes ${GS.streetLine().replace(' homes', '')} → 🔑`, go: 'gstreet' };
+  if (!WBR.bridgeDone('nature') && !NI.lineOpen()) return { txt: `🌉 Nature Isle ${WBR.bridgeMarks('nature')}/${WB_N}`, go: 'nbridge' };
   if (!NI.lineOpen()) return { txt: `🌱 Nature places ${NI.placesLine()} → 🔑`, go: 'nstreet' };
+  if (!WBR.bridgeDone('number') && !NU.lineOpen()) return { txt: `🌉 Number Isle ${WBR.bridgeMarks('number')}/${WB_N}`, go: 'ubridge' };
   if (!NU.lineOpen()) return { txt: `🔢 Number places ${NU.placesLine()} → 🔑`, go: 'ustreet' };
   if (!LR.lampLit()) return { txt: '💡 Lamp room: light the lamp', go: 'lamp' };
-  if (!LR.ticketDone()) return { txt: '🎟 Today’s ticket', go: 'ticket' };
   return null;   // every line runs: the chip goes back to the islands' own goals
 }
 function goStep(go) {
   if (go === 'gstreet') window.dispatchEvent(new CustomEvent('gstreet', { detail: null }));
   else if (go === 'gbridge') window.dispatchEvent(new CustomEvent('bridge', { detail: 'grammar' }));
+  else if (go === 'nbridge') window.dispatchEvent(new CustomEvent('bridge', { detail: 'nature' }));
+  else if (go === 'ubridge') window.dispatchEvent(new CustomEvent('bridge', { detail: 'number' }));
   else if (go === 'nstreet') window.dispatchEvent(new CustomEvent('nstreet', { detail: null }));
   else if (go === 'ustreet') window.dispatchEvent(new CustomEvent('ustreet', { detail: null }));
   else if (go === 'lamp') openLamp();
@@ -608,7 +614,7 @@ function reviewTable(done) {
     row(EX.allPassed() ? '🏫' : '📝', 'Exam Hall', `📝 Practice papers · ${EX.summary()}`, 'exam', true, EX.allPassed() ? ' done' : ''),
     row(LR.lampLit() ? '💡' : four ? '🕯' : '🔒', 'Lamp room', !four ? '🔒 Needs 🔑🔑🔑🔑' : L.runs ? `Best ${L.best}/${LR.N}` + (LR.lampLit() ? ' · 💡 lit ✓' : ` · 🎯 ${LR.GOAL} → 💡`) : `${LR.N} questions · 🎯 ${LR.GOAL} → 💡`, 'lamp', four, LR.lampLit() ? ' done' : ''),
     row('📚', 'Study', `📖 → ✅ → ⭐ · ${SDY.stickerCount()} / ${SDY.pageCount()} stickers`, 'study', true),
-    row('🎟', 'Daily ticket', LR.ticketDone() ? '✓ Done today · new one tomorrow' : `10 questions · +${LR.TICKET_BONUS} 🪙`, 'ticket', RAIL.isOpen(), LR.ticketDone() ? ' done' : ''));
+    FOCUS ? '' : row('🎟', 'Daily ticket', LR.ticketDone() ? '✓ Done today · new one tomorrow' : `10 questions · +${LR.TICKET_BONUS} 🪙`, 'ticket', RAIL.isOpen(), LR.ticketDone() ? ' done' : ''));
 }
 // the four island keys, shown as pictures (Frank, Dec 27: less reading): each island → 🚂 → 🔑, then 🔑🔑🔑🔑 → 💡
 const KEY_ISLE_IC = { study: '🔤', craft: '✏️', greenhouse: '🌱', clock: '🔢' }, KEY_SHORT = { study: 'Word', craft: 'Grammar', greenhouse: 'Nature', clock: 'Number' };
@@ -629,7 +635,7 @@ function chapterPanel() {
   const rows = WBR.BRIDGE_ORDER.map(k => h('tr', {}, h('td', {}, WBR.isleName(k)), h('td', {}, WBR.bridgeDone(k) ? h('b', { style: { color: '#2A6E40' } }, '🌉 open') : `🌉 ${WBR.bridgeMarks(k)}/${WB_N} planks`),
     h('td', {}, k === 'word' ? `🔨 ${b.built}/${b.total} built` : canBuild(k) ? h('button', { class: 'btn small green', onclick: e => { const o = e.target.closest('.overlay'); if (o) o.remove(); window.dispatchEvent(new CustomEvent('bridge', { detail: k })); } }, '🌉 Build') : '')));
   return h('div', {}, RAIL.checklist(a => WALK.isOn() ? WALK.toPlace(a) : openArea(a)) || '', h('h3', { style: { margin: '0 0 6px' } }, 'Chapter 2 · 🚂 Join the islands'),
-    h('div', { class: 'step-strip' }, ...[['🚂', 'Train to every island'], ['⭐', 'Finish the shops'], ['🔨', 'Build new homes']].map(([ic, t]) => h('div', { class: 'step' }, h('span', {}, ic), h('small', {}, t)))),
+    h('div', { class: 'step-strip' }, ...(FOCUS ? [['🌉', 'Build the bridge'], ['🚂', 'Lay the train line'], ['🔑', 'Get the island key']] : [['🚂', 'Train to every island'], ['⭐', 'Finish the shops'], ['🔨', 'Build new homes']]).map(([ic, t]) => h('div', { class: 'step' }, h('span', {}, ic), h('small', {}, t)))),
     keysTable(() => {}), reviewTable(() => {}),
     h('table', { class: 'report' }, ...rows), h('p', { style: { margin: '10px 0 0', opacity: .75 } }, '✓ Chapter 1: you saved Pebble Town!' + (S.story.town100 ? ' 🏅' : '')));
 }
@@ -679,8 +685,8 @@ const ISLE_TALK = { word: { houses: 'W-O-R-D! The first four houses spell WORD.'
 window.addEventListener('isletap', e => { if (busy || current) return; const { key, what } = e.detail; sfx('pop');
   if (what === 'workshop') return window.dispatchEvent(new Event('workshop'));
   let t = (ISLE_TALK[key] || {})[what]; if (typeof t === 'function') t = t(); if (t) pip(t, { hold: 3500 }); });
-window.addEventListener('ustreet', e => { if (busy || current) return; NU.openPlace(e.detail); audioInit(); sfx('whoosh'); hush(); openScreen(NU.AREA); });
-window.addEventListener('nstreet', e => { if (busy || current) return; NI.openPlace(e.detail); audioInit(); sfx('whoosh'); hush(); openScreen(NI.AREA); });
+window.addEventListener('ustreet', e => { if (busy || current) return; if (FOCUS && !WBR.bridgeDone('number') && !NU.lineOpen() && !NU.placesDone()) { pip('First build the bridge to Number Isle! 🌉', { hold: 3000 }); window.dispatchEvent(new CustomEvent('bridge', { detail: 'number' })); return; } NU.openPlace(e.detail); audioInit(); sfx('whoosh'); hush(); openScreen(NU.AREA); });
+window.addEventListener('nstreet', e => { if (busy || current) return; if (FOCUS && !WBR.bridgeDone('nature') && !NI.lineOpen() && !NI.placesDone()) { pip('First build the bridge to Nature Isle! 🌉', { hold: 3000 }); window.dispatchEvent(new CustomEvent('bridge', { detail: 'nature' })); return; } NI.openPlace(e.detail); audioInit(); sfx('whoosh'); hush(); openScreen(NI.AREA); });
 window.addEventListener('gstreet', e => { if (busy || current) return; GS.openHome(e.detail); audioInit(); sfx('whoosh'); hush(); openScreen(GS.AREA); });
 window.addEventListener('train-tap', async () => { if (busy || current) return; sfx('pop'); if (!WALK.isOn()) await WALK.setOn(true); WALK.rideTrain(); });   // ride the train (Walk mode)
 window.addEventListener('wordisle', () => window.dispatchEvent(new CustomEvent('isle', { detail: 'word' })));

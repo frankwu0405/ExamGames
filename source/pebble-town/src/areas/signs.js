@@ -29,7 +29,7 @@ function finalsMenu(ui) {
   setShelf(false);
   const cards = FINAL_LESSONS.map(L => lessonCard(ui, L, finalWordsOf(L), FINAL_SOUNDS[L]));
   const tricky = FINAL_SPELL.filter(s => { const r = S.items[sp(s.w)]; return r && r.w > 0 && r.box < 3; });
-  cards.push({ name: 'Mixed bag', desc: 'Lessons 10–13', pic: '🎲', color: '#FFE07A', go: () => round(ui, choose(FINAL_SPELL, 8, s => sp(s.w))) });
+  cards.push({ name: 'Mixed bag', desc: 'Lessons 8–15', pic: '🎲', color: '#FFE07A', go: () => round(ui, choose(FINAL_SPELL, 8, s => sp(s.w))) });
   if (tricky.length >= 3) cards.push({ name: 'Tricky words', desc: `${tricky.length} words to fix`, pic: '🔧', color: '#FFD1CB', go: () => round(ui, choose(tricky, Math.min(8, tricky.length), s => sp(s.w))) });
   cards.push({ name: 'Listen & spell', desc: 'Listen and spell', pic: '🎧', sound: true, go: () => round(ui, choose(FINAL_SPELL, 8, s => sp(s.w)), true) });
   cards.push({ name: 'Midterm shelf', desc: 'Lessons 1–7', pic: '📦', color: '#E9E4D6', noTrack: true, go: () => midtermMenu(ui) });

@@ -5,7 +5,6 @@ import { menu, playRound } from '../shell.js';
 import { askChoice } from '../widgets.js';
 import { shuffle, pick } from '../mathgen.js';
 import { LESSONS, letterHTML } from '../lessons.js';
-import { letterRead } from '../wordisle.js';
 
 const ASK = {
   title: ['Find the TITLE.', 'The title is the name of the story.'],
@@ -20,7 +19,8 @@ export default {
   enter(ui) { finalsMenu(ui); },
 };
 // ---------- this term: "letter cases" — read a neighbour's letter, then answer questions about it
-const readLetters = () => Object.keys(LESSONS).filter(L => letterRead(L) && LESSONS[L].quiz);
+// Dec 29: every letter's case is open (she no longer needs to read it in the Mail first); the letter shows with each question
+const readLetters = () => Object.keys(LESSONS).filter(L => LESSONS[L].quiz);
 function finalsMenu(ui) {
   setShelf(false);
   const Ls = readLetters();
