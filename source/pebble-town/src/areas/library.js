@@ -1,11 +1,12 @@
-// LIBRARY — VOCAB words (Lessons 4–7), tested for MEANING only: pictures and sentences, never spelling.
+// LIBRARY — VOCAB words (Lessons 8–15; midterm 4–7 on its shelf), tested for MEANING only: pictures and sentences, never spelling.
 import { setShelf, S, h, sfx, pip, mark, setQ, REPLAY, giveCoins, burst, shake, cheer, wait, choose, pic } from '../core.js';
 import { VOCAB, SENTENCES } from '../data.js';
 import { menu, playRound } from '../shell.js';
 import { shuffle, pick } from '../mathgen.js';
 import { askChoice } from '../widgets.js';
 import { quick, vkey } from '../questions.js';
-import { FINAL_VOCAB, FINAL_SENTENCES, PICTURE_VOCAB } from '../finals.js';
+import { FINAL_VOCAB, PICTURE_VOCAB, FINAL_LESSONS } from '../finals.js';
+const cap1 = t => t.charAt(0).toUpperCase() + t.slice(1);
 import { TASK } from '../wordbridge.js';
 import { setQ as setQ2 } from '../core.js';
 
@@ -19,24 +20,38 @@ export default {
 };
 // ---------- this term (Lessons 10–13): meanings, the weekly sentences, and putting sentences in order
 const fid = v => 'flib:' + v.w;
+// Dec 29 (Frank): one card per lesson, its own progress. A word is learned when she picked it in its weekly sentence
+// and built that sentence, both right first time. (New card names, so no midterm stars show on them.)
+const vbox = k => (S.items[k] || { box: 0 }).box;
+const sentOf = v => cap1(v.t.replace('___', v.w));
+const picked = v => vbox('ffill:' + v.w) >= 1, built = v => vbox('wb:build:' + sentOf(v)) >= 1;
+const vocabOf = L => FINAL_VOCAB.filter(v => v.L === L);
+function lessonCard(ui, L) {
+  const ws = vocabOf(L), p = ws.filter(picked).length, b = ws.filter(v => picked(v) && built(v)).length, all = b === ws.length;
+  return { name: 'Lesson ' + L, desc: ws.map(v => v.w).join(', '), count: [all ? ws.length : p < ws.length ? p : b, ws.length],
+    countText: all ? `All ${ws.length} words ✓` : p < ws.length ? `Step 1 Pick: ${p}/${ws.length}` : `Step 2 Build: ${b}/${ws.length}`, level: all ? 'Master' : '', go: () => lessonRound(ui, L) };
+}
 function finalsMenu(ui) {
   setShelf(false);
-  menu(ui, 'New words: Lessons 8–15', [
-    { name: 'Which picture?', desc: 'Tap the right picture.', pic: '🖼️', go: () => fRound(ui, 'pic') },
-    { name: 'Fill the sentence', desc: 'Pick the word that fits.', pic: '🧩', color: '#FFE07A', go: () => fRound(ui, 'fill') },
-    { name: 'Build the sentence', desc: 'Put the words in order.', pic: '🧱', color: '#CFE8FF', go: () => fRound(ui, 'build') },
+  menu(ui, 'Vocabulary words and weekly sentences', [
+    ...FINAL_LESSONS.filter(L => vocabOf(L).length).map(L => lessonCard(ui, L)),
     { name: 'Midterm shelf', desc: 'Lessons 4–7', pic: '📦', color: '#E9E4D6', noTrack: true, go: () => { setShelf(true); OLD.enter(ui); } },
   ]);
-  pip('What does the word mean?');
+  pip('One lesson at a time!');
 }
-function fRound(ui, kind) {
-  const list = kind === 'build' ? shuffle(FINAL_SENTENCES).slice(0, 6) : choose(kind === 'pic' ? PICTURE_VOCAB : FINAL_VOCAB, 8, fid);
-  playRound(ui, { n: list.length, again: () => fRound(ui, kind), ask: (i, host) => fAsk(host, kind, list[i]) });
+// a lesson round: a picture (where the word has one), every word in its sentence, then three sentences to build
+function lessonRound(ui, L) {
+  const ws = shuffle(vocabOf(L)), steps = [];
+  ws.filter(v => v.e).slice(0, 2).forEach(it => steps.push({ kind: 'pic', it }));
+  ws.forEach(it => steps.push({ kind: 'fill', it }));
+  const toBuild = [...ws.filter(v => !built(v)), ...ws.filter(built)].slice(0, 3);
+  toBuild.forEach(it => steps.push({ kind: 'build', it: { t: sentOf(it), L } }));
+  playRound(ui, { n: steps.length, again: () => lessonRound(ui, L), ask: (i, host) => fAsk(host, steps[i].kind, steps[i].it) });
 }
 REPLAY.flib = (host, d) => fAsk(host, d.kind, d.it);
 function fAsk(host, kind, it) {
   if (kind === 'build') { setQ2('flib', { kind, it }, `Put the words in order: ${it.t}`); return TASK.sent(host, { t: it.t }); }
-  const pool = kind === 'pic' ? PICTURE_VOCAB : FINAL_VOCAB, same = pool.filter(x => x.w !== it.w && x.L === it.L), others = shuffle(same.length >= 2 ? same : pool.filter(x => x.w !== it.w)).slice(0, 2);
+  const pool = kind === 'pic' ? PICTURE_VOCAB : FINAL_VOCAB, same = pool.filter(x => x.w !== it.w && x.L === it.L && (kind !== 'pic' || x.e)), others = shuffle(same.length >= 2 ? same : pool.filter(x => x.w !== it.w)).slice(0, 2);
   setQ2('flib', { kind, it }, kind === 'pic' ? `Which picture shows "${it.w}"?` : it.t);
   if (kind === 'pic') { const pr = askChoice(host, { prompt: `Which picture shows <b style="font-size:40px;color:#57407D">${it.w}</b>?`, speech: `Which picture shows ${it.w}?`, options: shuffle([it.e, ...others.map(o => o.e)]), answer: it.e, id: fid(it), big: true, hint: it.t.replace('___', it.w) }); host.querySelectorAll('.choice').forEach(c => c.classList.add('emoji-choice')); return pr; }
   return askChoice(host, { prompt: it.t.replace('___', '<span class="wb-gap">?</span>'), speech: it.t.replace('___', 'blank'), options: shuffle([it.w, ...others.map(o => o.w)]), answer: it.w, id: 'ffill:' + it.w, hint: 'Read the sentence again.' });
