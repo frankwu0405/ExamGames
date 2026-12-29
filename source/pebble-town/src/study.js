@@ -19,10 +19,14 @@ const any = a => a[Math.floor(Math.random() * a.length)];
 
 // ---------------------------------------------------------------- the four books
 const WORD_TIPS = {
+  8: ['A short vowel then a k sound is often ck: kick, black, rock, trick, stuck.', 'Short words often end in a double letter: add, class, spell, dress, full.'],
+  9: ['Two letters, one sound: ch in chase and chest, sh in flash and push, th in thin and these, wh in while and white.', 'A magic e at the end makes the vowel say its name: chase, these, shine, white.'],
   10: ['Two letters side by side, and you hear both: st in stuck, cl in class, gl in glide, pl in place.', 'A magic e at the end makes the vowel say its name: stage, glide, place, while.'],
   11: ['Most words just add s: bells, ducks, bikes, eggs.', 'Words that end in s, sh, ch or x add es: boxes, dishes, wishes, dresses.'],
   12: ['Long a in the middle of a word is often ai: paint, pail, train, wait.', 'Long a at the end of a word is often ay: tray, hay, gray, away.'],
   13: ['Long e can be ee: teeth, sheep, sneeze, wheel.', 'Long e can be ea: beach, team, teach, speak.'],
+  14: ['Long o can be oa: coach, loaf, float, soap, goat.', 'Long o can be ow: know, flow, throw. Sometimes just o: both, most.'],
+  15: ['Review: words from Lessons 11 to 14. Any of these may be on the test.'],
 };
 const GRAM = {
   8: ['There is / There are', '🏘', ['One thing: there is. Two or more: there are.', 'Asking: Is there a…? Are there any…?']],
@@ -37,10 +41,10 @@ const GRAM = {
 let BOOKS = null;
 function books() {
   if (BOOKS) return BOOKS;
-  const lessons = [...new Set(FINAL_SPELL.map(s => s.L))].sort((a, b) => a - b);
+  const lessons = [...new Set(FINAL_SPELL.flatMap(s => s.Ls))].sort((a, b) => a - b);
   const wordPages = lessons.map(L => {
-    const words = FINAL_SPELL.filter(s => s.L === L), vocab = FINAL_VOCAB.filter(v => v.L === L);
-    return { id: 'w' + L, title: `Lesson ${L}: ${FINAL_SOUNDS[L] || ''}`, icon: '🔤', tips: WORD_TIPS[L] || [],
+    const words = FINAL_SPELL.filter(s => s.Ls.includes(L)), vocab = FINAL_VOCAB.filter(v => v.L === L);
+    return { id: 'w' + L, title: FINAL_SOUNDS[L] ? `Lesson ${L}: ${FINAL_SOUNDS[L]}` : `Lesson ${L}`, icon: '🔤', tips: WORD_TIPS[L] || [],
       cards: words.map(s => ({ k: hasPhoto(s.w) ? s.w : null, e: '', label: s.w, sayIt: `${s.w}. ${s.ctx.replace('___', s.w)}` })),
       cardsTitle: '🔤 Spelling words: hear it, then spell it', extra: vocab.length ? ['📘 Vocabulary words: know what it means and use it', vocab.map(v => v.t.replace('___', v.w.toUpperCase()))] : null,
       q: () => { const s = any(words); return [s.ctx, shuffle([s.w, ...shuffle(words.filter(x => x.w !== s.w)).slice(0, 2).map(x => x.w)]), s.w]; } };
@@ -103,7 +107,7 @@ function cardEl(c) {
 function showPage(id) {
   const [B, p] = pageById(id); if (!p) return shelf();
   ui.clear();
-  const tips = h('div', { class: 'st-tips' }, ...p.tips.map(t => h('p', {}, '💡 ', t)));
+  const tips = p.tips.length ? h('div', { class: 'st-tips' }, ...p.tips.map(t => h('p', {}, '💡 ', t))) : '';
   ui.stage.append(h('div', { class: 'st-page', style: '--c:' + B.color },
     h('div', { class: 'st-head' }, h('button', { class: 'btn small paper', onclick: () => book(B) }, `← ${B.name}`), h('b', {}, `${p.icon} ${p.title}`), hasSticker(p.id) ? h('span', { class: 'st-star' }, '⭐') : ''),
     tips,

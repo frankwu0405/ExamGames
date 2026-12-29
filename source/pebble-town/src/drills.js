@@ -38,8 +38,8 @@ function vocabQ(v, pool) { const others = shuffle(pool.filter(x => x.w !== v.w).
 // built on first use: these modules import each other, so the island data may not be ready when this file first runs
 let _drills = null;
 const makeDrills = () => ({
-  word: [...new Set(FINAL_SPELL.map(s => s.L))].sort((a, b) => a - b).map(L => ({ id: 'w' + L, name: `Lesson ${L}`, sub: 'Spelling words and vocabulary words', make: () => {
-    const sp = FINAL_SPELL.filter(s => s.L === L), vo = FINAL_VOCAB.filter(v => v.L === L), pool = vo.length >= 3 ? vo : FINAL_VOCAB;
+  word: [...new Set(FINAL_SPELL.flatMap(s => s.Ls))].sort((a, b) => a - b).map(L => ({ id: 'w' + L, name: `Lesson ${L}`, sub: 'Spelling words and vocabulary words', make: () => {
+    const sp = FINAL_SPELL.filter(s => s.Ls.includes(L)), vo = FINAL_VOCAB.filter(v => v.L === L), pool = vo.length >= 3 ? vo : FINAL_VOCAB;
     const qs = [...sp.map(spellQ), ...sp.map(spellQ), ...vo.map(v => vocabQ(v, pool))].filter(Boolean); return spread(qs); } })),
   grammar: GHOMES.map(G => ({ id: 'g' + G.L, name: `Lesson ${G.L}`, sub: G.blurb || G.sign, make: () => spread([...G.items, ...G.items].map(it => [it[0], shuffle(it[1].slice()), it[2]])) })),
   number: NUMBER.map(P => ({ id: 'n' + P.id, name: P.name, sub: P.blurb, make: () => { const seen = new Set(), out = []; for (let k = 0; k < 200 && out.length < 40; k++) { const it = P.gen(); const key = it[0] + it[2]; if (!seen.has(key)) { seen.add(key); out.push([it[0], shuffle(it[1].slice()), it[2]]); } } return out; } })),
