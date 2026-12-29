@@ -1,5 +1,5 @@
 // Grown-ups page: what's mastered, what keeps going wrong, and settings.
-import { S, save, h, sfx, say, englishVoices, setVoice, resetAll, exportSave, importSave, isProtected, protectStorage, backupLink, shortenLink, unpackSave, writeSave } from './core.js';
+import { S, save, liveOops, h, sfx, say, englishVoices, setVoice, resetAll, exportSave, importSave, isProtected, protectStorage, backupLink, shortenLink, unpackSave, writeSave } from './core.js';
 import { cloud, syncNow, turnOn, fetchSave, listBackups, backupNow, sendMessage, idFor, progressOf as saveProgress, summary } from './cloud.js';
 import { CREDITS } from './images.gen.js';
 import { PHOTO_CREDITS } from './photos.js';
@@ -44,7 +44,7 @@ function report() {
   const mathTbl = h('table', { class: 'report' }, h('tr', {}, h('th', {}, 'Skill'), h('th', {}, 'Right'), h('th', {}, 'Wrong')),
     ...Object.entries(MATH).map(([k, n]) => { const r = it('m:' + k); return h('tr', {}, h('td', {}, n), h('td', {}, String(r.c)), h('td', {}, String(r.w))); }));
   // mistakes log
-  const oops = S.oops || [];
+  const oops = liveOops();
   const oopsTbl = oops.length ? h('table', { class: 'report' }, h('tr', {}, h('th', {}, 'Place'), h('th', {}, 'Question'), h('th', {}, 'Her answer'), h('th', {}, 'Times')),
     ...oops.map(e => h('tr', {}, h('td', {}, PLACE_NAMES[e.area] || '—'), h('td', {}, e.label || e.kind), h('td', {}, e.wrong || ''), h('td', {}, String(e.n)))))
     : h('p', {}, S.fixed ? `All mistakes fixed (${S.fixed} so far).` : 'No mistakes saved yet.');

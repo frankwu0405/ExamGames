@@ -1,5 +1,5 @@
 // Shell: title screen, town HUD, opening places, rounds, results, rebuild celebrations.
-import { setShelf, shelfOn, runClear, clearQ, replayOops, oopsFixed, dueCards, dueCount, reviewed, protectStorage, unpackSave, writeSave, S, save, load, h, $, wait, sfx, say, hush, pip, pipMount, pipVisible, audioInit, musicStart, musicStop, giveCoins, confetti, burst, renderCoins, streakHit, streakReset, PIP_SVG, speakBtn, SPEAKER_SVG } from './core.js';
+import { setShelf, shelfOn, runClear, clearQ, replayOops, oopsFixed, liveOops, dueCards, dueCount, reviewed, protectStorage, unpackSave, writeSave, S, save, load, h, $, wait, sfx, say, hush, pip, pipMount, pipVisible, audioInit, musicStart, musicStop, giveCoins, confetti, burst, renderCoins, streakHit, streakReset, PIP_SVG, speakBtn, SPEAKER_SVG } from './core.js';
 import { caveView, flyIntoCave, setCameraAt } from './town3d.js';
 import { cloudsIn, cloudsCovered, cloudsOut } from './clouds.js';
 import { T, initTown, labelsVisible, setProgress, setWords, setDecor, focus, overview, pauseTown, setIdleSpin, setLabelHTML, lighthouseOn, trainRunning, setSky, PLACE_NAMES, TOWN_WORDS, DECOR_LIST, decorThumb, decorFull, focusSpot, visit, viewing, setWorldOpen, WB_N, ISLES, isleFly, isleShown, bridgeFog } from './town3d.js';
@@ -510,7 +510,7 @@ let announced = '';
 function refreshOops() { const un = WI.unreadLetters(), m = Math.min(6, dueCount()) + un.length;
   if (!FOCUS && un.length && announced !== un.join() && !current && hudEl && !hudEl.classList.contains('hidden')) { announced = un.join(); setTimeout(() => { if (!current) pip(`📬 A letter from ${LESSONS[un[0]].from}! Tap 📬 Letter.`, { hold: 3500 }); }, 1200); } const tOpen = !FOCUS && RAIL.isOpen() && !LR.ticketDone(), badge = un.length ? String(un.length) : tOpen ? '!' : '';
   document.querySelectorAll('.mail-count').forEach(e => e.textContent = badge); document.querySelectorAll('.mail-btn').forEach(b => { b.classList.toggle('has', !!badge); const ic = b.querySelector('.dock-ic'), sm = b.querySelector('small'); if (ic) ic.textContent = un.length ? '📬' : '🎟'; if (sm) sm.textContent = un.length ? 'Letter' : 'Today'; });
- const n = (S.oops || []).length; document.querySelectorAll('.oops-count').forEach(e => e.textContent = String(n)); document.querySelectorAll('.oops-btn').forEach(b => b.classList.toggle('has', n > 0)); }
+ const n = liveOops().length; document.querySelectorAll('.oops-count').forEach(e => e.textContent = String(n)); document.querySelectorAll('.oops-btn').forEach(b => b.classList.toggle('has', n > 0)); }
 const OOPS = { id: 'oops', title: 'Oops Book — Try again!', bg: 'linear-gradient(#FFF4DC 0 70%, #FFE0C9 70%)', enter: ui => oopsMenu(ui) };
 function openOops() { if (current || busy) return; audioInit(); sfx('whoosh'); hush(); snapshot(); openScreen(OOPS); }
 // the finals review screens: the practice test in the Lamp room, and the daily ticket at Central Station
@@ -536,7 +536,7 @@ function openTestMenu() {
 async function openStudy(page) { if (busy) return; if (current) await leaveArea(); if (current) return; audioInit(); sfx('whoosh'); hush(); S.lastArea = 'study'; openScreen(SDY.openAt(page)); }
 function openTicket() { if (current || busy) return; audioInit(); sfx('whoosh'); hush(); S.lastArea = 'ticket'; openScreen(LR.TICKET); }
 function oopsMenu(ui) {
-  ui.clear(); const list = S.oops || [];
+  ui.clear(); const list = liveOops();
   if (!list.length) {
     ui.stage.append(h('div', { class: 'prompt', style: { fontSize: '30px' } }, 'No mistakes to fix! 🎉'),
       h('p', { style: { textAlign: 'center', fontWeight: 700, fontSize: '20px' } }, S.fixed ? `You fixed ${S.fixed} mistakes. Great work!` : 'When you get one wrong, it goes here.'),
@@ -551,7 +551,7 @@ function oopsMenu(ui) {
 }
 function oopsRound(ui, entries) {
   const L = entries.slice(0, 12);
-  playRound(ui, { n: L.length, again: () => (S.oops || []).length ? oopsRound(ui, S.oops) : oopsMenu(ui), ask: async (i, host) => {
+  playRound(ui, { n: L.length, again: () => liveOops().length ? oopsRound(ui, liveOops()) : oopsMenu(ui), ask: async (i, host) => {
     const e = L[i]; const ok = await replayOops(host, e);
     if (ok) { oopsFixed(e); burst(host, 'Fixed!'); } else { e.n++; save(); }
     refreshOops(); return ok;

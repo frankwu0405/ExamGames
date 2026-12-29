@@ -121,6 +121,9 @@ export function reviewed(card, ok) {
   const c = S.rev && S.rev[card.id]; if (!c) return;
   c.step = ok ? Math.min(5, c.step + 1) : 1; c.dueS = sess() + Math.max(1, STEPS[c.step]); c.seen = (c.seen || 0) + 1; save();
 }
+// Dec 29: only mistakes that can still be played count (a question whose activity was retired, like the old letter
+// cases, stays in her save but is not shown or counted)
+export const liveOops = () => (S.oops || []).filter(e => REPLAY[e.kind]);
 export function oopsFixed(e) { S.oops = (S.oops || []).filter(x => x.key !== e.key); S.fixed = (S.fixed || 0) + 1; save(); }
 // Save a piece of the screen as plain HTML (pictures are stored by name, not as image data)
 export function snapHTML(el) { if (!el) return ''; const c = el.cloneNode(true); c.querySelectorAll('img[data-pic]').forEach(i => i.removeAttribute('src')); c.querySelectorAll('canvas,script').forEach(x => x.remove()); return c.innerHTML.length > 20000 ? '' : c.innerHTML; }
