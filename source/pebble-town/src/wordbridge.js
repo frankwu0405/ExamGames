@@ -149,7 +149,7 @@ export const TASK = {
     const id = 'wb:spell:' + it.w; const full = it.ctx.replace('___', it.w);
     return new Promise(res => {
       let first = true, done = false;
-      host.append(h('div', { class: 'prompt' }, speakBtn(() => `${it.w}. ${full}`), h('span', { class: 'wb-pics' }, it.pic), h('span', { html: blank(it.ctx) })));
+      host.append(h('div', { class: 'wl-tag sp' }, '🔤 Spelling word: listen, then spell it'), h('div', { class: 'prompt' }, speakBtn(() => `${it.w}. ${full}`), h('span', { class: 'wb-pics' }, it.pic), h('span', { html: blank(it.ctx) })));
       const slots = h('div', { class: 'slots' }), tiles = h('div', { class: 'wb-tiles' });
       const word = it.w.split(''); const pool = 'abcdefghijklmnoprstuwy'.split('').filter(c => !word.includes(c));
       const letters = shuffle([...word, pick(pool), pick(pool)]);
@@ -205,6 +205,7 @@ export const TASK = {
   },
   sent(host, it) {
     if (it.type === 'fill') { const opts = shuffle([it.ans, ...shuffle((it.pool || VOCAB).filter(v => v !== it.ans)).slice(0, 2)]);
+      host.append(h('div', { class: 'wl-tag vo' }, '📘 Vocabulary word: pick the word that makes sense'));
       return askChoice(host, { prompt: blank(it.t), speech: it.t.replace('___', 'blank'), options: opts, answer: it.ans, id: 'wb:fill:' + it.t, coins: 2, hint: 'Read the sentence again.' }); }
     const id = 'wb:build:' + it.t, words = it.t.split(' ');
     return new Promise(res => {

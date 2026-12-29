@@ -23,13 +23,13 @@ function segOut(s) {
   if (s.pic) return typeof s.pic === 'string' ? { pic: s.pic } : nodeOut(s.pic);
   if (s.node) return nodeOut(s.node);
   if (s.say) return { listen: s.say };
-  if (s.pair) return { html: `<span class="ln" style="width:3em"></span> × <span class="ln" style="width:3em"></span>` };
+  if (s.pair || s.pairEnd) return { line: 3.8 };   // blank ( × / ÷ ) blank = blank (Dec 29: no × printed before the choice)
   if (s.b) return { line: em(s.w) };
   if (s.c) return { circle: s.c, style: s.abc ? 'abc' : s.multi || s.wide ? 'list' : 'paren' };
   if (s.o) return [{ words: s.o.join(' / ') }, { write: 1 }];
   return null;
 }
-const ansOf = s => s.b ? s.b[0] : s.pair ? s.pair.join(' × ') + ' (either order)' : s.c ? [].concat(s.ans).join(', ') : s.o ? s.ans.replace(/^./, c => c.toUpperCase()) + (s.end || '') : null;
+const ansOf = s => s.b ? s.b[0] : s.pair ? s.pair.join(' and ') + ' (either order)' : s.c ? [].concat(s.ans).join(', ') : s.o ? s.ans.replace(/^./, c => c.toUpperCase()) + (s.end || '') : null;
 const items = sec => sec.items.map(it => ({ segs: it.segs.flatMap(s => { const o = segOut(s); return o == null ? [] : [].concat(o); }) }));
 
 // P = one of PAPERS ({ id, name }), secs = the sections the hall made for it, name = her name
@@ -47,7 +47,7 @@ export function printModel(P, secs, name) {
     game: 'pebble', crest: '🏝️', school: 'PEBBLE TOWN SCHOOL', title: `GRADE 2 ${P.name} Practice Exam`,
     tag: P.day ? `Like the real ${P.name} test on ${P.day}. Mayor Pebble wrote a new one just for you.` : 'Mayor Pebble wrote a new one just for you.',
     fields: [['Name', name || ''], ['Class', ''], ['Date', '']], total: 100, sections, key,
-    keyNote: 'For the grown-up. Read each spelling word and its sentence aloud for the Spelling part, then mark the paper with this key.',
+    keyNote: P.id === 'en' ? 'For the grown-up. Read each spelling word and its sentence aloud for the Spelling Words part, then mark the paper with this key.' : 'For the grown-up. Mark the paper with this key.',
   };
 }
 export const CSS_EXTRA = '';

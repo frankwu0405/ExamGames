@@ -37,7 +37,19 @@ function choose(pool, n, key) {
   return [...first, ...rest].slice(0, n);
 }
 const norm = s => String(s == null ? '' : s).toLowerCase().replace(/[’‘`]/g, "'").replace(/[.?!,]+\s*$/, '').replace(/\s+/g, ' ').trim();
-const plain = s => s.replace(/^[^A-Za-z0-9]+\s*/u, '');   // "🔔 a bell" → "a bell"
+const plain = s => s.replace(/^[^A-Za-z0-9]+\s*/u, '');
+// no two questions on one paper about the same thing (Dec 29): pick in order, skipping an item that shares a key word with one already on the paper
+const SKIPW = new Set('the and are has have can you your that this with from when what which there they their them made make comes come thing things living non sound sounds feel feels something than very will does into water loud soft louder softer float floats sink sinks true false big small best answer circle'.split(' '));
+const stems = t => (String(t).toLowerCase().match(/[a-z]+/g) || []).filter(w => w.length >= 3 && !SKIPW.has(w)).map(w => w.slice(0, 5));
+// ans(x), when given, keeps two-answer parts mixed (never 6 × "soft")
+function fresh(pool, n, key, text, used, ans) {
+  const all = choose(pool, pool.length, key), out = [], max = n - Math.max(2, Math.floor(n / 3)), cnt = {};
+  const room = x => !ans || (cnt[ans(x)] || 0) < max, put = x => { out.push(x); stems(text(x)).forEach(w => used.add(w)); if (ans) cnt[ans(x)] = (cnt[ans(x)] || 0) + 1; };
+  for (const x of all) { if (out.length >= n) break; if (stems(text(x)).some(w => used.has(w)) || !room(x)) continue; put(x); }
+  for (const x of all) { if (out.length >= n) break; if (!out.includes(x) && room(x)) put(x); }
+  for (const x of all) { if (out.length >= n) break; if (!out.includes(x)) put(x); }
+  return out;
+}   // "🔔 a bell" → "a bell"
 const emo = s => (s.match(/^[^A-Za-z0-9]+/u) || [''])[0].trim();
 
 // a line is a list of segments:
@@ -68,26 +80,36 @@ const READ = [
       ['What books does Theo like?', 'books about maps', ['funny stories', 'books about trains']], ['Why does nobody talk loudly?', 'It is a quiet place.', ['They are asleep.', 'Rita is sick.']]] },
 ];
 const enSections = () => {
-  const spell = choose(FINAL_SPELL, 10, s => 'sp:' + s.w);
-  const sents = choose(FINAL_SENTENCES.filter(s => { const n = s.t.split(' ').length; return n >= 4 && n <= 8 && !/[,"“]/.test(s.t); }), 3, s => 'so:' + s.t);
-  const picks = choose(Object.keys(PIC_WORDS), 6, w => 'pw:' + w), picUse = picks.slice(0, 5);
-  const vocab = []; for (const v of choose(FINAL_VOCAB, 30, v => 'vb:' + v.w)) if (!vocab.some(x => x.w === v.w) && vocab.length < 5) vocab.push(v);
-  const decoyV = pick(FINAL_VOCAB.filter(v => !vocab.some(x => x.w === v.w))).w;
+  // Dec 29: the spelling words she will hear are never printed anywhere else on the paper, a vocabulary sentence never gives away
+  // a reading answer, and the sentence-order part never uses a vocabulary sentence from the same paper
+  const R = choose(READ, 1, r => 'rd:' + r.title)[0];
+  const letterL = pick([12, 13]), LT = LESSONS[letterL];
+  const onPaper = norm([R.text, ...R.q.flat(2), ...LT.letter, ...LT.quiz.flat(2)].join(' ')).replace(/[^a-z' ]+/g, ' ');
+  const inText = w => (' ' + onPaper + ' ').includes(' ' + w + ' ');
+  const spell = [...choose(FINAL_SPELL.filter(s => !inText(s.w)), 10, s => 'sp:' + s.w), ...choose(FINAL_SPELL.filter(s => inText(s.w)), 10, s => 'sp:' + s.w)].slice(0, 10), heard = new Set(spell.map(s => s.w));
+  const picks = [...choose(Object.keys(PIC_WORDS).filter(w => !heard.has(w) && !inText(w)), 6, w => 'pw:' + w), ...choose(Object.keys(PIC_WORDS).filter(w => !heard.has(w) && inText(w)), 6, w => 'pw:' + w)].slice(0, 6), picUse = picks.slice(0, 5), shown = new Set([...heard, ...picks]);
+  const answers = [...R.q.map(q => q[1]), ...LT.quiz.map(q => q[1])].map(norm).filter(a => a.split(' ').length >= 2);
+  const flat = t => norm(t).replace(/[^a-z' ]+/g, ' ').replace(/\s+/g, ' ').trim();
+  const okV = v => !shown.has(v.w) && !answers.some(a => norm(v.t.replace('___', v.w)).includes(a)) && !onPaper.replace(/\s+/g, ' ').includes(flat(v.t.replace('___', v.w)));
+  const vocab = []; for (const v of choose(FINAL_VOCAB.filter(okV), 30, v => 'vb:' + v.w)) if (!vocab.some(x => x.w === v.w) && vocab.length < 5) vocab.push(v);
+  for (const v of choose(FINAL_VOCAB.filter(v => !shown.has(v.w)), 30, v => 'vb:' + v.w)) if (!vocab.some(x => x.w === v.w) && vocab.length < 5) vocab.push(v);
+  const decoyV = pick(FINAL_VOCAB.filter(v => !vocab.some(x => x.w === v.w) && !shown.has(v.w))).w;
+  const vocabT = new Set(vocab.map(v => norm(v.t.replace('___', v.w))));
+  const sents = choose(FINAL_SENTENCES.filter(s => { const n = s.t.split(' ').length; return n >= 4 && n <= 8 && !/[,"“]/.test(s.t) && !vocabT.has(norm(s.t)); }), 3, s => 'so:' + s.t);
+  const vWords = new Set([...vocab.map(v => v.w), decoyV]), longOK = shuffle(LONG.filter(w => !shown.has(w) && !vWords.has(w))), LONGP = longOK.length >= 10 ? longOK : [...longOK, ...shuffle(LONG.filter(w => !longOK.includes(w)))];
   const G = L => GHOMES.find(g => g.L === L);
   const GLOG = { 9: 'my / mine', 10: 'Whose', 11: 'Comparing', 12: 'Add s', 13: 'Spelling s, es, ies', 14: 'don’t / doesn’t', 15: 'Do / Does' };
   const gram = (L, n, ins) => ({ name: '', log: 'Grammar: ' + (GLOG[L] || 'Lesson ' + L), ins, pts: n, items: choose(G(L).items.map((it, i) => ({ it, i })), n, x => `g${L}:${x.i}`).map(({ it, i }) => gramItem(it, `g${L}:${i}`)) });
-  const R = choose(READ, 1, r => 'rd:' + r.title)[0];
-  const letterL = pick([12, 13]), LT = LESSONS[letterL];
   return [
-    { name: 'Spelling', ins: 'Listen and write the spelling word.', pts: 10, cols: 2,
+    { name: 'Spelling Words', log: 'Spelling', ins: 'Listen and write the spelling word.', pts: 10, cols: 2,
       items: spell.map(s => ({ key: 'sp:' + s.w, segs: [{ say: `${s.w}. ${s.ctx.replace('___', s.w)} ${s.w}.` }, B(s.w, 1, 170)] })) },
     { name: 'Sentence Pattern', ins: 'Put the words in order to make a sentence. Tap the words.', pts: 6,
       items: sents.map(s => orderItem(s.t, 'so:' + s.t)) },
     { name: 'Phonics', ins: 'Circle the long a or long e word in each row. There are 2 in each row.', pts: 10,
-      items: (() => { const L = shuffle(LONG), Sh = shuffle(SHORT); return Array.from({ length: 5 }, (_, i) => { const two = L.slice(i * 2, i * 2 + 2), one = Sh[i]; return { key: 'ph:' + two.join(','), segs: [C(shuffle([...two, one]), two, 2, { multi: 1, wide: 1 })] }; }); })() },
-    { name: '', log: 'Picture words', ins: 'Write the spelling word for each picture.', pts: 5, bank: shuffle(picks), cols: 3,
+      items: (() => { const L = LONGP, Sh = shuffle(SHORT.filter(w => !heard.has(w))); return Array.from({ length: 5 }, (_, i) => { const two = L.slice(i * 2, i * 2 + 2), one = Sh[i]; return { key: 'ph:' + two.join(','), segs: [C(shuffle([...two, one]), two, 2, { multi: 1, wide: 1 })] }; }); })() },
+    { name: 'Spelling Words: Pictures', log: 'Picture words', ins: 'Write the spelling word for each picture.', pts: 5, bank: shuffle(picks), cols: 3,
       items: picUse.map(w => ({ key: 'pw:' + w, segs: [{ pic: photoEl(w, PIC_WORDS[w]) }, { br: 1 }, B(w, 1, 150)] })) },
-    { name: '', log: 'Vocabulary', ins: 'Complete the sentences. Each word is used ONCE.', pts: 5, bank: shuffle([...vocab.map(v => v.w), decoyV]),
+    { name: 'Vocabulary Words', log: 'Vocabulary', ins: 'Complete the sentences with the vocabulary words. Each word is used ONCE.', pts: 5, bank: shuffle([...vocab.map(v => v.w), decoyV]),
       items: vocab.map(v => { const [a, b] = v.t.split('___'); return { key: 'vb:' + v.w, segs: [a, B(v.w, 1, 140), b] }; }) },
     { name: 'Grammar', log: 'Grammar: there is / there are', ins: 'There is or there are? Circle the correct answer.', pts: 6, ...pickG(8, 6) },
     gram(9, 6, 'Circle the correct word: my or mine, your or yours, his, her or hers.'),
@@ -122,7 +144,8 @@ const groupsPic = (g, n, e) => h('span', { class: 'ex-groups' }, ...Array.from({
 const distinct = (n, make, same = it => it.key) => { const out = [], seen = new Set(); for (let t = 0; out.length < n && t < 200; t++) { const it = make(); const k = same(it); if (seen.has(k)) continue; seen.add(k); out.push(it); } return out; };
 const pairKey = it => it.key.replace(/(\d)(\d)$/, (m, x, y) => x < y ? x + y : y + x);   // a and b in either order count as the same pair
 const maSections = () => {
-  const nums = Array.from({ length: 5 }, (_, i) => i < 2 ? rnd(21, 99) : rnd(101, 999));
+  const capUsed = new Set();   // the same two things are never compared twice on one paper (Dec 29)
+  const nums = []; while (nums.length < 5) { const n = nums.length < 2 ? rnd(21, 99) : rnd(101, 999); if (!nums.includes(n)) nums.push(n); }
   const facts = choose(Array.from({ length: 30 }, (_, i) => [[2, 5, 10][i % 3], (i % 10) + 1]), 10, ([a, b]) => `tt:${a}x${b}`);
   const divs = choose(Array.from({ length: 30 }, (_, i) => [[2, 5, 10][i % 3], (i % 10) + 1]), 8, ([a, b]) => `dv:${a * b}/${a}`);
   return [
@@ -145,11 +168,11 @@ const maSections = () => {
     { name: 'Part G - Division', ins: 'Fill in the blanks.', pts: 8, cols: 2,
       items: divs.map(([a, b]) => ({ key: `dv:${a * b}/${a}`, segs: [`${a * b} ÷ ${a} = `, B(b, 1, 64, true)] })) },
     { name: 'Part H - Capacity', ins: 'Circle the one that holds MORE.', pts: 4,
-      items: distinct(4, () => { const [i, j] = shuffle([...CAP.keys()]).slice(0, 2); return { key: `cp:${i}${j}`, segs: [C([CAP[i].join(' '), CAP[j].join(' ')], CAP[Math.max(i, j)].join(' '), 1, { wide: 1 })] }; }, pairKey) },
+      items: distinct(4, () => { const [i, j] = shuffle([...CAP.keys()]).slice(0, 2); capUsed.add(i < j ? `${i}${j}` : `${j}${i}`); return { key: `cp:${i}${j}`, segs: [C([CAP[i].join(' '), CAP[j].join(' ')], CAP[Math.max(i, j)].join(' '), 1, { wide: 1 })] }; }, pairKey) },
     { name: '', log: 'Capacity: count the cups', ins: 'How many cups of water fill it? Count the cups.', pts: 6,
       items: shuffle(CAP.slice(2, 5)).map(([e, nm]) => { const n = nm === 'a bucket' ? rnd(7, 12) : nm === 'a teapot' ? rnd(4, 6) : rnd(2, 4); return { key: `cc:${n}`, segs: [`${e} ${nm.replace(/^a /, 'The ')} holds `, { node: h('span', { class: 'ex-row' }, '☕'.repeat(n)) }, '. That is ', B(n, 2, 56, true), ' cups.'] }; }) },
     { name: '', log: 'Capacity: more or less than', ins: 'Write more than or less than.', pts: 4,
-      items: distinct(4, () => { const [i, j] = shuffle([...CAP.keys()]).slice(0, 2); return { key: `ml:${i}${j}`, segs: [`${plain(CAP[i][1]).replace(/^a /, 'A ')} holds `, B(i > j ? 'more than' : 'less than', 1, 130), ` ${CAP[j][1]}.`] }; }, pairKey) },
+      items: distinct(4, () => { let i, j; for (let t = 0; t < 40; t++) { [i, j] = shuffle([...CAP.keys()]).slice(0, 2); if (!capUsed.has(i < j ? `${i}${j}` : `${j}${i}`)) break; } return { key: `ml:${i}${j}`, segs: [`${plain(CAP[i][1]).replace(/^a /, 'A ')} holds `, B(i > j ? 'more than' : 'less than', 1, 130), ` ${CAP[j][1]}.`] }; }, pairKey) },
     { name: 'Part I - Word Problems', ins: 'Read these problems carefully. Should you multiply (×) or divide (÷)? Remember to understand, plan, answer and check your answer.', pts: 30,
       items: (() => { const o = { t1: shuffle([0, 1, 2, 3, 4]), t2: shuffle([0, 1, 2, 3]), m: 0, d: 0 }; return Array.from({ length: 5 }, (_, i) => wordProblem(i, o)); })() },
   ];
@@ -171,7 +194,7 @@ function wordProblem(i, o) {
   ];
   if (mul) {
     const [f, , pre, post, fixed] = T1[o.t1[o.m++ % T1.length]], a = rnd(2, 6), b = fixed || pick([2, 5, 10, 3, 4]);
-    return { key: 'wp:x' + i, segs: [f(a, b), { br: 1 }, { pair: [a, b], pts: 2 }, ' ', C(['×', '÷'], '×', 2), ' = ', B(a * b, 1, 64, true), { br: 1 }, `${pre} `, B(a * b, 1, 64, true), ` ${post}`], pairAt: true };
+    return { key: 'wp:x' + i, segs: [f(a, b), { br: 1 }, { pair: [a, b], pts: 2 }, ' ', C(['×', '÷'], '×', 2), ' ', { pairEnd: 1 }, ' = ', B(a * b, 1, 64, true), { br: 1 }, `${pre} `, B(a * b, 1, 64, true), ` ${post}`], pairAt: true };
   }
   const [f, , pre, post] = T2[o.t2[o.d++ % T2.length]], k = pick([2, 5, 10, 3, 4]), each = rnd(2, 6), t = k * each;
   return { key: 'wp:d' + i, segs: [f(t, k), { br: 1 }, B(t, 1, 64, true), ' ', C(['×', '÷'], '÷', 2), ' ', B(k, 1, 64, true), ' = ', B(each, 1, 64, true), { br: 1 }, `${pre} `, B(each, 1, 64, true), ` ${post}`] };
@@ -199,20 +222,21 @@ const sciSections = () => {
   const mc = NPLACES.flatMap(P => P.items.map((it, i) => ({ it, k: `${P.id}:${i}` }))).filter(({ it }) => it[1].length >= 3 && !/True or false/i.test(it[0]));
   const tfPlace = NPLACES.flatMap(P => P.items.map((it, i) => ({ it, k: `${P.id}:${i}` }))).filter(({ it }) => /True or false\?/.test(it[0])).map(({ it, k }) => [it[0].replace(/\s*True or false\?/, ''), it[2] === 'True' ? 1 : 0, k]);
   // the same sentence can be in TF and on a Nature Isle place: keep it once, so a paper never asks it twice (Dec 28)
+  const used = new Set();   // key words already on this paper (Dec 29: no two questions about the same thing)
   const seenT = new Set(), tf = [...TF.map(([t, v], i) => [t, v, 'tf' + i]), ...tfPlace].filter(([t]) => { const k = norm(t); if (seenT.has(k)) return false; seenT.add(k); return true; });
   return [
     { name: 'Part A', ins: 'Neatly CIRCLE the best answer.', pts: 14,
-      items: choose(mc, 7, x => 'mc:' + x.k).map(({ it: [q, o, a], k }) => ({ key: 'mc:' + k, segs: [q, { br: 1 }, C(shuffle(o.slice()), a, 2, { abc: 1 })] })) },
+      items: fresh(mc, 7, x => 'mc:' + x.k, x => x.it[0] + ' ' + x.it[2], used).map(({ it: [q, o, a], k }) => ({ key: 'mc:' + k, segs: [q, { br: 1 }, C(shuffle(o.slice()), a, 2, { abc: 1 })] })) },
     { name: 'Part B', ins: 'Do they sound loud or soft? Circle “loud” or “soft”.', pts: 12, cols: 3,
-      items: choose(LOUDSOFT, 6, x => 'ls:' + x[0]).map(([t, a]) => ({ key: 'ls:' + t, segs: [{ pic: photoEl(SCI_PHOTO[plain(t)], emo(t)) }, { br: 1 }, h('small', {}, plain(t)), { br: 1 }, C(['loud', 'soft'], a, 2)] })) },
+      items: fresh(LOUDSOFT, 6, x => 'ls:' + x[0], x => plain(x[0]), used, x => x[1]).map(([t, a]) => ({ key: 'ls:' + t, segs: [{ pic: photoEl(SCI_PHOTO[plain(t)], emo(t)) }, { br: 1 }, h('small', {}, plain(t)), { br: 1 }, C(['loud', 'soft'], a, 2)] })) },
     { name: 'Part C', ins: 'Read and answer each question by circling True or False.', pts: 20,
-      items: choose(tf, 10, x => 'tf:' + x[2]).map(([t, v, k]) => ({ key: 'tf:' + k, segs: [C(['True', 'False'], v ? 'True' : 'False', 2), '  ', t] })) },
+      items: fresh(tf, 10, x => 'tf:' + x[2], x => x[0], used, x => x[1]).map(([t, v, k]) => ({ key: 'tf:' + k, segs: [C(['True', 'False'], v ? 'True' : 'False', 2), '  ', t] })) },
     { name: 'Part D', ins: 'Write “Yes” if it is a living thing or “No” if it is not.', pts: 21, cols: 4,
-      items: choose(LIVING, 7, x => 'lv:' + x[0]).map(([t, l]) => ({ key: 'lv:' + t, segs: [{ pic: photoEl(SCI_PHOTO[plain(t)], emo(t)) }, { br: 1 }, h('small', {}, plain(t)), { br: 1 }, B(l ? 'yes' : 'no', 3, 90)] })) },
+      items: fresh(LIVING, 7, x => 'lv:' + x[0], x => plain(x[0]), used, x => x[1]).map(([t, l]) => ({ key: 'lv:' + t, segs: [{ pic: photoEl(SCI_PHOTO[plain(t)], emo(t)) }, { br: 1 }, h('small', {}, plain(t)), { br: 1 }, B(l ? 'yes' : 'no', 3, 90)] })) },
     { name: 'Part E', ins: 'Will it float or sink? Circle the answer.', pts: 12, cols: 3,
-      items: choose(FLOAT, 6, x => 'fl:' + x[0]).map(([t, a]) => ({ key: 'fl:' + t, segs: [{ pic: photoEl(SCI_PHOTO[plain(t)], emo(t)) }, { br: 1 }, h('small', {}, plain(t)), { br: 1 }, C(['float', 'sink'], a, 2)] })) },
+      items: fresh(FLOAT, 6, x => 'fl:' + x[0], x => plain(x[0]), used, x => x[1]).map(([t, a]) => ({ key: 'fl:' + t, segs: [{ pic: photoEl(SCI_PHOTO[plain(t)], emo(t)) }, { br: 1 }, h('small', {}, plain(t)), { br: 1 }, C(['float', 'sink'], a, 2)] })) },
     { name: 'Part F', ins: 'Write the correct word on the line.', pts: 21,
-      items: choose(WORD, 7, x => 'wd:' + x[0]).map(([t, o, a]) => { const [x, y] = t.split('___'); return { key: 'wd:' + t, segs: [x, B(a, 3, 140), y, { br: 1 }, h('span', { class: 'ex-opts' }, `(${o.join(' / ')})`)] }; }) },
+      items: fresh(WORD, 7, x => 'wd:' + x[0], x => x[0] + ' ' + x[2], used).map(([t, o, a]) => { const [x, y] = t.split('___'); return { key: 'wd:' + t, segs: [x, B(a, 3, 140), y, { br: 1 }, h('span', { class: 'ex-opts' }, `(${o.join(' / ')})`)] }; }) },
   ];
 };
 
@@ -278,9 +302,10 @@ function draw() {
 }
 function itemEl(it, sec) {
   const row = h('div', { class: 'ex-item' + (it.segs.some(s => s && (s.pic || s.node)) ? ' pic' : '') });
-  it.inputs = [];
+  it.inputs = []; let pendB = null;   // a pair's second blank waits for its { pairEnd } (after the × / ÷ choice)
   for (const s of it.segs) {
     if (s == null || s === '') continue;
+    if (s.pairEnd) { if (pendB) row.append(pendB); pendB = null; continue; }
     if (typeof s === 'string') row.append(h('span', { class: 'ex-t' }, s));
     else if (s.nodeType) row.append(s);
     else if (s.br) row.append(h('div', { class: 'ex-br' }));
@@ -291,7 +316,7 @@ function itemEl(it, sec) {
       const mk = () => { const inp = h('input', { class: 'ex-blank', type: 'text', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', style: { width: (s.w || 64) + 'px' } });
         if (s.num || s.pair) { inp.inputMode = 'numeric'; inp.pattern = '[0-9]*'; }
         if (sec.bankEls) inp.addEventListener('input', () => strike(sec)); return inp; };
-      if (s.pair) { const a = mk(), b = mk(); row.append(a, h('span', { class: 'ex-t' }, ' '), b); s.el = [a, b]; }
+      if (s.pair) { const a = mk(), b = mk(); row.append(a); s.el = [a, b]; pendB = b; }
       else { s.el = mk(); row.append(s.el); }
       it.inputs.push(s);
     } else if (s.c) {
@@ -304,6 +329,7 @@ function itemEl(it, sec) {
       row.append(g); it.inputs.push(s);
     } else if (s.o) row.append(orderEl(s));
   }
+  if (pendB) row.append(pendB);
   return row;
 }
 function orderEl(s) {
@@ -386,7 +412,7 @@ function itemText(it) {
   const k = it.key || '';
   if (k.startsWith('sp:')) return 'Spelling (listen and write): ' + k.slice(3);
   if (k.startsWith('pw:')) return 'Write the word for the picture: ' + k.slice(3);
-  return it.segs.map(s => typeof s === 'string' ? s : !s ? '' : s.nodeType ? s.textContent : s.node ? '' : s.o ? 'Put in order: ' + s.o.join(' / ') : (s.b || s.c || s.pair) ? ' ___ ' : '').join('') || k;
+  return it.segs.map(s => typeof s === 'string' ? s : !s ? '' : s.nodeType ? s.textContent : s.node ? '' : s.o ? 'Put in order: ' + s.o.join(' / ') : (s.b || s.c || s.pair || s.pairEnd) ? ' ___ ' : '').join('') || k;
 }
 function logPaper(total, at) {
   const answerSegs = it => it.segs.filter(s => s && typeof s === 'object' && !s.nodeType && (s.b || s.c || s.o || s.pair));

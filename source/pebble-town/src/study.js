@@ -42,7 +42,7 @@ function books() {
     const words = FINAL_SPELL.filter(s => s.L === L), vocab = FINAL_VOCAB.filter(v => v.L === L);
     return { id: 'w' + L, title: `Lesson ${L}: ${FINAL_SOUNDS[L] || ''}`, icon: '🔤', tips: WORD_TIPS[L] || [],
       cards: words.map(s => ({ k: hasPhoto(s.w) ? s.w : null, e: '', label: s.w, sayIt: `${s.w}. ${s.ctx.replace('___', s.w)}` })),
-      extra: vocab.length ? ['Words to use', vocab.map(v => v.t.replace('___', v.w.toUpperCase()))] : null,
+      cardsTitle: '🔤 Spelling words: hear it, then spell it', extra: vocab.length ? ['📘 Vocabulary words: know what it means and use it', vocab.map(v => v.t.replace('___', v.w.toUpperCase()))] : null,
       q: () => { const s = any(words); return [s.ctx, shuffle([s.w, ...shuffle(words.filter(x => x.w !== s.w)).slice(0, 2).map(x => x.w)]), s.w]; } };
   });
   const gramPages = Object.entries(GRAM).map(([L, [title, icon, tips]]) => {
@@ -107,6 +107,7 @@ function showPage(id) {
   ui.stage.append(h('div', { class: 'st-page', style: '--c:' + B.color },
     h('div', { class: 'st-head' }, h('button', { class: 'btn small paper', onclick: () => book(B) }, `← ${B.name}`), h('b', {}, `${p.icon} ${p.title}`), hasSticker(p.id) ? h('span', { class: 'st-star' }, '⭐') : ''),
     tips,
+    p.cards && p.cardsTitle ? h('div', { class: 'wl-tag sp' }, p.cardsTitle) : '',
     p.cards ? h('div', { class: 'st-cards' }, ...p.cards.map(cardEl)) : '',
     p.extra && p.extra[1].length ? h('div', { class: 'st-extra' }, h('b', {}, p.extra[0]), ...p.extra[1].map(t => h('p', {}, t))) : '',
     h('button', { class: 'btn green big', onclick: () => check(B, p) }, hasSticker(p.id) ? '✅ Check again' : '✅ 3 questions → ⭐')));

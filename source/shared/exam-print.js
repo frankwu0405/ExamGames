@@ -156,7 +156,7 @@ table{border-collapse:collapse}td,th{border:.3mm solid #000;padding:.8mm 2mm;fon
 .khead{font-size:15pt;border-bottom:.5mm solid #000;margin-bottom:1mm}.knote{font-style:italic;margin:1mm 0 3mm}
 .ksec{break-inside:avoid;margin:0 0 3mm}.ksec ol{margin:1mm 0 0 7mm;padding:0;columns:2;column-gap:8mm}.ksec li{break-inside:avoid;margin:0 0 .6mm}.rd{font-weight:700}
 .nokey .key{display:none}.one+.one{break-before:page;page-break-before:always;margin-top:14mm;padding-top:8mm;border-top:.6mm dashed #888}.after{break-before:page;page-break-before:always;margin-top:12mm}
-.s-A4 .title{font-size:15pt}.s-A4 .items.c3>.it,.s-A4 .items.c4>.it{width:calc(50% - 6mm)}.s-A4 .school{font-size:10.5pt}
+.s-A4 .title{font-size:15pt}.s-A4 .items.c4>.it{width:calc(50% - 6mm)}.s-A4 .school{font-size:10.5pt}
 .g-dino .head,.g-dino.one .head{border-style:double;border-width:1.6mm}
 .g-rocket .school::before,.g-rocket .school::after{content:" ★ "}
 .g-pebble .head{border-radius:5mm}
