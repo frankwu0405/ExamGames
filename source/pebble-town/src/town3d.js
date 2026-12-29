@@ -1063,7 +1063,7 @@ function buildIsles() {
   for (const [key, A] of [['nature', new THREE.Vector3(-RX + 0.4, Y0 + 0.05, 3)], ['number', shorePoint(-14 * SP, -1)]]) {
     const I = ISLES[key]; I.key = key; const g = isleBase(I), b = I.b;
     // Nature Isle and Number Isle plant their own trees (natureisle.js, numberisle.js)
-    const B = islePoint(I, A); makeBridge(key, A, B, { broken: true }); BR[key].gate = isleGate(I, B.clone().setY(I.pos.y), new THREE.Vector3(A.x - B.x, 0, A.z - B.z).normalize(), I.name);   // broken: planks come when its lessons do
+    const B = islePoint(I, A); makeBridge(key, A, B); BR[key].gate = isleGate(I, B.clone().setY(I.pos.y), new THREE.Vector3(A.x - B.x, 0, A.z - B.z).normalize(), I.name);   // broken: planks come when its lessons do
   }
 }
 // the island grows: a new patch of land swells out of its rim (local x, z = the patch centre), for the town to spread onto
@@ -1132,7 +1132,7 @@ export function isleGrow(key, x, z, R, seed = 2.1, animate = false) {
 }
 const GOLD = 0xF2C14E, WOOD = 0x8A5A3B;
 // marks: 'g' (right the first time: gold plank) or 'w' (wood) for the planks already laid
-export function bridgeSet(key, marks) { const W = BR[key]; if (!W) return;
+export function bridgeSet(key, marks) { const W = BR[key]; if (!W || (W.mended && marks.length < WB_N)) return;   // a bridge the train line mended stays whole
   W.planks.forEach((m, i) => { m.visible = i < marks.length; if (m.visible) { m.material.color.setHex(marks[i] === 'g' ? GOLD : WOOD); m.position.copy(m.userData.home); } });
   const posts = Math.floor(marks.length / 4); W.posts.forEach((p, k) => { p.visible = k < posts; W.ropes[k].forEach(r => r.visible = k < posts); });
   bridgeFog(key, marks.length / WB_N); bridgeGate(key, marks.length >= WB_N, false);

@@ -10,14 +10,14 @@ const fields = o => ({ fields: Object.fromEntries(Object.entries(o).map(([k, v])
 let lastSent = '', timer = 0;
 // How much she has done. Only grows while she plays, so it tells which copy is ahead (timestamps can't: an old device saves "newer").
 export const progressOf = o => { if (!o) return 0; let n = 0; for (const r of Object.values(o.items || {})) n += (r.c || 0) + (r.w || 0);
-  return n + ((o.wb && o.wb.marks) || '').length * 3 + ((o.gb && o.gb.marks) || '').length * 3 + Object.keys((o.wi && o.wi.parts) || {}).length * 2 + (o.decor || []).length + (o.home ? o.home.rev || 0 : 0) + ((o.storm && o.storm.runs) || 0) + Object.values((o.gs && o.gs.h) || {}).reduce((a, v) => a + v * 3, 0) + Object.values(o.exam || {}).reduce((a, e) => a + (e.runs || 0) * 10, 0); };
+  return n + ((o.wb && o.wb.marks) || '').length * 3 + ((o.gb && o.gb.marks) || '').length * 3 + ((o.natb && o.natb.marks) || '').length * 3 + ((o.numb && o.numb.marks) || '').length * 3 + Object.keys((o.wi && o.wi.parts) || {}).length * 2 + (o.decor || []).length + (o.home ? o.home.rev || 0 : 0) + ((o.storm && o.storm.runs) || 0) + Object.values((o.gs && o.gs.h) || {}).reduce((a, v) => a + v * 3, 0) + Object.values(o.exam || {}).reduce((a, e) => a + (e.runs || 0) * 10, 0); };
 export const summary = o => `${o.coins || 0} coins, ${((o.wb && o.wb.marks) || '').length}/28 Word Island bridge planks, ${((o.gb && o.gb.marks) || '').length}/28 Grammar Isle planks, ${Object.keys(o.items || {}).length} words practised`;
 // The copy that is ahead wins; questions she practised only on the other device are kept too.
 export function mergeSaves(win, other) { const o = JSON.parse(JSON.stringify(win)); o.items = o.items || {};
   for (const [k, r] of Object.entries((other && other.items) || {})) { const m = o.items[k]; if (!m || (r.c || 0) + (r.w || 0) > (m.c || 0) + (m.w || 0)) o.items[k] = r; }
   if (!other) return o;
   // bridges: never go backwards, whichever copy won
-  for (const b of ['wb', 'gb']) if (other[b] && ((other[b].marks || '').length > ((o[b] && o[b].marks) || '').length)) o[b] = JSON.parse(JSON.stringify(other[b]));
+  for (const b of ['wb', 'gb', 'natb', 'numb']) if (other[b] && ((other[b].marks || '').length > ((o[b] && o[b].marks) || '').length)) o[b] = JSON.parse(JSON.stringify(other[b]));
   // Word Island: keep everything either copy has built or unlocked
   { const keys = [...new Set([...((o.home && o.home.keys) || []), ...((other.home && other.home.keys) || [])])];   // keys never go backwards
   if (other.home && (!o.home || (other.home.rev || 0) > (o.home.rev || 0))) o.home = JSON.parse(JSON.stringify(other.home));

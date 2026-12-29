@@ -246,11 +246,24 @@ const BRIDGES = {
   grammar: { st: 'gb', isle: 'Grammar Isle', parts: GPARTS, items: gItemsFor, posts: GPOST_LINES, needs: 'word' },
 };
 export const BRIDGE_ORDER = ['word', 'grammar'];
+// Dec 29 (Frank): Nature Isle and Number Isle get rope bridges too, built plank by plank like the first two, with the
+// island's own finals questions (science, maths). shell.js hands in the places and a question maker for each island:
+// addIsleBridge('nature', 'Nature Isle', places, id => question). A question plays through its island's own player.
+TASK.fq = (host, q) => REPLAY[q.kind](host, q.data);
+export function addIsleBridge(key, isle, st, places, make) {
+  if (BRIDGES[key]) return;
+  const ps = places.slice(0, 7); while (ps.length < 7) ps.push({ id: '', name: 'Mixed questions', blurb: `Questions from all over ${isle}!` });
+  const parts = ps.map(P => ({ key: 'iq:' + P.id, task: 'fq', name: P.name, pip: P.blurb || P.name }));
+  const items = pk => { const id = pk.slice(3) || null, out = [], seen = new Set(); for (let t = 0; t < 40 && out.length < 4; t++) { const q = make(id); if (seen.has(q.label)) continue; seen.add(q.label); out.push(q); } return out; };
+  BRIDGES[key] = { st, isle, parts, items, posts: ps.map(P => `${P.name} is done! The bridge grows.`), needs: 'grammar' };
+  BRIDGE_ORDER.push(key);
+}
 let open = false;
 const stOf = key => (S[BRIDGES[key].st] = S[BRIDGES[key].st] || { marks: '' });
 export const isleName = key => BRIDGES[key].isle;
 export const bridgeMarks = key => stOf(key).marks.length;
 export const bridgeDone = (key = 'word') => stOf(key).marks.length >= WB_N;
+export const bridgeOpenToBuild = key => !BRIDGES[key].needs || bridgeDone(BRIDGES[key].needs);
 export const nextBridge = () => BRIDGE_ORDER.find(k => !bridgeDone(k)) || null;
 export function syncBridge() { BRIDGE_ORDER.forEach(k => bridgeSet(k, stOf(k).marks.split(''))); }
 

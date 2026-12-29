@@ -14,6 +14,7 @@ import * as RAIL from './rail.js';
 import * as GS from './gramisle.js';
 import * as NI from './natureisle.js';
 import * as NU from './numberisle.js';
+import { natureQ, numberQ } from './finalmix.js';
 import * as LR from './lamproom.js';
 import * as FE from './festival.js';
 import * as EX from './examhall.js';
@@ -97,6 +98,7 @@ export async function boot() {
   load(); protectStorage(); if (await restoreFromLink()) return; document.body.innerHTML = '';
   const fromCave = new URLSearchParams(location.search).get('from') === 'cave'; const curtain = fromCave ? cloudsCovered() : null;
   try { await Promise.race([Promise.all([document.fonts.load('40px Chewy'), document.fonts.load('bold 20px Andika')]), wait(1500)]); } catch (e) { }
+  WBR.addIsleBridge('nature', 'Nature Isle', 'natb', NI.PLACES, natureQ); WBR.addIsleBridge('number', 'Number Isle', 'numb', NU.PLACES, numberQ);   // Dec 29: their bridges are practice too
   townEl = h('div', { id: 'town' }); document.body.append(townEl);
   initTown(townEl, { onPick: id => WALK.isOn() ? WALK.toPlace(id) : openArea(id), onWordTap: tapWord, onPerson: id => { if (!busy && !current) ST.tapPerson(id); }, onCave: goCave }); WBR.syncBridge(); setWorldOpen(WBR.bridgeDone('word')); ['grammar', 'nature', 'number'].forEach(k => isleShown(k, WBR.bridgeDone('word') || LM.PREVIEW != null)); if (LM.PREVIEW != null) bridgeFog('word'); /* the outer islands appear once Word Island is reached */ WI.syncWordIsle(WBR.bridgeDone('word')); RAIL.sync(); GS.sync(); NI.sync(); NU.sync(); try { RW.refresh(); } catch (e) { console.warn('railway', e); } FE.setHooks({ hud: v => { hudEl.classList.toggle('hidden', !v); pipVisible(v); }, sync: () => syncTown(false) }); FE.sync(); LR.buildBooth(() => { if (!busy && !current && RAIL.isOpen()) openTicket(); }); try { EX.buildHall(() => { if (!busy && !current) openExam(); }); } catch (e) { console.warn('exam hall', e); } try { LM.setOpen(k => { if (!busy && !current) openDrills(k); }); LM.build(); } catch (e) { console.warn('landmarks', e); } RAIL.setUnfinished(a => FIN_AREAS().includes(a) && progressOf(a) < 1); LR.boothShown(RAIL.isOpen());
   try { const l = document.createElement('link'); l.rel = 'prefetch'; l.href = 'cave.html'; document.head.append(l); } catch (e) { }
@@ -567,8 +569,9 @@ const HOOKS = { hud: v => hudEl.classList.toggle('hidden', !v),
 function missionChip() {
   const b = WI.buildStats();
   if (viewing === 'word') return `<span class="m-people">📖 <b>Word Island</b></span><span class="m-goal">🔨 ${b.built}/${b.total} built</span>`;
-  if (viewing === 'number') return `<span class="m-people">🔢 <b>Number Isle</b></span><span class="m-goal">➗ ${NU.placesLine()} places${NU.lineOpen() ? ' · 🚂' : ''}</span>`;
-  if (viewing === 'nature') return `<span class="m-people">🌱 <b>Nature Isle</b></span><span class="m-goal">🔬 ${NI.placesLine()} places${NI.lineOpen() ? ' · 🚂' : ''}</span>`;
+  const brLine = k => WBR.bridgeDone(k) ? '' : ` · 🌉 ${WBR.bridgeMarks(k)}/${WB_N}`;
+  if (viewing === 'number') return `<span class="m-people">🔢 <b>Number Isle</b></span><span class="m-goal">➗ ${NU.placesLine()} places${NU.lineOpen() ? ' · 🚂' : ''}${brLine('number')}</span>`;
+  if (viewing === 'nature') return `<span class="m-people">🌱 <b>Nature Isle</b></span><span class="m-goal">🔬 ${NI.placesLine()} places${NI.lineOpen() ? ' · 🚂' : ''}${brLine('nature')}</span>`;
   if (viewing === 'grammar') return `<span class="m-people">✏️ <b>Grammar Isle</b></span><span class="m-goal">${WBR.bridgeDone('grammar') ? '🏠 Grammar Street ' + GS.streetLine() : '🌉 ' + WBR.bridgeMarks('grammar') + '/' + WB_N}</span>`;
   if (!S.story.finale) return null;
   { const n = nextStep(); if (n) return `<span class="m-people">🔑 <b>${HOME.keysHeld()}</b>/4</span><span class="m-goal${n.go ? ' go' : ''}">${n.txt}</span>`; }
@@ -622,7 +625,9 @@ function keysTable(done) {
 }
 function chapterPanel() {
   if (!S.story.finale) return null; const b = WI.buildStats();
-  const rows = WBR.BRIDGE_ORDER.map(k => h('tr', {}, h('td', {}, WBR.isleName(k)), h('td', {}, WBR.bridgeDone(k) ? h('b', { style: { color: '#2A6E40' } }, '🌉 open') : `🌉 ${WBR.bridgeMarks(k)}/${WB_N} planks`), h('td', {}, k === 'word' ? `🔨 ${b.built}/${b.total} built` : '')));
+  const canBuild = k => !WBR.bridgeDone(k) && WBR.bridgeOpenToBuild(k);
+  const rows = WBR.BRIDGE_ORDER.map(k => h('tr', {}, h('td', {}, WBR.isleName(k)), h('td', {}, WBR.bridgeDone(k) ? h('b', { style: { color: '#2A6E40' } }, '🌉 open') : `🌉 ${WBR.bridgeMarks(k)}/${WB_N} planks`),
+    h('td', {}, k === 'word' ? `🔨 ${b.built}/${b.total} built` : canBuild(k) ? h('button', { class: 'btn small green', onclick: e => { const o = e.target.closest('.overlay'); if (o) o.remove(); window.dispatchEvent(new CustomEvent('bridge', { detail: k })); } }, '🌉 Build') : '')));
   return h('div', {}, RAIL.checklist(a => WALK.isOn() ? WALK.toPlace(a) : openArea(a)) || '', h('h3', { style: { margin: '0 0 6px' } }, 'Chapter 2 · 🚂 Join the islands'),
     h('div', { class: 'step-strip' }, ...[['🚂', 'Train to every island'], ['⭐', 'Finish the shops'], ['🔨', 'Build new homes']].map(([ic, t]) => h('div', { class: 'step' }, h('span', {}, ic), h('small', {}, t)))),
     keysTable(() => {}), reviewTable(() => {}),
@@ -648,12 +653,12 @@ function openSeaChart() {
         ...(wDone ? [btn('green', '🔨 Builder Bob', () => window.dispatchEvent(new Event('workshop'))), btn('paper', 'Visit', () => goTo('word'))] : [btn('green', '🌉 Build the bridge', () => window.dispatchEvent(new CustomEvent('bridge', { detail: 'word' }))), btn('paper', 'Look', () => goTo('word'))])),
       card('✏️', 'Grammar Isle', !wDone ? '🔒 finish the first bridge' : gDone ? `🏠 Grammar Street · ${GS.streetLine()}` : `🌉 ${WBR.bridgeMarks('grammar')}/${WB_N} planks`,
         ...(!wDone ? [] : gDone ? [btn('green', '🏠 Help build', () => window.dispatchEvent(new CustomEvent('gstreet', { detail: null }))), btn('paper', 'Visit', () => goTo('grammar'))] : [btn('green', '🌉 Build the bridge', () => window.dispatchEvent(new CustomEvent('bridge', { detail: 'grammar' }))), btn('paper', 'Look', () => goTo('grammar'))])),
-      card('🌱', 'Nature Isle', !wDone ? '🔒 finish the first bridge' : NI.lineOpen() ? '🚂 the train runs!' : `🔬 science places · ${NI.placesLine()}`, ...(!wDone ? [] : [btn('green', '🔬 Help build', () => window.dispatchEvent(new CustomEvent('nstreet', { detail: null }))), btn('paper', 'Visit', () => goTo('nature'))])),
-      card('🔢', 'Number Isle', !wDone ? '🔒 finish the first bridge' : NU.lineOpen() ? '🚂 the train runs!' : `➗ math places · ${NU.placesLine()}`, ...(!wDone ? [] : [btn('green', '➗ Help build', () => window.dispatchEvent(new CustomEvent('ustreet', { detail: null }))), btn('paper', 'Visit', () => goTo('number'))])))));
+      card('🌱', 'Nature Isle', !wDone ? '🔒 finish the first bridge' : NI.lineOpen() ? '🚂 the train runs!' : `🔬 science places · ${NI.placesLine()}`, ...(WBR.bridgeDone('nature') || !WBR.bridgeOpenToBuild('nature') ? [] : [btn('green', '🌉 Build the bridge', () => window.dispatchEvent(new CustomEvent('bridge', { detail: 'nature' })))]), ...(!wDone ? [] : [btn('green', '🔬 Help build', () => window.dispatchEvent(new CustomEvent('nstreet', { detail: null }))), btn('paper', 'Visit', () => goTo('nature'))])),
+      card('🔢', 'Number Isle', !wDone ? '🔒 finish the first bridge' : NU.lineOpen() ? '🚂 the train runs!' : `➗ math places · ${NU.placesLine()}`, ...(WBR.bridgeDone('number') || !WBR.bridgeOpenToBuild('number') ? [] : [btn('green', '🌉 Build the bridge', () => window.dispatchEvent(new CustomEvent('bridge', { detail: 'number' })))]), ...(!wDone ? [] : [btn('green', '➗ Help build', () => window.dispatchEvent(new CustomEvent('ustreet', { detail: null }))), btn('paper', 'Visit', () => goTo('number'))])))));
   document.body.append(ov);
 }
 const runBridge = key => { busy = true; WBR.openBridge(key, HOOKS).then(async () => { if (WBR.bridgeDone('word') && !S.story.gramIntro) await WI.grammarIntro(HOOKS); if (key === 'word' && WBR.bridgeDone('word')) WI.syncWordIsle(true); }).finally(() => { busy = false; }); };
-window.addEventListener('bridge', e => { if (busy || current) return; sfx('pop'); const k = e.detail || WBR.nextBridge(); if (!k) { pip('Both bridges are built! Visit the islands.', { hold: 3500 }); return; } runBridge(k); });
+window.addEventListener('bridge', e => { if (busy || current) return; sfx('pop'); const k = e.detail || WBR.nextBridge(); if (!k) { pip('All the bridges are built! Visit the islands.', { hold: 3500 }); return; } runBridge(k); });
 window.addEventListener('isle', e => { if (busy || current) return; sfx('pop'); const k = e.detail;
   if (k === 'nature' || k === 'number') return goTo(k);   // reached by Lines 3 and 4, not by a bridge
   if (ISLES[k] && ISLES[k].later) { (async () => { if (WALK.isOn()) await WALK.setOn(false); await visit(k, 1400, true); })(); pip(`That is ${ISLES[k].name}. Its old bridge is broken. Maybe one day…`, { hold: 4000 }); return; }   // west islands: nothing to build yet
