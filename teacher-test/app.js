@@ -34,7 +34,7 @@ function render(){
  $('#island-tabs').replaceChildren(...WORLDS.map(w=>{const rows=active.filter(r=>r.world===w.id),button=el('button',{class:'island-card '+w.id,style:{'--world':w.color},'aria-pressed':String(state.world===w.id),onclick:()=>{state.world=state.world===w.id?'all':w.id;render();}},el('span',{class:'small-label'},'STUDENT WORLD'),el('h2',{},w.label),el('div',{class:'subtitle'},w.title),islandArt(w.id),el('div',{class:'island-bottom'},rows.length+' accounts ',el('span',{},'· '+rows.reduce((n,r)=>n+(metrics(r)?.built||0),0)+' '+w.build)));return button;}));
  const rows=shown(),world=WORLDS.find(w=>w.id===state.world);
  $('#section-heading').textContent=state.mockView?(world?world.label+' · Mock exams':'Mock exams'):state.showHidden?'Hidden testing accounts':world?world.label+' · Student worlds':'All student worlds';
- document.querySelector('.view-switch').hidden=state.mockView;document.querySelector('.review-filter').hidden=state.mockView;
+ document.querySelector('.view-switch').style.display=state.mockView?'none':'';document.querySelector('.review-filter').style.display=state.mockView?'none':'';
  $('#results-count').textContent=state.loading&&!state.records.length?'Loading saved projects…':`${rows.length} account${rows.length===1?'':'s'}${state.showHidden?' hidden':world?' in '+world.label:' across all worlds'}`;
  $('#clear-island').hidden=state.world==='all';
  $('#grid-view').setAttribute('aria-pressed',String(prefs.view==='grid'));$('#list-view').setAttribute('aria-pressed',String(prefs.view==='list'));

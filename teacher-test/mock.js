@@ -24,7 +24,7 @@ const tone=n=>n>=80?'good':n>=60?'ok':'low';
 export function mockStyles(){
  if(document.getElementById('mock-styles'))return;
  const s=document.createElement('style');s.id='mock-styles';s.textContent=`
-.mock-student{border:1px solid #dce3d4;border-radius:7px;background:#fff;margin:0 0 18px;overflow:hidden}
+.mock-student{grid-column:1/-1;width:100%;box-sizing:border-box;border:1px solid #dce3d4;border-radius:7px;background:#fff;margin:0 0 18px;overflow:hidden}
 .mock-student>header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:16px 20px;border-bottom:1px solid #edf0e8}
 .mock-student>header h3{font-size:16px;color:#293a2e;margin:0}
 .mock-bests{display:flex;gap:18px;flex-wrap:wrap;font-size:12px;color:#6b746d}
