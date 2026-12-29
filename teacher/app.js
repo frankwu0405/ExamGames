@@ -1,12 +1,14 @@
 import {WORLDS,worldFor,decodeDoc,unpack,metrics,visibleRecords,parseImport,safeCSV} from './data.js';
 import {previewHTML,expand} from './preview.js';
+import {mockPapers,studentBlock,paperRows,mockStyles,tint} from './mock.js?v=4';
+mockStyles();
 const $=s=>document.querySelector(s);
 function el(tag,props={},...children){const node=document.createElement(tag);for(const[k,v]of Object.entries(props)){if(k==='class')node.className=v;else if(k==='text')node.textContent=v;else if(k==='style')Object.assign(node.style,v);else if(k.startsWith('on'))node.addEventListener(k.slice(2).toLowerCase(),v);else if(v!==false&&v!=null)node.setAttribute(k,v===true?'':String(v));}node.append(...children.flat().filter(x=>x!=null));return node;}
 const prefKey='island-teacher-preferences-v1';
 let prefs={hidden:[],added:[],view:'list',layout:2};
 try{prefs={...prefs,...JSON.parse(localStorage.getItem(prefKey)||'{}')};}catch{}
 try{const old=JSON.parse(localStorage.getItem(prefKey)||'{}');if(old.layout!==2){prefs.view='list';prefs.layout=2;}}catch{}
-const state={records:[],world:'all',query:'',reviewOnly:false,sort:'recent',showHidden:false,loading:false,errors:[],modal:null,imported:false,roster:[]};
+const state={records:[],world:'all',query:'',reviewOnly:false,sort:'recent',showHidden:false,mockView:false,loading:false,errors:[],modal:null,imported:false,roster:[]};
 const persist=()=>localStorage.setItem(prefKey,JSON.stringify(prefs));
 const relative=t=>{if(!t)return'No save time';const days=Math.floor((Date.now()-t)/86400000);return days<0?'Just saved':days===0?'Today':days===1?'Yesterday':days<30?days+' days ago':new Date(t).toLocaleDateString('en',{month:'short',day:'numeric'});};
 const human=s=>String(s??'').replace(/<[^>]*>/g,'').replace(/[_|]/g,' ').replace(/:/g,' · ');
@@ -26,11 +28,13 @@ function render(){
  $('#stat-review').textContent=summary.reduce((n,r)=>n+(metrics(r)?.review||0),0);
  $('#stat-hidden').textContent=prefs.hidden.length?`${prefs.hidden.length} account${prefs.hidden.length===1?'':'s'} hidden`:'No accounts hidden';
  $('#hidden-count').textContent=prefs.hidden.length;
- $('#nav-hidden').classList.toggle('active',state.showHidden);$('#nav-class').classList.toggle('active',!state.showHidden);
+ $('#nav-hidden').classList.toggle('active',state.showHidden);$('#nav-class').classList.toggle('active',!state.showHidden&&!state.mockView);$('#nav-mock').classList.toggle('active',state.mockView);
+ $('#mock-count').textContent=active.reduce((n,r)=>n+(mockPapers(r)?.length||0),0);
  $('#breadcrumb').textContent=state.showHidden?'Hidden accounts can be restored anytime.':'Qin, Lemon and Seven.';
  $('#island-tabs').replaceChildren(...WORLDS.map(w=>{const rows=active.filter(r=>r.world===w.id),button=el('button',{class:'island-card '+w.id,style:{'--world':w.color},'aria-pressed':String(state.world===w.id),onclick:()=>{state.world=state.world===w.id?'all':w.id;render();}},el('span',{class:'small-label'},'STUDENT WORLD'),el('h2',{},w.label),el('div',{class:'subtitle'},w.title),islandArt(w.id),el('div',{class:'island-bottom'},rows.length+' accounts ',el('span',{},'· '+rows.reduce((n,r)=>n+(metrics(r)?.built||0),0)+' '+w.build)));return button;}));
  const rows=shown(),world=WORLDS.find(w=>w.id===state.world);
- $('#section-heading').textContent=state.showHidden?'Hidden testing accounts':world?world.label+' · Student worlds':'All student worlds';
+ $('#section-heading').textContent=state.mockView?(world?world.label+' · Mock exams':'Mock exams'):state.showHidden?'Hidden testing accounts':world?world.label+' · Student worlds':'All student worlds';
+ document.querySelector('.view-switch').style.display=state.mockView?'none':'';document.querySelector('.review-filter').style.display=state.mockView?'none':'';
  $('#results-count').textContent=state.loading&&!state.records.length?'Loading saved projects…':`${rows.length} account${rows.length===1?'':'s'}${state.showHidden?' hidden':world?' in '+world.label:' across all worlds'}`;
  $('#clear-island').hidden=state.world==='all';
  $('#grid-view').setAttribute('aria-pressed',String(prefs.view==='grid'));$('#list-view').setAttribute('aria-pressed',String(prefs.view==='list'));
@@ -40,6 +44,7 @@ function render(){
   const description=state.loading?'Reading saved progress from the three worlds.':state.showHidden?'Accounts you hide are kept safely. You can restore them here.':state.records.length?'Try clearing the search or choosing another island.':'Open a game in this browser, add a cloud save code in Manage accounts, or import a saved-data export.';
   host.append(el('div',{class:'empty'},el('div',{class:'empty-icon'},'◈'),el('h3',{},label),el('p',{},description),!state.loading&&!state.records.length?el('div',{class:'actions'},el('button',{class:'button primary',onclick:loadRecords},'Try again'),el('button',{class:'button',onclick:accountManager},'Manage accounts')):null));return;
  }
+ if(state.mockView){const papers=rows.reduce((n,r)=>n+(mockPapers(r)?.length||0),0);$('#results-count').textContent=papers+' paper'+(papers===1?'':'s')+' from '+rows.length+' account'+(rows.length===1?'':'s')+' · open a paper to see the questions they got wrong';host.append(...rows.map(r=>studentBlock(el,r,WORLDS.find(w=>w.id===r.world))));return;}
  if(prefs.view==='list'){renderTable(host,rows);return;}
  for(const record of rows){const w=WORLDS.find(w=>w.id===record.world),m=metrics(record);const percent=m?.tried?Math.round(m.mastered/m.tried*100):0;
   host.append(el('article',{class:'student-card',style:{'--world':w.color}},
@@ -264,7 +269,7 @@ function inspect(record){
  if(!m){panel.append(el('div',{class:'empty'},el('h3',{},'This save needs attention'),el('p',{},record.error||'Try refreshing the saved record.')));return;}
  const summary=el('div',{class:'inspect-summary'},...[[m.mastered,'items mastered'],[m.built,w.build],[m.review,'review items'],[m.accuracy==null?'—':m.accuracy+'%','recorded accuracy']].map(([n,label])=>el('div',{},el('strong',{},String(n)),el('span',{},label))));
  const content=el('div',{class:'inspector-content'}),tabs=el('nav',{class:'inspector-tabs','aria-label':'Student detail views'}),body=el('div');
- const sections=[['world','World & collection'],['learning','Learning'],['review','Review ('+m.review+')']];if(record.state.log?.essay?.text||record.state.sentences?.length)sections.push(['writing','Writing']);
+ const sections=[['world','World & collection'],['learning','Learning'],['review','Review ('+m.review+')']];if(record.state.log?.essay?.text||record.state.sentences?.length)sections.push(['writing','Writing']);sections.push(['mock','Mock exams ('+(mockPapers(record)?.length||0)+')']);
  let frame=null;
  function select(id){frame?.remove();frame=null;body.replaceChildren();[...tabs.children].forEach(b=>b.classList.toggle('active',b.dataset.id===id));
   if(id==='world'){
@@ -283,6 +288,8 @@ function inspect(record){
    const s=expand(record);let rows=record.world==='qin'?s.oops||[]:record.world==='lemon'?Object.entries(s.trap||{}).filter(([,x])=>!x.done).map(([key,x])=>({key,...x})):s.glitch||[];
    body.append(el('div',{class:'detail-list'},...rows.map(x=>el('div',{},el('b',{},human(x.label||x.data?.prompt||x.key||x.kind||'Practice item')),el('small',{},human(x.area||x.st||'')+(x.n?' · '+x.n+' recorded attempts':'')),x.wrong||x.given?el('small',{},'Recorded answer: '+human(x.wrong||x.given)):null))));
    if(!rows.length)body.append(el('div',{class:'empty'},el('h3',{},'No review items saved.')));
+  }else if(id==='mock'){
+   body.append(tint(el('div',{class:'mock-student'},...paperRows(el,record,w)),w.color));
   }else{
    const s=expand(record);if(s.log?.essay?.text)body.append(el('h3',{class:'detail-heading'},'Saved writing'),el('div',{class:'detail-list'},el('div',{style:{whiteSpace:'pre-wrap'}},s.log.essay.text)));
    body.append(el('div',{class:'detail-list'},...(s.sentences||[]).map(x=>el('div',{},String(x.text||''),el('small',{},String(x.w||'')+' · '+(x.ok?'Correct':'To practise'))))));
@@ -299,7 +306,7 @@ function accountManager(){const panel=modal('Manage accounts','Everyone is inclu
  const codes=$('#add-codes').value.split(/[\n,;]+/).map(x=>x.trim().toUpperCase()).filter(Boolean);if(codes.some(x=>!worldFor(x))){toast('Each code must begin with PEBBLE-, DINO- or ROCKET-.');return;}prefs.added=[...new Set([...prefs.added,...codes])];persist();closeModal();loadRecords();}},'Add accounts')));
 }
 $('#refresh').onclick=loadRecords;$('#search').addEventListener('input',e=>{state.query=e.target.value;render();});$('#review-only').onchange=e=>{state.reviewOnly=e.target.checked;render();};$('#sort').onchange=e=>{state.sort=e.target.value;render();};
-$('#nav-class').onclick=()=>{state.showHidden=false;render();};$('#nav-hidden').onclick=()=>{state.showHidden=true;render();};$('#clear-island').onclick=()=>{state.world='all';render();};
+$('#nav-class').onclick=()=>{state.showHidden=false;state.mockView=false;render();};$('#nav-hidden').onclick=()=>{state.showHidden=true;state.mockView=false;render();};$('#nav-mock').onclick=()=>{state.mockView=true;state.showHidden=false;render();};$('#clear-island').onclick=()=>{state.world='all';render();};
 for(const kind of ['grid','list'])$('#'+kind+'-view').onclick=()=>{prefs.view=kind;persist();render();};$('#manage-accounts').onclick=accountManager;
 $('#import-button').onclick=()=>$('#import-file').click();$('#import-file').onchange=async e=>{try{const file=e.target.files[0];if(!file)return;const imported=JSON.parse(await file.text());const codes=imported.accounts||(Array.isArray(imported)&&imported.every(x=>typeof x==='string')?imported:null);if(codes){if(!Array.isArray(codes)||codes.some(x=>typeof x!=='string'||!worldFor(x)))throw new Error('Use PEBBLE-, DINO- or ROCKET- save codes.');prefs.added=[...new Set([...prefs.added,...codes])];if(Array.isArray(imported.hidden))prefs.hidden=[...new Set([...prefs.hidden,...imported.hidden.filter(x=>codes.includes(x))])];persist();await loadRecords();toast('Account list imported on this browser.');}else{state.records=await parseImport(imported);state.imported=true;$('#connection-text').textContent='Imported snapshot · '+state.records.length+' accounts';$('#connection').classList.remove('error');$('#updated-time').textContent='Imported '+new Date().toLocaleTimeString();render();toast('Save data imported. No cloud records were changed.');}}catch(error){toast(error.message);}e.target.value='';};
 $('#export').onclick=()=>{const rows=shown();const csv=[['Name','World','Cloud save code','Items tried','Mastered','Built / collected','Review items','Currency','Saved at'],...rows.map(r=>{const w=WORLDS.find(w=>w.id===r.world),m=metrics(r);return[r.name,w.label,r.id,m?.tried??'',m?.mastered??'',m?.built??'',m?.review??'',m?.currency??'',r.updated?new Date(r.updated).toISOString():''];})].map(row=>row.map(safeCSV).join(',')).join('\r\n');const url=URL.createObjectURL(new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8'}));const a=el('a',{href:url,download:'island-classroom-view.csv'});a.click();setTimeout(()=>URL.revokeObjectURL(url),500);};
