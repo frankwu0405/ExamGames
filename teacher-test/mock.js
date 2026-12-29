@@ -88,10 +88,11 @@ export function paperRows(el,record,world){
   return el('details',{class:'mock-paper'},summary,body);
  });
 }
+export const tint=(node,color)=>{node.style.setProperty('--world',color);return node;};
 export function studentBlock(el,record,world){
  const sum=mockSummary(record),bests=Object.entries(sum);
- return el('article',{class:'mock-student',style:{'--world':world.color}},
+ return tint(el('article',{class:'mock-student'},
   el('header',{},el('div',{},el('h3',{},record.name),el('div',{class:'save-code'},world.label+' · '+world.title+' · '+record.id)),
    bests.length?el('div',{class:'mock-bests'},...bests.map(([sub,s])=>el('div',{},el('b',{},fmt(s.last.score)),subjectName(sub,record.world)+' latest · best '+fmt(s.best)+' · '+s.n+' paper'+(s.n===1?'':'s')))):null),
-  ...paperRows(el,record,world));
+  ...paperRows(el,record,world)),world.color);
 }

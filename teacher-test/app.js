@@ -1,6 +1,6 @@
 import {WORLDS,worldFor,decodeDoc,unpack,metrics,visibleRecords,parseImport,safeCSV} from './data.js';
 import {previewHTML,expand} from './preview.js';
-import {mockPapers,studentBlock,paperRows,mockStyles} from './mock.js';
+import {mockPapers,studentBlock,paperRows,mockStyles,tint} from './mock.js';
 mockStyles();
 const $=s=>document.querySelector(s);
 function el(tag,props={},...children){const node=document.createElement(tag);for(const[k,v]of Object.entries(props)){if(k==='class')node.className=v;else if(k==='text')node.textContent=v;else if(k==='style')Object.assign(node.style,v);else if(k.startsWith('on'))node.addEventListener(k.slice(2).toLowerCase(),v);else if(v!==false&&v!=null)node.setAttribute(k,v===true?'':String(v));}node.append(...children.flat().filter(x=>x!=null));return node;}
@@ -34,7 +34,7 @@ function render(){
  $('#island-tabs').replaceChildren(...WORLDS.map(w=>{const rows=active.filter(r=>r.world===w.id),button=el('button',{class:'island-card '+w.id,style:{'--world':w.color},'aria-pressed':String(state.world===w.id),onclick:()=>{state.world=state.world===w.id?'all':w.id;render();}},el('span',{class:'small-label'},'STUDENT WORLD'),el('h2',{},w.label),el('div',{class:'subtitle'},w.title),islandArt(w.id),el('div',{class:'island-bottom'},rows.length+' accounts ',el('span',{},'· '+rows.reduce((n,r)=>n+(metrics(r)?.built||0),0)+' '+w.build)));return button;}));
  const rows=shown(),world=WORLDS.find(w=>w.id===state.world);
  $('#section-heading').textContent=state.mockView?(world?world.label+' · Mock exams':'Mock exams'):state.showHidden?'Hidden testing accounts':world?world.label+' · Student worlds':'All student worlds';
- document.querySelector('.view-switch').hidden=state.mockView;
+ document.querySelector('.view-switch').hidden=state.mockView;document.querySelector('.review-filter').hidden=state.mockView;
  $('#results-count').textContent=state.loading&&!state.records.length?'Loading saved projects…':`${rows.length} account${rows.length===1?'':'s'}${state.showHidden?' hidden':world?' in '+world.label:' across all worlds'}`;
  $('#clear-island').hidden=state.world==='all';
  $('#grid-view').setAttribute('aria-pressed',String(prefs.view==='grid'));$('#list-view').setAttribute('aria-pressed',String(prefs.view==='list'));
@@ -289,7 +289,7 @@ function inspect(record){
    body.append(el('div',{class:'detail-list'},...rows.map(x=>el('div',{},el('b',{},human(x.label||x.data?.prompt||x.key||x.kind||'Practice item')),el('small',{},human(x.area||x.st||'')+(x.n?' · '+x.n+' recorded attempts':'')),x.wrong||x.given?el('small',{},'Recorded answer: '+human(x.wrong||x.given)):null))));
    if(!rows.length)body.append(el('div',{class:'empty'},el('h3',{},'No review items saved.')));
   }else if(id==='mock'){
-   body.append(el('div',{class:'mock-student',style:{'--world':w.color}},...paperRows(el,record,w)));
+   body.append(tint(el('div',{class:'mock-student'},...paperRows(el,record,w)),w.color));
   }else{
    const s=expand(record);if(s.log?.essay?.text)body.append(el('h3',{class:'detail-heading'},'Saved writing'),el('div',{class:'detail-list'},el('div',{style:{whiteSpace:'pre-wrap'}},s.log.essay.text)));
    body.append(el('div',{class:'detail-list'},...(s.sentences||[]).map(x=>el('div',{},String(x.text||''),el('small',{},String(x.w||'')+' · '+(x.ok?'Correct':'To practise'))))));
