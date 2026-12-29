@@ -68,13 +68,22 @@ function labelHTML(area) {
   const pc = Math.round((p < ST.READY ? toStar : p) * 100);
   return `<span>${PLACE_NAMES[area]}</span><span class="bar${p < ST.READY ? ' first' : ''}"><i style="--p:${pc}%"></i></span><span class="stars">${starsOf(p)}</span>`;
 }
+// FOCUS (Frank, Dec 29): the main island is now only for building the railway to the new islands. Her older places are
+// shown finished and left quiet (no sign, no tap); nothing in her save changes, so this can be turned off again (FOCUS = false).
+const FOCUS = true;
+const OLD_PLACES = ['bridge', 'market', 'workshop', 'science'];
+const RAIL_SHOPS = ['signs', 'library', 'detective'];
+export const offFocus = a => FOCUS && (OLD_PLACES.includes(a) || (RAIL_SHOPS.includes(a) && !(RAIL.met() && !RAIL.isOpen())));
+const shownProgress = a => offFocus(a) ? 1 : progressOf(a);
+T.offFocus = offFocus;
 function refreshLabels() {
-  for (const a of Object.keys(PLACE_NAMES)) { setLabelHTML(a, labelHTML(a)); const P = T.places[a]; if (P && P.label) P.label.classList.toggle('shop-locked', RAIL.shopLocked(a)); }
+  for (const a of Object.keys(PLACE_NAMES)) { setLabelHTML(a, labelHTML(a)); const P = T.places[a]; if (P && P.label) { P.label.classList.toggle('shop-locked', RAIL.shopLocked(a)); P.label.classList.toggle('focus-off', offFocus(a)); } }
+  document.body.classList.toggle('focus-town', FOCUS);
   document.querySelectorAll('.place-label').forEach(el => { const a = Object.keys(PLACE_NAMES).find(k => el.textContent.startsWith(PLACE_NAMES[k])); if (a) { el.classList.toggle('done', progressOf(a) >= 1); el.classList.toggle('ready', a !== 'storm' && progressOf(a) >= ST.READY); } });
 }
 function cloudForProgress() { if (S.story.finale) F.cloudGone(); else F.cloudSize(1.35 - 0.55 * ST.readyCount() / ST.BUILD_AREAS.length); }
 function syncTown(animate = false) {
-  for (const a of Object.keys(PLACE_NAMES)) setProgress(a, progressOf(a), animate);
+  for (const a of Object.keys(PLACE_NAMES)) setProgress(a, shownProgress(a), animate);
   setWords(masteredTownWords(), false); setDecor(S.decor); refreshLabels();
   lighthouseOn(ST.finaleUnlocked() || !!S.story.finale || LR.lampLit()); trainRunning(progressOf('train') > 0); cloudForProgress(); LR.boothShown(RAIL.isOpen());
 }
@@ -213,7 +222,7 @@ function buildHud() {
       // one button for today's work: a new resident's letter when there is one, otherwise the daily ticket
       // one shortcut to test practice (Frank, Dec 28): the mock exam papers and the cheat sheets, from anywhere in town
       dockBtn('📝', 'Test', openTestMenu, 'test-btn'),
-      dockBtn('🎟', 'Today', () => WI.unreadLetters().length || !RAIL.isOpen() ? openMail() : openTicket(), 'mail-btn', h('b', { class: 'mail-count' }, '0')),
+      dockBtn('🎟', 'Today', () => WI.unreadLetters().length || !RAIL.isOpen() || FOCUS ? openMail() : openTicket(), 'mail-btn', h('b', { class: 'mail-count' }, '0')),
       dockBtn('📕', 'Oops', openOops, 'oops-btn', h('b', { class: 'oops-count' }, '0')),
       dockBtn('🛍', 'Shop', () => openShop(), 'shop-btn'),
       dockBtn('👁', 'Look', toggleSigns, 'eye-btn')));
@@ -231,6 +240,7 @@ export async function openArea(id) {
   if (id === 'storm') return lighthouse();
   if (id === 'home') return HOME.enter();
   if (RAIL.met() && id === 'train') { if (RAIL.isOpen()) window.dispatchEvent(new Event('train-tap')); else { pip(RAIL.stillToDo(), { hold: 5200 }); (async () => { busy = true; try { if (await RAIL.showPending(HOOKS)) { ST.refreshMission(); refreshLabels(); } } finally { busy = false; } })(); } return; }   // the station is for riding now
+  if (offFocus(id)) { sfx('pop'); pip(RAIL.isOpen() ? 'This part of town is all built! Ride the train 🚂 to the islands.' : 'This part of town is all built! Help the 🚂 railway shops.', { hold: 3400 }); return; }
   if (RAIL.shopLocked(id)) { sfx('pop'); pip(RAIL.closedLine(PLACE_NAMES[id]), { hold: 3400 }); return; }
   const A = AREAS[id]; if (!A) return;
   audioInit(); sfx('whoosh'); hush(); current = A; S.lastArea = id; save();
@@ -261,7 +271,7 @@ export async function leaveArea() { setShelf(false);
 }
 async function celebrate() { busy = true; try { await celebrateInner(); } finally { busy = false; F.folkLabels(true); } }
 async function celebrateInner() {
-  const changed = Object.keys(PLACE_NAMES).filter(a => progressOf(a) > (before[a] || 0) + 0.0001);
+  const changed = Object.keys(PLACE_NAMES).filter(a => !offFocus(a) && progressOf(a) > (before[a] || 0) + 0.0001);
   const newWords = masteredTownWords().filter(w => !before.__words.includes(w));
   for (const a of changed) {
     await focus(a); sfx('hammer'); await wait(300); sfx('build');
@@ -495,7 +505,7 @@ function mailRound(ui) {
 }
 let announced = '';
 function refreshOops() { const un = WI.unreadLetters(), m = Math.min(6, dueCount()) + un.length;
-  if (un.length && announced !== un.join() && !current && hudEl && !hudEl.classList.contains('hidden')) { announced = un.join(); setTimeout(() => { if (!current) pip(`📬 A letter from ${LESSONS[un[0]].from}! Tap 📬 Letter.`, { hold: 3500 }); }, 1200); } const tOpen = RAIL.isOpen() && !LR.ticketDone(), badge = un.length ? String(un.length) : tOpen ? '!' : '';
+  if (un.length && announced !== un.join() && !current && hudEl && !hudEl.classList.contains('hidden')) { announced = un.join(); setTimeout(() => { if (!current) pip(`📬 A letter from ${LESSONS[un[0]].from}! Tap 📬 Letter.`, { hold: 3500 }); }, 1200); } const tOpen = !FOCUS && RAIL.isOpen() && !LR.ticketDone(), badge = un.length ? String(un.length) : tOpen ? '!' : '';
   document.querySelectorAll('.mail-count').forEach(e => e.textContent = badge); document.querySelectorAll('.mail-btn').forEach(b => { b.classList.toggle('has', !!badge); const ic = b.querySelector('.dock-ic'), sm = b.querySelector('small'); if (ic) ic.textContent = un.length ? '📬' : '🎟'; if (sm) sm.textContent = un.length ? 'Letter' : 'Today'; });
  const n = (S.oops || []).length; document.querySelectorAll('.oops-count').forEach(e => e.textContent = String(n)); document.querySelectorAll('.oops-btn').forEach(b => b.classList.toggle('has', n > 0)); }
 const OOPS = { id: 'oops', title: 'Oops Book — Try again!', bg: 'linear-gradient(#FFF4DC 0 70%, #FFE0C9 70%)', enter: ui => oopsMenu(ui) };

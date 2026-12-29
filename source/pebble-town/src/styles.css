@@ -964,3 +964,8 @@ body.pp-body .stage{position:static!important;display:block;padding:16px;overflo
 
 /* spelling words vs vocabulary words (Dec 29) */
 .wl-tag{display:inline-block;margin:0 auto 8px;padding:3px 12px;border-radius:999px;font-size:15px;font-weight:700;border:2px solid var(--ink2,#555)}.wl-tag.sp{background:#FFE4DF;color:#9A2E22}.wl-tag.vo{background:#DDF0FF;color:#1D5D85}
+
+/* FOCUS town (Dec 29): only the railway and the islands are signposted; the shop, look and tickets buttons rest */
+body.focus-town .place-label.focus-off, body.focus-town .cave-label{display:none!important}
+body.focus-town #hud .dock .shop-btn, body.focus-town #hud .dock .eye-btn{display:none!important}
+body.focus-town #hud .dock .mail-btn:not(.has){display:none!important}
