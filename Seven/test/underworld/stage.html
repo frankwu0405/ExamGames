@@ -1234,6 +1234,14 @@ BANK_GRAMMAR.push(
  G_FIX('stative',['I','am','knowing','the','answer.'],2,'know',['know','knows','known'],'Know is a stative verb: I know the answer.'),
  G_BLD('stative','Build it: you like ice cream.',['I','like','ice','cream.'],['am','liking'])
 );
+
+/* compounds from the finals review sheet's list that the bank did not have yet (own sentences) */
+BANK_GRAMMAR.push(
+ Object.assign(G_R('Are you going ___ fun this winter vacation? (any place)','anywhere',['anywhere','anything','nowhere'],'We aren’t going _____ this winter vacation. We are staying home. (not any place) Type the missing word.'),{tp:'compounds'}),
+ Object.assign(G_R('I’m so hungry! Is there ___ to eat? (any thing)','anything',['anything','anyone','anywhere'],'I’m so hungry, but there isn’t _____ to eat. (not any thing) Type the missing word.'),{tp:'compounds'}),
+ Object.assign(G_R('My wish came true! Grandma gave me ___ I asked for. (all the things)','everything',['everything','anything','nothing']),{tp:'compounds'}),
+ Object.assign(G_R('___ left a note on my desk, but I don’t know who. (a person)','Somebody',['Somebody','Nobody','Everybody'],null,null,['someone']),{tp:'compounds'})
+);
 BANK.push(...BANK_GRAMMAR);GM.register(BANK_GRAMMAR);{const st=document.createElement('style');st.textContent=GM.css;document.head.appendChild(st);}
 /*FINALS*/
 /* =========================================================

@@ -7276,6 +7276,14 @@ BANK_GRAMMAR.push(
  G_BLD('stative','Build it: you like ice cream.',['I','like','ice','cream.'],['am','liking'])
 );
 
+/* compounds from the finals review sheet's list that the bank did not have yet (own sentences) */
+BANK_GRAMMAR.push(
+ Object.assign(G_R('Are you going ___ fun this winter vacation? (any place)','anywhere',['anywhere','anything','nowhere'],'We aren’t going _____ this winter vacation. We are staying home. (not any place) Type the missing word.'),{tp:'compounds'}),
+ Object.assign(G_R('I’m so hungry! Is there ___ to eat? (any thing)','anything',['anything','anyone','anywhere'],'I’m so hungry, but there isn’t _____ to eat. (not any thing) Type the missing word.'),{tp:'compounds'}),
+ Object.assign(G_R('My wish came true! Grandma gave me ___ I asked for. (all the things)','everything',['everything','anything','nothing']),{tp:'compounds'}),
+ Object.assign(G_R('___ left a note on my desk, but I don’t know who. (a person)','Somebody',['Somebody','Nobody','Everybody'],null,null,['someone']),{tp:'compounds'})
+);
+
 /* ---------- home game: Planet Syntax uses the grammar bank. Each building is one unit of the book. ---------- */
 GM.register(BANK_GRAMMAR);
 const G_POOL = { u6: ['some-any', 'compounds'], u7: ['poss-case'], u8: ['poss-forms', 'revision'], u9: ['imperative', 'lets', 'obj-pron'], u10: ['be-ing', 'ing-spell', 'stative'] };
@@ -9839,6 +9847,8 @@ const MOCK = (() => {
         ['What did Mr. Wu give them?', 'hot chocolate', ['cookies', 'money', 'a sled']],
         ['What did Mr. Wu tell them about?', 'the biggest snowstorm he ever saw', ['his garden', 'his old car', 'his trip to the beach']]] },
   ];
+  /* which Journeys stories are on Seven's final (null = all of Lessons 8 to 15) */
+  const FINAL_STORIES = null;
   const SENT_WORDS = ['feast', 'information', 'slimy', 'possession', 'borrow', 'ban', 'stubborn', 'mournful', 'rotate', 'tower', 'huddle', 'scarce'];
   const IMPER = { order: ['Sit down now.', 'Put your phone away.', 'Clean your room right now.', 'Line up at the door.'],
     warning: ['Watch out! The floor is wet!', 'Be careful! That pan is hot!', 'Stop! A car is coming!', 'Don’t touch that wire!'],
@@ -9850,6 +9860,19 @@ const MOCK = (() => {
     ['Lucy waved to (Mr. Lee).', 'him'], ['I can’t find (my keys).', 'them'], ['The dog chased (the cat).', 'it'], ['Uncle Tim called (Leo and me) last night.', 'us']];
   const POSS = { I: ['my', 'mine'], you: ['your', 'yours'], he: ['his', 'his'], she: ['her', 'hers'], we: ['our', 'ours'], they: ['their', 'theirs'] };
   const THINGS = ['bag', 'pencil', 'kite', 'ball', 'bike', 'room', 'cap', 'lunch box'];
+  const EMO = { dog: '🐶', clock: '🕰️', bike: '🚲', hat: '🎩', kite: '🪁', bag: '👜', pencils: '✏️✏️', books: '📚', shoes: '👟👟', toys: '🧸🚂', socks: '🧦🧦', crayons: '🖍️🖍️' };
+  /* the review sheet's possessive pairs: two blanks, "my, mine". Who it belongs to is in brackets. */
+  const POSS_WHO = { I: 'I', you: 'you', he: 'a boy', she: 'a girl', we: 'we', they: 'they' };
+  const POSS_T = [
+    (t, A, P) => [`___ ${t} is over there. That ${t} is ___.`, `${A}, ${P}`],
+    (t, A, P) => [`This ${t} is ___. ___ ${t} is very old.`, `${P}, ${A}`],
+    (t, A, P) => [`Is this ${t} ___? Yes, it is ___ ${t}.`, `${P}, ${A}`],
+    (t, A, P) => [`I like ___ new ${t}. That ${t} is ___ now.`, `${A}, ${P}`]];
+  /* the sheet's object pronoun test: choose the right word in brackets (own sentences) */
+  const OBJ_CH = [['Where is Grandpa? I can’t find ___ anywhere.', 'him', 'he'], ['Mia is lost. Can you help ___ ?', 'her', 'she'], ['Tom and I love soccer. Coach always picks ___ first.', 'us', 'we'],
+    ['These shoes are too small. I can’t wear ___ .', 'them', 'they'], ['My phone is broken. Can you fix ___ ?', 'it', 'he'], ['___ is my best friend, Ben.', 'He', 'Him'],
+    ['___ are going to the zoo today. Mom and I can’t wait!', 'We', 'Us'], ['The cat is hungry. Please feed ___ .', 'it', 'its'], ['Do you like the twins? Yes, I like ___ a lot.', 'them', 'they'],
+    ['Mr. Lee is kind. Everyone thanks ___ .', 'him', 'his'], ['Can ___ pass me the salt, please?', 'you', 'your'], ['Grandma sent ___ a letter. I read it last night.', 'me', 'I']];
   const WHOSE_S = ['dog', 'clock', 'bike', 'hat', 'kite', 'bag'], WHOSE_P = ['pencils', 'books', 'shoes', 'toys', 'socks', 'crayons'];
   const OWNERS = [['Jane', "Jane's"], ['Tom', "Tom's"], ['Lisa', "Lisa's"], ['the teacher', "the teacher's"], ['the boys', "the boys'"], ['the girls', "the girls'"], ['the cats', "the cats'"], ['the children', "the children's"], ['Jay and Ray', "Jay and Ray's"], ['Amy and Ben', "Amy and Ben's"]];
   const PROG = { subj: [['she', 'is'], ['he', 'is'], ['they', 'are'], ['we', 'are'], ['Tom and Ben', 'are'], ['the girl', 'is'], ['you', 'are']],
@@ -9868,16 +9891,20 @@ const MOCK = (() => {
     tfs.forEach(it => used.add(it.tp + it.q));
     const sents = take(RD.filter(it => /^[A-Z]/.test(it.a) && it.a.split(' ').length >= 4 && !used.has(it.tp + it.q)), 3); sents.forEach(it => used.add(it.tp + it.q));
     const mcs = take(RD.filter(it => !used.has(it.tp + it.q) && !sents.some(s => s.tp === it.tp && s.a === it.a)), 3);
+    /* Journeys part: 5 written answers, one story each where it can (FINAL_STORIES limits the stories) */
+    const jour = (() => { const ok = RD.filter(it => /^[A-Z]/.test(it.a) && it.a.split(' ').length >= 4 && (!FINAL_STORIES || FINAL_STORIES.includes(it.tp))), out = [], tps = new Set();
+      for (const it of shuffle(ok.slice())) { if (out.length >= 5) break; if (!tps.has(it.tp) || tps.size >= new Set(ok.map(x => x.tp)).size) { out.push(it); tps.add(it.tp); } }
+      for (const it of shuffle(ok.slice())) { if (out.length >= 5) break; if (!out.includes(it)) out.push(it); } return out; })();
     const cues = shuffle(Object.entries(FIN_CUES).flatMap(([L, ls]) => take(ls, 2).map(([q, a]) => ({ q, a })))).slice(0, 6);
     const pics = take(Object.keys(PHOTOS), 3).map(w => ({ t: 'word', pts: 1, q: PHOTOS[w].q, a: PHOTOS[w].a, alts: PHOTOS[w].alts, img: w }));
     const gramWords = take(BANK_GRAMMAR.filter(it => ['some-any', 'compounds'].includes(it.tp) && it.k === 'choice' && /^(some|any|no|every)/i.test(it.a) && !/\s/.test(it.a)), 10);
     const gramItems = gramWords.map(it => { const hq = it.hard && it.hard.k === 'type' && it.hard.a === it.a ? String(it.hard.q).replace(/\s*Type (the missing word|it)( as one word)?\.\s*$/, '').replace(/_{4,}/, '___') : it.q; return { t: 'word', pts: 1, q: hq, a: it.a, alts: (it.hard && it.hard.alts) || [] }; });
     const whose = take(OWNERS, 5).map(([o, os]) => { const pl = Math.random() < .5, t = rnd(pl ? WHOSE_P : WHOSE_S);
-      return { t: 'whose', pts: 1, q: `(${t} / ${o})`, a: pl ? `Whose ${t} are these? They're ${os} ${t}.` : `Whose ${t} is this? It's ${os} ${t}.`, pl, thing: t, os }; });
-    const poss = take(Object.keys(POSS), 5).map(p => { const t = rnd(THINGS), pron = Math.random() < .5;
-      return { t: 'word', pts: 1, q: pron ? `The ${t} is ___ . (${p})` : `This is ___ ${t}. (${p})`, a: POSS[p][pron ? 1 : 0] }; });
+      return { t: 'whose', pts: 1, q: `${EMO[t] || ''}  (${t} / ${o})`, a: pl ? `Whose ${t} are these? They're ${os} ${t}.` : `Whose ${t} is this? It's ${os} ${t}.`, pl, thing: t, os }; });
+    const poss = take(Object.keys(POSS), 5).map((p, i) => { const t = rnd(THINGS), [q, a] = POSS_T[(i + Math.floor(Math.random() * 4)) % 4](t, POSS[p][0], POSS[p][1]);
+      return { t: 'pair', pts: 1, q: `${q} (${POSS_WHO[p]})`, a }; });
     const imp = take(Object.entries(IMPER).flatMap(([k, l]) => l.map(s => [s, k])), 5).map(([s, k]) => ({ t: 'mc', pts: 1, q: `“${s}”`, a: k, o: Object.keys(IMPER), fixed: true }));
-    const objp = take(OBJP, 5).map(([s, a]) => ({ t: 'word', pts: 1, q: s, a }));
+    const objp = take(OBJ_CH, 5).map(([s, a, b]) => ({ t: 'mc', pts: 1, q: s, a, o: Math.random() < .5 ? [a, b] : [b, a], fixed: true }));
     const prog = take(PROG.vp, 5).map(([b, ing, obj], i) => { const [sj, be] = rnd(PROG.subj), mode = ['+', '-', '?', '?', '-'][i];
       const neg = be === 'is' ? "isn't" : "aren't", a = mode === '+' ? `${cap1(sj)} ${be} ${ing} ${obj}.` : mode === '-' ? `${cap1(sj)} ${neg} ${ing} ${obj}.` : `${cap1(be)} ${sj} ${ing} ${obj}?`;
       return { t: 'prog', pts: 2, q: `(${sj} / ${mode === '-' ? 'not ' : ''}${b} / ${obj}${mode === '?' ? '?' : ''})`, a, ing, be: mode === '-' ? be + ' not' : be }; });
@@ -9885,20 +9912,18 @@ const MOCK = (() => {
     return { subject: 'English', title: 'Grade 4 English Mock Final', parts: [
       { name: 'Part A: Reading Comprehension (20%)', secs: [
         { title: 'A. Read the story and choose the correct answer.', passage: P, items: P.qs.map(([q, a, w]) => ({ t: 'mc', pts: 1, q, a, o: shuffle([a, ...w]) })) },
-        { title: 'B. Answer the questions about your Journeys stories.', items: [
-          ...tfs.map(it => ({ t: 'tf', pts: 1, q: it.hard.q, a: it.hard.a })),
-          ...mcs.map(it => ({ t: 'mc', pts: 1, q: it.q, a: it.a, o: shuffle(it.o.slice()) })),
-          ...sents.map(it => ({ t: 'ideas', pts: 2, q: it.q + ' (Answer in a complete sentence.)', a: it.a, groups: ideasOf(it.a) }))] }] },
+        { title: 'B. Answer the questions about your Journeys stories in complete sentences.', items: [
+          ...jour.map(it => ({ t: 'ideas', pts: 2, q: it.q + ' (Answer in a complete sentence.)', a: it.a, groups: ideasOf(it.a) }))] }] },
       { name: 'Part B: Vocabulary (15%)', secs: [
         { title: 'A. Write the correct word in each sentence. The meaning is in brackets.', bank: shuffle(cues.map(c => c.a)), items: cues.map(c => ({ t: 'word', pts: 1, q: c.q, a: c.a })) },
         { title: 'B. Choose THREE of these words and write your own sentence with each one.', bank: take(SENT_WORDS, 5), items: [0, 1, 2].map(() => ({ t: 'own', pts: 2, q: '' })) },
         { title: 'C. Transmissions from Earth! Look at each photo and write the missing word.', items: pics }] },
       { name: 'Part C: Grammar (40%)', secs: [
         { title: 'Part 1: some / any / no / every and their words (someone, anything, nowhere, everywhere…). Write the missing word from the box.', bank: shuffle([...new Set(gramItems.map(it => it.a.toLowerCase()))]), items: gramItems },
-        { title: 'Part 2: Whose…? Write the question and the answer.', example: '(cat / Mia) → Whose cat is this? It’s Mia’s cat.', items: whose },
-        { title: 'Part 3: Possessive adjectives and pronouns. Write the correct word for the person in brackets.', items: poss },
+        { title: 'Part 2: Whose…? Look at the pictures and write the question and the answer.', example: '🐱 (cat / Mia) → Whose cat is this? It’s Mia’s cat.', items: whose },
+        { title: 'Part 3: Possessive adjectives and possessive pronouns. Write the two words for the person in brackets.', example: 'These are ___ pens. The pens are ___. (I) → my, mine', items: poss },
         { title: 'Part 4: Imperatives. What kind of imperative is it? Choose order, warning, advice, instructions or offer.', items: imp },
-        { title: 'Part 5: Object pronouns. Write the object pronoun for the words in brackets.', example: 'I like (Tom) → him', items: objp },
+        { title: 'Part 5: Object pronouns. Choose the correct pronoun for each blank.', example: 'Where is Ms. Piggy? I can’t find ( she / her ) anywhere. → her', items: objp },
         { title: 'Part 6: Present progressive. Write the sentence.', example: '(she / not run / home) → She isn’t running home.', items: prog }] },
       { name: 'Part D: Writing (25%)', secs: [
         { title: 'Write a 3–4 paragraph essay. Each paragraph must have at least 5 complete sentences.', essay: { title: ess[0], tip: ess[1] }, items: [{ t: 'essay', pts: 25 }] }] }] };
@@ -10001,6 +10026,13 @@ const MOCK = (() => {
     if (formatOK(t)) p += .5; else notes.push('Capital letter and full stop');
     return { pts: p, ok: p === 2, note: notes.join(' · '), word: w };
   }
+  /* two blanks written as "my, mine": half a point for each right word */
+  function markPair(ans, it) {
+    const want = String(it.a).split(',').map(bare), got = bare(String(ans || '').replace(/,/g, ' ')).split(' ').filter(Boolean);
+    if (!got.length) return { pts: 0 };
+    const n = want.filter((w, i) => got[i] === w).length;
+    return { pts: half(it.pts * n / 2), note: n === 1 ? 'One of the two words is right' : '' };
+  }
   function mark(paper, ans) {
     let total = 0; const res = {};
     paper.parts.forEach((P, pi) => P.secs.forEach((S, si) => { const usedW = new Set();
@@ -10012,6 +10044,7 @@ const MOCK = (() => {
         else if (it.t === 'list') { const t = String(a || '').trim(), got = wordsIn(t), n = new Set(it.list.filter(x => got.includes(x)).map(x => x.replace(/s$/, ''))).size;
           let p = n >= it.need ? it.pts : n ? half(it.pts / 2) : 0; if (p && !formatOK(t)) p -= .5; r = { pts: Math.max(0, p), note: n < it.need ? 'Name two uses' : '' }; }
         else if (it.t === 'whose') r = markWhose(a, it);
+        else if (it.t === 'pair') r = markPair(a, it);
         else if (it.t === 'prog') r = markProg(a, it);
         else if (it.t === 'own') r = markOwn(a, S.bank, usedW);
         else if (it.t === 'essay') { const e = markEssay(a, S.essay.title); r = { pts: e.pts, rub: e.rub, est: true }; }
@@ -10168,7 +10201,7 @@ const MOCK = (() => {
           else if (it.t === 'tf') ap(q, num, it.q, markTag(k, it), opts(k, ['True', 'False']));
           else if (it.t === 'word' || it.t === 'num') { const parts = String(it.q).split(/_{3,}/);
             if (parts.length > 1) ap(q, num, parts[0], input(k), parts[1], markTag(k, it)); else ap(q, num, it.q, ' ', input(k), markTag(k, it)); }
-          else if (it.t === 'whose' || it.t === 'prog') ap(q, num, it.q, markTag(k, it), input(k, 'wide'));
+          else if (it.t === 'whose' || it.t === 'prog' || it.t === 'pair') ap(q, num, it.q, markTag(k, it), input(k, 'wide'));
           else if (it.t === 'ideas' || it.t === 'list') ap(q, num, it.q, markTag(k, it), area(k, 2));
           else if (it.t === 'own') ap(q, num, markTag(k, it), area(k, 2));
           else if (it.t === 'essay') {
@@ -10237,6 +10270,7 @@ const MOCK = (() => {
         if (it.t === 'mc') segs = [it.q, { br: 1 }, { circle: it.o, style: 'abc' }];
         else if (it.t === 'tf') segs = it.box ? [{ check: 1 }, it.q] : [it.q, { br: 1 }, { circle: ['True', 'False'], style: 'tf' }];
         else if (it.t === 'word' || it.t === 'num') segs = lineQ(it.q);
+        else if (it.t === 'pair') segs = String(it.q).split(/_{3,}/).flatMap((p, i, arr) => i < arr.length - 1 ? [p, { line: 7 }] : [p]);
         else if (it.t === 'whose' || it.t === 'prog') segs = [it.q, { write: 1 }];
         else if (it.t === 'ideas' || it.t === 'list') segs = [it.q, { write: it.pts >= 3 ? 3 : 2 }];
         else if (it.t === 'own') segs = [{ write: 2 }];
