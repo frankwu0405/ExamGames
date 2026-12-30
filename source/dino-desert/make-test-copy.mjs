@@ -22,6 +22,11 @@ swap('function Cd(t){let A=$M(t)', 'function Cd(t){if(window.__dvLock&&window.__
 swap('function rd(t){let A=jo();', 'function rd(t){if(window.__dvLock&&window.__dvLock(t&&t.id))return;let A=jo();');
 // the bridges to Ranch Meadow, Home Hill and Sunny Beach are built from the start: no amber needed to cross (Frank, 28 Dec: "Open them")
 swap('(j.zones||[]).includes("beach")&&!j.st["beach-bridge"]&&(j.st["beach-bridge"]=1),', '(j.zones||[]).includes("beach")&&!j.st["beach-bridge"]&&(j.st["beach-bridge"]=1),j.st["ranch-bridge"]=j.st["home-bridge"]=j.st["beach-bridge"]=1,');
+// the baby dinos' questions on the island come from the finals bank (the add-on's window.__dvFinalsQ); their misses skip the old Tar Pit (Frank, 30 Dec)
+swap('function WZ(){', 'function WZ(){if(window.__dvFinalsQ){let q=window.__dvFinalsQ();if(q)return q}');
+swap('if(o=!0,l){Bt(i.key,!0),', 'if(o=!0,l){i.finals||Bt(i.key,!0),');
+swap('et("That egg went into the Tar Pit. You can save it later!",{mood:"sad",ms:4500})', 'et(i.finals?"Good try! Now you know that one.":"That egg went into the Tar Pit. You can save it later!",{mood:"sad",ms:4500})');
+swap('${Jn[i.st]||""} \\xB7 ${i.tag||""}', '${i.finals?"":(Jn[i.st]||"")+" \\xB7 "}${i.tag||""}');
 html = html.replace(/<title>[^<]*<\/title>/, '<title>Dino Valley (test copy)</title><meta name="robots" content="noindex,nofollow">');
 
 const r = await build({ entryPoints: ['src/valley/addon.js'], bundle: true, minify: true, format: 'iife', write: false, target: 'es2019', legalComments: 'none', define: { __TEST__: 'true' }, nodePaths, logLevel: 'warning' });

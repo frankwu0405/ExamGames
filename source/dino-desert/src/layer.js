@@ -24,12 +24,15 @@ const rightOf = d => V(-d.z, 0, d.x);
 const P = (a, r) => { const p = polar(a, r); return V(p.x, 0, p.z); };
 
 // ---------------- ground: gentle dunes
-function groundY(x, z) { return Math.sin(x * .045) * Math.cos(z * .05) * 1.1 + Math.sin((x + z) * .021) * .8 + Math.sin(x * .13 + z * .07) * .25; }
+// the King's Palace is built off by itself (fog hides the rest of the land from there), on a flat stone floor with the throne steps
+const PAL = new THREE.Vector3(0, 0, 1400), DAIS = 5.2;
+function palaceY(x, z) { const lx = x - PAL.x, lz = z - PAL.z; if (Math.abs(lx) > 34 || lz > -46) return 0; return lz < -58 ? DAIS : DAIS * (-46 - lz) / 12; }
+function groundY(x, z) { if (z > PAL.z - 260) return palaceY(x, z); return Math.sin(x * .045) * Math.cos(z * .05) * 1.1 + Math.sin((x + z) * .021) * .8 + Math.sin(x * .13 + z * .07) * .25; }
 const ground = p => (p.y = groundY(p.x, p.z), p);
 
 // ---------------- the layer's things
 let L, sv, opts, world, fx, me, rider, tops, rj, guards = [], strays = [], cages = [], puffs = [], runners = [];
-let innerDoor = null, team = [], captive = null, minions = [];
+let innerDoor = null, innerP = null, outerP = null, outerOpen = false, ARRIVE = null, team = [], captive = null, minions = [];
 let fortC, fortU, gateP, oasisP, bridge, arrow, alertTpl, mode = 'idle', controls = false, spd = 0, camYaw = 0, T0 = 0;
 let patrolN = 0, saveT = 0, dirty = false, nagT = 0, spawnT = 0, calmT = 0, spawned = 0, busy = false, oasisOn = false, leaving = false, myHp = 3, foe = null;
 
@@ -95,12 +98,13 @@ function wallLine(p0, p1, hgt = 13) { const d = p1.clone().sub(p0), l = d.length
   const b = new THREE.Mesh(new THREE.BoxGeometry(4, hgt, l), std(TH().wall)); b.position.set(m.x, groundY(m.x, m.z) + hgt / 2 - 1, m.z); b.rotation.y = yawOf(d); b.castShadow = true; world.add(b); }
 
 function buildWalls() {
-  wallArc(L.r1, 0, 180);
-  wallArc(L.r0, 0, 180, [[L.fort, 2.4]], 15);
+  outerP = L.n > 1 ? ground(P(L.enter, L.r1)) : null; // the gate you rode in by from the land outside: the same gatehouse, seen from this side, open
+  wallArc(L.r1, 0, 180, outerP ? [[L.enter, 15 / L.r1 * 180 / Math.PI]] : []);
+  outerOpen = !!outerP && layerState(sv, LAYERS[L.n - 2]).boss; if (outerP) gatehouse(outerP, 11, 16, 19).setOpen(outerOpen ? 1 : 0); // open once the land outside has its boss beaten
+  innerP = ground(P(L.fort, L.r0)); wallArc(L.r0, 0, 180, [[L.fort, 15 / L.r0 * 180 / Math.PI]], 15); // the gap fits the gatehouse on every ring
   wallLine(P(0, L.r0), P(0, L.r1));
   // the inner gate to the next layer (behind the fort), shut until the boss falls
-  const gp = P(L.fort, L.r0), door = new THREE.Mesh(new THREE.BoxGeometry(22, 14, 1.6), std(0x4a2c16)); door.geometry.translate(0, 7, 0); door.position.set(gp.x, groundY(gp.x, gp.z) - 1, gp.z); door.rotation.y = Math.atan2(gp.x, gp.z) + Math.PI / 2; world.add(door); innerDoor = door;
-  if (layerState(sv, L).boss) { door.rotation.x = -Math.PI / 2 + .08; }
+  innerDoor = gatehouse(P(L.fort, L.r0), 11, 16, 19); if (layerState(sv, L).boss) innerDoor.setOpen(1);
   // far off, over the walls: the King's palace at the middle, and the next layers' cliffs
   const pal = new THREE.Group(), rock = std(0x7a4a32), gold = std(0xe2b23c, { metalness: .5, roughness: .4 });
   const base = new THREE.Mesh(new THREE.CylinderGeometry(34, 52, 70, 9), rock); base.position.y = 35; pal.add(base);
@@ -114,12 +118,29 @@ function buildWalls() {
     const m = new THREE.Mesh(new THREE.CylinderGeometry(w * .82, w, hh, 7), i % 2 ? std(0xb86a3c) : std(0x8c4a2c)); m.position.set(p.x, hh / 2 - 2, p.z); world.add(m); }
 }
 
+
+// a gatehouse: two towers, an arch with the King's banner, and two studded doors on hinges that swing in toward the next layer.
+// p = the middle of the doorway on the ground, half = half the doorway's width. Local z points out of the kingdom (toward you).
+function gatehouse(p, half, hgt, towerH, parent = world) {
+  const g = new THREE.Group(); g.position.set(p.x, parent === world ? groundY(p.x, p.z) : 0, p.z); if (parent === world) g.rotation.y = yawOf(V(p.x, 0, p.z)); parent.add(g);
+  const wall = std(TH().wall), roof = std(TH().roof), wood = std(0x5a3418), iron = std(0x2f2f34, { metalness: .6, roughness: .45 }), gold = std(0xe2b23c, { metalness: .6, roughness: .35 });
+  [-1, 1].forEach(sd => { const t = new THREE.Mesh(new THREE.CylinderGeometry(4.2, 4.8, towerH, 8), wall); t.position.set(sd * (half + 3.6), towerH / 2 - 1, 0); t.castShadow = true; g.add(t);
+    const c = new THREE.Mesh(new THREE.ConeGeometry(5.4, 6.5, 8), roof); c.position.set(sd * (half + 3.6), towerH + 2.2, 0); g.add(c); });
+  const top = new THREE.Mesh(new THREE.BoxGeometry(half * 2 + 2, 4, 5.2), wall); top.position.set(0, hgt + 2, 0); top.castShadow = true; g.add(top);
+  const trim = new THREE.Mesh(new THREE.BoxGeometry(half * 2 + 2.4, .8, 5.6), gold); trim.position.set(0, hgt + .2, 0); g.add(trim);
+  const ban = new THREE.Mesh(new THREE.PlaneGeometry(4, 7), new THREE.MeshStandardMaterial({ map: bannerTex(), side: THREE.DoubleSide, roughness: .9 })); ban.position.set(0, hgt - 1.2, 2.75); g.add(ban);
+  const leaves = [-1, 1].map(sd => { const piv = new THREE.Group(); piv.position.set(sd * half, 0, -.4); g.add(piv);
+    const d = new THREE.Mesh(new THREE.BoxGeometry(half, hgt - .4, 1), wood); d.position.set(-sd * half / 2, (hgt - .4) / 2, 0); d.castShadow = true; piv.add(d);
+    for (let i = 0; i < 3; i++) { const b = new THREE.Mesh(new THREE.BoxGeometry(half, .5, 1.15), iron); b.position.set(-sd * half / 2, 2 + i * (hgt - 4) / 2, 0); piv.add(b); }
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(.6, .14, 6, 12), gold); ring.position.set(-sd * (half - 1.3), hgt * .45, .7); piv.add(ring); return { piv, sd }; });
+  g.setOpen = k => leaves.forEach(({ piv, sd }) => { piv.rotation.y = sd * -1.35 * k; }); // they swing inward, away from you
+  return g; }
 // Rattlejaw's fort: a walled yard in front of the inner gate, drawbridge facing out, banners, two guards at the door, the boss pacing inside
 function buildFort() {
   fortC = ground(P(L.fort, L.r0 + 26)); fortU = P(L.fort, 1); const H = 16, S2 = 22, yaw = yawOf(fortU), wallM = std(new THREE.Color(TH().wall).multiplyScalar(.82).getHex()), tex = bannerTex();
   const g = new THREE.Group(); g.position.copy(fortC); g.rotation.y = yaw; world.add(g);
   const box = (w, hh, d, x, z, m = wallM) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, hh, d), m); b.position.set(x, hh / 2 - 1, z); b.castShadow = b.receiveShadow = true; g.add(b); return b; };
-  box(S2 * 2, H, 3, 0, -S2); box(3, H, S2 * 2, -S2, 0); box(3, H, S2 * 2, S2, 0); box(S2 - 6, H, 3, -(S2 + 6) / 2, S2); box(S2 - 6, H, 3, (S2 + 6) / 2, S2);
+  box(S2 - 13, H, 3, -(S2 + 13) / 2, -S2); box(S2 - 13, H, 3, (S2 + 13) / 2, -S2); box(3, H, S2 * 2, -S2, 0); // the back is open onto the kingdom's gate behind it box(3, H, S2 * 2, S2, 0); box(S2 - 6, H, 3, -(S2 + 6) / 2, S2); box(S2 - 6, H, 3, (S2 + 6) / 2, S2);
   box(16, 5, 3, 0, S2).position.y = H - 2.5; // over the door
   [[-S2, -S2], [S2, -S2], [-S2, S2], [S2, S2]].forEach(([x, z]) => { const t = new THREE.Mesh(new THREE.CylinderGeometry(5, 5.6, H + 9, 8), wallM); t.position.set(x, (H + 9) / 2 - 1, z); t.castShadow = true; g.add(t);
     const c = new THREE.Mesh(new THREE.ConeGeometry(6.2, 7, 8), std(TH().roof)); c.position.set(x, H + 11, z); g.add(c); });
@@ -228,9 +249,11 @@ function BADLANDS(rockA0, rockB0, _c, clear0) {
 }
 
 // the guide arrow: floats ahead of Dash and points at the nearest guard (or at the fort once the 5 are beaten)
-function makeArrow() { const sh = new THREE.Shape(); sh.moveTo(0, 1.6); sh.lineTo(1.2, 0); sh.lineTo(.45, 0); sh.lineTo(.45, -1.4); sh.lineTo(-.45, -1.4); sh.lineTo(-.45, 0); sh.lineTo(-1.2, 0); sh.closePath();
-  const g = new THREE.ExtrudeGeometry(sh, { depth: .35, bevelEnabled: false }); g.rotateX(-Math.PI / 2);
-  const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0xffd34a, depthTest: false, transparent: true, opacity: .92 })); m.renderOrder = 8; world.add(m); return m; }
+function makeArrow() { const sh = new THREE.Shape(); sh.moveTo(0, 1.9); sh.lineTo(1.6, 0); sh.lineTo(.6, 0); sh.lineTo(.6, -1.6); sh.lineTo(-.6, -1.6); sh.lineTo(-.6, 0); sh.lineTo(-1.6, 0); sh.closePath();
+  const g = new THREE.Group(), lean = new THREE.Group(); lean.rotation.x = -.96; g.add(lean); // the tip leans forward, the face looks back up at the camera
+  const front = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: .5, bevelEnabled: true, bevelThickness: .12, bevelSize: .12, bevelSegments: 1 }), new THREE.MeshBasicMaterial({ color: 0xffd34a, depthTest: false, transparent: true }));
+  const edge = new THREE.Mesh(new THREE.ShapeGeometry(sh), new THREE.MeshBasicMaterial({ color: 0x2b1d12, depthTest: false, transparent: true, opacity: .85, side: THREE.DoubleSide })); edge.scale.setScalar(1.22); edge.position.z = -.12;
+  edge.renderOrder = 8; front.renderOrder = 9; lean.add(edge, front); world.add(g); return g; }
 function makeAlertTex() { const cv = document.createElement('canvas'); cv.width = cv.height = 128; const c = cv.getContext('2d'); c.fillStyle = '#ffd34a'; c.strokeStyle = '#2b1d12'; c.lineWidth = 10; c.beginPath(); c.arc(64, 64, 52, 0, 7); c.fill(); c.stroke();
   c.fillStyle = '#c0281e'; c.font = 'bold 90px Arial Black, Arial'; c.textAlign = 'center'; c.fillText('!', 64, 96); const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t; }
 // dust puffs behind running dinos
@@ -274,10 +297,15 @@ const KINDS0 = [
   { name: 'Raider', make: () => { const d = makeDino('trex', { len: 7.6, tint: 0xd27a52, eyes: { f: .5, u: .78, r: .15, iris: 0xff3a1e, glow: true, slit: true, lid: 0x3a1c12, brow: 0x2a120a, fwd: .25, white: 0xf0d8a8, sink: .55, flat: .55 } }); d.slit = true; addPaint(d, 0xe8dcc8); return d; } },
 ];
 function inBand(a, f) { return P(clamp(a, 4, 176), lerp(L.r0, L.r1, clamp(f, .12, .88))); }
-function spawnStray(near, charging) {
+const SEE = 30; // how close Dash can get before a guard spots him (was 60, and they came at once: Frank, 30 Dec)
+function postGuards(n) { // n guards at posts across the band, at least 55 away from where you ride in
+  const mp = me.root.position, ma = angleOf(mp.x, mp.z); const slots = []; for (let i = 0; i < n; i++) slots.push(8 + (i + .5) * 164 / n + (rand() - .5) * 10);
+  slots.sort((a, b) => Math.abs(a - ma) - Math.abs(b - ma));
+  slots.forEach(a => { let p = null; for (let t = 0; t < 12; t++) { const q = inBand(a + (rand() - .5) * 8, .2 + rand() * .6); if (q.distanceTo(flat(mp)) > 55 && q.distanceTo(flat(fortC)) > 42 && q.distanceTo(flat(oasisP)) > 30) { p = q; break; } } if (p) spawnStray(false, false, p); }); }
+function spawnStray(near, charging, at0) {
   const ks = KIND_SETS[L.n] || KINDS0, k = ks[spawned++ % ks.length], d = k.make(); d.kindName = k.name; d.type = k.type || d.type || null; setMood(d, 'calm');
-  const mp = me.root.position, ma = angleOf(mp.x, mp.z); let p;
-  for (let t = 0; t < 20; t++) { const da = (rand() < .5 ? -1 : 1) * lerp(near ? 7 : 12, near ? 12 : 26, rand()); p = inBand(ma + da, rand()); if (p.distanceTo(flat(mp)) > (near ? 45 : 70) && p.distanceTo(flat(fortC)) > 42) break; }
+  const mp = me.root.position, ma = angleOf(mp.x, mp.z); let p = at0 ? at0.clone() : null;
+  if (!p) for (let t = 0; t < 20; t++) { const da = (rand() < .5 ? -1 : 1) * lerp(near ? 7 : 12, near ? 12 : 26, rand()); p = inBand(ma + da, rand()); if (p.distanceTo(flat(mp)) > (near ? 45 : 70) && p.distanceTo(flat(fortC)) > 42) break; }
   ground(p); d.root.position.copy(p); d.root.rotation.y = rand() * 6; world.add(d.root);
   const s = { d, st: charging ? 'charge' : 'wander', tgt: null, t: 0, hp: 2, alert: null, home: p.clone() };
   const al = new THREE.Sprite(new THREE.SpriteMaterial({ map: alertTpl, depthTest: false })); al.scale.setScalar(2.4); al.visible = false; al.renderOrder = 9; world.add(al); s.alert = al;
@@ -309,21 +337,31 @@ function ride(dt) {
   if (inp.dragging > 0) inp.dragging -= dt; else if (spd > 1.5) camYaw = angLerp(camYaw, me.root.rotation.y + Math.PI, Math.min(1, dt * 1.4));
 }
 // stay between the walls, out of the fort (unless its bridge is down) and off the rock spires; past the open west end you leave
+function inBackLane(p) { if (!outerOpen) return false; const u = flat(outerP).normalize(), r = Math.hypot(p.x, p.z); return Math.abs(p.x * u.z - p.z * u.x) < 6 && r > L.r1 - 30; }
+function inLane(p, w = 6) { if (!layerState(sv, L).boss) return false; const lp = flat(p).sub(flat(fortC)), along = lp.dot(fortU); return Math.abs(lp.dot(rightOf(fortU))) < w && along > -34 && along < 40; }
 function keepIn(p, pad) {
-  const r = Math.hypot(p.x, p.z), a = angleOf(p.x, p.z), r0 = L.r0 + pad + 2, r1 = L.r1 - pad - 2;
+  const lane = inLane(p), r = Math.hypot(p.x, p.z), a = angleOf(p.x, p.z), r0 = lane ? L.r0 - 4 : L.r0 + pad + 2, r1 = inBackLane(p) ? L.r1 + 4 : L.r1 - pad - 2;
   if (p.z <= 0 && (r < r0 || r > r1)) { const k = clamp(r, r0, r1) / Math.max(r, 1e-3); p.x *= k; p.z *= k; }
   if (a < 3 || (p.z > 0 && p.x > 0)) { const q = P(3, clamp(r, r0, r1)); p.x = q.x; p.z = q.z; }
   const open = layerState(sv, L).fortOpen, fd = Math.hypot(p.x - fortC.x, p.z - fortC.z);
   if (fd < 32) { const lp = flat(p).sub(flat(fortC)), along = lp.dot(fortU), acr = Math.abs(lp.dot(rightOf(fortU)));
-    if (!(open && along > 14 && acr < 5)) { lp.normalize().multiplyScalar(32); p.x = fortC.x + lp.x; p.z = fortC.z + lp.z; } }
+    if (!(open && along > 14 && acr < 5) && !lane) { lp.normalize().multiplyScalar(32); p.x = fortC.x + lp.x; p.z = fortC.z + lp.z; } }
   for (const s of world.userData.solid) { const d = Math.hypot(p.x - s.p.x, p.z - s.p.z); if (d < s.r) { p.x = s.p.x + (p.x - s.p.x) / d * s.r; p.z = s.p.z + (p.z - s.p.z) / d * s.r; } }
 }
 function target() {
-  const st = layerState(sv, L);
-  if (false) { let best = null, bd = 1e9; for (const s of alive()) { const d = s.d.root.position.distanceTo(me.root.position); if (d < bd) { bd = d; best = s; } } return best ? best.d.root.position : null; }
-  if (st.boss && !(L.n === 4 && !sv.palace)) { let best = null, bd = 1e9; for (const s of alive()) { const d = s.d.root.position.distanceTo(me.root.position); if (d < bd) { bd = d; best = s; } } return best ? best.d.root.position : null; }
-  return gateP;
+  const st = layerState(sv, L), mp = me.root.position;
+  if (!st.boss) return route(gateP); // the boss fort's door
+  let best = null, bd = 1e9; for (const g of alive()) { const d = g.d.root.position.distanceTo(mp); if (d < bd) { bd = d; best = g; } }
+  const gateOn = L.n < 4 || !sv.palace; // on through the open gate: the next layer, or the Palace
+  if (best && (bd < 70 || !gateOn)) return route(best.d.root.position);
+  if (!gateOn) return null;
+  return inLane(mp, 6) ? innerP : route(gateP); // to the front of the fort, then straight through it
 }
+// the arrow follows the curve of the land instead of pointing across it into the inner wall (Frank, 30 Dec)
+function route(t) {
+  const mp = me.root.position, am = angleOf(mp.x, mp.z), at0 = angleOf(t.x, t.z), da = at0 - am, step = 45 / Math.max(40, Math.hypot(mp.x, mp.z)) * 180 / Math.PI;
+  if (Math.abs(da) <= step || flat(t).distanceTo(flat(mp)) < 30) return t;
+  const r = clamp(Math.hypot(t.x, t.z), L.r0 + 10, L.r1 - 10); return ground(P(am + Math.sign(da) * step, r)); }
 
 // ---------------- the strays every frame: wander, spot you, come to you
 function strayTick(s, dt) {
@@ -332,18 +370,20 @@ function strayTick(s, dt) {
     if (!s.tgt || d.root.position.distanceTo(s.tgt) < 3) { const a = angleOf(s.home.x, s.home.z) + (rand() - .5) * 14; s.tgt = ground(inBand(a, rand())); }
     const dir = flat(s.tgt).sub(flat(d.root.position)).normalize(); d.root.rotation.y = angLerp(d.root.rotation.y, yawOf(dir), Math.min(1, dt * 1.5)); d.base = 'walk'; d.speed = 1;
     d.root.position.addScaledVector(facing(d), 3 * dt); keepIn(d.root.position, 6); ground(d.root.position);
-    if (dist < 60) { s.st = 'spot'; s.t = 0; d.base = 'idle'; setMood(d, 'fierce'); sound('spot'); s.alert.visible = true; }
+    if (dist < SEE && calmT <= 0) { s.st = 'spot'; s.t = 0; d.base = 'idle'; setMood(d, 'fierce'); sound('spot'); s.alert.visible = true; }
   } else if (s.st === 'spot') {
     s.t += dt; d.root.rotation.y = angLerp(d.root.rotation.y, yawOf(flat(mp).sub(flat(d.root.position))), Math.min(1, dt * 5)); s.alert.position.copy(d.root.position).add(V(0, d.len * .75 + 2, 0)); s.alert.scale.setScalar(2.4 * (1 + Math.sin(s.t * 12) * .15));
-    if (s.t > .9) { s.alert.visible = false; s.st = 'charge'; sound('growl', .9); }
+    if (dist > SEE + 14) { s.alert.visible = false; s.st = 'wander'; s.tgt = null; setMood(d, 'calm'); } // you rode away before it moved
+    else if (s.t > 1.6) { s.alert.visible = false; s.st = 'charge'; sound('growl', .9); }
   } else if (s.st === 'charge') {
     const dir = flat(mp).sub(flat(d.root.position)).normalize(); d.root.rotation.y = angLerp(d.root.rotation.y, yawOf(dir), Math.min(1, dt * 4)); d.base = 'run'; d.speed = 1.1;
     if (calmT > 0 && dist < 34) { d.base = 'idle'; } // a breather right after a fight: it waits, then comes
-    else { d.root.position.addScaledVector(facing(d), (dist > 60 ? 22 : 15) * dt); keepIn(d.root.position, 6); ground(d.root.position); if (Math.random() < dt * 12) puff(d.root.position, 2.4);
+    else if (dist > SEE + 26) { s.st = 'back'; s.t = 2; setMood(d, 'calm'); } // Dash is faster: ride away and it gives up
+    else { d.root.position.addScaledVector(facing(d), 12 * dt); keepIn(d.root.position, 6); ground(d.root.position); if (Math.random() < dt * 12) puff(d.root.position, 2.4);
       if (dist < 13 && !busy) strayFight(s); }
   } else if (s.st === 'back') { // it beat Dash: it trots off and wanders again
     s.t -= dt; const dir = flat(d.root.position).sub(flat(mp)).normalize(); d.root.rotation.y = angLerp(d.root.rotation.y, yawOf(dir), Math.min(1, dt * 3)); d.base = 'run'; d.root.position.addScaledVector(facing(d), 12 * dt); keepIn(d.root.position, 6); ground(d.root.position);
-    if (s.t <= 0) { s.st = 'wander'; s.home = d.root.position.clone(); s.tgt = null; setMood(d, 'calm'); }
+    if (s.t <= 0) { s.st = 'wander'; s.home = d.root.position.clone(); s.tgt = null; setMood(d, 'calm'); s.d.base = 'walk'; }
   }
 }
 
@@ -421,7 +461,8 @@ async function strayFight(s) {
   if (false) await bridgeDown(); // the drawbridges are down from the start (Frank, 28 Dec)
   else if (pat) say(tops ? 'Tops' : 'Dash', ['Good patrol!', 'The valley is safer now.', 'Another one? Let\'s go!'][patrolN % 3], 2400);
   else if (b < need) say(tops ? 'Tops' : 'Dash', ['Good bite, Dash!', 'That\'s another one!', 'They\'re running scared!'][b % 3], 2600);
-  mode = 'ride'; foe = null; setControls(true); hud.classList.remove('hidden'); busy = false; spawnT = 3; calmT = 5;
+  if (!alive().length) say(tops ? 'Tops' : 'Dash', 'That was the last guard out here! More come back next time we ride in.', 3200);
+  mode = 'ride'; foe = null; setControls(true); hud.classList.remove('hidden'); busy = false; spawnT = 3; calmT = 6;
 }
 async function tired(s) {
   ban('DASH IS TIRED', 'Back to the oasis to rest.', 1800); setMood(me, 'hurt', 3); s.st = 'back'; s.t = 3; setMood(s.d, 'proud'); play(s.d, 'attack', { speed: .5 }); sound('roar', .9);
@@ -552,28 +593,116 @@ async function freeFriend() {
   captive = null; }
 async function gateBreaks() {
   const gp = innerDoor.position.clone(); setShot(gp.clone().addScaledVector(fortU, 62).addScaledVector(rightOf(fortU), 26).add(V(0, 48, 0)), gp.clone().add(V(0, 4, 0)), .6); // high up, over the fort, so the gate behind it shows await wait(1, true);
-  sound('quake'); S.shake = .6; await tween(.5, k => { innerDoor.rotation.z = Math.sin(k * Math.PI * 6) * .03; }); innerDoor.rotation.z = 0;
-  await tween(1.1, k => { innerDoor.rotation.x = (-Math.PI / 2 + .08) * eIn(k); }); sound('smash'); S.shake = 1; for (let i = 0; i < 10; i++) puff(gp.clone().add(V((rand() - .5) * 18, 0, (rand() - .5) * 6)), 5);
+  sound('quake'); S.shake = .6; await tween(.6, k => { innerDoor.setOpen(Math.sin(k * Math.PI * 6) * .03); });
+  sound('clang'); await tween(1.4, k => { innerDoor.setOpen(eOut(k)); }); sound('smash'); S.shake = .8; for (let i = 0; i < 8; i++) puff(gp.clone().addScaledVector(fortU, -4).add(V((rand() - .5) * 14, 0, (rand() - .5) * 6)), 4);
   const st = ensureLayer(sv, L.n); st.boss = true; keepNow(); const nx = LAYERS[L.n];
   if (!nx) { ban('THE GATE IS OPEN!', 'The Palace is behind it', 2000); await wait(2, true); S.shot = null; return kingFight(); } ban('THE GATE IS OPEN!', nx ? 'Next: ' + nx.name : 'Next: the Palace', 2200); await wait(2.2, true);
   S.shot = null; mode = 'ride'; busy = false;
   await card({ kick: `${L.boss} is beaten!`, title: nx ? `On to ${nx.name}` : 'On to the Palace', text: nx ? `The gate behind the fort is open. ${nx.name} is next, where ${nx.boss} rules.` : 'The last gate is open. The Desert King is waiting in his Palace.', go: nx ? 'Ride on!' : 'To the map',
     extra: h('button', { class: 'go ghost', onclick: () => { document.querySelector('.start') && document.querySelector('.start').remove(); leave(); } }, 'Map') });
-  if (nx && opts.onNext) { keepNow(); stop(); opts.onNext(nx); } else leave(); }
+  if (nx && opts.onNext) { keepNow(); stop(); ARRIVE = 'outer'; opts.onNext(nx); } else leave(); }
 async function atGate() { if (layerState(sv, L).boss) { if (L.n === 4 && !sv.palace) return kingFight(); return; } if (rj.gone) return; return bossFight(); }
+
+// ---------------- the King's Palace (Frank, 30 Dec: "The palace doesn't feel like a palace"): a walled throne court in sandstone,
+// red and gold, with a long carpet between two rows of columns, fire bowls, the King's banners, two gold statues of himself,
+// a giant throne on a stepped dais and gold domes over the back wall. The last fight happens on its floor.
+let palace = null;
+function tileTex() { const cv = document.createElement('canvas'); cv.width = cv.height = 256; const c = cv.getContext('2d');
+  for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { c.fillStyle = (i + j) % 2 ? '#e6c898' : '#d9b27c'; c.fillRect(i * 64, j * 64, 64, 64); }
+  c.strokeStyle = '#a07a4a'; c.lineWidth = 3; for (let i = 0; i <= 4; i++) { c.beginPath(); c.moveTo(i * 64, 0); c.lineTo(i * 64, 256); c.stroke(); c.beginPath(); c.moveTo(0, i * 64); c.lineTo(256, i * 64); c.stroke(); }
+  for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) if ((i + j) % 2 === 0) { const x = i * 64 + 32, y = j * 64 + 32; c.fillStyle = '#2f8f9a'; c.beginPath(); c.moveTo(x, y - 16); c.lineTo(x + 16, y); c.lineTo(x, y + 16); c.lineTo(x - 16, y); c.closePath(); c.fill(); c.fillStyle = '#e2b23c'; c.beginPath(); c.arc(x, y, 5, 0, 7); c.fill(); }
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(16, 24); t.anisotropy = 4; return t; }
+function crestTex() { const cv = document.createElement('canvas'); cv.width = 128; cv.height = 320; const c = cv.getContext('2d'); c.fillStyle = '#9a1f1a'; c.fillRect(0, 0, 128, 320);
+  c.fillStyle = '#e2b23c'; c.fillRect(0, 0, 128, 14); c.fillRect(10, 0, 8, 300); c.fillRect(110, 0, 8, 300);
+  c.beginPath(); c.moveTo(30, 150); c.lineTo(30, 100); c.lineTo(46, 124); c.lineTo(64, 84); c.lineTo(82, 124); c.lineTo(98, 100); c.lineTo(98, 150); c.closePath(); c.fill(); c.fillRect(30, 156, 68, 12);
+  c.beginPath(); c.arc(64, 210, 22, 0, 7); c.fill(); c.fillStyle = '#9a1f1a'; c.beginPath(); c.arc(64, 210, 13, 0, 7); c.fill(); // a claw ring
+  c.fillStyle = '#e2b23c'; for (let i = 0; i < 4; i++) { c.beginPath(); c.moveTo(i * 32, 300); c.lineTo(i * 32 + 16, 320); c.lineTo(i * 32 + 32, 300); c.fill(); }
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t; }
+function buildPalace() {
+  const g = new THREE.Group(); g.position.copy(PAL); world.add(g); palace = { g, fires: [], lights: [] };
+  const stone = std(0xe8cfa0), trim = std(0xb98a5a), dark = std(0x5a3a28), red = std(0x9a1f1a), gold = std(0xe2b23c, { metalness: .65, roughness: .35 }), teal = std(0x2f8f9a);
+  const add = (geo, m, x, y, z, ry = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.rotation.y = ry; o.castShadow = o.receiveShadow = true; g.add(o); return o; };
+  const box = (w, hh, d, m, x, y, z, ry) => add(new THREE.BoxGeometry(w, hh, d), m, x, y, z, ry);
+  // floor and carpet
+  const fl = new THREE.Mesh(new THREE.PlaneGeometry(140, 210), new THREE.MeshStandardMaterial({ map: tileTex(), roughness: .75 })); fl.rotation.x = -Math.PI / 2; fl.position.set(0, .02, 5); fl.receiveShadow = true; fl.userData.noFade = true; g.add(fl);
+  box(11, .12, 140, red, 0, .07, 30).userData.noFade = true; [-1, 1].forEach(sd => box(.7, .14, 140, gold, sd * 5.8, .08, 30).userData.noFade = true);
+  // the dais: steps up to the throne platform
+  for (let i = 0; i < 6; i++) { const z0 = -46 - i * 2, hh = DAIS * (i + 1) / 6; box(68, hh, 2.05, i % 2 ? trim : stone, 0, hh / 2, z0 - 1).userData.noFade = true; }
+  box(68, DAIS, 40, stone, 0, DAIS / 2, -78).userData.noFade = true; box(13, .12, 40, red, 0, DAIS + .07, -78).userData.noFade = true;
+  for (let i = 0; i < 6; i++) box(11, .1, 2.05, red, 0, DAIS * (i + 1) / 6 + .06, -47 - i * 2).userData.noFade = true;
+  [-1, 1].forEach(sd => { box(2.4, DAIS + 2.4, 14, trim, sd * 35, (DAIS + 2.4) / 2, -52); add(new THREE.SphereGeometry(1.6, 10, 8), gold, sd * 35, DAIS + 3.6, -46); });
+  // the throne: a big seat with a tall back, a gold crown on top and a red cushion
+  const th = new THREE.Group(); th.position.set(0, DAIS, -88); g.add(th); const tb = (w, hh, d, m, x, y, z) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, hh, d), m); o.position.set(x, y, z); o.castShadow = true; th.add(o); return o; };
+  tb(20, 7, 12, gold, 0, 3.5, 0); tb(17, 1.6, 10, red, 0, 7.6, .6); tb(20, 26, 3, gold, 0, 13, -5.5); tb(15, 20, .6, red, 0, 14, -3.9);
+  [-1, 1].forEach(sd => { tb(2.6, 5, 12, gold, sd * 10.6, 9.5, 0); const k = new THREE.Mesh(new THREE.SphereGeometry(1.8, 10, 8), gold); k.position.set(sd * 10.6, 12.6, 5.4); th.add(k); });
+  for (let i = -2; i <= 2; i++) { const sp = new THREE.Mesh(new THREE.ConeGeometry(1.6, 7 - Math.abs(i) * 1.4, 6), gold); sp.position.set(i * 4, 28.5 - Math.abs(i) * .7, -5.5); th.add(sp); const gem = new THREE.Mesh(new THREE.OctahedronGeometry(.9, 0), std(i ? 0x2f8f9a : 0xc0281e, { metalness: .3, roughness: .2 })); gem.position.set(i * 4, 25.6, -3.8); th.add(gem); }
+  palace.throne = th;
+  // gold heaps beside the throne
+  for (let i = 0; i < 14; i++) { const sd = i % 2 ? 1 : -1, r = 1 + Math.random() * 1.6; add(new THREE.DodecahedronGeometry(r, 0), gold, sd * (15 + Math.random() * 8), DAIS + r * .4, -86 + Math.random() * 10).scale.y = .55; }
+  // two gold statues of the King himself, roaring, on plinths
+  [-1, 1].forEach(sd => { box(10, 4, 10, trim, sd * 26, DAIS + 2, -72); const st = makeDino('trex', { len: 12 }); st.meshes.forEach(m => { m.material = gold; });
+    if (st.acts.attack) { st.acts.attack.reset(); st.acts.attack.setLoop(THREE.LoopOnce, 1); st.acts.attack.clampWhenFinished = true; st.acts.attack.setEffectiveWeight(1); st.acts.attack.play(); st.mixer.update(.55); }
+    st.root.position.set(sd * 26, DAIS + 4, -72); st.root.rotation.y = sd * -.35; st.frozen = true; g.add(st.root); });
+  // the back wall, a gold sun disc over the throne, and gold domes over the wall
+  box(140, 48, 6, stone, 0, 24, -101); box(140, 3, 7, trim, 0, 46, -101); for (let i = -6; i <= 6; i++) box(4, 4, 6.5, stone, i * 10.6, 50, -101);
+  const disc = add(new THREE.TorusGeometry(15, 1.6, 8, 40), gold, 0, 38, -97.5); disc.castShadow = false; add(new THREE.CircleGeometry(13.5, 32), red, 0, 38, -97.8);
+  for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2, ray = add(new THREE.ConeGeometry(1.2, 6, 4), gold, Math.cos(a) * 19, 38 + Math.sin(a) * 19, -97.6); ray.rotation.z = a - Math.PI / 2; }
+  [[-42, 74, 13], [0, 90, 18], [42, 74, 13]].forEach(([x, hh, r]) => { add(new THREE.CylinderGeometry(r, r * 1.08, hh, 12), stone, x, hh / 2, -118); add(new THREE.CylinderGeometry(r * 1.08, r * 1.08, 2.4, 12), trim, x, hh, -118);
+    const dm = add(new THREE.SphereGeometry(r * 1.05, 16, 10), gold, x, hh + r * .55, -118); dm.scale.y = 1.25; add(new THREE.ConeGeometry(r * .22, r * 1.3, 8), gold, x, hh + r * 2.1, -118);
+    for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2; add(new THREE.BoxGeometry(2.4, 6, 1), dark, x + Math.cos(a) * r * 1.01, hh * .72, -118 + Math.sin(a) * r * 1.01, -a + Math.PI / 2); } });
+  // side walls with dark windows and the King's banners, and two rows of columns in front of them under a roofed walk
+  const tex = crestTex(), cloth = new THREE.MeshStandardMaterial({ map: tex, side: THREE.DoubleSide, roughness: .9 });
+  [-1, 1].forEach(sd => { box(6, 36, 200, stone, sd * 68, 18, 0); box(7, 2.4, 200, trim, sd * 68, 35, 0);
+    for (let z = -80; z <= 90; z += 17) { box(.6, 9, 5, dark, sd * 64.8, 22, z); const b = new THREE.Mesh(new THREE.PlaneGeometry(6, 15), cloth); b.position.set(sd * 64.6, 12, z + 8.5); b.rotation.y = -sd * Math.PI / 2; g.add(b); }
+    box(22, 1.6, 196, std(0xd9b886), sd * 56, 27.4, 2); box(1.2, 3, 196, gold, sd * 45.4, 26.4, 2);
+    for (let z = -40; z <= 96; z += 14) { box(5.6, 1.6, 5.6, trim, sd * 46, .8, z); add(new THREE.CylinderGeometry(1.9, 2.2, 23, 12), stone, sd * 46, 13, z); add(new THREE.CylinderGeometry(3.2, 1.9, 2.2, 12), gold, sd * 46, 25.4, z);
+      for (let k = 0; k < 4; k++) add(new THREE.BoxGeometry(.5, 21, .5), trim, sd * 46 + Math.cos(k * Math.PI / 2) * 1.95, 12.5, z + Math.sin(k * Math.PI / 2) * 1.95); } });
+  // the gate you come in by, behind you: two towers, an arch, open doors
+  [-1, 1].forEach(sd => { box(46, 30, 7, stone, sd * 42, 15, 104); add(new THREE.CylinderGeometry(7, 7.6, 40, 10), stone, sd * 21, 20, 104); add(new THREE.ConeGeometry(8.4, 11, 10), gold, sd * 21, 45.5, 104);
+    const dr = box(8, 20, 1, std(0x6b4426), sd * 13, 10, 99); dr.rotation.y = sd * 1.2; });
+  box(28, 8, 8, stone, 0, 26, 104); box(28, 1.6, 8.4, gold, 0, 22, 104);
+  // fire bowls along the carpet, and warm lights by the throne
+  const fireM = new THREE.MeshBasicMaterial({ color: 0xff6a1a, transparent: true, opacity: .9 }), fireM2 = new THREE.MeshBasicMaterial({ color: 0xffd24a, transparent: true, opacity: .95 });
+  [[-15, -30], [15, -30], [-15, 8], [15, 8], [-15, 46], [15, 46], [-15, 84], [15, 84], [-30, -64], [30, -64]].forEach(([x, z]) => { const y0 = palaceY(PAL.x + x, PAL.z + z);
+    add(new THREE.CylinderGeometry(.8, 1.4, 5, 8), dark, x, y0 + 2.5, z); add(new THREE.CylinderGeometry(2.4, 1.2, 1.6, 12), gold, x, y0 + 5.6, z);
+    const f = new THREE.Group(); f.position.set(x, y0 + 6.2, z); const a = new THREE.Mesh(new THREE.ConeGeometry(1.8, 4, 7), fireM), b = new THREE.Mesh(new THREE.ConeGeometry(1, 2.6, 6), fireM2); a.position.y = 2; b.position.y = 1.4; f.add(a, b); g.add(f); palace.fires.push(f); });
+  [-1, 1].forEach(sd => { const l = new THREE.PointLight(0xffa860, 60, 70, 1.6); l.position.set(sd * 20, DAIS + 14, -60); g.add(l); palace.lights.push(l); });
+  g.traverse(o => { if (o.isMesh && o.material === fireM) o.userData.noFade = true; }); palace.fires.forEach(f => f.traverse(o => { o.userData.noFade = true; }));
+  g.updateMatrixWorld(true); collectOcc();
+}
+function palaceTick(dt) { if (!palace) return; palace.fires.forEach((f, i) => { const k = 1 + Math.sin(T0 * 13 + i * 1.7) * .12 + Math.sin(T0 * 7.3 + i) * .08; f.scale.set(1 / k, k, 1 / k); f.rotation.y += dt * 2; });
+  palace.lights.forEach((l, i) => { l.intensity = 60 + Math.sin(T0 * 9 + i * 2) * 8; }); }
+const PP = (x, z) => ground(PAL.clone().add(V(x, 0, z)));
+// a beaten dino that should stand again: take the held faint pose off, slowly, and go back to idle
+async function standUp(d, dur = .6) { const held = Object.entries(d.acts).filter(([n, a]) => !['idle', 'walk', 'run'].includes(n) && (a.isRunning() || a.getEffectiveWeight() > 0));
+  held.forEach(([, a]) => { a._tok = (a._tok || 0) + 1; }); d.waits = []; d.one = null; d.base = 'idle';
+  ['idle', 'walk', 'run'].forEach(n => { const a = d.acts[n]; if (a) { a.setLoop(THREE.LoopRepeat, Infinity); a.clampWhenFinished = false; if (!a.isRunning()) a.play(); } });
+  await tween(dur, k => held.forEach(([, a]) => a.setEffectiveWeight(1 - k)), true); held.forEach(([, a]) => { a.stop(); a.setEffectiveWeight(1); }); }
 // ---------------- the Desert King: out of the broken last gate. Four phases (one for each friend), then the Titan twist, a hard round 2 and the team charge
 let king = null;
 async function kingFight() {
-  busy = true; setControls(false); mode = 'scene'; spd = 0; me.base = 'idle'; hud.classList.add('hidden'); myHp = 3;
-  const T = rightOf(fortU), gp = ground(innerDoor.position.clone().addScaledVector(fortU, 4)), arena = ground(gateP.clone().addScaledVector(fortU, 1).addScaledVector(T, -8));
-  if (!king) { king = A.makeKingFighter(); world.add(king.root); } king.root.visible = true; king.gone = false; king.root.scale.setScalar(1); king.root.position.copy(gp); king.root.rotation.y = yawOf(fortU); setMood(king, 'proud'); rj = king; rj.fighting = true; rj.yard = [arena]; rj.wi = 0;
-  setShot(gp.clone().addScaledVector(fortU, 62).addScaledVector(T, 26).add(V(0, 40, 0)), gp.clone().add(V(0, 8, 0)), .6); sound('quake'); S.shake = .6; await wait(1.2, true);
+  busy = true; setControls(false); mode = 'scene'; spd = 0; me.base = 'idle'; hud.classList.add('hidden'); myHp = 3; arrow.visible = false;
+  if (!palace) buildPalace();
+  const U = V(0, 0, 1), T = V(1, 0, 0), arena = PP(0, -16);
+  if (!king) { king = A.makeKingFighter(); world.add(king.root); }
+  await standUp(king, .01); king._fainted = false; king.root.visible = true; king.gone = false; king.root.scale.setScalar(1); king.type = null;
+  king.root.position.copy(PP(0, -72)); king.root.rotation.y = yawOf(U); setMood(king, 'proud'); rj = king; rj.fighting = true; rj.yard = [arena]; rj.wi = 0;
+  // through the broken gate and into the Palace: Dash and the team walk in up the long carpet
+  await fade(async () => { me.root.position.copy(PP(0, 92)); me.root.rotation.y = yawOf(U.clone().negate()); camYaw = me.root.rotation.y + Math.PI;
+    team.forEach((f, i) => { f.root.position.copy(PP((i % 2 ? 1 : -1) * (5 + i * 2), 100 + i * 3)); f.root.rotation.y = me.root.rotation.y; });
+    setShot(PP(0, 112).add(V(0, 7, 0)), PP(0, -60).add(V(0, 16, 0)), 0); });
+  ban("THE KING'S PALACE", 'The throne room of the desert', 2400); sound('quake'); glide(me, PP(0, 60), 4.2, 'walk'); team.forEach((f, i) => glide(f, PP((i % 2 ? 1 : -1) * (5 + i * 2), 68 + i * 3), 4.2, 'walk'));
+  setShot(PP(-30, 40).add(V(0, 30, 0)), PP(0, -60).add(V(0, 12, 0)), 2.2); await wait(2.4, true);
+  say(who(), 'Wow… gold everywhere. Look at the size of that throne!', 2800); await wait(1.8, true);
+  // the King, by his throne
+  setShot(PP(16, -30).add(V(0, 14, 0)), king.root.position.clone().add(V(0, 9, 0)), .8); await wait(1, true);
   play(king, 'attack', { speed: .4 }); sound('roar', .45); S.shake = 1.2; await wait(1.4, true);
-  say('The Desert King', 'So, little ranger. You came all the way to my Palace.', 3600); await wait(3.4, true);
-  say('The Desert King', 'Dinos should WORK for a king, not play! Now I will show you a REAL king!', 3800); await wait(3.6, true);
-  await glide(king, arena, 3, 'walk');
-  me.root.position.copy(ground(arena.clone().addScaledVector(T, 14 + king.len * .3))); me.root.rotation.y = yawOf(T.clone().negate()); king.root.rotation.y = yawOf(T);
-  team.forEach((f, i) => { f.root.position.copy(ground(me.root.position.clone().addScaledVector(T, 6 + i * 4).addScaledVector(fortU, i % 2 ? 4 : -4))); f.root.rotation.y = me.root.rotation.y; });
+  say('The Desert King', 'So, little ranger. You came all the way into my Palace.', 3600); await wait(3.4, true);
+  say('The Desert King', 'Dinos should WORK for a king, not play! Now I will show you a REAL king!', 3800);
+  setShot(PP(-26, -6).add(V(0, 10, 0)), PP(0, -40).add(V(0, 8, 0)), 1.2); const myP = PP(0, -16 + 14 + king.len * .3);
+  // he comes down the steps while Dash runs up the carpet to meet him
+  await Promise.all([glide(king, arena, 3.2, 'walk'), glide(me, myP, 3.2, 'run'), ...team.map((f, i) => glide(f, ground(myP.clone().addScaledVector(U, 6 + i * 4).addScaledVector(T, i % 2 ? 5 : -5)), 3.2, 'run'))]);
+  me.root.rotation.y = yawOf(U.clone().negate()); king.root.rotation.y = yawOf(U); team.forEach(f => { f.root.rotation.y = me.root.rotation.y; });
   S.shot = null; mode = 'fight'; foe = king; ban('THE DESERT KING', 'The last fight', 1800); await wait(1.6, true);
   const PH = [
     { k: 'duel', hp: 3, type: 'armour', say: 'He put on his gold war plates! Brick, help us!' },
@@ -587,8 +716,8 @@ async function kingFight() {
   // the twist: he falls… then sucks up the meat of his beaten guards and grows into the Titan King (he only eats beaten ones)
   meTag.classList.add('hidden'); foeTag.classList.add('hidden'); setMood(king, 'hurt', 2); play(king, 'death', { speed: .8, hold: true }); sound('smash'); S.shake = .7; await wait(1.6, true);
   say(who(), 'We did it! He\'s down!', 2400); await wait(2, true);
-  play(king, 'idle'); setMood(king, 'fierce'); say('The Desert King', 'Not yet! My beaten guards will make me STRONGER!', 3600); await wait(1.2, true);
-  setShot(king.root.position.clone().addScaledVector(T, 24).addScaledVector(fortU, -6).add(V(0, 9, 0)), king.root.position.clone().add(V(0, 8, 0)), .5);
+  await standUp(king, .8); setMood(king, 'fierce'); say('The Desert King', 'Not yet! My beaten guards will make me STRONGER!', 3600); await wait(1.2, true);
+  setShot(king.root.position.clone().addScaledVector(T, 24).addScaledVector(U, 8).add(V(0, 9, 0)), king.root.position.clone().add(V(0, 8, 0)), .5);
   sound('slurp'); await fx.suck(() => king.B.head.getWorldPosition(V()), 2, () => sound('gulp'));
   sound('grow'); flash(.8); await tween(1.4, q => king.root.scale.setScalar(lerp(1.2, 1.7, eOut(q))), true); play(king, 'attack', { speed: .4 }); sound('roar', .4); S.shake = 1.4;
   ban('THE TITAN KING!', 'Round 2: hard questions', 2400); await wait(2.4, true); S.shot = null; king.type = null;
@@ -605,26 +734,34 @@ async function kingFight() {
   await faintPoof(king, 1); sv.palace = true; keepNow(); ban('THE DESERT KING IS BEATEN!', 'Everyone can go home', 2600); sound('start'); await wait(2.6, true);
   busy = false; mode = 'ride';
   await card({ kick: 'You did it!', title: 'Everyone is home!', text: `The Desert King is beaten, Ranger ${ranger0()}. All the dinos are free and on their way home to the valley. The desert stays open for rides.`, go: 'Back to the valley',
-    extra: h('button', { class: 'go ghost', onclick: () => { document.querySelector('.start') && document.querySelector('.start').remove(); setControls(true); hud.classList.remove('hidden'); } }, 'Keep riding') });
+    extra: h('button', { class: 'go ghost', onclick: () => { document.querySelector('.start') && document.querySelector('.start').remove(); outOfPalace().then(() => { setControls(true); hud.classList.remove('hidden'); }); } }, 'Keep riding') });
   rideHome(); }
+// back out of the Palace, onto the forest floor in front of the broken last gate
+function outOfPalace() { return fade(async () => { me.root.position.copy(ground(gateP.clone().addScaledVector(fortU, 14))); me.root.rotation.y = yawOf(fortU.clone().negate()); camYaw = me.root.rotation.y + Math.PI; spd = 0;
+  team.forEach((f, i) => { f.root.position.copy(ground(me.root.position.clone().addScaledVector(fortU, 8 + i * 5).addScaledVector(rightOf(fortU), (i % 2 ? 5 : -5)))); f.root.rotation.y = me.root.rotation.y; }); mode = 'ride'; S.shot = null; keepNow(); }); }
 const ranger0 = () => { try { return (JSON.parse(localStorage.getItem('dinoValley.v1')) || {}).name || ''; } catch { return ''; } };
 async function kingLost() {
   meTag.classList.add('hidden'); foeTag.classList.add('hidden'); ban('DASH IS TIRED', 'Rest at the oasis, then try again.', 1800); play(king, 'attack', { speed: .5 }); sound('roar', .6); await wait(1.8, true);
   minions.forEach(d => { if (!d.gone) world.remove(d.root); }); minions = [];
-  await fade(async () => { king.root.visible = false; king.root.scale.setScalar(1); rj.fighting = false; me.root.position.copy(ground(oasisP.clone().add(V(0, 0, 14)))); spd = 0; myHp = 3; foe = null; mode = 'ride'; S.shot = null; });
+  await fade(async () => { king.root.visible = false; king.root.scale.setScalar(1); rj.fighting = false; standUp(king, .01); me.root.position.copy(ground(oasisP.clone().add(V(0, 0, 14)))); spd = 0; myHp = 3; foe = null; mode = 'ride'; S.shot = null; });
   say(who(), 'Dash rested. The King is waiting at the gate. Let\'s try again!', 3600); setControls(true); hud.classList.remove('hidden'); busy = false; }
 function places(dt) {
   const mp = me.root.position, st = layerState(sv, L);
   const nearO = mp.distanceTo(oasisP) < 15; if (nearO && !oasisOn) { oasisBox.classList.remove('hidden'); keepNow(); } if (!nearO && oasisOn) oasisBox.classList.add('hidden'); oasisOn = nearO;
   for (const c of cages) { c.cool = Math.max(0, c.cool - dt); if (!c.open && !c.cool && mp.distanceTo(c.p) < 10) { openCage(c); return; } }
   nagT = Math.max(0, nagT - dt);
-  if (st.fortOpen && ((!st.boss && !rj.gone) || (st.boss && L.n === 4 && !sv.palace)) && mp.distanceTo(gateP) < 9) { atGate(); return; }
+  if (st.fortOpen && !st.boss && !rj.gone && mp.distanceTo(gateP) < 9) { atGate(); return; }
+  if (st.boss && flat(mp).distanceTo(flat(innerP)) < 8) { // through the open gate
+    if (L.n < 4 && opts.onNext) { keepNow(); stop(); ARRIVE = 'outer'; opts.onNext(LAYERS[L.n]); return; }
+    if (L.n === 4 && !sv.palace) { kingFight(); return; }
+    if (!nagT) { nagT = 10; say(who(), 'The Palace is quiet now. The King is gone!', 2600); } }
   if (!st.fortOpen && mp.distanceTo(fortC) < 44 && !nagT) { nagT = 12; const left = L.strays.need - st.beaten; say(tops ? 'Tops' : 'Dash', `The drawbridge is up. Beat ${left} more guard${left === 1 ? '' : 's'} first!`, 3200); }
+  if (outerOpen && flat(mp).distanceTo(flat(outerP)) < 8 && opts.onNext) { keepNow(); stop(); ARRIVE = 'inner'; opts.onNext(LAYERS[L.n - 2]); return; } // back out the way you came
   if (mp.z > 6 && angleOf(mp.x, mp.z) > 150) leave(); // rode out of the open west end, back to the sand flats
 }
 
 // ---------------- progress: fog, position, saving
-function where() { const p = me.root.position, r = Math.hypot(p.x, p.z); return { n: L.n, a: +clamp(angleOf(p.x, p.z), 4, 176).toFixed(1), f: +clamp((r - L.r0) / (L.r1 - L.r0), .12, .88).toFixed(2) }; }
+function where() { const p = me.root.position.z > PAL.z - 260 ? ground(gateP.clone().addScaledVector(fortU, 14)) : me.root.position, r = Math.hypot(p.x, p.z); return { n: L.n, a: +clamp(angleOf(p.x, p.z), 4, 176).toFixed(1), f: +clamp((r - L.r0) / (L.r1 - L.r0), .12, .88).toFixed(2) }; }
 function keepNow() { sv.pos = where(); opts.save && opts.save(); dirty = false; saveT = 0; }
 function updHud() { const st = layerState(sv, L); hudName.textContent = L.name; prog.querySelector('small').textContent = st.boss ? 'Patrol' : 'Guards beaten';
   if (st.boss) setPips(prog, patrolN % 5 || (patrolN ? 5 : 0), 5); else setPips(prog, Math.min(st.beaten, L.strays.need), L.strays.need); hudFree.textContent = `${(sv.freed || []).length} / ${FREED_TOTAL} dinos freed`; }
@@ -637,9 +774,9 @@ function update(dt, rdt) {
   T0 += rdt; if (!me) return;
   if (mode === 'ride' && controls && !busy) { ride(dt); places(dt); } if (!me) return;
   if (FR.on) ringTick(dt); if (mode === 'fight' && foe) occTick(dt); else if (faded.size) clearFade();
-  // keep a few guards out on the sand; when few are left, more ride out toward you
-  const st = layerState(sv, L), want = st.beaten < L.strays.need ? 3 : st.boss ? 2 : 1, riding = mode === 'ride' && !busy;
-  if (riding) { spawnT -= dt; calmT = Math.max(0, calmT - dt); const n = alive().length; if (n < want && spawnT <= 0) { const charge = n === 0 || st.beaten >= 2; spawnStray(true, charge); spawnT = 6; if (charge && n <= 1) say(tops ? 'Tops' : 'Dash', 'Here comes another guard!', 2200); } }
+  // the guards were all put out when you rode in (a fixed number for this visit): none come back until you ride in again (Frank, 30 Dec)
+  const riding = mode === 'ride' && !busy;
+  if (riding) calmT = Math.max(0, calmT - dt);
   for (const s of strays) { if (s.st === 'gone') continue; if (riding && s.st !== 'dead') strayTick(s, dt); if (busy && !riding) { /* frozen while a fight or a scene plays */ }
     if (s.d.root.position.distanceTo(me.root.position) < 160) { updateDino(s.d, dt); tickWaits(s.d); } }
   // friends you freed ride along behind Dash
@@ -658,17 +795,17 @@ function update(dt, rdt) {
   updateRider(rider, dt, { stride: me.stride || 0, speed: mode === 'ride' ? spd / 10 : 0 });
   // the guide arrow
   const tg = mode === 'ride' && !busy ? target() : null; arrow.visible = !!tg;
-  if (tg) { const mp = me.root.position, dir = flat(tg).sub(flat(mp)), dd = dir.length(); dir.normalize(); arrow.position.copy(mp).addScaledVector(dir, 4.5).add(V(0, me.len * me.root.scale.x * .9 + 1.2 + Math.sin(T0 * 4) * .25, 0)); arrow.rotation.y = yawOf(dir) + Math.PI; arrow.scale.setScalar(dd < 25 ? .7 : 1); }
+  if (tg) { const mp = me.root.position, dir = flat(tg).sub(flat(mp)), dd = dir.length(); dir.normalize(); arrow.position.copy(mp).addScaledVector(dir, 5 + Math.sin(T0 * 5) * .5).add(V(0, me.len * me.root.scale.x * .9 + 1.6, 0)); arrow.rotation.y = yawOf(dir) + Math.PI; arrow.scale.setScalar(dd < 25 ? 1 : 1.35); }
   (world.userData.flags || []).forEach((f, i) => { f.rotation.y = Math.sin(T0 * 2 + i) * .25; });
   puffs.forEach(q => { if (q.life <= 0) return; q.life -= dt * 1.4; q.s.material.opacity = Math.max(0, q.life) * .7; q.s.scale.setScalar(q.size * (1.8 - q.life)); q.s.position.y += dt * .8; if (q.life <= 0) q.s.visible = false; });
   // the map's fog lifts where you ride; where you are is saved every few seconds
   if (mode === 'ride') { saveT += dt; if (saveT > .5 && reveal(sv, L.n, angleOf(me.root.position.x, me.root.position.z))) dirty = true; if (dirty && saveT > 4) keepNow(); }
-  S.sunAt.copy(me.root.position); fx.update(dt);
+  palaceTick(dt); S.sunAt.copy(me.root.position); fx.update(dt);
 }
 
 // ---------------- start a layer
 export async function runLayer(layer, save, o = {}) {
-  L = layer; sv = save; opts = o; patrolN = 0; leaving = false; busy = false; myHp = 3; team = []; minions = []; captive = null; spawned = 0; spawnT = 8; calmT = 0; strays = []; cages = []; guards = []; puffs = []; runners = []; foe = null; mode = 'idle'; T0 = 0; oasisOn = false;
+  L = layer; sv = save; opts = o; king = null; palace = null; patrolN = 0; leaving = false; busy = false; myHp = 3; team = []; minions = []; captive = null; spawned = 0; spawnT = 8; calmT = 0; strays = []; cages = []; guards = []; puffs = []; runners = []; foe = null; mode = 'idle'; T0 = 0; oasisOn = false;
   world = newWorld(); world.userData.flags = []; world.userData.solid = []; S.groundY = groundY;
   setLook({ top: 0x4f7fc2, mid: 0xd9b48e, hor: 0xf0b27a, fog: [140, 620], hemiC: [0xfff0d8, 0x9a5a3c, 1.3], sunC: [0xffd8a0, 2.7], ...(THEMES[L.n] || THEMES[1]).look });
   A.ARMY.scene = world;
@@ -678,13 +815,17 @@ export async function runLayer(layer, save, o = {}) {
   ({ me, rider, tops } = makeDash(sv.dash.stage, (sv.freed || []).includes('tops'))); world.add(me.root); me.root.scale.setScalar(SCALES[Math.max(0, STAGES.indexOf(sv.dash.stage))] || 1);
   [['brick', A.makeBrick, 'armour', 'Brick'], ['spike', A.makeSpike, 'sky', 'Spike'], ['bo', A.makeBo, 'giant', 'Bo']].forEach(([id, mk, beats, nm]) => { if (!(sv.freed || []).includes(id)) return; const f = mk(); f.beats = beats; f.name = nm; setMood(f, 'happy'); world.add(f.root); team.push(f); });
   const pos = sv.pos && sv.pos.n === L.n ? sv.pos : { a: L.enter - 3, f: .5 }; me.root.position.copy(ground(inBand(pos.a, pos.f)));
-  me.root.rotation.y = yawOf(flat(inBand(pos.a - 8, .5)).sub(flat(me.root.position))); camYaw = me.root.rotation.y + Math.PI; reveal(sv, L.n, pos.a);
+  me.root.rotation.y = yawOf(flat(inBand(pos.a - 8, .5)).sub(flat(me.root.position)));
+  // came through a gate: start just past it, facing on
+  if (ARRIVE === 'outer' && outerP) { const u = flat(outerP).normalize(); me.root.position.copy(ground(outerP.clone().addScaledVector(u, -16))); me.root.rotation.y = yawOf(u.clone().negate()); }
+  if (ARRIVE === 'inner' && layerState(sv, L).boss) { me.root.position.copy(ground(innerP.clone().addScaledVector(fortU, 16))); me.root.rotation.y = yawOf(fortU); }
+  ARRIVE = null; camYaw = me.root.rotation.y + Math.PI; reveal(sv, L.n, pos.a);
   team.forEach((f, i) => { f.root.position.copy(ground(me.root.position.clone().addScaledVector(facing(me), -8 - i * 5).addScaledVector(rightOf(facing(me)), (i % 2 ? 5 : -5)))); f.root.rotation.y = me.root.rotation.y; });
   window.__layer = { king: () => kingFight(), toGate: () => { me.root.position.copy(ground(gateP.clone().addScaledVector(fortU, 14))); me.root.rotation.y = yawOf(fortU.clone().negate()); }, state: () => ({ mode, busy, myHp, foe: foe && foe.name, team: team.map(f => f.name) }), geo: () => { const r = v => v && [Math.round(v.x), Math.round(v.z), Math.round(Math.hypot(v.x, v.z)), Math.round(angleOf(v.x, v.z))]; return { r0: L.r0, r1: L.r1, fort: L.fort, fortC: r(fortC), gateP: r(gateP), me: r(me.root.position), rj: r(rj.root.position), cam: r(camP), fortU: [fortU.x.toFixed(2), fortU.z.toFixed(2)] }; } }; // for tests
   S.update = update; S.camFn = () => mode === 'ride' ? rideCam() : mode === 'fight' && foe ? fightCam() : null;
   { const m = me.root.position, f = facing(me); setShot(m.clone().addScaledVector(f, 9).addScaledVector(rightOf(f), 5).add(V(0, 3.5, 0)), m.clone().add(V(0, 2.8, 0)), 0); }
-  // the first guards: one of them close by, so there's no hunting around
-  spawnStray(true, false); spawnStray(false, false);
+  // this visit's guards, spread out over the land and wandering at their posts; one of them not too far off, so there's no hunting around
+  postGuards(layerState(sv, L).boss ? 4 : 6);
   updHud(); const st = ensureLayer(sv, L.n), first = !st.seen; st.seen = true; keepNow();
   if (layerState(sv, L).boss && !(L.n === 4 && !sv.palace)) await card({ kick: 'Patrol', title: L.name, text: `${L.boss} is beaten, but the King sent more guards. Beat as many as you like. Each one asks 3 questions, from everything you have learned.`, go: 'Patrol!' });
   else if (first) await card({ kick: 'Layer ' + L.n, title: L.name, text: `The King's guards roam the ${L.short}, and ${L.boss}'s drawbridge is down. Ride to the fort whenever you like, and fight guards on the way for practice. Tops' arrow shows the way. The oasis is your rest stop and the way home.`, go: 'Ride!' });

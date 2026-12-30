@@ -71,8 +71,10 @@ export function showMap(sv, { onRide, onLanding, onChange, onExam, onSave }) {
     for (let a = 12; a < 180; a += 24) if (Math.abs(a - gate) > 12) { const [x, y] = P(a, r); w.append(S_('rect', { x: f1(x - 5), y: f1(y - 5), width: 10, height: 10, class: 'tower' })); }
     const [gx, gy] = P(gate, r);
     w.append(S_('g', { transform: `translate(${f1(gx)},${f1(gy)}) rotate(${90 - gate})`, class: 'gate' + (broken ? ' broken' : '') },
-      broken ? [S_('path', { d: 'M-13,-4 l7,-3 l2,8 z M13,-4 l-6,-4 l-3,9 z', fill: '#8a5a33', stroke: ink, 'stroke-width': 2 })]
-        : [S_('rect', { x: -12, y: -6, width: 24, height: 12, rx: 2, fill: '#6b4426', stroke: ink, 'stroke-width': 2.5 }), S_('path', { d: 'M-6,-6 v12 M0,-6 v12 M6,-6 v12', stroke: '#2d1a0b', 'stroke-width': 2 })]));
+      // two towers and two doors: shut across the gap, or swung open (Frank, 30 Dec: gates that open)
+      [S_('circle', { cx: -15, cy: 0, r: 5, fill: '#a86a48', stroke: ink, 'stroke-width': 2 }), S_('circle', { cx: 15, cy: 0, r: 5, fill: '#a86a48', stroke: ink, 'stroke-width': 2 }),
+        ...(broken ? [S_('path', { d: 'M-10,-2 l-3,-11 l4,-1 l3,11 z M10,-2 l3,-11 l-4,-1 l-3,11 z', fill: '#6b4426', stroke: ink, 'stroke-width': 2 })]
+          : [S_('rect', { x: -10, y: -3, width: 20, height: 6, rx: 1, fill: '#6b4426', stroke: ink, 'stroke-width': 2 }), S_('path', { d: 'M0,-3 v6', stroke: '#2d1a0b', 'stroke-width': 2 })])]));
     art.append(w);
   });
   art.append(S_('path', { d: arc(0, 180, R[5]), class: 'wall outer' }));

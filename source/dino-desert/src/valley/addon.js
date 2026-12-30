@@ -9,6 +9,7 @@ import { Group, Mesh, InstancedMesh, PlaneGeometry, BoxGeometry, DodecahedronGeo
 
 import { openExam } from '../exam/exam.js';
 import { setPicBase } from '../exam/pics.js';
+import { finalsQuestion, CSS as FQ_CSS } from './finalsq.js';
 const TEST = typeof __TEST__ !== 'undefined' && __TEST__;
 const DESERT_URL = 'desert/';
 const EXIT = { x: -39.5, z: -34.8 }; // the island's edge where the tracks go over (north-west rim of the main island)
@@ -326,7 +327,9 @@ function buildDust() { // big soft clouds of sand far off toward the King's land
   let app; for (let i = 0; i < 600 && !(app = window.__dvApp) ; i++) await wait(100);
   if (!app || !app.valley || !app.valley.scene) return;
   grabFace();
-  document.head.append(el('style', {}, CSS));
+  document.head.append(el('style', {}, CSS + FQ_CSS));
+  // the baby dinos' questions come from the finals bank (the valley's picker asks this first); misses go to the desert's misses list
+  window.__dvFinalsQ = () => finalsQuestion(m => { const d = S().desert = S().desert || {}; d.misses = d.misses || []; d.misses.unshift({ t: Date.now(), from: 'valley', ...m }); d.misses.length = Math.min(d.misses.length, 40); try { app.save(); } catch { } });
   const V = app.valley, S = () => app.S, walker = V.walker;
   const groundY = (x, z) => { try { const y = walker._dbg.groundY(x, z); if (isFinite(y)) return y; } catch { } return .6; };
   const desert = () => S().desert || {};
@@ -387,7 +390,7 @@ function buildDust() { // big soft clouds of sand far off toward the King's land
   const refreshDinos = () => { try { app.refreshValley(); } catch { realSet(homeList(lastList)); } };
 
   let leaving = false, raiding = false, busy = false, tremble = false;
-  const stationsShut = () => raiding; // the stations stay open after the raid: no unlock steps (Frank, 28 Dec)
+  const stationsShut = () => true; // Frank, 30 Dec: "All old contents must be locked from now on": the island's stations, Mount Rumble and the Tar Pit are the midterm review (Lessons 1-7, Maths Ch 1 and 5), so they stay shut. Finals practice: the Royal Exam, the Scroll Library, the baby dinos' questions and the desert
   // the "step onto the sand" button over the exit spot
   const go = el('button', { class: 'desert-go', onclick: () => (metDash() && !hasSaddle() ? findSaddle : rideOff)() }, '🏜️ Step onto the sand');
   document.body.append(go);
@@ -445,8 +448,13 @@ function buildDust() { // big soft clouds of sand far off toward the King's land
     shutTalk = true; skipAll = false;
     const st = (app.STATIONS || []).find(x => x.id === id), name = st ? st.name : 'station';
     (async () => { try {
-      await say('dash', `The ${name} is closed. There are no dinos left to help out!`);
-      await say('dash', hasSaddle() ? 'Let\'s go to the desert and bring everyone home!' : 'First, the old saddle in the ranger\'s shed. Then we can go!');
+      if (!raiding && raidDone()) { // the old midterm games are locked for good: point to the finals practice
+        await say('dash', `The ${name} is the old midterm review, so it's locked now. Finals are coming!`);
+        await say('dash', 'Try the Royal Exam or the Scroll Library at the bottom, tap a baby dino with a question, or ride into the desert with me!');
+      } else {
+        await say('dash', `The ${name} is closed. There are no dinos left to help out!`);
+        await say('dash', hasSaddle() ? 'Let\'s go to the desert and bring everyone home!' : 'First, the old saddle in the ranger\'s shed. Then we can go!');
+      }
     } finally { sayEnd(); shutTalk = false; } })();
     return true;
   };

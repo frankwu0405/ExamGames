@@ -16,27 +16,8 @@ const BANK = FINALS;
 // spelling words are read out loud with the browser's own voice (no audio files)
 const speak = t => { try { if (!window.speechSynthesis) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.rate = .75; u.lang = 'en-US'; speechSynthesis.speak(u); } catch { } };
 const qp = h('div', { class: 'qp hide' }); document.querySelector('.ui').append(qp);
-const shuf = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
-const norm = t => String(t).trim().toLowerCase().replace(/[“”"]/g, '').replace(/[’]/g, "'").replace(/\s+/g, ' ').replace(/\s*([,.!?])\s*/g, '$1 ').replace(/[.!?]\s*$/, '').trim();
-const PROD = ['type', 'tiles', 'num', 'order', 'build', 'steps'];
-const any = a => a[(Math.random() * a.length) | 0];
-// how often each tap kind is picked at the normal level: two-option picks least
-const wRec = v => v.k === 'match' ? 3 : v.k === 'choice' ? (v.o.length >= 3 ? 3 : .4) : 1;
-const wpick = (a, w) => { let s = 0; const ws = a.map(x => (s += w(x), s)); const r = Math.random() * s; return a[ws.findIndex(x => x >= r)] || a[0]; };
-export const mode = { normalTyped: .55 }; // share of typed answers at the normal level
-
-export function variant(it, hard, only) {
-  if (it.gen) return Object.assign({ s: it.s }, it.gen(hard ? 'hard' : 'normal'));
-  if (it.vs) {
-    let vs = it.vs.map(v => typeof v === 'function' ? v() : v); if (only) { const f = vs.filter(v => v.k === only || (only === 'passage' && v.passage)); if (f.length) vs = f; }
-    const prod = vs.filter(v => PROD.includes(v.k)), rec = vs.filter(v => !PROD.includes(v.k));
-    let v;
-    if (hard) v = prod.length ? any(prod) : wpick(rec, x => x.k === 'tf' ? .3 : wRec(x));
-    else v = prod.length && (!rec.length || Math.random() < mode.normalTyped) ? any(prod) : wpick(rec, wRec);
-    return Object.assign({ s: it.s }, v);
-  }
-  return hard && it.hard ? Object.assign({ s: it.s }, it.hard) : it;
-}
+import { shuf, norm, PROD, any, mode, variant, answerText, whyText } from './qcore.js';
+export { mode, variant, answerText };
 // which questions each part of the desert asks (Frank's finals units)
 export const POOLS = {
   reading: FINALS.filter(it => it.s === 'Reading'), science: FINALS.filter(it => it.s === 'Science'),
@@ -61,20 +42,6 @@ function comeBack(it) { const i = later.findIndex(q => q.it === it); if (i >= 0)
 
 // what Lemon gets wrong is kept (main.js hands this to the desert save)
 let logFn = null; export const onAnswer = fn => { logFn = fn; };
-
-// the answer, shown after a miss
-export function answerText(v) {
-  if (v.k === 'match') return v.pairs.map(([l, r]) => `${l} → ${String(r).trim()}`).join(' · ');
-  if (v.k === 'order') return v.a.join(v.a.some(x => x.includes(' ')) ? ' → ' : ' ');
-  if (v.k === 'build') return v.a.join(' ');
-  if (v.k === 'steps') return v.answer;
-  return String(v.a);
-}
-function whyText(v, it) {
-  if (v.why) return v.why; if (it.why) return it.why;
-  if (it.vs) { const t = it.vs.find(x => typeof x !== 'function' && x.k === 'tf' && x.a === 'True'); if (t && t.q !== v.q) return t.q; }
-  return v.hint || '';
-}
 
 let keyFn = null; addEventListener('keydown', e => { if (keyFn && !e.target.closest('input')) keyFn(e); });
 // ask one question. o: { unit, hard, item } → resolves true (right) or false (wrong)
