@@ -2579,7 +2579,7 @@ async function fallback(){S.camMode='follow';music(0);snd('ok');banner('The Glit
   const out=up.clone().addScaledVector(B.d,-60).add(V3(0,14,0)),b1=bike.position.clone();snd('zap');S.shake=1;
   await tween(1.8,k=>{bike.position.lerpVectors(b1,out,eIn(k));bike.rotation.z=k*3;seatCadet();S.camOver.l.copy(bike.position);});
   PG.glitch1=true;saveP();
-  flipT('THROWN BACK HOME','The Glitch is back, and stronger. Round 2 runs on Hard Mode.');await wait(2.8);
+  flipT('THROWN BACK HOME','The Glitch is back, and stronger. Round 2: one run, straight to his castle.');await wait(2.8);
   document.body.style.transition='opacity .8s';document.body.style.opacity=0;setTimeout(()=>(()=>{try{if(parent!==window&&parent.UWHOST){parent.UWHOST.finish({fallback:1});return;}}catch(e){}location.href=HOME_URL?HOME_URL+'?fallback=1':'index.html?fallback=1';})(),850);}
 
 function finish(){breakCore();}
