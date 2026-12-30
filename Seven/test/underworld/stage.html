@@ -2408,6 +2408,7 @@ async function glitchBattle(){S.mode='boss';S.target=null;S.speed=0;clearShow();
   const FH=gb.pos.clone().addScaledVector(d,-3.5).addScaledVector(lf,-6.5),CH=gb.pos.clone().addScaledVector(d,-3.5).addScaledVector(lf,6.5);
   const fp=makePuppet('foreman',FH,1),cpp=makePuppet('captain',CH,0);gb.pup=fp;cpp.shieldHp=2;stringUp(fp);stringUp(cpp);
   gb.o.visible=false;fp.o.visible=cpp.o.visible=false;
+  if(END){gb.o.visible=true;fp.o.visible=cpp.o.visible=false;await wait(.8);await finalWin();return;}
   const [him,bolt]=glitchLines();PG.visits.glitch=(PG.visits.glitch||0)+1;saveP();
   /* dark, quiet… then lightning shows who is up there */
   cine(gb.pos.clone().setY(gY(gb.pos)+9),{y:[.18,.06],p:[-.32,-.22],r:[17,14],f:[52,44],dur:6.5});
@@ -2614,17 +2615,57 @@ async function runNext(){snd('ok');banner('Boss beaten!',`+6 crystals · stop ${
   say(next==='glitch'?'That’s the last one. Next stop: the castle roof. The Glitch is waiting.':`On to ${RUN_NAME[next]}. Keep your shield up!`,3000);await wait(1.8);
   await tween(.4,k=>C.armR.quaternion.slerpQuaternions(Qp('guard'),Qp('rest'),ease(k)));await beamDown(S.pos);await rez(true);
   document.body.style.transition='opacity .6s';document.body.style.opacity=0;setTimeout(()=>location.href='stage.html?s='+next+'&run=1'+TRYQ,650);}
-/* the real win: this time the black hole collapses and he does not come back */
-async function finalWin(){S.camMode='follow';music(0);snd('ok');banner('The Glitch is beaten!','Watch the black hole…',2400);say('He’s down… is he going to get back up again?',2800);await wait(2.6);
+/* the real win (after the fallback): a short ending film in six beats.
+   1 the last slash in slow motion · 2 he breaks apart and floats up, sure he'll be rebuilt · 3 the beam snaps and the black hole collapses
+   4 dawn: the red sky clears and cyan light spreads over the roof · 5 Bolt swoops in, fireworks, the ride home · 6 the credits card */
+const CADET=(()=>{try{const n=String(JSON.parse(localStorage.getItem('rocketbase_g4_test_look')||'{}').name||'').trim();return n?n.charAt(0).toUpperCase()+n.slice(1).toLowerCase():'Cadet';}catch(e){return 'Cadet';}})();
+function firework(p){const cols=[0x7affe0,0xffd23f,0xff7a3d,0x9fe8ff,0xff5fa2],c=cols[(rnd()*cols.length)|0];burst(p,70,7,null,c);shatter(p,40,{cols:[c,0xffffff],size:.12,spread:5,up:.4,g:2,life:1.8});snd('zap',.5);}
+async function finalWin(){S.mode='core';S.camMode='follow';$('qp').style.display='none';ebox(null);
   const c=GB_C?GB_C.clone():gb.pos.clone().setY(gY(gb.pos)+5);
-  S.camOver={p:S.pos.clone().addScaledVector(B.d,-7).setY(gY(S.pos)+2.4),l:c.clone().add(V3(0,9,0))};await wait(.6);
-  snd('glitch');shatter(c,220,{size:.2,spread:2,up:2,g:-6,life:3,cols:[0xff2442,0x111111,0xff7a3d]});await wait(1.6);
-  say('The pieces are flying into the black hole… and it’s shrinking!',3000);snd('beam');S.shake=.6;
-  await tween(2.6,k=>{bh.scale.setScalar(Math.max(.001,1-eIn(k)));bh.rotation.y+=.06;});bh.visible=false;flash(1.6);snd('thud');S.shake=1.1;
-  const f0=scene.fog.color.clone(),f1=new T.Color(0x1f4c58),d0=scene.fog.density;await tween(2.6,k=>{scene.fog.color.lerpColors(f0,f1,k);scene.fog.density=lerp(d0,d0*.5,k);});
-  burst(S.pos.clone().setY(gY(S.pos)+2),80,5,null,0x7affe0);say('The black hole is gone! The Underworld is free, and he is NOT coming back!',4200);await wait(3);
+  /* 1 · the last slash: everything slows down, a white flash, then silence */
+  music(0);slowmo(.12,1.4,.7);flash(1.5);snd('thud');S.shake=1;await wait(1.6);
+  S.camOver={p:S.pos.clone().addScaledVector(B.d,-5).setY(gY(S.pos)+1.8),l:c.clone()};
+  say('No… no, no, NO! A cadet? Beaten by a CADET?',3200,'The Glitch');await wait(3.2);
+  /* 2 · he breaks apart and drifts up the beam, sure the black hole will rebuild him */
+  clearShow();gb.o.visible=false;snd('glitch');shatter(c,240,{size:.2,spread:1.6,up:2.4,g:-4,life:4,cols:[0xff2442,0x111111,0xff7a3d]});
+  S.camOver={p:S.pos.clone().addScaledVector(B.d,-8).setY(gY(S.pos)+2.4),l:c.clone().add(V3(0,10,0))};
+  say('Hee hee… you can’t break me. My black hole will build me back. It ALWAYS does!',4200,'The Glitch');await wait(4.2);
+  say(`Not again… ${CADET}, get ready to run!`,2800);await wait(2.6);
+  /* 3 · the twist: the beam flickers and snaps, the black hole wobbles and swallows itself */
+  const bTop=bh.position.clone();S.camOver={p:S.pos.clone().addScaledVector(B.d,-14).setY(gY(S.pos)+6),l:bTop.clone().lerp(c,.5)};
+  snd('alarm');await tween(1.4,k=>{beam.visible=rnd()>k*.8;beam.material.opacity=.5*(1-k*.6);});
+  beam.visible=true;snd('clang');S.shake=.8;await tween(.5,k=>{beam.scale.x=.6*(1-k);beam.scale.z=1.2*(1-k);});beam.visible=false;
+  say('Wait… my beam? Where is my BEAM?!',2600,'The Glitch');await wait(1.4);
+  await tween(1.6,k=>{bh.scale.setScalar(1+Math.sin(k*Math.PI*5)*.3*(1-k));bh.rotation.y+=.08;});
+  say('Nooooo…!',1800,'The Glitch');snd('beam');await tween(1.3,k=>{bh.scale.setScalar(Math.max(.001,1-eIn(k)));});bh.visible=false;
+  flash(2.2);snd('thud');S.shake=1.3;await wait(1.6);
+  say('His beam is gone, so nothing can rebuild him. He’s not coming back. Not this time!',4000);await wait(3.6);
+  /* 4 · dawn: the sky warms up and cyan light spreads across the roof */
+  const vs=sky.material.vertexShader,dawn=new T.ShaderMaterial({side:T.BackSide,depthWrite:false,fog:false,uniforms:{k:{value:0}},vertexShader:vs,
+    fragmentShader:'uniform float k;varying vec3 p;void main(){float y=p.y;vec3 n=mix(vec3(.07,.012,.028),vec3(.012,.004,.012),smoothstep(-.3,.45,y));vec3 d=mix(vec3(1.,.66,.42),vec3(.25,.5,.85),smoothstep(-.12,.55,y));gl_FragColor=vec4(mix(n,d,k),1.);}'});
+  sky.material=dawn;const f0=scene.fog.color.clone(),f1=new T.Color(0x9a7f8c),d0=scene.fog.density,h0=hemi.color.clone(),h1=new T.Color(0xffd2b0),g0=hemi.groundColor.clone(),g1=new T.Color(0x35506a);
+  S.camOver={p:S.pos.clone().addScaledVector(B.d,-10).addScaledVector(B.lf,6).setY(gY(S.pos)+4),l:S.pos.clone().addScaledVector(B.d,12).setY(gY(S.pos)+6)};
+  WAVE.value.set(S.pos.x,S.pos.z,0,1);tween(5,k=>{WAVE.value.z=k*110;});
+  await tween(4.5,k=>{dawn.uniforms.k.value=ease(k);scene.fog.color.lerpColors(f0,f1,k);scene.fog.density=lerp(d0,d0*.35,k);hemi.color.lerpColors(h0,h1,k);hemi.groundColor.lerpColors(g0,g1,k);hemiBase=lerp(HEMI0*.55,HEMI0*1.6,k);hemi.intensity=hemiBase;});
+  say('Look at the sky! It’s not red anymore!',3000,CADET);await wait(3);
+  say('That’s the first sunrise the Underworld has seen in a hundred years. You did that.',4200);await wait(4.2);
+  /* 5 · the ride home: Bolt swoops in, fireworks pop, the crew cheers on the radio */
+  const sp=S.pos.clone(),y0=gY(sp),land=sp.clone().addScaledVector(B.lf,2.8).addScaledVector(B.d,-1.5);land.y=gY(land)+.35;
+  const start=land.clone().addScaledVector(B.lf,22).addScaledVector(B.d,-18).add(V3(0,10,0));
+  S.mode='intro';S.camOver={p:sp.clone().addScaledVector(B.d,-9).addScaledVector(B.lf,-5).setY(y0+4),l:sp.clone().setY(y0+1.4)};
+  bike.visible=true;bike.position.copy(start);snd('whoosh',.7);
+  const mid=start.clone().lerp(land,.5).add(V3(0,4,0)),cu=new T.QuadraticBezierCurve3(start,mid,land);let pv=start.clone();
+  await tween(2,k=>{const q=cu.getPoint(ease(k)),dd=q.clone().sub(pv);pv=q;bike.position.copy(q);if(dd.lengthSq()>1e-6)bike.rotation.y=Math.atan2(-dd.x,-dd.z);bikeSp=1-k*.8;});snd('thud');bikeSp=0;
+  say(`Hop on, ${CADET}. Let’s go home!`,2600);await wait(1.2);
+  const from=C.g.position.clone();await tween(.5,k=>{seatPose(k);const st=SK.body.localToWorld(SEAT.clone());C.g.position.set(lerp(from.x,st.x,k),lerp(from.y,st.y-.84,k)+Math.sin(k*Math.PI)*.7,lerp(from.z,st.z,k));});
+  S.mode='ko';const b0=bike.position.clone(),out=b0.clone().addScaledVector(B.d,-80).add(V3(0,26,0));
+  let fw=0;const pops=setInterval(()=>{if(fw++>9){clearInterval(pops);return;}firework(b0.clone().addScaledVector(B.d,-12-rnd()*40).add(V3((rnd()-.5)*40,14+rnd()*18,(rnd()-.5)*20)));},420);
+  say('WOOHOO! You did it! The Underworld is FREE!',3600,'The Crew');S.camOver={p:V3(b0.x+6,gY(b0)+3,b0.z+10),l:b0.clone()};snd('zap');
+  await tween(4.2,k=>{const e=eIn(k);bike.position.lerpVectors(b0,out,e).add(V3(0,Math.sin(k*Math.PI)*2.5,0));bike.rotation.y=Math.atan2(-(out.x-b0.x),-(out.z-b0.z));bikeSp=.4+k;seatCadet();S.camOver.l.copy(bike.position);});
+  say('Best mission ever. Thank you, Commander.',3000);await wait(2.2);
+  /* 6 · the credits card */
   crystals+=60;hud();bank(crystals,3);crystals=0;PG.final=true;if(!PG.cleared.includes('glitch'))PG.cleared.push('glitch');saveP();runClear();
-  flipT('THE UNDERWORLD IS FREE','You beat the Glitch for good. +60 crystals · +3 Ember Cores');await wait(4);
+  flipT('THE UNDERWORLD IS FREE',`The Glitch is gone for good. Thank you, Commander ${CADET}! +60 crystals · +3 Ember Cores`);await wait(5);
   document.body.style.transition='opacity .8s';document.body.style.opacity=0;setTimeout(()=>(()=>{try{if(parent!==window&&parent.UWHOST){parent.UWHOST.finish({final:1});return;}}catch(e){}if(TRY){location.href='stage.html?s=hives&run=1&try=1';return;}location.href=HOME_URL?HOME_URL+'?final=1':'index.html?won=glitch';})(),850);}
 
 /* ---------- camera ---------- */
