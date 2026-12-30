@@ -154,9 +154,12 @@ if(RUN&&SID!=='glitch'){CFG.camp=[RUN_BOSS[SID][0]];CFG.patrol='none';CFG.scouts
 if(RUN){try{const hide=()=>['bMap','bRe','bSkip'].forEach(id=>{const e=document.getElementById(id);if(e)e.style.display='none';});document.readyState==='loading'?addEventListener('DOMContentLoaded',hide):hide();}catch(e){}}
 /* crystals won here go home with him; generals and bosses also drop a rare Ember Core */
 const GEAR=(()=>{try{return JSON.parse(localStorage.getItem('rocketbase_g4_test_gear')||'{}')||{};}catch(e){return {};}})();const SHMAX=GEAR.heart?4:3;if(GEAR.saber||GEAR.heart||GEAR.blast||GEAR.drone){try{const c=document.createElement('span');c.className='chip';c.title='Upgrades from your planets';c.textContent=[GEAR.saber&&'⚔️',GEAR.heart&&'🛡️',GEAR.blast&&'💥',GEAR.drone&&'🛸'].filter(Boolean).join(' ');document.getElementById('tr').insertBefore(c,document.getElementById('crys'));}catch(e){}}/* upgrades charged on the planets: saber, heart, blast, drone */
-const BANK_K='rocketbase_g4_test_uwbank';function bank(gems,cores){try{const b=JSON.parse(localStorage.getItem(BANK_K)||'{}');b.gems=(b.gems||0)+gems;b.cores=(b.cores||0)+cores;localStorage.setItem(BANK_K,JSON.stringify(b));}catch(e){}}
+/* ?try=1: a throwaway test save for grown-ups. Nothing is saved to the real progress and no crystals go home. */
+const TRY=/[?&]try=1/.test(location.search),TRYQ=TRY?'&try=1':'',END=TRY&&/[?&]end=1/.test(location.search);
+const BANK_K='rocketbase_g4_test_uwbank';function bank(gems,cores){if(TRY)return;try{const b=JSON.parse(localStorage.getItem(BANK_K)||'{}');b.gems=(b.gems||0)+gems;b.cores=(b.cores||0)+cores;localStorage.setItem(BANK_K,JSON.stringify(b));}catch(e){}}
 const HOME_URL=window.UW_HOME||null;
-const PK=window.UW_PK||'ds_proto_progress_v1';const PG=(()=>{try{return JSON.parse(localStorage.getItem(PK))||{};}catch(e){return {};}})();PG.cleared=PG.cleared||[];PG.visits=PG.visits||{};PG.losses=PG.losses||{};
+const PK=TRY?'uw_try_progress':(window.UW_PK||'ds_proto_progress_v1');const PG=(()=>{try{return JSON.parse(localStorage.getItem(PK))||{};}catch(e){return {};}})();PG.cleared=PG.cleared||[];PG.visits=PG.visits||{};PG.losses=PG.losses||{};
+if(TRY)PG.glitch1=true;
 if((SID==='glitch'&&PG.glitch1)||RUN)setTimeout(()=>{S.hard=true;},0);
 const saveP=()=>{try{localStorage.setItem(PK,JSON.stringify(PG));}catch(e){}};
 
@@ -2136,7 +2139,7 @@ async function knockout(){$('qp').style.display='none';$('hidden').style.display
   await beamDown(S.pos);await wait(.25);await rez(true);await wait(.3);await beamUp(S.pos);await wait(.5,true);
   $('oT').textContent='Beamed out';$('oP').textContent='Bolt teleported you back to the bike. In the game you would drop this stage’s crystals and fix your missed questions in suit repair. The camp is on alert now, so no ambush.';
   if(RUN||(SID==='glitch'&&PG.glitch1&&new URLSearchParams(location.search).get('run')==='1')){runClear();$('oT').textContent='The run is over';$('oP').textContent='Your shield broke, so the final run starts again from the first stop. Fix the questions you missed, then go again. You can do this!';
-    $('oB').textContent='Start the run again';$('over').style.display='grid';S.mode='over';$('oB').onclick=()=>{document.body.style.transition='opacity .6s';document.body.style.opacity=0;setTimeout(()=>location.href='stage.html?s='+RUN_ORDER[0]+'&run=1',650);};return;}
+    $('oB').textContent='Start the run again';$('over').style.display='grid';S.mode='over';$('oB').onclick=()=>{document.body.style.transition='opacity .6s';document.body.style.opacity=0;setTimeout(()=>location.href='stage.html?s='+RUN_ORDER[0]+'&run=1'+TRYQ,650);};return;}
   $('oB').textContent='Back to the bike';$('over').style.display='grid';S.mode='over';
   await new Promise(r=>{$('oB').onclick=()=>{$('over').style.display='none';r();};});
   S.alert=true;resetStage(false);S.camMode='follow';S.mode='ko';C.g.visible=true;C.g.position.set(S.pos.x,gY(S.pos),S.pos.z);REZ.uRezY.value=gY(S.pos)+2.6;
@@ -2395,7 +2398,7 @@ const glitchLines=()=>{const v=PG.visits.glitch||0,l=PG.losses.glitch||0;
 
 async function glitchBattle(){S.mode='boss';S.target=null;S.speed=0;clearShow();
   if(gb){scene.remove(gb.o);const ix=camp.indexOf(gb);if(ix>=0)camp.splice(ix,1);}
-  gb=spawn('glitch');gb.boss=true;gb.pos.copy(ARENA).add(V3(0,0,-9));gb.face=0;camp.push(gb);gb.hp=gb.max=12;gb.busy=true;gb.pup=null;GB_C=null;
+  gb=spawn('glitch');gb.boss=true;gb.pos.copy(ARENA).add(V3(0,0,-9));gb.face=0;camp.push(gb);gb.hp=gb.max=12;gb.busy=true;gb.pup=null;GB_C=null;if(END)gb.hp=0;
   const fwd=gb.pos.clone().sub(S.pos).setY(0).normalize(),right=V3().crossVectors(fwd,UP).normalize();
   const P=gb.pos.clone().addScaledVector(fwd,-11),E=gb.pos.clone(),d=fwd.clone(),lf=V3().crossVectors(UP,d).normalize(),PS=P.clone().addScaledVector(d,5);
   await tween(.6,k=>S.pos.lerp(P,k));faceTo(E);
@@ -2610,7 +2613,7 @@ async function runNext(){snd('ok');banner('Boss beaten!',`+6 crystals · stop ${
   const next=RUN_ORDER[RS.leg+1];RS.shield=shield;runSave();await wait(1.6);
   say(next==='glitch'?'That’s the last one. Next stop: the castle roof. The Glitch is waiting.':`On to ${RUN_NAME[next]}. Keep your shield up!`,3000);await wait(1.8);
   await tween(.4,k=>C.armR.quaternion.slerpQuaternions(Qp('guard'),Qp('rest'),ease(k)));await beamDown(S.pos);await rez(true);
-  document.body.style.transition='opacity .6s';document.body.style.opacity=0;setTimeout(()=>location.href='stage.html?s='+next+'&run=1',650);}
+  document.body.style.transition='opacity .6s';document.body.style.opacity=0;setTimeout(()=>location.href='stage.html?s='+next+'&run=1'+TRYQ,650);}
 /* the real win: this time the black hole collapses and he does not come back */
 async function finalWin(){S.camMode='follow';music(0);snd('ok');banner('The Glitch is beaten!','Watch the black hole…',2400);say('He’s down… is he going to get back up again?',2800);await wait(2.6);
   const c=GB_C?GB_C.clone():gb.pos.clone().setY(gY(gb.pos)+5);
@@ -2622,7 +2625,7 @@ async function finalWin(){S.camMode='follow';music(0);snd('ok');banner('The Glit
   burst(S.pos.clone().setY(gY(S.pos)+2),80,5,null,0x7affe0);say('The black hole is gone! The Underworld is free, and he is NOT coming back!',4200);await wait(3);
   crystals+=60;hud();bank(crystals,3);crystals=0;PG.final=true;if(!PG.cleared.includes('glitch'))PG.cleared.push('glitch');saveP();runClear();
   flipT('THE UNDERWORLD IS FREE','You beat the Glitch for good. +60 crystals · +3 Ember Cores');await wait(4);
-  document.body.style.transition='opacity .8s';document.body.style.opacity=0;setTimeout(()=>(()=>{try{if(parent!==window&&parent.UWHOST){parent.UWHOST.finish({final:1});return;}}catch(e){}location.href=HOME_URL?HOME_URL+'?final=1':'index.html?won=glitch';})(),850);}
+  document.body.style.transition='opacity .8s';document.body.style.opacity=0;setTimeout(()=>(()=>{try{if(parent!==window&&parent.UWHOST){parent.UWHOST.finish({final:1});return;}}catch(e){}if(TRY){location.href='stage.html?s=hives&run=1&try=1';return;}location.href=HOME_URL?HOME_URL+'?final=1':'index.html?won=glitch';})(),850);}
 
 /* ---------- camera ---------- */
 function updCam(dt){let p,l,fov=50,rate=5;const y=S.jy+gY(S.pos);
@@ -2675,7 +2678,7 @@ function tick(){requestAnimationFrame(tick);const rdt=Math.min(.05,clock.getDelt
   disk.rotation.z+=dt*.15;fieldTex.offset.y+=dt*.4;beam.material.opacity=.4+.12*Math.sin(t*7);
   moon.position.set(S.pos.x-20,30,S.pos.z+18);moon.target.position.set(S.pos.x,0,S.pos.z);
   if(AC)updHum(rdt);updCam(rdt);comp.render();}
-function start(){$('over').style.display='none';REZ.uRezY.value=-99;REZ.uRezE.value=0;beamG.visible=false;shadows(true);C.g.visible=true;music(0);tweens.length=0;slowT=null;document.body.classList.remove('slow');halves.forEach(p=>scene.remove(p.h));halves.length=0;resetStage(true);B=null;S.camMode='follow';S.uyaw=0;S.upitch=0;S.camPos.set(BIKE.x+12,10,BIKE.z+14);S.camLook.copy(BIKE);if(RUN&&RS.shield!=null){shield=Math.min(SHMAX,Math.max(1,RS.shield));hud();}if(RUN&&SID!=='glitch')runIntro();else intro();}
+function start(){$('over').style.display='none';REZ.uRezY.value=-99;REZ.uRezE.value=0;beamG.visible=false;shadows(true);C.g.visible=true;music(0);tweens.length=0;slowT=null;document.body.classList.remove('slow');halves.forEach(p=>scene.remove(p.h));halves.length=0;resetStage(true);B=null;S.camMode='follow';S.uyaw=0;S.upitch=0;S.camPos.set(BIKE.x+12,10,BIKE.z+14);S.camLook.copy(BIKE);if(RUN&&RS.shield!=null){shield=Math.min(SHMAX,Math.max(1,RS.shield));hud();}if(END&&SID==='glitch'){C.g.visible=true;seatPose(0);S.pos.set(ARENA.x,0,ARENA.z+6);S.face=Math.PI;S.snap=true;S.mode='travel';}else if(RUN&&SID!=='glitch')runIntro();else intro();}
 $('bSkip').onclick=()=>{if(S.mode!=='travel')return;S.pos.set(CAMP.x,0,CAMP.z+7.2);S.face=Math.PI;};
 $('bRe').onclick=()=>start();
 $('bTest').onclick=()=>{const m=$('tmenu');m.hidden=!m.hidden;$('bTest').setAttribute('aria-expanded',String(!m.hidden));};
