@@ -9879,6 +9879,10 @@ const MOCK = (() => {
   const PROG = { subj: [['she', 'is'], ['he', 'is'], ['they', 'are'], ['we', 'are'], ['Tom and Ben', 'are'], ['the girl', 'is'], ['you', 'are']],
     vp: [['open', 'opening', 'the gift'], ['write', 'writing', 'a letter'], ['run', 'running', 'home'], ['swim', 'swimming', 'in the pool'], ['make', 'making', 'a cake'], ['play', 'playing', 'soccer'],
       ['mix', 'mixing', 'the paint'], ['tie', 'tying', 'the ribbon'], ['sit', 'sitting', 'on the bench'], ['read', 'reading', 'a comic'], ['cut', 'cutting', 'the paper'], ['ride', 'riding', 'a bike'], ['dance', 'dancing', 'at the party'], ['begin', 'beginning', 'the test'], ['lie', 'lying', 'on the sofa']] };
+  /* the review sheet's Let's sentences (Unit 9 test): make a suggestion, or a Let's not… */
+  const LETS = [['go / to the park', "Let's go to the park."], ['make / a sandwich', "Let's make a sandwich."], ['play / a board game', "Let's play a board game."], ['clean / our room', "Let's clean our room."],
+    ['read / a story', "Let's read a story."], ['build / a snowman', "Let's build a snowman."], ['not / run / in the hall', "Let's not run in the hall."], ['not / eat / the cake yet', "Let's not eat the cake yet."],
+    ['not / watch / TV now', "Let's not watch TV now."], ['not / play / in the rain', "Let's not play in the rain."], ['not / wake / the baby', "Let's not wake the baby."], ['not / be / late', "Let's not be late."]];
   const ESSAYS = [['A Time I Did Not Give Up', 'Write about a time something was hard, what you did and how you felt at the end.'],
     ['An Animal I Would Like to Study', 'Choose an animal (like bees, ants or frogs). Tell where it lives, what it does and why it interests you.'],
     ['My Dream Invention', 'Describe a machine you would invent, how it works and how it would help people.'],
@@ -9897,9 +9901,11 @@ const MOCK = (() => {
        4 choose-the-answer (1 point) and 3 written in complete sentences (2 points) = 10 */
     const jour = (() => { const ok = RD.filter(it => /^r(8|9|1[0-5])$/.test(it.tp) && (!FINAL_STORIES || FINAL_STORIES.includes(it.tp))), by = {};
       ok.forEach(it => (by[it.tp] = by[it.tp] || []).push(it));
-      const tps = shuffle(Object.keys(by)).slice(0, 7), picks = tps.map(tp => rnd(by[tp]));
-      while (picks.length < 7 && ok.length > picks.length) { const it = rnd(ok); if (!picks.includes(it)) picks.push(it); }
-      return { mc: picks.slice(0, 4), wr: picks.slice(4) }; })();
+      const tps = shuffle(Object.keys(by)), mc = tps.map(tp => rnd(by[tp])), wr = [];
+      shuffle(tps).forEach(tp => { const rest = by[tp].filter(it => !mc.includes(it)); if (rest.length && wr.length < 6) wr.push(rnd(rest)); });
+      const left = shuffle(ok.filter(it => !mc.includes(it) && !wr.includes(it)));
+      while (mc.length > 8) left.push(mc.pop()); while (mc.length < 8 && left.length) mc.push(left.shift()); while (wr.length < 6 && left.length) wr.push(left.shift());
+      return { mc: mc.slice(0, 8), wr: wr.slice(0, 6) }; })();
     const cues = shuffle(Object.entries(FIN_CUES).flatMap(([L, ls]) => take(ls, 2).map(([q, a]) => ({ q, a })))).slice(0, 6);
     const pics = take(Object.keys(PHOTOS), 3).map(w => ({ t: 'word', pts: 1, q: PHOTOS[w].q, a: PHOTOS[w].a, alts: PHOTOS[w].alts, img: w }));
     const gramWords = take(BANK_GRAMMAR.filter(it => ['some-any', 'compounds'].includes(it.tp) && it.k === 'choice' && /^(some|any|no|every)/i.test(it.a) && !/\s/.test(it.a)), 10);
@@ -9913,16 +9919,19 @@ const MOCK = (() => {
     const prog = take(PROG.vp, 5).map(([b, ing, obj], i) => { const [sj, be] = rnd(PROG.subj), mode = ['+', '-', '?', '?', '-'][i];
       const neg = be === 'is' ? "isn't" : "aren't", a = mode === '+' ? `${cap1(sj)} ${be} ${ing} ${obj}.` : mode === '-' ? `${cap1(sj)} ${neg} ${ing} ${obj}.` : `${cap1(be)} ${sj} ${ing} ${obj}?`;
       return { t: 'prog', pts: 2, q: `(${sj} / ${mode === '-' ? 'not ' : ''}${b} / ${obj}${mode === '?' ? '?' : ''})`, a, ing, be: mode === '-' ? be + ' not' : be }; });
-    const ess = rnd(ESSAYS);
+    const usedV = new Set(prog.map(p => p.ing)), ingQ = take(PROG.vp.filter(v => !usedV.has(v[1])), 6).map(([b, ing]) => ({ t: 'word', pts: 1, q: `${b} → ___`, a: ing }));
+    const owned = take(OWNERS, 5).map(([o, os]) => { const pl = Math.random() < .5, t = rnd(pl ? WHOSE_P : WHOSE_S);
+      return { t: 'word', pts: 1, q: pl ? `The ${t} belong to ${o}. They’re ___ ${t}.` : `The ${t} belongs to ${o}. It’s ___ ${t}.`, a: os }; });
+    const lets = [...take(LETS.slice(0, 6), 2), ...take(LETS.slice(6), 2)].map(([c, a]) => ({ t: 'lets', pts: 2, q: `(${c})`, a }));
+    const sw = shuffle(SENT_WORDS.slice());
     return { subject: 'English', title: 'Grade 4 English Mock Final', parts: [
-      { name: 'Part A: Reading Comprehension (20%)', secs: [
-        { title: 'A. Read the story and choose the correct answer.', passage: P, items: P.qs.map(([q, a, w]) => ({ t: 'mc', pts: 1, q, a, o: shuffle([a, ...w]) })) },
-        { title: 'B. Answer the questions about your Journeys stories. Choose the answer for 1–4. Write complete sentences for 5–7.', items: [
+      { name: 'Part A: Journeys Stories (20%)', secs: [
+        { title: 'Answer the questions about your Journeys stories. Choose the answer for 1–8. Write complete sentences for 9–14.', items: [
           ...jour.mc.map(it => ({ t: 'mc', pts: 1, q: it.q, a: it.a, o: shuffle(it.o.slice()) })),
           ...jour.wr.map(it => ({ t: 'ideas', pts: 2, q: it.q + ' (Answer in a complete sentence.)', a: it.a, groups: ideasOf(it.a) }))] }] },
       { name: 'Part B: Vocabulary (15%)', secs: [
         { title: 'A. Write the correct word in each sentence. The meaning is in brackets.', bank: shuffle(cues.map(c => c.a)), items: cues.map(c => ({ t: 'word', pts: 1, q: c.q, a: c.a })) },
-        { title: 'B. Choose THREE of these words and write your own sentence with each one.', bank: take(SENT_WORDS, 5), items: [0, 1, 2].map(() => ({ t: 'own', pts: 2, q: '' })) },
+        { title: 'B. Choose THREE of these words and write your own sentence with each one.', bank: sw.slice(0, 5), items: [0, 1, 2].map(() => ({ t: 'own', pts: 2, q: '' })) },
         { title: 'C. Transmissions from Earth! Look at each photo and write the missing word.', items: pics }] },
       { name: 'Part C: Grammar (40%)', secs: [
         { title: 'Part 1: some / any / no / every and their words (someone, anything, nowhere, everywhere…). Write the missing word from the box.', bank: shuffle([...new Set(gramItems.map(it => it.a.toLowerCase()))]), items: gramItems },
@@ -9931,8 +9940,11 @@ const MOCK = (() => {
         { title: 'Part 4: Imperatives. What kind of imperative is it? Choose order, warning, advice, instructions or offer.', items: imp },
         { title: 'Part 5: Object pronouns. Choose the correct pronoun for each blank.', example: 'Where is Ms. Piggy? I can’t find ( she / her ) anywhere. → her', items: objp },
         { title: 'Part 6: Present progressive. Write the sentence.', example: '(she / not run / home) → She isn’t running home.', items: prog }] },
-      { name: 'Part D: Writing (25%)', secs: [
-        { title: 'Write a 3–4 paragraph essay. Each paragraph must have at least 5 complete sentences.', essay: { title: ess[0], tip: ess[1] }, items: [{ t: 'essay', pts: 25 }] }] }] };
+      { name: 'Part D: Sentence Writing (25%)', secs: [
+        { title: 'A. Write the -ing form of each verb.', example: 'swim → swimming', items: ingQ },
+        { title: 'B. Who does it belong to? Write the owner with ’s or s’.', example: 'The dog belongs to Jane. It’s ___ dog. → Jane’s', items: owned },
+        { title: 'C. Make a Let’s sentence.', example: '(not / shout / in class) → Let’s not shout in class.', items: lets },
+        { title: 'D. Choose THREE of these words and write your own sentence with each one.', bank: sw.slice(5, 10), items: [0, 1, 2].map(() => ({ t: 'own', pts: 2, q: '' })) }] }] };
   }
 
   /* ---------- Science content ---------- */
@@ -10010,6 +10022,13 @@ const MOCK = (() => {
     for (const k in rub) rub[k] = half(rub[k]);
     return { rub, pts: Object.values(rub).reduce((a, b) => a + b, 0), used };
   }
+  function markLets(ans, it) {
+    const t = String(ans || '').trim(); if (!t) return { pts: 0 };
+    const got = expand(t), want = expand(it.a);
+    if (got === want) { const p = formatOK(t) ? 2 : 1.5; return { pts: p, ok: p === 2, note: p < 2 ? 'Capital letter and full stop' : '' }; }
+    const lead = expand(/^let'?s not/i.test(it.a.replace('’', "'")) ? "Let's not" : "Let's"), has = got.startsWith(lead), vb = want.split(' ')[lead.split(' ').length];
+    return { pts: has && got.split(' ').includes(vb) ? 1 : has ? .5 : 0, note: has ? 'Check the words after Let’s' : /not/.test(lead) ? 'Start with Let’s not' : 'Start with Let’s' };
+  }
   function markProg(ans, it) {
     const t = String(ans || '').trim(); if (!t) return { pts: 0 };
     const got = expand(t), want = expand(it.a);
@@ -10052,6 +10071,7 @@ const MOCK = (() => {
         else if (it.t === 'whose') r = markWhose(a, it);
         else if (it.t === 'pair') r = markPair(a, it);
         else if (it.t === 'prog') r = markProg(a, it);
+        else if (it.t === 'lets') r = markLets(a, it);
         else if (it.t === 'own') r = markOwn(a, S.bank, usedW);
         else if (it.t === 'essay') { const e = markEssay(a, S.essay.title); r = { pts: e.pts, rub: e.rub, est: true }; }
         r.ok = r.ok || r.pts === it.pts; res[k] = r; total += r.pts; }); }));
@@ -10207,7 +10227,7 @@ const MOCK = (() => {
           else if (it.t === 'tf') ap(q, num, it.q, markTag(k, it), opts(k, ['True', 'False']));
           else if (it.t === 'word' || it.t === 'num') { const parts = String(it.q).split(/_{3,}/);
             if (parts.length > 1) ap(q, num, parts[0], input(k), parts[1], markTag(k, it)); else ap(q, num, it.q, ' ', input(k), markTag(k, it)); }
-          else if (it.t === 'whose' || it.t === 'prog' || it.t === 'pair') ap(q, num, it.q, markTag(k, it), input(k, 'wide'));
+          else if (it.t === 'whose' || it.t === 'prog' || it.t === 'lets' || it.t === 'pair') ap(q, num, it.q, markTag(k, it), input(k, 'wide'));
           else if (it.t === 'ideas' || it.t === 'list') ap(q, num, it.q, markTag(k, it), area(k, 2));
           else if (it.t === 'own') ap(q, num, markTag(k, it), area(k, 2));
           else if (it.t === 'essay') {
@@ -10277,7 +10297,7 @@ const MOCK = (() => {
         else if (it.t === 'tf') segs = it.box ? [{ check: 1 }, it.q] : [it.q, { br: 1 }, { circle: ['True', 'False'], style: 'tf' }];
         else if (it.t === 'word' || it.t === 'num') segs = lineQ(it.q);
         else if (it.t === 'pair') segs = String(it.q).split(/_{3,}/).flatMap((p, i, arr) => i < arr.length - 1 ? [p, { line: 7 }] : [p]);
-        else if (it.t === 'whose' || it.t === 'prog') segs = [it.q, { write: 1 }];
+        else if (it.t === 'whose' || it.t === 'prog' || it.t === 'lets') segs = [it.q, { write: 1 }];
         else if (it.t === 'ideas' || it.t === 'list') segs = [it.q, { write: it.pts >= 3 ? 3 : 2 }];
         else if (it.t === 'own') segs = [{ write: 2 }];
         else if (it.t === 'essay') segs = [{ html: `<div style="width:100%"><div><b>Title: ${E(Sx.essay.title)}</b></div><div style="font-size:11pt">${E(Sx.essay.tip)}</div>` +
@@ -10319,7 +10339,7 @@ const MOCK = (() => {
       pg.append(h('h3', {}, 'My papers'), h('table', { class: 'mx-hist' }, h('tr', {}, h('th', {}, 'Date'), h('th', {}, 'Subject'), h('th', {}, 'Score'), h('th', {}, '')),
         D.hist.map((x, i) => h('tr', {}, h('td', {}, new Date(x.at).toLocaleDateString()), h('td', {}, x.subject), h('td', {}, h('b', {}, x.score + (x.teacher ? ' ✍️' : ''))),
           h('td', {}, h('button', { onclick: () => { root.remove(); open(x.paper, x.ans, true, reopen); } }, 'See paper'), ' ',
-            x.subject === 'English' ? h('button', { onclick: () => teacherMark(i) }, 'Teacher: writing') : null)))));
+            x.subject === 'English' && JSON.stringify(x.paper || {}).includes('"essay"') ? h('button', { onclick: () => teacherMark(i) }, 'Teacher: writing') : null)))));
     }
     root.append(h('div', { class: 'mx-top' }, h('b', {}, '🎓 Star Academy'), h('button', { onclick: close }, 'Close')), pg);
     document.body.append(root);
@@ -10329,7 +10349,7 @@ const MOCK = (() => {
     const D = load(), x = D.hist[i]; if (!x) return;
     const v = prompt('Teacher: writing score out of 25 for this paper (the computer guessed one):'); if (v == null) return;
     const n = Math.max(0, Math.min(25, half(parseFloat(v)))); if (isNaN(n)) return;
-    const res = mark(x.paper, x.ans), k = Object.keys(res.res).find(k => res.res[k].est);
+    const res = mark(x.paper, x.ans), k = Object.keys(res.res).find(k => res.res[k].est); if (!k) return;
     x.score = half(res.total - res.res[k].pts + n); x.teacher = n; D.best[x.subject] = Math.max(...D.hist.filter(h2 => h2.subject === x.subject).map(h2 => h2.score)); store(D);
     copyOld(); const old = (S.mockLog || []).find(e => e.at === x.at); logPut(Object.assign(old || logEntry(x.paper, x.ans, res, x.at), { score: x.score, teach: x.score })); academy();
   }
@@ -10684,7 +10704,7 @@ const TIPS = (() => {
     if (it) { if (it.s === 'Vocab') return it.L ? 'L' + it.L : 'vclue'; if (it.s === 'Reading') return /^r\d+$/.test(it.tp || '') && byId('s' + it.tp.slice(1)) ? 's' + it.tp.slice(1) : 'fullans'; if (it.s === 'Science') return SUB[it.sub] || 'force'; if (TP[it.tp]) return TP[it.tp]; }
     return null;
   }
-  const PAPER = { English: [['unseen', 'sall'], ['vclue', 'vown'], ['someany', 'poss', 'mymine', 'imper', 'objp', 'prog'], ['essay']], Science: [['force'], ['graph', 'speed'], ['force'], ['magnet'], ['energy', 'energy', 'energy'], ['sciwrite']] };
+  const PAPER = { English: [['sall'], ['vclue', 'vown'], ['someany', 'poss', 'mymine', 'imper', 'objp', 'prog'], ['proging', 'poss', 'imper', 'vown']], Science: [['force'], ['graph', 'speed'], ['force'], ['magnet'], ['energy', 'energy', 'energy'], ['sciwrite']] };
   const sectionTopic = (subject, pi, si) => { const p = PAPER[subject] && PAPER[subject][pi]; return p ? (p[si] || p[0]) : null; };
 
   /* ---------- screens ---------- */
