@@ -9415,14 +9415,15 @@ const UW = (() => {
     /* home again: hand the island back, match the camera, close the layer */
     finish(opt = {}) { HOST.giveBack(); if (opt.p) HUB.setView(new THREE.Vector3(...opt.p), new THREE.Vector3(...opt.l), opt.fov); HUB.pause(false);
       requestAnimationFrame(() => requestAnimationFrame(() => { if (frame) frame.remove(); frame = null; STORY_BUSY = false; hudShow(true); document.body.classList.remove('away'); HUB.camFov(42); if (S.settings.music) musicStart();
-        HUB.flyView && setTimeout(() => HUB.overview(1400), 1600); arrive(opt.fallback ? '?fallback=1' : ''); })); }
+        HUB.flyView && setTimeout(() => HUB.overview(1400), 1600); arrive(opt.fallback ? '?fallback=1' : opt.final ? '?final=1' : ''); })); }
   };
   /* coming back: bring the crystals and Ember Cores home, and after the Glitch's fallback some buildings glitch red */
   function arrive(qs) {
     const q = new URLSearchParams(qs ?? location.search), b = read(BANK); let said = false;
     if (b && (b.gems || b.cores)) { S.gems = (S.gems || 0) + (b.gems || 0); S.cores = (S.cores || 0) + (b.cores || 0); try { localStorage.removeItem(BANK); } catch (e) {} save(); updateHUD && updateHUD();
       setTimeout(() => bolt(`You brought home ${b.gems || 0} 💎` + (b.cores ? ` and ${b.cores} Ember Core${b.cores > 1 ? 's' : ''}!` : '!'), { ms: 6000 }), 900); said = true; }
-    if (q.get('fallback')) { S.uwFix = pickBroken(); save(); const n = S.uwFix.length; setTimeout(() => bolt(n ? `We crash-landed by the shed! The Glitch hit our base too. Tap the ${n} red building${n > 1 ? 's' : ''} to fix them.` : 'We crash-landed by the shed! He’s back, and stronger. Next time, Hard Mode.', { ms: 8000 }), said ? 6500 : 900); }
+    if (q.get('fallback')) { S.uwFix = pickBroken(); save(); const n = S.uwFix.length; setTimeout(() => bolt(n ? `We crash-landed by the shed! The Glitch hit our base too. Tap the ${n} red building${n > 1 ? 's' : ''} to fix them.` : 'We crash-landed by the shed! He’s back, and stronger. Next time: one run, straight to his castle.', { ms: 8000 }), said ? 6500 : 900); }
+    if (q.get('final')) { S.uwFix = []; save(); setTimeout(() => bolt('The Underworld is free! The black hole is gone, and the Glitch is beaten for good. 🎉', { ms: 8000 }), said ? 6500 : 900); }
     if (q.toString()) history.replaceState(null, '', location.pathname);
     if (S.uwFix && S.uwFix.length) glitchOn(); chip();
   }

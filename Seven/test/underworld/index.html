@@ -1884,9 +1884,18 @@ async function toSky(first,quiet){trailOn=false;sw('sky');panel('');ringG.visibl
   if(justWon){const id=justWon;justWon=null;await reclaim(id);}
   if(MODE==='sky')$('skyb').style.display='flex';
   else if(quiet){}
+  else if(RUN2())say('Round 2. This time we do it in one run, straight to his castle. Tap any stop to start.',5200);
   else if(first)say('This is the Glitch’s side. We take it back one stop at a time. Tap the marked stop to land.',5200);
   else say('Next stop is marked. Tap it when you’re ready.',4200);}
-function pickStage(i){if(MODE!=='sky')return;const s=STAGES[i],cl=isClear(s.id),lock=!!lockWhy(s);snd('ok');
+/* Round 2 after the Glitch's fallback: every stop starts the final run (one go, six small bosses, a repair station, then the roof) */
+const RUN2=()=>PG.glitch1&&!PG.final;
+function runPanel(){panel(`<p class="k">Round 2 · The final run</p><h2>Straight to his castle</h2>
+  <dl><dt>The route</dt><dd>Mite Hives → Spiker Hollow → Bramble Village → 🔧 repair station at The Forge → Web Alleys → The Barracks → The Castle Roof</dd>
+  <dt>How it works</dt><dd>One small boss at each stop, on Hard Mode. Your shield carries over from stop to stop, and the repair station halfway fills it up again.</dd>
+  <dt>No stopping</dt><dd>It’s one whole run. If your shield breaks, the run starts again from the first stop.</dd></dl>
+  <div class="row"><button class="big" id="bRun">Start the final run</button><button class="ghost" id="bClose">Back to the map</button></div>`);
+  $('bRun').onclick=async()=>{panel('');try{sessionStorage.removeItem('uw_run2');}catch(e){}$('fadeTxt').textContent='The final run begins…';await fade(true,700);location.href='stage.html?s=hives&run=1';};$('bClose').onclick=()=>panel('');}
+function pickStage(i){if(MODE!=='sky')return;if(RUN2()){snd('ok');runPanel();return;}const s=STAGES[i],cl=isClear(s.id),lock=!!lockWhy(s);snd('ok');
   panel(`<p class="k">${s.castle?'The final fight':(s.general?'General':'Stage')+(s.ring===2?' · The inner rim':' · The outer rim')}</p><h2>${s.n}</h2>
   <dl><dt>Review</dt><dd>${s.unit}</dd><dt>Enemies</dt><dd>${s.foes}</dd><dt>Status</dt><dd>${cl?'Reclaimed. You can play it again.':lock?'Locked: '+lockWhy(s)+'.':'Still the Glitch’s.'}</dd></dl>
   <div class="row">${lock?'':`<button class="big" id="bLand">Land here</button>`}<button class="ghost" id="bClose">Back to the map</button></div>`);
@@ -2031,7 +2040,7 @@ else if(HOST&&new URLSearchParams(location.search).get('embed')){homeScene();pan
     cam.position.copy(lowCam);camLook.copy(look);cam.up.set(0,1,0);cam.lookAt(look);size();
     await HOST.UWHOST.ready(new REAL.THREE.Vector3(lowCam.x*s_,lowCam.y*s_,lowCam.z*s_),new REAL.THREE.Vector3(look.x*s_,look.y*s_,look.z*s_),cam.fov);
     adopt();HOST.UWHOST.shown();audio();launch(false);})();}
-else{homeScene();if(FALLBACK){history.replaceState(null,'',location.pathname);shakeT=1.2;snd('thud');say('Ugh… we crash-landed right by the shed. He’s back, and stronger. We’ll need Hard Mode to beat him for good.',7000);}}
+else{homeScene();if(FALLBACK){history.replaceState(null,'',location.pathname);shakeT=1.2;snd('thud');say('Ugh… we crash-landed right by the shed. He’s back, and stronger. Next time we do it in one run, straight to his castle.',7000);}}
 tick();
 
 }
