@@ -7177,9 +7177,9 @@ BANK_GRAMMAR.push(
    hard:{k:'match',q:'Match each word to its partner.',pairs:[['she','her'],['it','it'],['you','you'],['they','them']]}},
  /* Unit 10: present progressive, forming it */
  G_R('Look! Mary ___ talking on the phone.','is',['is','are','am']),
- G_R('Aunt Jennifer and I ___ sunbathing.','are',['are','is','am'],'Aunt Jennifer and I _____ sunbathing. (Don’t forget it!) Type it.'),
- G_R('I ___ getting brown.','am',['am','is','are'],'I _____ getting brown. Type the missing word.'),
- G_R('___ you having a good time?','Are',['Are','Is','Am'],'_____ you having a good time in Switzerland? Type it.'),
+ G_R('Aunt Jennifer and I ___ sunbathing now.','are',['are','is','am'],'Aunt Jennifer and I _____ sunbathing now. (Don’t forget it!) Type it.'),
+ G_R('I ___ getting brown now.','am',['am','is','are'],'I _____ getting brown now. Type the missing word.'),
+ G_R('___ you having a good time now?','Are',['Are','Is','Am'],'_____ you having a good time in Switzerland now? Type it.'),
  G_R('Is he singing? No, he ___ .','isn’t',['isn’t','aren’t','doesn’t']),
  G_R('Are they playing tennis? No, they ___ .','aren’t',['aren’t','isn’t','don’t']),
  G_R('John ___ working at the hotel at the moment.','isn’t',['isn’t','aren’t','not']),
@@ -7195,7 +7195,7 @@ BANK_GRAMMAR.push(
  G_R('swim → ___','swimming',['swimming','swiming','swimeing'],'Add -ing: swim → _____ . Type it.'),
  G_R('sit → ___','sitting',['sitting','siting','sitteing'],'Add -ing: sit → _____ . Type it.'),
  G_R('begin → ___','beginning',['beginning','begining','beginnig'],'Add -ing: begin → _____ (double the n). Type it.'),
- G_R('travel → ___','travelling',['travelling','traveling','travaling'],'Add -ing: travel → _____ (double the l). Type it.'),
+ G_R('travel → ___','travelling',['travelling','travling','travaling'],'Add -ing: travel → _____ Type it. (travelling and traveling are both right)','travelling',['traveling']),
  G_R('lie → ___','lying',['lying','lieing','liing'],'Add -ing: lie → _____ (ie turns into y). Type it.'),
  G_R('mix → ___','mixing',['mixing','mixxing','mixeing'],'Add -ing: mix → _____ (never double x). Type it.'),
  G_R('visit → ___','visiting',['visiting','visitting','visitng']),
@@ -7257,10 +7257,10 @@ BANK_GRAMMAR.push(
  G_GAP('obj-pron','Where does “him” go?','him',['Buy','a','book.'],1),
  G_BLD('obj-pron','Build it: Robert and I want cake.',['Bring','us','a','cake.'],['we','our']),
  /* am / is / are + -ing: his biggest slip */
- G_MISS('be-ing',['Aunt','Jennifer','and','I','sunbathing.'],4,'are',['are','is','am'],'Aunt Jennifer and I are sunbathing.'),
- G_MISS('be-ing',['I','getting','brown.'],1,'am',['am','is','are'],'I am getting brown.'),
- G_MISS('be-ing',['We','having','a','wonderful','holiday.'],1,'are',['are','is','am'],'We are having a wonderful holiday.'),
- G_FIX('be-ing',['Is','you','having','a','good','time?'],0,'Are',['Are','Am','Is'],'Are you having a good time?'),
+ G_MISS('be-ing',['Aunt','Jennifer','and','I','sunbathing','now.'],4,'are',['are','is','am'],'Aunt Jennifer and I are sunbathing now.'),
+ G_MISS('be-ing',['I','getting','brown','now.'],1,'am',['am','is','are'],'I am getting brown now.'),
+ G_MISS('be-ing',['We','having','a','wonderful','holiday','right','now.'],1,'are',['are','is','am'],'We are having a wonderful holiday right now.'),
+ G_FIX('be-ing',['Is','you','having','a','good','time','now?'],0,'Are',['Are','Am','Is'],'Are you having a good time now?'),
  G_FIX('be-ing',['Ken','and','Rita','are','sleep.'],4,'sleeping.',['sleeping.','sleeps.','slept.'],'are + verb-ing'),
  G_GAP('be-ing','Where does “not” go?','not',['John','is','working','today.'],2),
  G_BLD('be-ing','Build it: Look! Jane / sing',['Jane','is','singing.'],['are','sing','sings']),
@@ -7335,7 +7335,7 @@ const FIN_CUES = {
     ["I didn't have money to buy a real Tesla, so I decided to make a ___ (mini version) of it instead.", 'model'],
     ['Mr. Jay ate so much at the Thanksgiving ___ (big meal) that he needed a nap!', 'feast'],
     ['The sunrise was ___ (beautiful), with bright colors filling the sky.', 'glorious'],
-    ['A ___ (line) of lightning lit up the dark sky during the storm.', 'streak'],
+    ['A ___ (long, thin line) of lightning lit up the dark sky during the storm.', 'streak'],
     ["Be careful not to ___ (pull) on the dog's leash; it might hurt him.", 'yank'],
     ["I accidentally spilled paint on my drawing, and now it's ___ (broken/damaged).", 'ruined'],
     ['The artist spent hours working in her cozy ___ (work room).', 'studio']],
@@ -7420,7 +7420,7 @@ const vcWrong = (a, L, i) => {
 };
 const BANK_VCUE = Object.entries(FIN_CUES).flatMap(([L, list]) => list.map(([q, a], i) => ({
   s: 'Vocab', tp: 'v' + L, L: +L, k: 'choice', q, a, o: finMix(a, vcWrong(a, L, i), i + +L),
-  hard: { k: 'type', q: q + ' Type the word.', a, say: a } })));
+  hard: { k: 'type', q: q + ` Type your Lesson ${L} word.`, a, say: a } })));
 
 /* ---------- reading: the Journeys stories, Lessons 8–15 (review questions and model answers) ---------- */
 const RC = (tp, q, a, wrong, hard, extra = {}) => ({ s: 'Reading', tp, k: 'choice', q, a, o: finMix(a, wrong, q.length), hard, ...extra });
@@ -9233,7 +9233,7 @@ const COLONY = (() => {
    hoverbike shed he flies to new planets and builds colonies there.
    ========================================================= */
 const PLANETS = [
-  { id: 'lexi', name: 'Lexi', ic: '📖', subIc: '✏️', subject: 'English', topic: 'Vocab L8–15 · Grammar U6–10', col: ['#c8fbff', '#2fa6bc', '#0a3a5e'], spots: 'rgba(255,140,170,.45)', own: true, bands: ['#dffcff', '#5ac8d8', '#1a6a8a'] },
+  { id: 'lexi', name: 'Lexi', ic: '📖', subIc: '✏️', subject: 'English', topic: 'Vocab L8–15 · Grammar: some/any, possessives, pronouns, -ing', col: ['#c8fbff', '#2fa6bc', '#0a3a5e'], spots: 'rgba(255,140,170,.45)', own: true, bands: ['#dffcff', '#5ac8d8', '#1a6a8a'] },
   { id: 'fable', name: 'Fable', ic: '📕', subIc: '📖', subject: 'Reading', topic: 'Journeys stories L8–15', col: ['#e8e0ff', '#6a8a6a', '#2a2a5a'], spots: 'rgba(190,150,255,.45)', own: true, bands: ['#f0ecff', '#8aa88a', '#4a4a8a'] },
   { id: 'dynamo', name: 'Dynamo', ic: '⚙️', subIc: '🔬', subject: 'Science', topic: 'Forces & energy', col: ['#ffd8b8', '#d0603a', '#6a2014'], spots: 'rgba(255,120,40,.5)', own: true, bands: ['#ffe2c8', '#e0784a', '#8a2a18'] },
   { id: 'nimbus', name: 'Nimbus', ic: '☁️', subIc: '🔬', subject: 'Science', topic: 'Air & water', col: ['#cfeeff', '#7fc4f0', '#3f86c9'], ring: false, old: true },
@@ -10401,7 +10401,7 @@ const TIPS = (() => {
     smear: ['塗抹；弄糊', 'smear', 'to spread and make messy', 'The wet paint smeared on my sleeve.', 'ea says "eer"'],
     ruin: ['毀壞', 'ru·in', 'to break or spoil', 'The rain ruined our picnic.', ''],
     yank: ['猛拉', 'yank', 'to pull hard and fast', 'He yanked the rope.', ''],
-    streak: ['劃過；留下條紋', 'streak', 'to make a long line', 'A shooting star streaked across the sky.', 'ea says "ee"'],
+    streak: ['條紋；劃過', 'streak', 'a long, thin line (or to make one)', 'A streak of lightning lit up the sky.', 'ea says "ee"'],
     schedule: ['時間表', 'sched·ule', 'a plan of when things happen', 'Our class schedule says art is on Friday.', 'sch at the start'],
     feast: ['盛宴', 'feast', 'a big, special meal', 'We had a feast on New Year’s Eve.', 'ea says "ee"'],
     fault: ['過錯；責任', 'fault', 'it is your mistake', 'It was my fault the glass broke.', 'au says "aw"'],

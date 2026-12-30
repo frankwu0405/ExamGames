@@ -973,7 +973,8 @@ GM.norm = t => String(t).trim().toLowerCase().replace(/[’‘`´]/g, "'").repla
 GM.ui = (v, box, end) => {
   const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
   const B = (t, cls) => { const b = el('button', cls, t); b.type = 'button'; return b; };
-  const shuf = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  /* never hands the tiles over already in the right order */
+  const shuf = o => { let a = o; for (let n = 0; n < 5; n++) { a = o.slice(); for (let i = a.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; } if (o.length < 2 || a.some((x, i) => x !== o[i])) break; } return a; };
   const lock = () => box.querySelectorAll('button,input').forEach(x => x.disabled = true);
   let done = false; const fin = (ok, e) => { if (done) return; done = true; lock(); end(ok, e); };
   /* second step: choose or type the word that goes in */
@@ -1152,9 +1153,9 @@ BANK_GRAMMAR.push(
    hard:{k:'match',q:'Match each word to its partner.',pairs:[['she','her'],['it','it'],['you','you'],['they','them']]}},
  /* Unit 10: present progressive, forming it */
  G_R('Look! Mary ___ talking on the phone.','is',['is','are','am']),
- G_R('Aunt Jennifer and I ___ sunbathing.','are',['are','is','am'],'Aunt Jennifer and I _____ sunbathing. (Don’t forget it!) Type it.'),
- G_R('I ___ getting brown.','am',['am','is','are'],'I _____ getting brown. Type the missing word.'),
- G_R('___ you having a good time?','Are',['Are','Is','Am'],'_____ you having a good time in Switzerland? Type it.'),
+ G_R('Aunt Jennifer and I ___ sunbathing now.','are',['are','is','am'],'Aunt Jennifer and I _____ sunbathing now. (Don’t forget it!) Type it.'),
+ G_R('I ___ getting brown now.','am',['am','is','are'],'I _____ getting brown now. Type the missing word.'),
+ G_R('___ you having a good time now?','Are',['Are','Is','Am'],'_____ you having a good time in Switzerland now? Type it.'),
  G_R('Is he singing? No, he ___ .','isn’t',['isn’t','aren’t','doesn’t']),
  G_R('Are they playing tennis? No, they ___ .','aren’t',['aren’t','isn’t','don’t']),
  G_R('John ___ working at the hotel at the moment.','isn’t',['isn’t','aren’t','not']),
@@ -1170,7 +1171,7 @@ BANK_GRAMMAR.push(
  G_R('swim → ___','swimming',['swimming','swiming','swimeing'],'Add -ing: swim → _____ . Type it.'),
  G_R('sit → ___','sitting',['sitting','siting','sitteing'],'Add -ing: sit → _____ . Type it.'),
  G_R('begin → ___','beginning',['beginning','begining','beginnig'],'Add -ing: begin → _____ (double the n). Type it.'),
- G_R('travel → ___','travelling',['travelling','traveling','travaling'],'Add -ing: travel → _____ (double the l). Type it.'),
+ G_R('travel → ___','travelling',['travelling','travling','travaling'],'Add -ing: travel → _____ Type it. (travelling and traveling are both right)','travelling',['traveling']),
  G_R('lie → ___','lying',['lying','lieing','liing'],'Add -ing: lie → _____ (ie turns into y). Type it.'),
  G_R('mix → ___','mixing',['mixing','mixxing','mixeing'],'Add -ing: mix → _____ (never double x). Type it.'),
  G_R('visit → ___','visiting',['visiting','visitting','visitng']),
@@ -1232,10 +1233,10 @@ BANK_GRAMMAR.push(
  G_GAP('obj-pron','Where does “him” go?','him',['Buy','a','book.'],1),
  G_BLD('obj-pron','Build it: Robert and I want cake.',['Bring','us','a','cake.'],['we','our']),
  /* am / is / are + -ing: his biggest slip */
- G_MISS('be-ing',['Aunt','Jennifer','and','I','sunbathing.'],4,'are',['are','is','am'],'Aunt Jennifer and I are sunbathing.'),
- G_MISS('be-ing',['I','getting','brown.'],1,'am',['am','is','are'],'I am getting brown.'),
- G_MISS('be-ing',['We','having','a','wonderful','holiday.'],1,'are',['are','is','am'],'We are having a wonderful holiday.'),
- G_FIX('be-ing',['Is','you','having','a','good','time?'],0,'Are',['Are','Am','Is'],'Are you having a good time?'),
+ G_MISS('be-ing',['Aunt','Jennifer','and','I','sunbathing','now.'],4,'are',['are','is','am'],'Aunt Jennifer and I are sunbathing now.'),
+ G_MISS('be-ing',['I','getting','brown','now.'],1,'am',['am','is','are'],'I am getting brown now.'),
+ G_MISS('be-ing',['We','having','a','wonderful','holiday','right','now.'],1,'are',['are','is','am'],'We are having a wonderful holiday right now.'),
+ G_FIX('be-ing',['Is','you','having','a','good','time','now?'],0,'Are',['Are','Am','Is'],'Are you having a good time now?'),
  G_FIX('be-ing',['Ken','and','Rita','are','sleep.'],4,'sleeping.',['sleeping.','sleeps.','slept.'],'are + verb-ing'),
  G_GAP('be-ing','Where does “not” go?','not',['John','is','working','today.'],2),
  G_BLD('be-ing','Build it: Look! Jane / sing',['Jane','is','singing.'],['are','sing','sings']),
@@ -1284,7 +1285,7 @@ const FIN_CUES = {
     ["I didn't have money to buy a real Tesla, so I decided to make a ___ (mini version) of it instead.", 'model'],
     ['Mr. Jay gained 10 kg at the Thanksgiving ___ (big meal) because he ate too much!', 'feast'],
     ['The sunrise was ___ (beautiful), with bright colors filling the sky.', 'glorious'],
-    ['A ___ (line) of lightning lit up the dark sky during the storm.', 'streak'],
+    ['A ___ (long, thin line) of lightning lit up the dark sky during the storm.', 'streak'],
     ["Be careful not to ___ (pull) on the dog's leash; it might hurt him.", 'yank'],
     ["I accidentally spilled paint on my drawing, and now it's ___ (broken/damaged).", 'ruined'],
     ['The artist spent hours working in her cozy ___ (work room).', 'studio']],
@@ -1369,7 +1370,7 @@ const vcWrong = (a, L, i) => {
 };
 const BANK_VCUE = Object.entries(FIN_CUES).flatMap(([L, list]) => list.map(([q, a], i) => ({
   s: 'Vocab', tp: 'v' + L, L: +L, k: 'choice', q, a, o: finMix(a, vcWrong(a, L, i), i + +L),
-  hard: { k: 'type', q: q + ' Type the word.', a, say: a } })));
+  hard: { k: 'type', q: q + ` Type your Lesson ${L} word.`, a, say: a } })));
 
 /* ---------- reading: the Journeys stories, Lessons 8–15 (review questions and model answers) ---------- */
 const RC = (tp, q, a, wrong, hard, extra = {}) => ({ s: 'Reading', tp, k: 'choice', q, a, o: finMix(a, wrong, q.length), hard, ...extra });
@@ -1509,28 +1510,87 @@ const BANK_FINALS = [...BANK_VCUE, ...BANK_READ, ...BANK_ENERGY, ...BANK_FORCES_
 
 BANK.push(...BANK_FINALS);GM.register(BANK_FINALS);Object.assign(FIG,FIG_FIN);
 /*FINALS_END*/
-let qAgain=null;const qRecent=[];
-const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=(rnd()*(i+1))|0;[a[i],a[j]]=[a[j],a[i]];}return a;};
-function pickQ(mini){if(qAgain){const q=qAgain;qAgain=null;return q;}
+/* ---------- after a wrong answer: a one-line rule, then a new example of the same rule a few questions later ----------
+   Vocab: the word's Chinese meaning and a short English definition (the same cards as the Star Archive).
+   Grammar: the rule for the topic. Reading: the answer from the story. Science: the idea behind the question. */
+const WZ={"glorious": ["燦爛的；壯麗的", "very beautiful"], "studio": ["工作室", "the room where an artist works"], "model": ["模型的", "a small copy of something"], "concerned": ["擔心的", "worried"], "smear": ["塗抹；弄糊", "to spread and make messy"], "ruin": ["毀壞", "to break or spoil"], "yank": ["猛拉", "to pull hard and fast"], "streak": ["條紋；劃過", "a long, thin line (or to make one)"], "schedule": ["時間表", "a plan of when things happen"], "feast": ["盛宴", "a big, special meal"], "fault": ["過錯；責任", "it is your mistake"], "borrow": ["借（入）", "to take something and give it back later"], "reference": ["參考（用的）", "a book you look facts up in"], "faint": ["昏倒", "to pass out for a short time"], "genuine": ["真誠的；真的", "real and honest"], "local": ["當地的", "from the place near you"], "apologize": ["道歉", "to say sorry"], "proof": ["證據", "something that shows it is true"], "slimy": ["黏滑的", "wet and slippery"], "insist": ["堅持", "to say strongly that you want something"], "debut": ["首次登場", "the first time on stage"], "discouraged": ["氣餒的", "losing hope"], "permission": ["許可", "when someone says you may"], "tour": ["巡迴；遊覽", "to travel from place to place"], "triumph": ["勝利；大成功", "a great win"], "stubborn": ["固執的", "will not change your mind"], "haul": ["拖運", "to pull or carry something heavy"], "mournful": ["悲傷的", "very sad"], "tower": ["高聳", "to be much taller than"], "border": ["邊界", "the line between two places"], "whirling": ["旋轉的", "spinning fast"], "rapidly": ["迅速地", "very quickly"], "condense": ["凝結", "to change from gas to liquid"], "source": ["來源", "where something comes from"], "rotate": ["旋轉；自轉", "to turn around and around"], "rage": ["肆虐", "to move with great force"], "experience": ["經歷", "to have something happen to you"], "ancient": ["古老的", "very, very old"], "predict": ["預測", "to say what will happen"], "registered": ["顯示（數值）", "showed a number on a machine"], "tremble": ["發抖", "to shake"], "wreckage": ["殘骸", "the broken pieces after a crash"], "slab": ["厚板；厚片", "a big, flat, thick piece"], "possession": ["所有物", "a thing you own"], "tenement": ["破舊的公寓", "an old, poor apartment building"], "crush": ["壓碎", "to press so hard it breaks"], "rubble": ["瓦礫", "broken pieces of a building"], "debris": ["碎片；殘骸", "pieces left after something breaks"], "timber": ["木材；木樑", "big pieces of wood for building"], "construct": ["建造", "to build"], "alert": ["警覺的", "watching carefully for danger"], "display": ["展現", "to show"], "huddle": ["擠在一起", "to crowd close together"], "stranded": ["受困的", "stuck and cannot leave"], "explorer": ["探險家", "a person who goes to new places"], "photographer": ["攝影師", "a person who takes photos"], "bulky": ["龐大笨重的", "big and hard to carry"], "temperature": ["溫度", "how hot or cold it is"], "weariness": ["疲倦", "feeling very tired"], "particularly": ["特別地", "very; more than usual"], "excess": ["過多的", "more than you need"], "scarce": ["稀少的", "there is not enough"], "social": ["群居的；社會的", "living together in big groups"], "storage": ["儲藏", "keeping things to use later"], "transport": ["運送", "to move from one place to another"], "thousand": ["千", "the number 1,000"], "information": ["資訊", "facts about something"], "drone": ["雄蜂", "a male bee"], "nectar": ["花蜜", "the sweet juice in flowers"], "production": ["產量；生產", "how much is made"], "affect": ["影響", "to change something"], "directly": ["直接地", "straight, with no stops"], "habitat": ["棲息地", "the home of a plant or animal"], "species": ["物種", "one kind of living thing"], "trace": ["微量；痕跡", "a very small amount"], "organism": ["生物", "any living thing"], "variety": ["各式各樣", "many different kinds"], "ban": ["禁止", "to not allow"], "radiation": ["輻射", "energy that travels as rays"], "resemble": ["長得像", "to look like"]};
+const RULE_TP={'some-any':'Use “some” in yes sentences and offers (Would you like some tea?). Use “any” in questions and with not. “No” means “not any”.',
+  compounds:'some-/any-/no-/every- + one or body (people), thing (things), where (places). Every-, some- and no- words take “is”: Everybody is here.',
+  'poss-case':'One owner: add ’s (Tom’s bike). Plural owner ending in s: add only ’ (the boys’ room). For things, use “of the” (the door of the house).',
+  'poss-forms':'my, your, his, her, its, our, their come before a thing. mine, yours, his, hers, ours, theirs stand alone. its = belongs to it; it’s = it is.',
+  revision:'“a” before a consonant sound, “an” before a vowel sound (an apple), “the” for one we already know. One thing: is / has got. Two or more: are / have got.',
+  imperative:'An imperative tells someone what to do. Start with the verb (Sit down!). Don’t + verb says what not to do. Order, warning, advice, instructions or offer.',
+  lets:'Let’s + verb is an idea for us to do together (Let’s play!). Let’s not + verb is an idea NOT to do (Let’s not run).',
+  'obj-pron':'After a verb or a little word like to, with, for, use me, you, him, her, it, us, them: Give it to HER.',
+  'be-ing':'Happening now = am / is / are + verb-ing. I am · he, she, it is · you, we, they are. Look! and now tell you it is happening now.',
+  'ing-spell':'Most verbs: add -ing. Ends in e: drop the e (make → making). Short word with one vowel + one consonant: double it (run → running). ie → y (lie → lying).',
+  stative:'Feeling and thinking words (like, love, know, want, need) don’t take -ing: I like it, not I am liking it.'};
+const SCI_RULE=[[/friction|rough|smooth|slow(s|ed)? down|stops/i,'Friction is a force that slows moving things down. Rough surfaces make more friction; smooth ones make less.'],
+  [/magnet|pole|attract|repel|iron|steel|paper clip/i,'Magnets pull (attract) iron and steel. Unlike poles (N and S) attract; like poles (N and N) repel.'],
+  [/odometer|speedometer|ruler|measuring tape|spring balance|newton|tool|device|unit/i,'Ruler: short lengths. Odometer: how far a car went. Speedometer: how fast. A spring balance measures force in newtons.'],
+  [/graph|axis|seconds|km|speed|faster|slowest/i,'Speed = how far ÷ how long. On a distance-time graph, time goes across, distance goes up, and a flat line means stopped.'],
+  [/energy|kinetic|potential|battery|fuel|solar|chemical|electric|heat|light|sound/i,'Energy changes form. Food, fuel and batteries store chemical energy; moving things have kinetic energy; things up high have potential energy.'],
+  [/force|push|pull|mass|heavy|lorry|direction/i,'A force is a push or a pull. A bigger force moves things faster and farther. Heavier things need more force.']];
+const STORY_CTX={'Summer in the City':'Joy usually spends summer at the beach, but this year she stays with her cousin Celia in the city.',
+  'Snake Hunt':'A garter snake gets out of its tank, and Rita, who thinks snakes are slimy, goes looking for it.',
+  'Maria Tallchief':'Maria Tallchief worked hard to become a famous ballerina.',
+  'Strange Storms':'An article about three unusual kinds of storm and the winds that make them.',
+  'Earth on the Move':'An article about how the Earth’s crust moves, and what earthquakes can teach us.',
+  'In the Grip of Ice':'Shackleton and his crew sailed the ship Endurance into the icy sea near Antarctica.',
+  'Busy Bees':'An article about how a beehive works: the queen, the worker bees and honey.',
+  'Where Have All the Frogs Gone?':'Carlos checks a pond to find out which frogs live there, and why frogs are disappearing.'};
+const storyOf=q=>Object.keys(STORY_CTX).find(t=>String(q||'').startsWith(t));
+const wordOf=a=>{const w=String(a||'').toLowerCase().replace(/[^a-z]/g,'');if(WZ[w])return w;for(const[x,y]of[['ied','y'],['ies','y'],['ing',''],['ing','e'],['ed',''],['ed','e'],['d',''],['s',''],['es','']]){if(w.endsWith(x)){const b=w.slice(0,-x.length)+y;if(WZ[b])return b;const b2=b.replace(/(.)\1$/,'$1');if(WZ[b2])return b2;}}return null;};
+function ruleFor(it,v){const a=typeof v.a==='string'?v.a:typeof it.a==='string'?it.a:'';
+  if(v.why)return v.why;
+  if(it.s==='Grammar')return RULE_TP[it.tp]||v.hint||it.hint||'Read the whole sentence again.';
+  if(it.s==='Vocab'){const w=wordOf(a);if(w)return `${w} (${WZ[w][0]}) = ${WZ[w][1]}.`;const m=String(it.q).match(/\(([^)]+)\)/)||String(it.q).match(/“([^”]+)”/);return m?`“${a}” means “${m[1]}”.`:`The word is “${a}”.`;}
+  if(it.s==='Reading'){const t=storyOf(v.q||it.q),ra=typeof it.a==='string'?it.a:'';return ra?`From the story: ${ra}`:(t?STORY_CTX[t]:'Think about what happened in the story.');}
+  if(v.hint||it.hint)return v.hint||it.hint;const q=String(v.q||it.q)+' '+a,r=SCI_RULE.find(([re])=>re.test(q));return r?r[1]:'Read it again slowly.';}
+/* which "rule" a question belongs to, so a new example of it can come back */
+const groupOf=it=>it.s==='Grammar'||it.s==='Reading'?(it.tp?it.s+':'+it.tp:null):it.s==='Science'?(()=>{const q=String(it.q)+' '+(typeof it.a==='string'?it.a:''),i=SCI_RULE.findIndex(([re])=>re.test(q));return i<0?null:'Sci:'+i;})():null;
+let qAgain=null,qRetry=false,qN=0;const qRecent=[],LATER=[],OWE=new Set(),POS={};
+const shuf=a=>{const o=a;for(let n=0;n<5;n++){a=o.slice();for(let i=a.length-1;i>0;i--){const j=(rnd()*(i+1))|0;[a[i],a[j]]=[a[j],a[i]];}if(o.length<2||a.some((x,i)=>x!==o[i]))break;}return a;};
+const typedK=k=>k==='type'||k==='tiles';
+function pickQ(mini){qN++;qRetry=false;if(qAgain){const q=qAgain;qAgain=null;qRetry=true;return q;}
+  const okM=it=>!mini||['choice','tf','num'].includes(it.k)||(it.hard&&['choice','tf','num'].includes(it.hard.k));
+  const due=LATER.findIndex(x=>x.at<=qN&&(x.owe?!mini:true));
+  if(due>=0){const x=LATER.splice(due,1)[0];
+    if(x.owe&&okM(x.it))return x.it;
+    if(x.g){const c=BANK.filter(it=>it!==x.from&&groupOf(it)===x.g&&!qRecent.includes(it)&&okM(it));if(c.length){const it=c[(rnd()*c.length)|0];qRecent.push(it);if(qRecent.length>14)qRecent.shift();return it;}}}
   const ok=it=>{const v=S.hard&&it.hard?it.hard:it;return !mini||['choice','tf','num'].includes(v.k)||['choice','tf','num'].includes(it.k);};
   /* every hit draws from all subjects, scrambled; inside a subject his weak spots come up more */
   const pool=BANK.filter(ok),subs=[...new Set(pool.map(it=>it.s))],sub=subs[(rnd()*subs.length)|0];
   const it=GM.pick(pool.filter(x=>x.s===sub),qRecent);qRecent.push(it);if(qRecent.length>14)qRecent.shift();return it;}
 function sayWord(w){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(w);u.rate=.8;u.lang='en-US';speechSynthesis.speak(u);}catch(e){}}
 let qKey=null;
-function ask(m,mini){const it=pickQ(mini),qp=$('qp'),box=$('qo'),qm=$('qm');let v=GM.variant(it,S.hard);if(mini&&!['choice','tf','num'].includes(v.k))v=it;
+function ask(m,mini){const it=pickQ(mini),qp=$('qp'),box=$('qo'),qm=$('qm'),id=GM.idOf(it);let v=GM.variant(it,S.hard);if(mini&&!['choice','tf','num'].includes(v.k))v=it;
+  /* a word he missed in typing: right after, the choice version so he isn't stuck; later, typed again with no choices */
+  const asV=x=>x===it?it:{s:it.s,tp:it.tp,...x},tv=typedK(it.k)?it:it.hard&&typedK(it.hard.k)?asV(it.hard):null,cv=!typedK(it.k)?it:it.hard&&!typedK(it.hard.k)?asV(it.hard):null;
+  let oweNow=false;if(OWE.has(id)){if(qRetry&&cv)v=cv;else if(!qRetry&&tv&&!mini){v=tv;oweNow=true;}}
   window.__qv=v;qp.style.display='block';qp.classList.toggle('mini',!!mini);box.className='k-'+v.k;box.innerHTML='';
-  $('qq').innerHTML=`<span class="qtag${S.hard?' hard':''}">${v.s}${v.tp?' · '+GM.RUNG_NAME[GM.rungOf(v.k)]:''}${S.hard?' · Hard':''}</span>`;$('qq').append(v.q);
+  $('qq').innerHTML=`<span class="qtag${S.hard?' hard':''}">${v.s}${v.tp?' · '+GM.RUNG_NAME[GM.rungOf(v.k)]:''}${S.hard?' · Hard':''}</span>`;
+  {const st=it.s==='Reading'&&storyOf(v.q||it.q);if(st){const c=document.createElement('div');c.className='qctx';c.textContent='📖 '+STORY_CTX[st];$('qq').append(c);}}
+  if(oweNow){const c=document.createElement('div');c.className='qctx';c.textContent='✍️ You saw this one with choices. Now type it yourself.';$('qq').append(c);}
+  $('qq').append(v.q);
   if(v.say){const h=document.createElement('button');h.type='button';h.className='hear';h.textContent='🔊 Hear it';h.onclick=()=>sayWord(v.say);$('qq').append(' ',h);}
   if(v.fig){const f=document.createElement('div');f.innerHTML=FIG[v.fig];$('qq').append(f.firstChild);}
   qm.textContent=mini?'Answer right to slash the Mite with the red ring. You can still walk around.':`${m.k.name}: ${m.hp} ${m.hp>1?'slashes':'slash'} to go.`;
   const clue=()=>v.why||v.hint||(v.k==='build'?'Check is / are / am and the -ing.':typeof v.a==='string'?`It starts with “${v.a[0]}”.`:'Read it again.');
   return new Promise(res=>{let done=false;
     const end=(ok,el)=>{if(done)return;done=true;qKey=null;GM.record(it,v,ok);box.querySelectorAll('button,input').forEach(x=>x.disabled=true);
+      if(ok&&typedK(v.k))OWE.delete(id);
       if(ok){if(el)el.classList.add('good');snd('ok');qm.innerHTML='<b>Slash!</b>';setTimeout(()=>{qp.style.display='none';res(true);},300);}
-      else{if(el)el.classList.add('bad');qm.innerHTML=`<i>Not that one.</i> Clue: ${clue()}`;qAgain=it;setTimeout(()=>{qp.style.display='none';res(false);},900);}};
+      else{if(el)el.classList.add('bad');qAgain=it;
+        if(typedK(v.k)&&tv&&!LATER.some(x=>x.owe&&x.it===it)){OWE.add(id);LATER.push({it,owe:1,at:qN+4+((rnd()*3)|0)});}
+        const g=groupOf(it);if(g&&!LATER.some(x=>x.g===g))LATER.push({g,from:it,at:qN+2+((rnd()*2)|0)});
+        /* the rule stays up until he taps Got it: nothing attacks while he reads it */
+        qm.innerHTML='';const r=document.createElement('div');r.className='qrule';const b=document.createElement('i');b.textContent='Not that one. ';r.append(b,ruleFor(it,v));
+        const go=document.createElement('button');go.type='button';go.className='go gotit';go.textContent='Got it';let shut=false;const close=()=>{if(shut)return;shut=true;qKey=null;qp.style.display='none';res(false);};
+        go.onclick=close;qm.append(r,go);qKey=e=>{if(e.key==='Enter')close();};setTimeout(()=>go.focus(),60);}};
     const B=(t,cls='')=>{const b=document.createElement('button');b.type='button';b.textContent=t;if(cls)b.className=cls;return b;};
-    if(v.k==='choice'||v.k==='tf'){const opts=v.k==='tf'?['True','False']:shuf(v.o);opts.forEach((t,i)=>{const b=B(t);b.dataset.n=i+1;b.onclick=()=>end(t===v.a,b);box.appendChild(b);});
+    if(v.k==='choice'||v.k==='tf'){let opts=v.k==='tf'?['True','False']:shuf(v.o);
+      if(v.k==='choice'&&opts.length>2){const pk=id+'|'+v.q;for(let n=0;n<6&&opts.indexOf(v.a)===POS[pk];n++)opts=shuf(v.o);POS[pk]=opts.indexOf(v.a);}opts.forEach((t,i)=>{const b=B(t);b.dataset.n=i+1;b.onclick=()=>end(t===v.a,b);box.appendChild(b);});
       qKey=e=>{const b=box.querySelector(`[data-n="${e.key}"]`);if(b&&!b.disabled)b.click();};}
     else if(v.k==='num'){const d=document.createElement('div');d.className='numv';d.textContent=' ';box.appendChild(d);const pad=document.createElement('div');pad.className='pad';box.appendChild(pad);let val='';
       const put=k=>{if(done)return;if(k==='⌫')val=val.slice(0,-1);else if(k==='✓'){if(val)end(val===v.a,d);return;}else if(val.length<5)val+=k;d.textContent=val||' ';};
