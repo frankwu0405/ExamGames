@@ -26,7 +26,7 @@ export const CSS = `.fq-q{font-size:25px}.fq-q em{display:block;font-style:norma
 .fq-list{display:flex;flex-direction:column;gap:6px;min-width:min(520px,88vw)}.fq-list div{min-height:40px;border:3px dashed #b8a07a;border-radius:12px;padding:6px 12px;font-size:20px;background:#fffaf0}.fq-list div.f{border-style:solid;border-color:#2d2416;background:#fff}
 .fq-list.bl{flex-direction:row;flex-wrap:wrap;justify-content:center}.fq-list.bl div{min-width:70px;text-align:center}
 .fq-match{display:flex;gap:18px;justify-content:center}.fq-match>div{display:flex;flex-direction:column;gap:8px}.fq-match .choice{font-size:19px}.fq-match .sel{--c:#ffe08a}
-.fq-in{display:flex;gap:10px;align-items:center;width:min(560px,90vw)}.fq-in input{flex:1}.fq-num{font:700 34px/1 inherit;min-width:160px;min-height:54px;border:3px solid #2d2416;border-radius:14px;background:#fff;display:grid;place-items:center}
+.fq-in{display:flex;gap:10px;align-items:center;width:min(560px,90vw)}.fq-in input{flex:1;width:auto;height:auto;font:inherit;font-size:26px;text-align:center;padding:10px 12px;border:3px solid #2d2416;border-radius:14px;background:#fff;color:#2d2416}.fq-num{font:700 34px/1 inherit;min-width:160px;min-height:54px;border:3px solid #2d2416;border-radius:14px;background:#fff;display:grid;place-items:center}
 .fq-pad{display:grid;grid-template-columns:repeat(3,64px);gap:8px}.fq-pad .choice{min-width:0;padding:8px 0 10px}
 .fq-teach{width:min(640px,92vw);border:3px solid #2d2416;border-radius:16px;background:#fff4d6;padding:12px 16px;text-align:left;font-size:19px;line-height:1.4}.fq-teach b{font-family:var(--display);font-weight:400}.fq-teach .why{margin-top:4px;color:#5a4a32}
 .fq-teach .btn{margin-top:10px}.fq-help{font-size:15px;color:#8a6a3a}`;

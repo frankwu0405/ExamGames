@@ -70,7 +70,7 @@ export function showMap(sv, { onRide, onLanding, onChange, onExam, onSave }) {
     w.append(S_('path', { d: arc(0, gate - gap, r), class: 'wall' }), S_('path', { d: arc(gate + gap, 180, r), class: 'wall' }));
     for (let a = 12; a < 180; a += 24) if (Math.abs(a - gate) > 12) { const [x, y] = P(a, r); w.append(S_('rect', { x: f1(x - 5), y: f1(y - 5), width: 10, height: 10, class: 'tower' })); }
     const [gx, gy] = P(gate, r);
-    w.append(S_('g', { transform: `translate(${f1(gx)},${f1(gy)}) rotate(${90 - gate})`, class: 'gate' + (broken ? ' broken' : '') },
+    w.append(S_('g', { transform: `translate(${f1(gx)},${f1(gy)}) rotate(${90 - gate}) scale(1.5)`, class: 'gate' + (broken ? ' broken' : '') },
       // two towers and two doors: shut across the gap, or swung open (Frank, 30 Dec: gates that open)
       [S_('circle', { cx: -15, cy: 0, r: 5, fill: '#a86a48', stroke: ink, 'stroke-width': 2 }), S_('circle', { cx: 15, cy: 0, r: 5, fill: '#a86a48', stroke: ink, 'stroke-width': 2 }),
         ...(broken ? [S_('path', { d: 'M-10,-2 l-3,-11 l4,-1 l3,11 z M10,-2 l3,-11 l-4,-1 l-3,11 z', fill: '#6b4426', stroke: ink, 'stroke-width': 2 })]
