@@ -680,7 +680,7 @@ async function standUp(d, dur = .6) { const held = Object.entries(d.acts).filter
   await tween(dur, k => held.forEach(([, a]) => a.setEffectiveWeight(1 - k)), true); held.forEach(([, a]) => { a.stop(); a.setEffectiveWeight(1); }); }
 // ---------------- the Desert King: out of the broken last gate. Four phases (one for each friend), then the Titan twist, a hard round 2 and the team charge
 let king = null;
-async function kingFight() {
+async function kingFight(o = {}) {
   busy = true; setControls(false); mode = 'scene'; spd = 0; me.base = 'idle'; hud.classList.add('hidden'); myHp = 3; arrow.visible = false;
   if (!palace) buildPalace();
   const U = V(0, 0, 1), T = V(1, 0, 0), arena = PP(0, -16);
@@ -709,7 +709,7 @@ async function kingFight() {
     { k: 'pack', n: 3, name: 'Skyclaw', make: i => A.makeSkyclaw(i), say: 'He called his Skyclaws! Spike, swat them down!' },
     { k: 'pack', n: 3, name: 'Guard raptor', make: i => A.makeGuardRaptor(i), say: 'His Guard is coming! Dash, you beat packs!' },
     { k: 'duel', hp: 3, type: 'giant', say: 'He stood up to his full height! Bo, you beat giants!' }];
-  for (const ph of PH) { say(who(), ph.say, 3600); await wait(1.2, true); king.type = ph.type || null;
+  for (const ph of (o.titan ? [] : PH)) { say(who(), ph.say, 3600); await wait(1.2, true); king.type = ph.type || null;
     if (ph.type === 'giant') await tween(.8, q => king.root.scale.setScalar(lerp(1, 1.2, eOut(q))), true);
     const ok = ph.k === 'pack' ? await packPhase(ph) : await duel(king, (sv.hard ? 1 : 0) + ph.hp, 'The Desert King'); if (!ok) return kingLost();
     setMood(king, 'angry'); play(king, 'attack', { speed: .6 }); sound('roar', .8); await wait(.8, true); }
@@ -821,7 +821,7 @@ export async function runLayer(layer, save, o = {}) {
   if (ARRIVE === 'inner' && layerState(sv, L).boss) { me.root.position.copy(ground(innerP.clone().addScaledVector(fortU, 16))); me.root.rotation.y = yawOf(fortU); }
   ARRIVE = null; camYaw = me.root.rotation.y + Math.PI; reveal(sv, L.n, pos.a);
   team.forEach((f, i) => { f.root.position.copy(ground(me.root.position.clone().addScaledVector(facing(me), -8 - i * 5).addScaledVector(rightOf(facing(me)), (i % 2 ? 5 : -5)))); f.root.rotation.y = me.root.rotation.y; });
-  window.__layer = { king: () => kingFight(), toGate: () => { me.root.position.copy(ground(gateP.clone().addScaledVector(fortU, 14))); me.root.rotation.y = yawOf(fortU.clone().negate()); }, state: () => ({ mode, busy, myHp, foe: foe && foe.name, team: team.map(f => f.name) }), geo: () => { const r = v => v && [Math.round(v.x), Math.round(v.z), Math.round(Math.hypot(v.x, v.z)), Math.round(angleOf(v.x, v.z))]; return { r0: L.r0, r1: L.r1, fort: L.fort, fortC: r(fortC), gateP: r(gateP), me: r(me.root.position), rj: r(rj.root.position), cam: r(camP), fortU: [fortU.x.toFixed(2), fortU.z.toFixed(2)] }; } }; // for tests
+  window.__layer = { king: o => kingFight(o), toGate: () => { me.root.position.copy(ground(gateP.clone().addScaledVector(fortU, 14))); me.root.rotation.y = yawOf(fortU.clone().negate()); }, state: () => ({ mode, busy, myHp, foe: foe && foe.name, team: team.map(f => f.name) }), geo: () => { const r = v => v && [Math.round(v.x), Math.round(v.z), Math.round(Math.hypot(v.x, v.z)), Math.round(angleOf(v.x, v.z))]; return { r0: L.r0, r1: L.r1, fort: L.fort, fortC: r(fortC), gateP: r(gateP), me: r(me.root.position), rj: r(rj.root.position), cam: r(camP), fortU: [fortU.x.toFixed(2), fortU.z.toFixed(2)] }; } }; // for tests
   S.update = update; S.camFn = () => mode === 'ride' ? rideCam() : mode === 'fight' && foe ? fightCam() : null;
   { const m = me.root.position, f = facing(me); setShot(m.clone().addScaledVector(f, 9).addScaledVector(rightOf(f), 5).add(V(0, 3.5, 0)), m.clone().add(V(0, 2.8, 0)), 0); }
   // this visit's guards, spread out over the land and wandering at their posts; one of them not too far off, so there's no hunting around

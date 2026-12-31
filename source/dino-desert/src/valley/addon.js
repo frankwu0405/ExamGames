@@ -609,6 +609,8 @@ function buildDust() { // big soft clouds of sand far off toward the King's land
         el('small', {}, 'This is a hidden test copy with its own save. Lemon’s real game and save are not touched.'),
         el('button', { onclick: again }, '▶ Play the opening again'),
         el('button', { onclick: () => { box.classList.remove('open'); if (!raidDone()) { const d = S().desert = Object.assign(S().desert || {}, { raid: 2, met: true, saddle: true }); app.save(); } location.href = DESERT_URL; } }, '🏜️ Go to the desert'),
+        el('button', { onclick: () => { location.href = DESERT_URL + '?palace'; } }, '👑 Jump to the King\'s Palace fight'),
+        el('button', { onclick: () => { location.href = DESERT_URL + '?palace=titan'; } }, '👑 Jump to the Titan King round'),
         el('button', { onclick: sample }, '🦖 Start with a sample save (12 dinos)'),
         el('button', { onclick: wipe }, '🧹 Wipe the test save')));
     document.body.append(box);

@@ -25,7 +25,7 @@ async function qtest() {
 const FRESH = Q.has('fresh');
 const sv = FRESH ? fresh() : load();
 if (FRESH && Q.has('demo')) { sv.raid = sv.landing = true; const s = ensureLayer(sv, 1); s.beaten = 2; for (const a of [175, 150, 125, 100]) reveal(sv, 1, a); s.cages = []; sv.pos = { n: 1, a: 104, f: .55 }; }
-const keep = () => { if (!FRESH) save(sv); };
+const keep = () => { if (!FRESH && !sv.__noSave) save(sv); };
 // every answer counts; a miss is kept (newest first, last 40) so the grown-ups' settings can show what Lemon gets wrong (Dec 25 playtest)
 onAnswer(({ ok, it, v, given }) => { const st = sv.qstats = sv.qstats || { right: 0, wrong: 0 }; if (ok) st.right++; else st.wrong++;
   if (!ok && given !== '(auto)') { sv.misses = sv.misses || []; sv.misses.unshift({ t: Date.now(), s: v.s || it.s, tp: it.tp || '', q: String(v.q || '').slice(0, 140), a: answerText(v).slice(0, 80), given: String(given).slice(0, 60) }); sv.misses.length = Math.min(sv.misses.length, 40); }
@@ -74,6 +74,13 @@ async function ride(L) { hideMap(); leaveFight(); await runLayer(L, sv, { save: 
   if (NOGL) return toMap();
   if (Q.has('landing')) return landing();
   if (Q.get('layer')) { const L = LAYERS[+Q.get('layer') - 1]; if (L) return ride(L); }
+  // test copy only: ?palace jumps straight into the King's Palace fight with a made-up save (all four bosses beaten, Brick, Spike, Bo and Tops along,
+  // Dash grown), and ?palace=titan skips to the Titan King round. Nothing is saved (Frank, 31 Dec: "I need quick access to the final stage")
+  if (__TEST__ && Q.has('palace')) { const t = fresh(); Object.assign(t, { raid: true, landing: true, seenSky: true, dash: { stage: 'Adult', growth: .5 }, freed: ['tops', 'brick', 'spike', 'bo', 'grandpa'] });
+    for (const L of LAYERS) { const s = ensureLayer(t, L.n); s.boss = true; s.bossBeaten = true; s.seen = true; s.beaten = 5; }
+    t.pos = { n: 4, a: LAYERS[3].fort + 6, f: .7 }; Object.keys(sv).forEach(k => delete sv[k]); Object.assign(sv, t); sv.__noSave = true;
+    hideMap(); leaveFight(); await runLayer(LAYERS[3], sv, { save: () => { }, onLeave: () => fade(async () => toMap()), onNext: L2 => fade(async () => ride(L2)) });
+    return window.__layer.king({ titan: Q.get('palace') === 'titan' }); }
   // the landing fight is on the map for whenever Lemon wants it; nothing has to be won first (Frank, 28 Dec)
   toMap();
 })();
