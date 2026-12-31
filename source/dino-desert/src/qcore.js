@@ -18,7 +18,8 @@ export function variant(it, hard, only) {
     if (only) { const f = vs.filter(v => v.k === only || (only === 'passage' && v.passage)); if (f.length) vs = f; }
     const prod = vs.filter(v => PROD.includes(v.k)), rec = vs.filter(v => !PROD.includes(v.k));
     let v;
-    if (hard) v = prod.length ? any(prod) : wpick(rec, x => x.k === 'tf' ? .3 : wRec(x));
+    // hard: a typed answer where there is one; otherwise never true/false or a two-way pick if anything harder is there (Frank, 31 Dec: the hard ones weren't hard)
+    if (hard) { const tough = rec.filter(x => x.k !== 'tf' && !(x.k === 'choice' && x.o.length < 3)); v = prod.length ? any(prod) : wpick(tough.length ? tough : rec, x => x.k === 'match' ? 4 : x.k === 'order' ? 3 : wRec(x)); }
     else v = prod.length && (!rec.length || Math.random() < mode.normalTyped) ? any(prod) : wpick(rec, wRec);
     return Object.assign({ s: it.s }, v);
   }

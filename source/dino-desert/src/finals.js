@@ -461,7 +461,18 @@ function divWord(level) { const rem = Math.random() < .6, [x, d, q, r] = divPair
   const base = `${x} ${many} are shared equally into ${d} ${ones}.`;
   if (level !== 'hard' && Math.random() < .3) return { ...ch(base + ' How many go in each ' + one + (rem ? ', and how many are left over?' : '?'), rem ? `${q} each, ${r} left over` : String(q), rem ? [`${q} each, ${r} left over`, `${q + 1} each, ${r} left over`, `${q} each, ${r + 1 < d ? r + 1 : r - 1} left over`] : mix(q, [q + 1, q - 1, x - d])), why };
   return Math.random() < .5 || !rem ? { ...nm(base + ' How many go in each ' + one + '?', q), why } : { ...nm(base + ' How many are left over?', r), why }; }
-const N = (tp, name, gen) => ({ s: 'Maths', tp, name, gen });
+
+// hard maths, still inside Lemon's finals (Ch 3, 4 and 6: tables to 10, × and ÷ by one digit with regrouping and remainders, bar models):
+// two-step stories, missing numbers, rounding up a share, the biggest regrouping, and checking a division (Frank, 31 Dec)
+function hardMaths() { const [one, ones, many] = THINGS[ri(0, THINGS.length - 1)], who = NAMES[ri(0, NAMES.length - 1)], r = ri(0, 6);
+  if (r === 0) { const [a, n] = mulPair(true, true), lost = ri(5, 19), p = a * n; return { ...nm(`${who} has ${n} ${ones} with ${a} ${many} in each. ${lost} ${many} get lost. How many ${many} are left?`, p - lost), why: `${a} × ${n} = ${p}, then ${p} − ${lost} = ${p - lost}.` }; }
+  if (r === 1) { const a = ri(3, 10), b = ri(3, 10); return Math.random() < .5 ? { ...nm(`? × ${b} = ${a * b}. What is the missing number?`, a), why: `${a * b} ÷ ${b} = ${a}, because ${a} × ${b} = ${a * b}.` } : { ...nm(`${a * b} ÷ ? = ${a}. What is the missing number?`, b), why: `${a} × ${b} = ${a * b}, so ${a * b} ÷ ${b} = ${a}.` }; }
+  if (r === 2) { const d = ri(3, 9), q = ri(5, 12), x = q * d + ri(1, d - 1); return { ...nm(`${x} children go on a trip. Each car takes ${d} children. How many cars do they need so nobody is left behind?`, q + 1), why: `${x} ÷ ${d} = ${q} R${x - q * d}. The ${x - q * d} left over need one more car, so ${q + 1}.` }; }
+  if (r === 3) { const n = ri(6, 9), a = ri(6, 9) * 10 + ri(6, 9); return { ...nm(`${a} × ${n} = ?`, a * n), why: mulWhy(a, n) }; }
+  if (r === 4) { const [x, d, q, rr] = divPair(true); return { ...nm(`${x} ${many} are shared equally by ${d} friends. How many does each friend get, and how many are left over? (Use R.)`, qr(q, rr)), rem: true, why: divWhy(x, d) }; }
+  if (r === 5) { const n = ri(3, 6), each = ri(12, 24), total = n * each; return { ...nm(`Bar model: a ribbon ${total} cm long is cut into ${n} equal pieces. How long is each piece, in cm?`, each), why: `${total} ÷ ${n} = ${each}, because ${each} × ${n} = ${total}.` }; }
+  const a = ri(3, 9), b = ri(3, 9), c = ri(2, 5); return { ...nm(`${who} buys ${c} packs of ${a} stickers and ${c} packs of ${b} stickers. How many stickers is that?`, c * (a + b)), why: `${c} × ${a} = ${c * a} and ${c} × ${b} = ${c * b}; ${c * a} + ${c * b} = ${c * (a + b)}.` }; }
+const N = (tp, name, gen) => ({ s: 'Maths', tp, name, gen: l => l === 'hard' && Math.random() < .65 ? hardMaths() : gen(l) });
 const MATHS = [
   N('N1', 'mul', l => mulQ(l, false)), N('N1', 'mul2', l => mulQ(l, false)), N('N1', 'mulsteps', l => { const [a, n] = mulPair(false, true); return mulSteps(a, n); }),
   N('N2', 'mulbig', l => mulQ(l, true)), N('N2', 'mulbig2', l => mulQ(l, true)), N('N2', 'mulfact', l => { const a = ri(3, 9), b = ri(3, 9), why = `${a} × ${b} = ${a * b}.`; return l !== 'hard' && Math.random() < .3 ? { ...ch(`${a} × ${b} = ?`, String(a * b), mix(a * b, [a * b + a, a * b - b, a * (b + 1) - 1])), why } : { ...nm(`${a} × ${b} = ?`, a * b), why }; }),

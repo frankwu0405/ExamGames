@@ -2,7 +2,7 @@
 // Every maker builds the dino and its gear; the caller adds it to the world. ARMY.scene must be set to the world first
 // (a few makers stick extra parts to the bones through it).
 import * as THREE from 'three';
-import { makeDino, setMood, addArmour, addScar, addPaint, addSpikes, addCrown, addSail, addSaddle, addBandana } from './engine/dino.js';
+import { makeDino, setMood, addArmour, addScar, addPaint, addSpikes, addCrown, addSail, addSaddle, addBandana, inRest } from './engine/dino.js';
 export const ARMY = { scene: null };
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 export const EYE = { raider: { f: .5, u: .78, r: .15, iris: 0xff3a1e, glow: true, slit: true, lid: 0x3a1c12, brow: 0x2a120a, fwd: .25, white: 0xf0d8a8, sink: .55, flat: .55 } };
@@ -51,10 +51,44 @@ export function makeChainTail() { const f = makeDino('stego', { len: 8, colors: 
   setMood(f, 'calm'); f.name = 'Chain-tail'; f.title = 'Swings an iron ball'; f.type = 'armour'; return f; }
 export function makeIronBoss() { const f = makeIronhide(12.5); f.name = 'Ironhide'; f.title = 'Boss of the Iron Quarry'; chainTail(f); addScar(f, 1); setMood(f, 'proud'); return f; }
 export function makeArmourRaptor(i) { const r = makeRaptor(i); helmet(r, 0x3a3a40); r.type = 'armour'; return r; }
-export function makeSkyclaw(i) { const r = makeDino('raptor', { len: 4.4, colors: { Brown: [0x4a6a8a, 0x5a5a7a, 0x3a5a6a][i % 3], LightBrown: 0xd8e0e8, Black: 0x1a1a2a }, eyes: { f: .42, u: .72, r: .2, iris: 0xffd21e, slit: true, lid: 0x3a4a5a, brow: 0x1a2a3a, fwd: .4, sink: .35 } });
-  r.slit = true; addWings(r, 0x6a5a8a, 1.2); r.fly = true; r.seed = i * 1.7; setMood(r, 'fierce'); r.type = 'sky'; return r; }
-export function makeShriek() { const r = makeDino('raptor', { len: 11.5, colors: { Brown: 0x5a3a6a, LightBrown: 0xe0c8e8, Black: 0x1a0e1a }, eyes: { ...EYE.raider, f: .42, u: .72, r: .17, iris: 0xff5ac8 } }); r.slit = true; addWings(r, 0x7a4a8a, 1.4);
-  const hb = r.blob.Head; if (hb) { const c = new THREE.Mesh(new THREE.ConeGeometry(hb.s.x * .25, hb.s.y * 1.6, 5), new THREE.MeshStandardMaterial({ color: 0xe2b23c, metalness: .5, flatShading: true })); c.position.set(0, hb.mx.y + hb.s.y * .5, hb.c.z - hb.s.z * .2); c.rotation.x = -.6; r.attach(c, 'head'); }
+// a real pterosaur (Frank, 31 Dec: the flyers looked like raptors with wings flapping in their mouths): the raptor's skeleton still walks
+// and bites underneath, but its skin is hidden and it wears a pterosaur body: a small furry body, a long thin neck, a long beak with a
+// crest swept back, big skin wings from the arms (they flap), thin legs and a stub of a tail.
+export function makePtero({ len = 4.4, body = 0x4a6a8a, wing = 0x6a5a8a, crest = 0xd8542a, belly = 0xd8e0e8, span = 1.35, crown = false } = {}) {
+  const d = makeDino('raptor', { len, colors: { Brown: body, LightBrown: belly, Black: 0x1a1a2a } }); d.meshes.forEach(m => { m.visible = false; m.castShadow = false; });
+  const k = len / 4.4, M = c => new THREE.MeshStandardMaterial({ color: c, roughness: .8, flatShading: true }), Mw = new THREE.MeshStandardMaterial({ color: wing, roughness: .85, flatShading: true, side: THREE.DoubleSide });
+  const P = (x, y, z) => V(x * k, y * k, z * k);
+  const part = (geo, m, at, bone, rot) => { const o = new THREE.Mesh(geo, m); o.position.copy(at); if (rot) o.rotation.set(...rot); o.castShadow = true; d.attach(o, bone); return o; };
+  const rod = (a, b, r, m, bone) => { const dir = b.clone().sub(a), l = dir.length(), o = new THREE.Mesh(new THREE.CylinderGeometry(r * .8, r, l, 6), m); o.position.copy(a).add(b).multiplyScalar(.5);
+    o.quaternion.setFromUnitVectors(V(0, 1, 0), dir.normalize()); o.castShadow = true; d.attach(o, bone); return o; };
+  inRest(d, () => {
+    const bm = M(body), cm = M(crest), dk = M(0x1a1a22);
+    const tor = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 8), bm); tor.scale.set(.3 * k, .3 * k, .55 * k); tor.position.copy(P(0, 1.2, .85)); tor.castShadow = true; d.attach(tor, 'torso');
+    const bel = new THREE.Mesh(new THREE.SphereGeometry(1, 8, 6), M(belly)); bel.scale.set(.22 * k, .2 * k, .42 * k); bel.position.copy(P(0, 1.06, .9)); d.attach(bel, 'torso');
+    rod(P(0, 1.3, 1.25), P(0, 1.62, 1.8), .09 * k, bm, 'neck');
+    // the head: skull, a long pointed beak, a lower jaw, a crest swept back, eyes
+    part(new THREE.SphereGeometry(.17 * k, 8, 6), bm, P(0, 1.65, 1.88), 'head');
+    part(new THREE.ConeGeometry(.12 * k, 1.05 * k, 6), M(0xe8d8a8), P(0, 1.63, 2.5), 'head', [Math.PI / 2, 0, 0]);
+    part(new THREE.ConeGeometry(.07 * k, .85 * k, 5), M(0xd8c898), P(0, 1.53, 2.38), 'head', [Math.PI / 2 + .12, 0, 0]);
+    const cs = new THREE.Shape(); cs.moveTo(0, 0); cs.lineTo(-.75, .55); cs.lineTo(-.55, .1); cs.lineTo(-.2, -.05); cs.closePath();
+    const cr = new THREE.Mesh(new THREE.ShapeGeometry(cs), new THREE.MeshStandardMaterial({ color: crest, roughness: .7, side: THREE.DoubleSide, flatShading: true })); cr.scale.setScalar(k * (crown ? 1.3 : 1)); cr.rotation.y = -Math.PI / 2; cr.position.copy(P(0, 1.74, 1.95)); cr.castShadow = true; d.attach(cr, 'head');
+    if (crown) for (let j = -1; j <= 1; j++) part(new THREE.ConeGeometry(.05 * k, .3 * k, 5), new THREE.MeshStandardMaterial({ color: 0xe2b23c, metalness: .6, roughness: .35 }), P(j * .09, 1.86, 1.86), 'head');
+    [-1, 1].forEach(sd => { part(new THREE.SphereGeometry(.055 * k, 8, 6), M(0xffd21e), P(sd * .14, 1.7, 2.0), 'head'); part(new THREE.SphereGeometry(.03 * k, 6, 5), dk, P(sd * .185, 1.7, 2.03), 'head'); });
+    // thin legs and feet, a stub tail
+    [['L', 1], ['R', -1]].forEach(([s, sd]) => { rod(P(sd * .18, 1.08, .55), P(sd * .3, .55, .35), .05 * k, bm, 'BackUpLeg' + s); rod(P(sd * .3, .55, .35), P(sd * .33, .1, .3), .04 * k, bm, 'BackLowLeg' + s);
+      part(new THREE.BoxGeometry(.14 * k, .05 * k, .3 * k), dk, P(sd * .33, .05, .4), 'BackFoot' + s); });
+    rod(P(0, 1.15, .35), P(0, 1.1, -.35), .05 * k, bm, 'Tail1');
+    // the wings: skin from the arm out to a long finger, back to the hip; they flap (army.flap)
+    const L = len * .55 * span; d.wings = [-1, 1].map(sd => { const sh = new THREE.Shape(); sh.moveTo(0, .12 * L); sh.lineTo(L * .45, .2 * L); sh.lineTo(L, .02 * L); sh.lineTo(L * .62, -.2 * L); sh.lineTo(L * .28, -.3 * L); sh.lineTo(0, -.36 * L); sh.closePath();
+      const w = new THREE.Mesh(new THREE.ShapeGeometry(sh), Mw); w.rotation.x = Math.PI / 2; // leading edge forward w.castShadow = true;
+      const edge = new THREE.Mesh(new THREE.CylinderGeometry(.035 * k, .06 * k, 1, 5), bm); const e0 = V(0, 0, .12 * L), e1 = V(L * .45, 0, .2 * L), e2 = V(L, 0, .02 * L);
+      const seg = (a, b) => { const o = edge.clone(); const dir = b.clone().sub(a); o.scale.y = dir.length(); o.position.copy(a).add(b).multiplyScalar(.5); o.quaternion.setFromUnitVectors(V(0, 1, 0), dir.normalize()); return o; };
+      const piv = new THREE.Group(); piv.add(w, seg(e0, e1), seg(e1, e2)); piv.scale.x = sd; piv.position.copy(P(sd * .2, 1.32, 1.15)); d.attach(piv, 'shoulders'); return piv; });
+  });
+  d.slit = true; d.fly = true; return d; }
+export function makeSkyclaw(i) { const r = makePtero({ len: 4.4, body: [0x4a6a8a, 0x5a5a7a, 0x3a5a6a][i % 3], wing: [0x6a5a8a, 0x7a5a6a, 0x5a6a8a][i % 3], crest: [0xd8542a, 0xe2a23c, 0xc03a4a][i % 3] });
+  r.seed = i * 1.7; setMood(r, 'fierce'); r.type = 'sky'; return r; }
+export function makeShriek() { const r = makePtero({ len: 11.5, body: 0x5a3a6a, wing: 0x7a4a8a, crest: 0xc03a8a, belly: 0xe0c8e8, span: 1.5, crown: true });
   r.name = 'Queen Shriek'; r.title = 'Queen of the Sky Spires'; r.type = 'sky'; setMood(r, 'proud'); return r; }
 export function makeDuneRaider() { const f = makeDino('trex', { len: 8.4, tint: 0xe8c890, eyes: EYE.raider }); f.slit = true; f.plates = addArmour(f, [.6]); addPaint(f, 0x8e2418); setMood(f, 'calm'); f.armScale = ['FrontUpLegL', 'FrontUpLegR'].map(n => f.root.getObjectByName(n)); f.armK = 1.5;
   f.name = 'Dune raider'; f.title = 'Rides the sandstorm'; return f; }

@@ -197,9 +197,13 @@ export function addCrown(d) {
   const gem = new THREE.Mesh(new THREE.OctahedronGeometry(hs(d) * .09), new THREE.MeshStandardMaterial({ color: 0xff3a1e, emissive: 0xff2a10, emissiveIntensity: 1.6, roughness: .2 })); gem.position.set(0, hs(d) * .02, rr * 1.02); g.add(gem);
   g.position.set(0, y - hs(d) * .03, z); g.scale.z = 1.3; d.attach(g, 'head');
 }
-export function addSail(d, color = 0x9b2a1e) { // a tall, ragged sail along the back, held up by spines
+export function addSail(d, color) { return inRest(d, () => addSail0(d, color)); }
+function addSail0(d, color = 0x9b2a1e) { // a tall, ragged sail along the back, held up by spines
   const z0 = d.blob.Shoulders ? d.blob.Shoulders.c.z + d.len * .02 : d.len * .1, z1 = d.blob.Tail1 ? d.blob.Tail1.c.z : -d.len * .15; const n = 9; const m = std(color, { side: THREE.DoubleSide, roughness: .85 }), sp = std(0x2a1a14);
-  const H = d.len * .16; const pts = []; for (let i = 0; i < n; i++) { const k = i / (n - 1), z = lerp(z0, z1, k), y = topAt(d, z, .3 * d.len / 6, .1 * d.len / 6) ?? 0; pts.push({ z, y, h: H * (.35 + Math.sin(k * Math.PI) * .9) * (i % 2 ? .86 : 1) }); }
+  // the back's height from a wide slice of the skin: a thin slice of these low-poly models can miss the back and find a leg (or nothing),
+  // which hung the King's fins under his belly (Frank, 31 Dec)
+  const H = d.len * .16; const pts = []; for (let i = 0; i < n; i++) { const k = i / (n - 1), z = lerp(z0, z1, k), y = topAt(d, z, .3 * d.len / 6, .3 * d.len / 6); pts.push({ z, y, h: H * (.35 + Math.sin(k * Math.PI) * .9) * (i % 2 ? .86 : 1) }); }
+  pts.forEach((p, i) => { if (p.y == null) { const nb = pts.filter(q => q.y != null); p.y = nb.length ? nb.reduce((a, q) => Math.abs(q.z - p.z) < Math.abs(a.z - p.z) ? q : a).y : d.len * .35; } });
   for (let i = 0; i < n - 1; i++) { const a = pts[i], b = pts[i + 1]; const sh = new THREE.Shape(); sh.moveTo(0, 0); sh.lineTo(0, a.h); sh.lineTo((b.z - a.z) * .5, (a.h + b.h) * .5 - H * .08); sh.lineTo(b.z - a.z, b.h); sh.lineTo(b.z - a.z, b.y - a.y); sh.lineTo(0, 0);
     const sail = new THREE.Mesh(new THREE.ShapeGeometry(sh), m); sail.rotation.y = -Math.PI / 2; sail.position.set(0, a.y - d.len * .01, a.z); sail.castShadow = true; d.attach(sail, nearBone(d, a.z)); }
   pts.forEach(p => { const s = new THREE.Mesh(new THREE.CylinderGeometry(d.len * .004, d.len * .01, p.h * 1.06, 5), sp); s.position.set(0, p.y + p.h * .5, p.z); d.attach(s, nearBone(d, p.z)); });

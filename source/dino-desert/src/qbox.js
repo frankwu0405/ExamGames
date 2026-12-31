@@ -25,8 +25,12 @@ export const POOLS = {
   spelling: FINALS.filter(it => it.s === 'Spelling'), vocab: FINALS.filter(it => it.s === 'Words') }; // the last two only for ?qtest
 // Each layer leads with its own subject; about 30% of its questions come from the other subjects (the layers before it, and maths,
 // so Lemon never goes a whole layer without maths). Dec 25 playtest.
-export const MIX = { reading: ['maths'], science: ['reading', 'maths'], words: ['reading', 'science', 'maths'], maths: ['reading', 'science', 'words'] };
-const REVIEW = .3;
+// how often each subject comes up, by where you are. Each land leads with its own subject; maths is kept to about 1 in 7 elsewhere,
+// and even the maths land is under half maths (Frank, 31 Dec: "the proportion for math questions are too high")
+export const SHARE = { reading: { reading: .6, words: .2, science: .1, maths: .1 }, science: { science: .6, reading: .15, words: .15, maths: .1 },
+  words: { words: .6, reading: .15, science: .15, maths: .1 }, maths: { maths: .45, reading: .2, words: .2, science: .15 }, all: { reading: .3, words: .3, science: .25, maths: .15 } };
+export const MIX = Object.fromEntries(Object.entries(SHARE).map(([k, v]) => [k, Object.keys(v).filter(x => x !== k)]));
+const shareOf = unit => { const w = SHARE[unit]; if (!w) return unit; let r = Math.random(); for (const [k, v] of Object.entries(w)) { if ((r -= v) < 0) return k; } return unit; };
 
 // picking: avoid the last few; a missed question comes back 3-5 questions later
 const recent = [], later = [];
@@ -34,7 +38,7 @@ let asked = 0;
 function fromPool(pool) { const fresh = pool.filter(it => !recent.includes(it)); const it = any(fresh.length ? fresh : pool); recent.push(it); if (recent.length > 14) recent.shift(); return it; }
 export function pick(unit) {
   asked++; const due = later.findIndex(q => q.at <= asked); if (due >= 0) return later.splice(due, 1)[0].it;
-  let key = unit; if (MIX[unit] && Math.random() < REVIEW) key = any(MIX[unit]);
+  const key = shareOf(unit);
   let pool = POOLS[key] || BANK.filter(it => !key || it.u === key); if (!pool.length) pool = BANK;
   return fromPool(pool);
 }

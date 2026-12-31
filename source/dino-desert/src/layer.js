@@ -512,9 +512,9 @@ function helper(t) { const ty = t && t.type; if (!ty) return null; if (ty === 'p
 async function teamHit(t) { const f = helper(t); if (!f || t._helped) return false; t._helped = true; const from = f.root.position.clone(), heal = myHp < 3; if (heal) { myHp++; setPips(meTag, myHp); }
   ban('SUPER HIT!', heal ? `${f.name} jumps in. Dash gets a leaf back!` : `${f.name} jumps in to help!`, 1300); await lunge(f, t, false); await glide(f, ground(from), .4, 'walk'); return true; }
 const ty2word = ty => ({ armour: 'armour', sky: 'flyers', giant: 'giants', pack: 'packs' })[ty] || 'them';
-async function duel(t, hp, tag) {
+async function duel(t, hp, tag, unit) {
   foe = t; t._helped = false; foeName.textContent = tag || t.name; setPips(foeTag, hp, hp); foeTag.classList.remove('hidden'); meTag.classList.remove('hidden'); setPips(meTag, myHp);
-  while (hp > 0 && myHp > 0) { const ok = await askRing(t, { unit: L.pool, hard: sv.hard || t === rj && TH().hardBoss });
+  while (hp > 0 && myHp > 0) { const ok = await askRing(t, { unit: unit || (foe === king || minions.length && king && king.fighting ? 'all' : L.pool), hard: sv.hard || t === rj && TH().hardBoss });
     if (ok) { hp--; setPips(foeTag, Math.max(0, hp)); await lunge(me, t, hp === 0); if (hp > 0) await teamHit(t); }
     else { myHp--; setPips(meTag, myHp); await lunge(t, me, myHp === 0); if (myHp === 1) say(who(), 'One leaf left! Read it slowly.', 2600); } }
   return myHp > 0; }
@@ -717,7 +717,7 @@ async function kingFight(o = {}) {
     { k: 'duel', hp: 3, type: 'giant', say: 'He stood up to his full height! Bo, you beat giants!' }];
   for (const ph of (o.titan ? [] : PH)) { say(who(), ph.say, 3600); await wait(1.2, true); king.type = ph.type || null;
     if (ph.type === 'giant') await tween(.8, q => king.root.scale.setScalar(lerp(1, 1.2, eOut(q))), true);
-    while (!(ph.k === 'pack' ? await packPhase(ph) : await duel(king, (sv.hard ? 1 : 0) + ph.hp, 'The Desert King'))) await tiredAgain('The King');
+    while (!(ph.k === 'pack' ? await packPhase(ph) : await duel(king, (sv.hard ? 1 : 0) + ph.hp, 'The Desert King', 'all'))) await tiredAgain('The King');
     setMood(king, 'angry'); play(king, 'attack', { speed: .6 }); sound('roar', .8); await wait(.8, true); }
   // the twist: he falls… then sucks up the meat of his beaten guards and grows into the Titan King (he only eats beaten ones)
   meTag.classList.add('hidden'); foeTag.classList.add('hidden'); setMood(king, 'hurt', 2); play(king, 'death', { speed: .8, hold: true }); sound('smash'); S.shake = .7; await wait(1.6, true);
