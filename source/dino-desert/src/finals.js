@@ -423,7 +423,9 @@ function mulPair(big, carry = Math.random() < .65) { for (;;) { const n = big ? 
 function mulParts(a, n) { const t = Math.floor(a / 10), o = a % 10, ones = o * n, c = Math.floor(ones / 10), d = ones % 10, tens = t * n + c; return { t, o, ones, c, d, tens, p: a * n }; }
 const mulWhy = (a, n) => { const m = mulParts(a, n); return `${a} × ${n}: ones ${m.o} × ${n} = ${m.ones}` + (m.c ? `, write ${m.d} and carry ${m.c}` : '') + `; tens ${m.t} × ${n}${m.c ? ' + ' + m.c : ''} = ${m.tens}. So ${m.p}.`; };
 const colBoard = (top, op, n) => `  ${String(top).padStart(3)}\n${op} ${String(n).padStart(3)}\n ────`;
-function mulSteps(a, n) { const m = mulParts(a, n);
+// Frank, 31 Dec: no step-by-step maths, just the answer (Lemon knows the steps). The worked steps still show after a miss.
+function mulSteps(a, n) { const m = mulParts(a, n); return { ...nm(`${a} × ${n} = ?`, m.p), why: mulWhy(a, n) }; }
+function mulStepsOld(a, n) { const m = mulParts(a, n);
   return { k: 'steps', q: `Work it out in columns: ${a} × ${n}`, board: colBoard(a, '×', n), answer: `${m.p}`, why: mulWhy(a, n), steps: [
     { q: `Ones: ${m.o} × ${n} = ?`, a: String(m.ones), done: `${m.o} × ${n} = ${m.ones}` },
     { q: `Write ${m.d} in the ones. How many tens do you carry?`, a: String(m.c), done: `write ${m.d}, carry ${m.c}` },
@@ -442,7 +444,8 @@ function divPair(rem) { for (;;) { const d = ri(2, 9), q = ri(10, 49), r = rem ?
 const qr = (q, r) => r ? q + 'R' + r : String(q);
 function divParts(x, d) { const T = Math.floor(x / 10), O = x % 10, q1 = Math.floor(T / d), r1 = T - q1 * d, m = r1 * 10 + O, q2 = Math.floor(m / d), r = m - q2 * d; return { T, O, q1, r1, m, q2, r, q: q1 * 10 + q2 }; }
 const divWhy = (x, d) => { const p = divParts(x, d); return `${x} ÷ ${d}: tens ${p.T} ÷ ${d} = ${p.q1}` + (p.r1 ? ` with ${p.r1} left, so bring down to make ${p.m}` : `, bring down the ${p.O}`) + `; ${p.m} ÷ ${d} = ${p.q2}` + (p.r ? ` with ${p.r} left over` : '') + `. So ${qr(p.q, p.r)}.`; };
-function divSteps(x, d) { const p = divParts(x, d), st = [
+function divSteps(x, d) { const p = divParts(x, d); return { ...nm(`${x} ÷ ${d} = ?${p.r ? ' (Use R for the remainder.)' : ''}`, qr(p.q, p.r)), rem: !!p.r, why: divWhy(x, d) }; }
+function divStepsOld(x, d) { const p = divParts(x, d), st = [
     { q: `Tens: ${p.T} ÷ ${d} = ?`, a: String(p.q1), done: `${p.T} ÷ ${d} = ${p.q1}` },
     { q: `Tens left over: ${p.T} − ${p.q1 * d} = ?`, a: String(p.r1), done: `${p.r1} ten${p.r1 === 1 ? '' : 's'} left` },
     { q: `Bring down the ${p.O} to make ${p.m}. ${p.m} ÷ ${d} = ?`, a: String(p.q2), done: `${p.m} ÷ ${d} = ${p.q2}` }];

@@ -25,7 +25,7 @@ const ink = '#5b3517';
 let el = null;
 export function hideMap() { if (el) el.remove(); el = null; document.body.classList.remove('onmap'); }
 
-export function showMap(sv, { onRide, onLanding, onChange, onExam, onSave }) {
+export function showMap(sv, { onRide, onLanding, onChange, onExam, onSave, onPalace }) {
   hideMap(); document.body.classList.add('onmap');
   const st = LAYERS.map(L => layerState(sv, L));
   const svg = S_('svg', { viewBox: `0 0 ${W} ${H}`, class: 'mapsvg', preserveAspectRatio: 'xMidYMid meet' });
@@ -61,8 +61,11 @@ export function showMap(sv, { onRide, onLanding, onChange, onExam, onSave }) {
   });
   // the palace on its cliff
   art.append(S_('path', { d: slice(0, 180, 0, R[1]), fill: '#9a3b22', stroke: ink, 'stroke-width': 3, opacity: .85 }));
-  const [px, py] = P(90, R[1] * .5); art.append(S_('text', { x: px, y: py + 12, 'font-size': 34, 'text-anchor': 'middle' }, '👑'));
-  art.append(S_('text', { x: CX, y: CY - 6, class: 'mregion', 'font-size': 14, 'text-anchor': 'middle' }, 'The Palace'));
+  // the Palace is a stop of its own: tap it to go straight in to the King (Frank, 31 Dec: "There's no way of reaching the palace on the map")
+  const [px, py] = P(90, R[1] * .5), palNode = S_('g', { class: 'mnode palace' + (sv.palace ? ' done' : ' ready'), transform: `translate(${f1(px)},${f1(py)})` },
+    S_('circle', { r: 22, class: 'tok' }), S_('text', { y: 10, 'font-size': 26, 'text-anchor': 'middle' }, sv.palace ? '🏳️' : '👑'));
+  palNode.addEventListener('click', () => { cur = 4; sound('pop'); draw(); }); art.append(palNode);
+  art.append(S_('text', { x: CX, y: CY - 6, class: 'mregion', 'font-size': 14, 'text-anchor': 'middle', 'pointer-events': 'none' }, 'The Palace'));
 
   // walls: the outer wall and the one between each pair of layers, each inner wall with one gate behind the fort
   LAYERS.forEach((L, i) => {
@@ -119,6 +122,9 @@ export function showMap(sv, { onRide, onLanding, onChange, onExam, onSave }) {
   }
   function draw() {
     panel.innerHTML = '';
+    if (cur === 4) { panel.append(h('div', { class: 'mp-txt' }, h('b', {}, 'The King\u2019s Palace'),
+        h('span', {}, sv.palace ? 'The Desert King is beaten. Go in to fight him again for practice.' : 'The Desert King waits on his throne. Go in and fight him.')),
+      h('button', { class: 'go', onclick: () => { sound('start'); onPalace && onPalace(); } }, sv.palace ? 'Fight again' : 'Enter the Palace')); return; }
     const L = LAYERS[cur], s = st[cur], pips = h('span', { class: 'pips big' }); for (let k = 0; k < L.strays.need; k++) pips.append(h('i', { class: k < s.beaten ? '' : 'off' }));
     panel.append(h('div', { class: 'mp-txt' }, h('b', {}, `${L.n}. ${L.name}`),
       s.boss ? h('span', {}, `${L.boss} is beaten. Ride in to patrol: more guards, more practice.`) : h('span', {}, `${L.boss}’s drawbridge is down. Ride to the fort, or fight guards on the way.`)),

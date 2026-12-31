@@ -166,9 +166,15 @@ export function addSpikes(d, color = 0xe8dcc0, n = 7, scale = 1, avoid = null) {
 const lerp = (a, b, k) => a + (b - a) * k;
 function nearBone(d, z) { let best = 'body', bd = 1e9; for (const n of ['shoulders', 'torso', 'body', 'back', 'hips', 'neck', 'head']) { const b = d.B[n]; if (!b) continue; const p = d.root.worldToLocal(b.getWorldPosition(V())); const dd = Math.abs(p.z - z); if (dd < bd) { bd = dd; best = n; } } if (z < (d.blob.Tail1 ? d.blob.Tail1.c.z + d.len * .05 : -1e9)) return 'Tail1'; return best; }
 // armour: curved plates that sit on the back at the given points along the body (0 = tail end, 1 = snout)
-export function addArmour(d, at, color = 0x3d3a3a, trim = 0xb8792e) {
+// gear placed from the bind-pose skin has to be stuck on while the bones are in the bind pose too, or it lands where the bind pose
+// had the body, not where the animation has it (the Desert King's plates sat inside his body: Frank, 31 Dec)
+export function inRest(d, fn) { const now = d.rest.map(([b]) => [b, b.quaternion.clone()]); d.rest.forEach(([b, q]) => b.quaternion.copy(q)); d.root.updateMatrixWorld(true);
+  try { return fn(); } finally { now.forEach(([b, q]) => b.quaternion.copy(q)); d.root.updateMatrixWorld(true); } }
+export function addArmour(d, at, color, trim) { return inRest(d, () => addArmour0(d, at, color, trim)); }
+function addArmour0(d, at, color = 0x3d3a3a, trim = 0xb8792e) {
   const out = []; const zmin = -d.len / 2, zmax = d.len / 2;
-  at.forEach(f => { const z = lerp(zmin, zmax, f), y = topAt(d, z, .4 * d.len / 6, .1 * d.len / 6); if (y == null) return; const rg = ring(d, z, .08 * d.len / 6); const w = rg.s.x * .62, l = d.len * .085;
+  // the low-poly skins have few vertices: search a wider slice, or the top can come from a leg inside the body (Frank, 31 Dec: the King's plates were inside him)
+  at.forEach(f => { const z = lerp(zmin, zmax, f), y = topAt(d, z, .4 * d.len / 6, .3 * d.len / 6); if (y == null) return; const rg = ring(d, z, .25 * d.len / 6); const w = rg.s.x * .62, l = d.len * .085;
     const g = new THREE.Group(); const shell = new THREE.Mesh(new THREE.CylinderGeometry(w, w, l, 10, 1, true, -Math.PI * .42, Math.PI * .84), std(color, { metalness: .55, roughness: .4, side: THREE.DoubleSide })); shell.rotation.x = -Math.PI / 2; g.add(shell);
     const edge = new THREE.Mesh(new THREE.TorusGeometry(w, w * .07, 4, 12, Math.PI * .84), std(trim, { metalness: .6, roughness: .35 })); edge.rotation.z = Math.PI * .08; edge.position.z = l * .5; g.add(edge);
     [-.5, 0, .5].forEach(a => { const sp = new THREE.Mesh(new THREE.ConeGeometry(w * .1, w * .45, 5), std(0xd9d1c0)); sp.position.set(Math.sin(a) * w, Math.cos(a) * w + w * .18, 0); sp.rotation.z = -a; g.add(sp); });

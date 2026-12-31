@@ -32,7 +32,7 @@ onAnswer(({ ok, it, v, given }) => { const st = sv.qstats = sv.qstats || { right
   keep(); });
 window.__desert = sv;
 
-function toMap() { leaveFight(); showMap(sv, { onLanding: () => landing(), onRide: L => ride(L), onExam: () => exam(), onSave: keep, onChange: () => { keep(); toMap(); } }); }
+function toMap() { leaveFight(); showMap(sv, { onLanding: () => landing(), onRide: L => ride(L), onPalace: () => ride(LAYERS[3], true), onExam: () => exam(), onSave: keep, onChange: () => { keep(); toMap(); } }); }
 // Old Quill's tent: the mock exam, out of 100 like the real paper (Frank, 25 Dec). ?exam opens it (?exam=en|ma|sci for one paper).
 function exam(direct) { openExam(sv, keep, { who: ranger() || 'Lemon', direct, onClose: () => toMap() }); }
 
@@ -62,7 +62,7 @@ async function mapIntro() {
 }
 
 // Riding in a layer: the open ride area (strays, cages, the fort). Comes back to the map when you leave.
-async function ride(L) { hideMap(); leaveFight(); await runLayer(L, sv, { save: keep, onLeave: () => fade(async () => toMap()), onNext: L2 => fade(async () => ride(L2)) }); }
+async function ride(L, palace) { hideMap(); leaveFight(); await runLayer(L, sv, { save: keep, palace, onLeave: () => fade(async () => toMap()), onNext: L2 => fade(async () => ride(L2)) }); }
 
 (async () => {
   const loading = h('div', { class: 'loading' }, h('b', {}, 'The Desert King'), h('span', {}, 'Loading…')); document.body.append(loading);
@@ -79,8 +79,7 @@ async function ride(L) { hideMap(); leaveFight(); await runLayer(L, sv, { save: 
   if (__TEST__ && Q.has('palace')) { const t = fresh(); Object.assign(t, { raid: true, landing: true, seenSky: true, dash: { stage: 'Adult', growth: .5 }, freed: ['tops', 'brick', 'spike', 'bo', 'grandpa'] });
     for (const L of LAYERS) { const s = ensureLayer(t, L.n); s.boss = true; s.bossBeaten = true; s.seen = true; s.beaten = 5; }
     t.pos = { n: 4, a: LAYERS[3].fort + 6, f: .7 }; Object.keys(sv).forEach(k => delete sv[k]); Object.assign(sv, t); sv.__noSave = true;
-    hideMap(); leaveFight(); await runLayer(LAYERS[3], sv, { save: () => { }, onLeave: () => fade(async () => toMap()), onNext: L2 => fade(async () => ride(L2)) });
-    return window.__layer.king({ titan: Q.get('palace') === 'titan' }); }
+    hideMap(); leaveFight(); return runLayer(LAYERS[3], sv, { save: () => { }, palace: { titan: Q.get('palace') === 'titan' }, onLeave: () => fade(async () => toMap()), onNext: L2 => fade(async () => ride(L2)) }); }
   // the landing fight is on the map for whenever Lemon wants it; nothing has to be won first (Frank, 28 Dec)
   toMap();
 })();

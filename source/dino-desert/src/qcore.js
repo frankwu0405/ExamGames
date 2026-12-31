@@ -12,7 +12,10 @@ export const mode = { normalTyped: .55 }; // share of typed answers at the norma
 export function variant(it, hard, only) {
   if (it.gen) return Object.assign({ s: it.s }, it.gen(hard ? 'hard' : 'normal'));
   if (it.vs) {
-    let vs = it.vs.map(v => typeof v === 'function' ? v() : v); if (only) { const f = vs.filter(v => v.k === only || (only === 'passage' && v.passage)); if (f.length) vs = f; }
+    let vs = it.vs.map(v => typeof v === 'function' ? v() : v);
+    // science words are never spelled: Lemon only has to know them, not write them (Frank, 31 Dec)
+    if (it.s === 'Science') { const f = vs.filter(v => v.k !== 'type' && v.k !== 'tiles'); if (f.length) vs = f; }
+    if (only) { const f = vs.filter(v => v.k === only || (only === 'passage' && v.passage)); if (f.length) vs = f; }
     const prod = vs.filter(v => PROD.includes(v.k)), rec = vs.filter(v => !PROD.includes(v.k));
     let v;
     if (hard) v = prod.length ? any(prod) : wpick(rec, x => x.k === 'tf' ? .3 : wRec(x));

@@ -531,6 +531,13 @@ async function bossLost() {
   minions.forEach(d => { if (!d.gone) world.remove(d.root); }); minions = [];
   await fade(async () => { rj.root.position.copy(rj.yard[0]); rj.fighting = false; me.root.position.copy(ground(oasisP.clone().add(V(0, 0, 14)))); camYaw = me.root.rotation.y + Math.PI; spd = 0; myHp = 3; foe = null; mode = 'ride'; S.shot = null; });
   say(who(), `Dash rested and feels better. ${L.boss} is still waiting. We can do it!`, 3600); setControls(true); hud.classList.remove('hidden'); busy = false; }
+// lost one part of a boss fight: Dash rests a moment and tries that part again, right where he is. Nothing won so far is lost,
+// and nobody is sent back to the oasis or the map (Frank, 31 Dec)
+async function tiredAgain(who0) {
+  meTag.classList.add('hidden'); foeTag.classList.add('hidden'); ban('DASH IS TIRED', 'Take a breath', 1600); setMood(me, 'hurt', 2); sound('roar', .7); await wait(1.6, true);
+  minions.forEach(d => { if (!d.gone) world.remove(d.root); }); minions = [];
+  await card({ kick: 'Dash is tired', title: 'Try that part again', text: `Dash had a rest and feels better. ${who0} is still here, and everything you won so far stays won. Read each question slowly.`, go: 'Try again' });
+  myHp = 3; setMood(me, 'angry'); }
 async function bossFight() {
   busy = true; setControls(false); mode = 'scene'; spd = 0; me.base = 'idle'; hud.classList.add('hidden'); myHp = 3;
   const T = rightOf(fortU), arena = ground(gateP.clone().addScaledVector(fortU, 1).addScaledVector(T, -6)); rj.fighting = true; // the band is narrow: fight along it, not out toward the wall
@@ -545,8 +552,7 @@ async function bossFight() {
   for (let i = 0; i < ph.length; i++) { say(who(), ph[i].say, 3600); await wait(1.2, true);
     if (i === ph.length - 1 && rj.mask) { rj.mask.visible = false; fx.ring(rj.B.head.getWorldPosition(V()), 0xf0e4c8, 4); sound('smash'); }
     if (i === ph.length - 1 && rj.plates && rj.plates.length) { rj.plates.forEach(q => { if (q.parent && q.parent !== world) { world.attach(q); fx.flyPart(q, V(rand() * 6 - 3, 7, rand() * 6 - 3)); } }); sound('clang'); }
-    const ok = ph[i].k === 'pack' ? await packPhase(ph[i]) : await duel(rj, (sv.hard ? 1 : 0) + ph[i].hp, L.boss);
-    if (!ok) return bossLost();
+    while (!(ph[i].k === 'pack' ? await packPhase(ph[i]) : await duel(rj, (sv.hard ? 1 : 0) + ph[i].hp, L.boss))) await tiredAgain(L.boss);
     if (i < ph.length - 1) { setMood(rj, 'angry'); play(rj, 'attack', { speed: .6 }); sound('roar', .9); await wait(1, true); } }
   meTag.classList.add('hidden'); foeTag.classList.add('hidden'); me.look = rj.look = null;
   if (TH().twist === 'collar') { // Grumble was a prisoner too: break the collar and he goes home
@@ -711,7 +717,7 @@ async function kingFight(o = {}) {
     { k: 'duel', hp: 3, type: 'giant', say: 'He stood up to his full height! Bo, you beat giants!' }];
   for (const ph of (o.titan ? [] : PH)) { say(who(), ph.say, 3600); await wait(1.2, true); king.type = ph.type || null;
     if (ph.type === 'giant') await tween(.8, q => king.root.scale.setScalar(lerp(1, 1.2, eOut(q))), true);
-    const ok = ph.k === 'pack' ? await packPhase(ph) : await duel(king, (sv.hard ? 1 : 0) + ph.hp, 'The Desert King'); if (!ok) return kingLost();
+    while (!(ph.k === 'pack' ? await packPhase(ph) : await duel(king, (sv.hard ? 1 : 0) + ph.hp, 'The Desert King'))) await tiredAgain('The King');
     setMood(king, 'angry'); play(king, 'attack', { speed: .6 }); sound('roar', .8); await wait(.8, true); }
   // the twist: he falls… then sucks up the meat of his beaten guards and grows into the Titan King (he only eats beaten ones)
   meTag.classList.add('hidden'); foeTag.classList.add('hidden'); setMood(king, 'hurt', 2); play(king, 'death', { speed: .8, hold: true }); sound('smash'); S.shake = .7; await wait(1.6, true);
@@ -723,9 +729,9 @@ async function kingFight(o = {}) {
   ban('THE TITAN KING!', 'Round 2: hard questions', 2400); await wait(2.4, true); S.shot = null; king.type = null;
   myHp = 3; say(who(), 'He\'s so big! Every question is harder now. Read slowly. We can do it together!', 4200); await wait(2, true);
   foe = king; foeName.textContent = 'The Titan King'; let hp = 4; setPips(foeTag, hp, hp); foeTag.classList.remove('hidden'); meTag.classList.remove('hidden'); setPips(meTag, myHp);
-  while (hp > 0 && myHp > 0) { const ok = await askRing(king, { unit: 'all', hard: true });
-    if (ok) { hp--; setPips(foeTag, hp); await lunge(me, king, false); } else { myHp--; setPips(meTag, myHp); await lunge(king, me, myHp === 0); } }
-  if (myHp <= 0) return kingLost();
+  for (;;) { while (hp > 0 && myHp > 0) { const ok = await askRing(king, { unit: 'all', hard: true });
+      if (ok) { hp--; setPips(foeTag, hp); await lunge(me, king, false); } else { myHp--; setPips(meTag, myHp); await lunge(king, me, myHp === 0); } }
+    if (myHp > 0) break; await tiredAgain('The Titan King'); foe = king; setPips(foeTag, hp, 4); setPips(meTag, myHp); foeTag.classList.remove('hidden'); meTag.classList.remove('hidden'); } // his hits so far stay
   meTag.classList.add('hidden'); foeTag.classList.add('hidden');
   // the team charge: everyone at once
   ban('TEAM CHARGE!', team.map(f => f.name).concat('Dash').join(' + '), 1800); sound('roar', 1.2);
@@ -827,6 +833,7 @@ export async function runLayer(layer, save, o = {}) {
   // this visit's guards, spread out over the land and wandering at their posts; one of them not too far off, so there's no hunting around
   postGuards(layerState(sv, L).boss ? 4 : 6);
   updHud(); const st = ensureLayer(sv, L.n), first = !st.seen; st.seen = true; keepNow();
+  if (o.palace) { S.shot = null; return kingFight(typeof o.palace === 'object' ? o.palace : {}); } // straight in from the Palace on the map
   if (layerState(sv, L).boss && !(L.n === 4 && !sv.palace)) await card({ kick: 'Patrol', title: L.name, text: `${L.boss} is beaten, but the King sent more guards. Beat as many as you like. Each one asks 3 questions, from everything you have learned.`, go: 'Patrol!' });
   else if (first) await card({ kick: 'Layer ' + L.n, title: L.name, text: `The King's guards roam the ${L.short}, and ${L.boss}'s drawbridge is down. Ride to the fort whenever you like, and fight guards on the way for practice. Tops' arrow shows the way. The oasis is your rest stop and the way home.`, go: 'Ride!' });
   sound('start'); S.shot = null; mode = 'ride'; setControls(true); hud.classList.remove('hidden'); if (!AUTO) hint.classList.remove('hidden');
