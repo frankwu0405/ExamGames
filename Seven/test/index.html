@@ -2353,7 +2353,7 @@ function transmission(hold, q) {
    7 · SIGNAL LAB — unseen reading passages
    ========================================================= */
 const rdKey = (p, k) => `rd:${p}:${k}`;
-function openSignal() {
+function openSignalMidterm() {
   const scr = openScreen({ id: 'signal', title: 'Signal Lab', icon: '🛰️', bgClass: 'bg-signal', dark: true });
   const menu = () => missionMenu(scr, 'New signals! Each one is a story to read.', PASSAGES.map((p, k) => ({
     name: p.title, desc: `${p.from} · ${p.qs.length} questions`, em: ['🌋', '🐦', '🏀'][k] || '📡', meter: mastery(p.qs.map((q, j) => rdKey(p.id, j))), go: () => lab(p)
@@ -2424,7 +2424,7 @@ function orderTask(hold, items) {
    8 · MISSION LOG — descriptive essay skills
    ========================================================= */
 function logDone(k) { S.log.stages = S.log.stages || {}; S.log.stages[k] = 1; save(); }
-function openLog() {
+function openLogMidterm() {
   const scr = openScreen({ id: 'log', title: 'Mission Log', icon: '📓', bgClass: 'bg-log' });
   const st = () => S.log.stages || {};
   const menu = () => missionMenu(scr, 'Learn to write a great essay, step by step!', [
@@ -2553,11 +2553,11 @@ function openLaunch() {
     h('button', { class: 'btn orange', onclick: () => start() }, 'Start the countdown')));
   bolt(built < 4 ? 'Tip: build more parts first. But you can try any time!' : 'Take your time on each question!');
   function makeQs() {
-    /* finals only: Lessons 8–15 words, grammar Units 6–10, Journeys 8–15, a reading, forces and energy, writing */
+    /* finals only, from the review sheet: Lessons 8–15 words, grammar Units 6–10, Journeys 8–15, forces and energy, sentence writing */
     const W = sampleN(WORDS, 2), V = [...['spellMC', 'spellType', 'ending', 'meaning', 'sentence'].map(k => QB[k]()), wordQ('w:fit:' + W[0].w), wordQ('w:df:' + W[1].w)];
     const G = shuffle(['u6', 'u7', 'u8', 'u9', 'u10', pickOne(['u6', 'u8', 'u10'])]).map(u => grammarQ(pickOne(grammarKeys(u))));
-    const J = bankKeys('rd', it => it.tp !== 'rmix', 2).map(bankQ), SC = bankKeys('sc', it => it.k === 'choice' || it.k === 'tf', 2).map(bankQ);
-    return [...V, ...G, ...J, QB.readMC(), ...SC, QB.hook(), QB.writing()].filter(Boolean);
+    const J = bankKeys('rd', it => it.tp !== 'rmix', 2).map(k => { const q = bankQ(k); return q && { ...q, sec: 'Journeys' }; }), SC = bankKeys('sc', it => it.k === 'choice' || it.k === 'tf', 2).map(bankQ);
+    return [...V, ...G, ...J, QB.fJour(), ...SC, QB.fSent(), QB.fLets()].filter(Boolean);
   }
   window.__LQ = makeQs;
   async function start() {
@@ -2610,9 +2610,9 @@ const STATIONS = [
   { id: 'docking', name: 'Docking Bay', sub: 'Whose? ’s, my / mine', part: 'fins', color: 0x22C3B5, open: openDocking, progress: () => mastery([...gramAll('u7'), ...gramAll('u8')]) },
   { id: 'robot', name: 'Robot Repair', sub: 'Imperatives, pronouns, -ing', part: 'engine', color: 0xF0476A, open: openRobot, progress: () => mastery([...gramAll('u9'), ...gramAll('u10')]) },
   { id: 'comms', name: 'Comms Tower', sub: 'Journeys stories 8–15', part: 'antenna', color: 0x3DDC97, open: openComms, progress: () => mastery(allBank('rd', it => it.tp !== 'rmix')) },
-  { id: 'signal', name: 'Signal Lab', sub: 'Reading', part: 'heat shield', color: 0x9FD8FF, open: openSignal, progress: () => mastery(PASSAGES.flatMap(p => p.qs.map((q, k) => rdKey(p.id, k)))) },
+  { id: 'signal', name: 'Signal Lab', sub: 'Vocab quizzes 8–15', part: 'heat shield', color: 0x9FD8FF, open: openSignal, progress: () => mastery(allBank('vq', () => true)) },
   { id: 'science', name: 'Life Support Lab', sub: 'Science: forces & energy', part: 'oxygen pods', color: 0x7CFFCB, open: openScience, progress: () => mastery(allBank('sc', () => true)) },
-  { id: 'log', name: 'Mission Log', sub: 'Essay writing', part: 'mission flag', color: 0xFFB0C8, open: openLog, progress: () => Object.keys(S.log.stages || {}).length / 6 },
+  { id: 'log', name: 'Mission Log', sub: 'Sentence writing', part: 'mission flag', color: 0xFFB0C8, open: openLog, progress: () => mastery([...SHEET_SENT.map(w => 'sent:' + w), ...allBank('gm', it => ['lets', 'ing-spell', 'poss-case'].includes(it.tp))]) },
 ];
 
 /* =========================================================
@@ -2685,6 +2685,17 @@ const QB = {
   factOp() { const x = pickOne(FO_POOL());
     return { sec: 'Reading', kind: 'Fact or opinion?', q: `${esc(x.s)}<br>Is this a fact or an opinion?`, o: ['Fact', 'Opinion'], a: x.a === 'fact' ? 'Fact' : 'Opinion', key: 'fo:' + x.s.slice(1, 20), label: 'fact / opinion', why: x.why }; },
   // ---------- Writing ----------
+  // ---------- finals (the review sheet) ----------
+  photo() { const w = choose(Object.keys(PHOTOS), 1, x => 'ph:' + x)[0], P = PHOTOS[w];
+    return { sec: 'Vocabulary', kind: 'Photo word', img: photoSrc(w), t: 'type', q: esc(P.q).replace('___', '<span class="gap">&nbsp;</span>'), a: P.a, alts: [P.a, ...(P.alts || [])], key: 'ph:' + w, label: P.q + ' → ' + P.a }; },
+  vquiz() { const q = bankQ(pickOne(bankKeys('vq', () => true, 3))); return q && { ...q, sec: 'Vocabulary' }; },
+  fGram() { return bankQ(pickOne(grammarKeys(pickOne(['u6', 'u7', 'u8', 'u9', 'u10'])))); },
+  fJour() { const q = bankQ(pickOne(bankKeys('rd', it => it.tp !== 'rmix', 3))); return q && { ...q, sec: 'Journeys' }; },
+  fSci() { const q = bankQ(pickOne(bankKeys('sc', () => true, 3))); return q && { ...q, sec: 'Science' }; },
+  fLets() { const q = bankQ(pickOne(gramTp(['lets'], 3))); return q && { ...q, sec: 'Writing' }; },
+  fIng() { const q = bankQ(pickOne(gramTp(['ing-spell'], 3))); return q && { ...q, sec: 'Writing' }; },
+  fPoss() { const q = bankQ(pickOne(gramTp(['poss-case'], 3))); return q && { ...q, sec: 'Writing' }; },
+  fSent() { const w = pickOne(SHEET_SENT.filter(x => VOCAB.some(v => v.w === x))), v = VOCAB.find(x => x.w === w); const q = QB.sentence(v); return q && { ...q, sec: 'Writing' }; },
   hook() { const hk = pickOne(HOOKS);
     return { sec: 'Writing', kind: 'Writing · Hooks', q: `Topic: <b>"${esc(hk.topic)}"</b><br>Which sentence is the best hook?`, o: shuffle([...hk.o]), a: hk.o[hk.a], key: 'hk:' + hk.topic, label: 'hooks' }; },
   writing() { const r = Math.random();
@@ -2726,12 +2737,15 @@ function qForKey(key, gen) {
   } catch (e) { FORCE = null; return null; }
 }
 
+/* the review sheet's twelve words for "write a meaningful sentence" */
+const SHEET_SENT = ['feast', 'information', 'slimy', 'possession', 'borrow', 'ban', 'stubborn', 'mournful', 'rotate', 'tower', 'huddle', 'scarce'];
+/* Today's Mission: finals only, from the review sheet (Lessons 8–15 words, grammar Units 6–10, Journeys 8–15, forces and energy, sentence writing) */
 const SECTION_KINDS = {
-  Vocabulary: ['spellMC', 'spellType', 'ending', 'meaning', 'picture', 'useIt', 'sentence'],
-  Grammar: ['plural', 'proper', 'article', 'pronoun', 'be', 'haveGot', 'shortAns', 'container', 'there', 'countSort', 'fixMC', 'fixType'],
-  Journeys: ['jMC', 'jType', 'whichStory'],
-  Reading: ['readMC', 'factOp'],
-  Writing: ['hook', 'writing'],
+  Vocabulary: ['spellMC', 'spellType', 'ending', 'meaning', 'photo', 'useIt', 'vquiz'],
+  Grammar: ['fGram'],
+  Journeys: ['fJour'],
+  Science: ['fSci'],
+  Writing: ['fSent', 'fLets', 'fIng', 'fPoss'],
 };
 
 /* ---------- sentence checker (for "use it in a sentence") ---------- */
@@ -2829,10 +2843,11 @@ async function askQ(hold, q, { num, total } = {}) {
 /* ---------- readiness (shared by Today's Mission and the parent page) ---------- */
 function sectionKeys() {
   return {
-    Vocabulary: [...VOCAB.map(spKey), ...VOCAB.map(v => meanKey(v.w)), ...FORMS.map(formKey), ...Object.keys(PICS).map(picKey)],
-    Grammar: [...PLURALS.map(p => 'pl:' + p[0]), ...[...PROPER, ...COMMON].map(w => 'pn:' + w), ...[...COUNTABLE, ...UNCOUNTABLE].map(w => 'cu:' + w), ...CONTAINERS.map(c => 'ct:' + c.thing), ...THERE.map((t, i) => 'th:' + i), ...ARTICLES.map((a, i) => 'ar:' + i), ...PRONOUNS.map((p, i) => 'pr:' + i), ...BE.map((b, i) => 'be:' + i), ...HAVEGOT.map((g, i) => 'hg:' + i), ...SHORTANS.map((x, i) => 'sa:' + i), ...FIXIT.map((x, i) => 'fx:' + i)],
-    Journeys: allJQ().map(x => jqKey(x.Jr.L, x.k)),
-    Reading: PASSAGES.flatMap(p => p.qs.map((q, k) => rdKey(p.id, k))),
+    Vocabulary: [...VOCAB.map(spKey), ...VOCAB.map(v => meanKey(v.w)), ...FORMS.map(formKey), ...Object.keys(PHOTOS).map(w => 'ph:' + w), ...allBank('vq', () => true)],
+    Grammar: allBank('gm', () => true),
+    Journeys: allBank('rd', it => it.tp !== 'rmix'),
+    Science: allBank('sc', () => true),
+    Writing: [...SHEET_SENT.map(w => 'sent:' + w), ...allBank('gm', it => ['lets', 'ing-spell', 'poss-case'].includes(it.tp))],
   };
 }
 function readiness() {
@@ -2843,9 +2858,6 @@ function readiness() {
     const cov = its.length / keys.length, acc = r + w ? r / (r + w) : 0;
     out[s] = { cov, acc, pct: cov * .45 + acc * Math.min(1, cov * 4) * .55, seen: its.length, total: keys.length };
   }
-  const stages = Object.keys(S.log.stages || {}).length, sents = S.sentences || [], good = sents.filter(x => x.ok).length, essay = (S.log.stages || {}).write ? 1 : 0;
-  const wcov = Math.min(1, (stages + Math.min(good, 5) + essay * 3) / 14), wacc = sents.length ? good / sents.length : (stages ? .8 : 0);
-  out.Writing = { cov: wcov, acc: wacc, pct: wcov * .45 + wacc * Math.min(1, wcov * 4) * .55, seen: stages + good, total: 14, extra: `${stages}/6 essay skills · ${good} good sentences · essay ${essay ? 'done' : 'not yet'}` };
   return out;
 }
 
@@ -3351,12 +3363,12 @@ function openScienceMidterm() {
 /* =========================================================
    TODAY'S MISSION — a guided ~15-minute session through the weakest areas
    ========================================================= */
-const SEC_ORDER = ['Vocabulary', 'Grammar', 'Journeys', 'Reading', 'Writing'];
+const SEC_ORDER = ['Vocabulary', 'Grammar', 'Journeys', 'Science', 'Writing'];
 const SEC_ICON = { Vocabulary: '🔤', Grammar: '🧩', Journeys: '🪐', Reading: '🛰️', Writing: '✍️', Science: '🧪' };
 const todayKey = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
 function missionPlan() {
   const R = readiness();
-  const counts = { Vocabulary: 4, Grammar: 4, Journeys: 2, Reading: 1, Writing: 1 };
+  const counts = { Vocabulary: 4, Grammar: 4, Journeys: 2, Science: 2, Writing: 2 };
   const weak = SEC_ORDER.map(s => ({ s, w: 1 - R[s].pct })).sort((a, b) => b.w - a.w);
   [weak[0].s, weak[0].s, weak[1].s, weak[1].s].forEach(s => counts[s]++);
   const legs = weak.map(({ s }) => ({ sec: s, n: counts[s], pct: R[s].pct }));
@@ -3364,10 +3376,8 @@ function missionPlan() {
 }
 function pickKinds(sec, n) {
   const K = SECTION_KINDS[sec]; const out = [];
-  if (sec === 'Vocabulary') { out.push('spellType'); if (n >= 4) out.push('sentence'); }
-  if (sec === 'Grammar' && n >= 4) out.push('fixType');
-  if (sec === 'Journeys') out.push(allJQ().some(x => boxOf(jqKey(x.Jr.L, x.k)) >= 2) ? 'jType' : 'jMC');
-  if (sec === 'Writing' && n >= 2) out.push('hook');
+  if (sec === 'Vocabulary') { out.push('spellType'); if (n >= 4) out.push('vquiz'); }
+  if (sec === 'Writing') out.push('fSent');
   const rest = shuffle(K.filter(k => !out.includes(k)));
   while (out.length < n) out.push(rest.length ? rest.shift() : pickOne(K));
   return shuffle(out.slice(0, n));
@@ -3439,7 +3449,7 @@ function openReadiness() {
   const sents = (S.sentences || []).slice(-8).reverse();
   const essay = S.log.essay && S.log.essay.text ? S.log.essay : null;
   const weakest = SEC_ORDER.slice().sort((a, b) => R[a].pct - R[b].pct)[0];
-  const advice = { Vocabulary: 'Do Launch Control (Mixed codes + Watch the ending) and Sentence Forge.', Grammar: 'Do Robot Repair → Broken Robots and Cargo Bay → Plural Packer.', Journeys: 'Do Comms Tower planets until each one switches to "write it yourself".', Reading: 'Do one Signal Lab passage he hasn\'t done yet, and read the booklet passage on page 14.', Writing: 'Do Mission Log steps 1–5, then write the essay on paper with the booklet checklist.' }[weakest];
+  const advice = { Vocabulary: 'Do Launch Control, Star Map and the Signal Lab word quizzes.', Grammar: 'Do Cargo Bay, Docking Bay and Robot Repair, then a Units mix.', Journeys: 'Do Comms Tower until each story switches to "write it yourself".', Science: 'Do the Life Support Lab, then its Finals mix.', Writing: 'Do Mission Log: meaningful sentences, Let’s sentences, -ing and ’s / s’.' }[weakest];
   const lines = [];
   const card = h('div', { class: 'plate pop', style: { width: 'min(900px,96vw)', display: 'flex', flexDirection: 'column', gap: '16px' } },
     h('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', flexWrap: 'wrap', gap: '8px' } },
@@ -3450,17 +3460,13 @@ function openReadiness() {
         h('span', { class: 'rd-bar' }, h('i', { class: c, style: { width: Math.max(2, Math.round(x.cov * 100)) + '%' } })),
         h('b', { class: 'rd-pct' }, x.seen ? Math.round(x.acc * 100) + '%' : '–'), h('span', { class: 'rd-lvl ' + c }, t),
         h('span', { class: 'rd-sub' }, (x.extra ? x.extra + ' · ' : `practised ${x.seen} of ${x.total} items (${Math.round(x.cov * 100)}%) · `) + (x.seen ? `${Math.round(x.acc * 100)}% of his answers correct` : 'not started'))); })),
-    (() => { const K = sciKeys(), its = K.map(k => S.items[k]).filter(Boolean), r = its.reduce((t, x) => t + x.r, 0), w = its.reduce((t, x) => t + x.w, 0), x = { cov: its.length / K.length, acc: r + w ? r / (r + w) : 0, seen: its.length }, [t, c] = lvl(x);
-      lines.push(`Science (Life Support Lab): practised ${Math.round(x.cov * 100)}%, ${Math.round(x.acc * 100)}% correct (${t})`);
-      return h('div', { class: 'rd-rows' }, h('div', { class: 'rd-row' }, h('span', { class: 'secchip s-science' }, '🧪 Science'), h('span', { class: 'rd-bar' }, h('i', { class: c, style: { width: Math.max(2, Math.round(x.cov * 100)) + '%' } })),
-        h('b', { class: 'rd-pct' }, x.seen ? Math.round(x.acc * 100) + '%' : '–'), h('span', { class: 'rd-lvl ' + c }, t), h('span', { class: 'rd-sub' }, `Air, water, matter (Life Support Lab) · practised ${x.seen} of ${K.length} items` + (x.seen ? ` · ${Math.round(x.acc * 100)}% correct` : ' · not started')))); })(),
+
     h('div', { class: 'why', style: { textAlign: 'left', maxWidth: 'none' } }, h('b', {}, `Next step (weakest: ${weakest}): `), advice),
     h('div', { class: 'rd-grid' },
       h('div', {}, h('h3', { class: 'rd-h' }, 'Biggest trouble spots'),
         weak.length ? h('ol', { class: 'rd-list' }, weak.map(([k, v]) => { lines.push(`- ${v.label || k} (missed ${v.w}×)`); return h('li', {}, v.label || k, h('span', { class: 'rd-x' }, ` missed ${v.w}×`)); })) : h('p', {}, 'Nothing yet. Play a mission first!')),
       h('div', {}, h('h3', { class: 'rd-h' }, 'Sentences he wrote'),
-        sents.length ? h('ul', { class: 'rd-list' }, sents.map(x => h('li', {}, h('b', {}, x.w + ': '), x.text, h('span', { class: x.ok ? 'rd-ok' : 'rd-x' }, x.ok ? ' ✓' : ' needs fixing')))) : h('p', {}, 'None yet. Try Launch Control → Sentence Forge.'))),
-    essay ? h('div', {}, h('h3', { class: 'rd-h' }, `Mission Log essay · ${essay.topic} · ${(essay.text.match(/\b\w+\b/g) || []).length} words`), h('div', { class: 'minipassage', style: { maxHeight: '160px', whiteSpace: 'pre-wrap' } }, essay.text)) : null,
+        sents.length ? h('ul', { class: 'rd-list' }, sents.map(x => h('li', {}, h('b', {}, x.w + ': '), x.text, h('span', { class: x.ok ? 'rd-ok' : 'rd-x' }, x.ok ? ' ✓' : ' needs fixing')))) : h('p', {}, 'None yet. Try Mission Log → Meaningful sentences.'))),
     h('div', { style: { fontWeight: 700 } }, `Launch Day best: ${S.best.launch || 0} / 20 · Launches: ${S.launched || 0} · Missions done: ${Object.keys(S.daily || {}).length} day(s) · Crew radio checks: ${S.story.quests || 0}`),
     ...grownupExtras(),
     h('div', { style: { display: 'flex', gap: '12px', flexWrap: 'wrap' } },
@@ -3762,13 +3768,11 @@ const HELP = [
   ['control', /Forge/, 'Sentence Forge', ['Read what the word means.', 'Write your OWN sentence with the word.', 'Capital at the start. Full stop at the end. 6+ words.']],
   ['control', /ending/, 'Watch the ending', ['Read the sentence.', 'Type the word with the right ending: -ed, -ly, -s, -ies…']],
   ['starmap', /Lesson|galaxy/, 'Connect the stars', ['Tap a word star.', 'Then tap the star with its meaning.', 'Link them all!']],
-  ['signal', /./, 'Signal Lab', ['Read the whole story first.', 'Then answer the questions.', 'Answers come in story order.']],
-  ['log', /Build/, 'Build the log', ['Tap a piece of the essay.', 'Tap where it goes on the rocket.']],
-  ['log', /Hook/, 'Hook hunter', ['Read the topic.', 'Pick the sentence that grabs the reader.']],
-  ['log', /Transition/, 'Transition thrusters', ['Fill each blank with First, Next, Finally or In conclusion.']],
-  ['log', /Sense/, 'Sense scanner', ['Read the detail.', 'Which sense is it: see, hear, smell, taste or feel?']],
-  ['log', /Power/, 'Power words', ['Read the underlined words.', 'Pick the vocab word that can replace them.']],
-  ['log', /Write/, 'Write your log', ['Pick a topic.', 'Plan: hook, 3 details, conclusion.', 'Write it. Then check the list.']],
+  ['signal', /./, 'Signal Lab', ['Read the whole sentence.', 'The meaning is in brackets.', 'Choose or type the word that fits.']],
+  ['log', /Meaningful/, 'Meaningful sentences', ['Write your own sentence with the word.', 'Start with a capital letter and end with a full stop.', 'Make it show what the word means.']],
+  ['log', /Let/, 'Let’s sentences', ['Let’s + verb: Let’s go.', 'Let’s not + verb: Let’s not run.']],
+  ['log', /-ing/, 'Add -ing', ['Drop the e: make → making.', 'Double it: run → running.', 'ie → y: lie → lying.']],
+  ['log', /owns/, 'Who owns it?', ['One owner: ’s.', 'More than one ending in s: s’.']],
   ['launch', /./, 'Launch Day', ['20 questions, like the real test.', 'Right answers zap meteors.', 'Get 14 right to blast off!']],
   ['mission', /./, "Today's Mission", ['The hardest parts come first.', 'Do them all in one go.']],
   ['glitch', /./, 'Glitch Box', ['These are questions you missed.', 'Get one right to zap it!']],
@@ -7659,6 +7663,28 @@ function openComms() {
       { name: 'Lessons 12 and 13', desc: `${name(12)} · ${name(13)}`, em: '🧊', all: () => allBank('rd', pair('r12', 'r13')), keys: () => bankKeys('rd', pair('r12', 'r13'), 6) },
       { name: 'Lessons 14 and 15', desc: `${name(14)} · ${name(15)}`, em: '🐸', all: () => allBank('rd', pair('r14', 'r15')), keys: () => bankKeys('rd', pair('r14', 'r15'), 6) },
       { name: 'All 8 stories', desc: 'A mix from every story', em: '📖', color: '#FFE58A', keys: () => bankKeys('rd', () => true, 10) }] });
+}
+/* Signal Lab: the review sheet's vocab quizzes, one word from its meaning in brackets */
+function openSignal() {
+  const L2 = (a, b) => it => it.L === a || it.L === b, name = L => LESSON_NAMES[L];
+  finalsStation({ id: 'signal', title: 'Signal Lab', icon: '🛰️', bg: 'bg-signal', dark: true, intro: 'Signals from the vocab quizzes! The meaning is in brackets. Find the word.', tip: 'Read the whole sentence. The word in brackets tells you what it means.',
+    cards: [
+      { name: 'Lessons 8 and 9', desc: `${name(8)} · ${name(9)}`, em: '📡', all: () => allBank('vq', L2(8, 9)), keys: () => bankKeys('vq', L2(8, 9), 8) },
+      { name: 'Lessons 10 and 11', desc: `${name(10)} · ${name(11)}`, em: '🛰️', all: () => allBank('vq', L2(10, 11)), keys: () => bankKeys('vq', L2(10, 11), 8) },
+      { name: 'Lessons 12 and 13', desc: `${name(12)} · ${name(13)}`, em: '📶', all: () => allBank('vq', L2(12, 13)), keys: () => bankKeys('vq', L2(12, 13), 8) },
+      { name: 'Lessons 14 and 15', desc: `${name(14)} · ${name(15)}`, em: '🔭', all: () => allBank('vq', L2(14, 15)), keys: () => bankKeys('vq', L2(14, 15), 8) },
+      { name: 'All the quizzes', desc: 'A mix from every lesson', em: '🌌', color: '#FFE58A', keys: () => bankKeys('vq', () => true, 10) }] });
+}
+/* Mission Log: the review sheet's writing: meaningful sentences, Let's sentences, -ing and ’s / s’ */
+function openLog() {
+  const sentKeys = n => choose(SHEET_SENT.filter(w => VOCAB.some(v => v.w === w)), n, w => 'sent:' + w).map(w => 'sent:' + w);
+  const sentQ = k => { const v = VOCAB.find(x => x.w === String(k).split(':')[1]); return v ? QB.sentence(v) : null; };
+  finalsStation({ id: 'log', title: 'Mission Log', icon: '📓', bg: 'bg-log', intro: 'Write the mission log! Make real sentences, like the review sheet asks.', tip: 'A good sentence: a capital letter, the word used right, and a full stop.',
+    cards: [
+      { name: 'Meaningful sentences', desc: 'Your own sentence with a review word', em: '✍️', all: () => SHEET_SENT.map(w => 'sent:' + w), keys: () => sentKeys(4), q: sentQ },
+      { name: 'Let’s sentences', desc: 'Let’s go… · Let’s not run…', em: '🙌', all: () => allBank('gm', it => it.tp === 'lets'), keys: () => gramTp(['lets'], 5) },
+      { name: 'Add -ing', desc: 'swim → swimming, make → making', em: '🔧', all: () => allBank('gm', it => it.tp === 'ing-spell'), keys: () => gramTp(['ing-spell'], 6) },
+      { name: 'Who owns it?', desc: 'Tom’s bike · the boys’ house', em: '🔑', all: () => allBank('gm', it => it.tp === 'poss-case'), keys: () => gramTp(['poss-case'], 6) }] });
 }
 function openScience() {
   const sub = list => it => list.includes(it.sub);
