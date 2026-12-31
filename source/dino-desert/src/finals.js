@@ -471,7 +471,7 @@ function hardMaths() { const [one, ones, many] = THINGS[ri(0, THINGS.length - 1)
   if (r === 3) { const n = ri(6, 9), a = ri(6, 9) * 10 + ri(6, 9); return { ...nm(`${a} × ${n} = ?`, a * n), why: mulWhy(a, n) }; }
   if (r === 4) { const [x, d, q, rr] = divPair(true); return { ...nm(`${x} ${many} are shared equally by ${d} friends. How many does each friend get, and how many are left over? (Use R.)`, qr(q, rr)), rem: true, why: divWhy(x, d) }; }
   if (r === 5) { const n = ri(3, 6), each = ri(12, 24), total = n * each; return { ...nm(`Bar model: a ribbon ${total} cm long is cut into ${n} equal pieces. How long is each piece, in cm?`, each), why: `${total} ÷ ${n} = ${each}, because ${each} × ${n} = ${total}.` }; }
-  const a = ri(3, 9), b = ri(3, 9), c = ri(2, 5); return { ...nm(`${who} buys ${c} packs of ${a} stickers and ${c} packs of ${b} stickers. How many stickers is that?`, c * (a + b)), why: `${c} × ${a} = ${c * a} and ${c} × ${b} = ${c * b}; ${c * a} + ${c * b} = ${c * (a + b)}.` }; }
+  const a = ri(3, 8), b = a + ri(1, 9 - a), c = ri(2, 5); return { ...nm(`${who} buys ${c} packs of ${a} stickers and ${c} packs of ${b} stickers. How many stickers is that?`, c * (a + b)), why: `${c} × ${a} = ${c * a} and ${c} × ${b} = ${c * b}; ${c * a} + ${c * b} = ${c * (a + b)}.` }; }
 const N = (tp, name, gen) => ({ s: 'Maths', tp, name, gen: l => l === 'hard' && Math.random() < .65 ? hardMaths() : gen(l) });
 const MATHS = [
   N('N1', 'mul', l => mulQ(l, false)), N('N1', 'mul2', l => mulQ(l, false)), N('N1', 'mulsteps', l => { const [a, n] = mulPair(false, true); return mulSteps(a, n); }),
