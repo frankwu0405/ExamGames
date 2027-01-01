@@ -41,7 +41,16 @@ export function makeBaby(kind) { const b = kind === 'para' ? makeDino('para', { 
 export function addWings(d, color = 0x5a6a8a, span = 1) { const b = d.blob.Shoulders || d.blob.Body; if (!b) return; const L = d.len * .55 * span, m = new THREE.MeshStandardMaterial({ color, side: THREE.DoubleSide, roughness: .8, flatShading: true });
   d.wings = [-1, 1].map(sd => { const sh = new THREE.Shape(); sh.moveTo(0, 0); sh.lineTo(L, L * .25); sh.lineTo(L * .82, -L * .1); sh.lineTo(L * .55, -L * .28); sh.lineTo(L * .25, -L * .3); sh.lineTo(0, -L * .35); sh.closePath();
     const w = new THREE.Mesh(new THREE.ShapeGeometry(sh), m); w.rotation.x = -Math.PI / 2; const piv = new THREE.Group(); piv.add(w); piv.scale.x = sd; piv.position.set(sd * b.s.x * .35, b.mx.y - b.s.y * .2, b.c.z); d.attach(piv, 'shoulders'); return piv; }); }
-export function flap(T, live) { live.forEach(d => { if (!d.wings || !d.root.visible) return; const k = d.fly ? 1 : .35; d.wings.forEach((w, i) => { w.rotation.z = (i ? 1 : -1) * (.15 + Math.sin(T * (d.len > 8 ? 5 : 9) + (d.seed || 0)) * .55 * k); }); }); }
+export function flap(T, live) { live.forEach(d => { if (!d.root.visible) return; if (!d.wings) return; const k = d.fly ? 1 : .35; d.wings.forEach((w, i) => { w.rotation.z = (i ? 1 : -1) * (.15 + Math.sin(T * (d.len > 8 ? 5 : 9) + (d.seed || 0)) * .55 * k); }); }); }
+// the pterosaur's own moves: wing beat (outer wing lags the inner one), body bobs against the beat, lunges on an attack, drops when it faints
+function flyPtero(d, T) { const p = d.ptero, k = p.k, run = n => d.acts[n] && d.acts[n].isRunning() && d.acts[n].getEffectiveWeight() > .3;
+  const dead = run('death') || d.mood === 'dead' || d.frozen; p.fall += ((dead ? 1 : 0) - p.fall) * .06;
+  const w = T * (d.len > 8 ? 3.6 : 5.5) + (d.seed || 0), s = Math.sin(w), f = p.fall, beat = 1 - f;
+  p.wings.forEach(g => { g.inner.rotation.z = (.12 + .5 * s) * beat - .2 * f; g.outer.rotation.z = (.22 * Math.sin(w - .9) - .04) * beat; g.inner.rotation.y = .12 * Math.cos(w) * beat + 1.2 * f; g.outer.rotation.y = -2.5 * f; });
+  let lunge = 0; const at = d.acts.attack; if (at && at.isRunning()) { const q = at.time / at.getClip().duration; lunge = Math.sin(Math.min(1, q * 1.4) * Math.PI); }
+  p.H.position.y = -.1 * k * s * beat; p.H.position.z = lunge * .9 * k;
+  p.head.rotation.x = .05 * Math.sin(w * .5) + lunge * .35; p.H.rotation.x = lunge * .18 - .04 * s * beat;
+  p.G.position.y = p.y0 - (p.lift + .8 * k) * f; p.G.rotation.z = .55 * f; p.G.rotation.x = .25 * f; }
 // ---------- the King's army
 export function makeIronhide(len = 7) { const f = makeDino('trike', { len, colors: { Purple: 0x6a6a72, Brown: 0xd8d0c0, LightBrown: 0x1a1a1a }, eyes: { ...TRIKE_EYES, ...EYE.raider, f: .28, u: .6, r: .14 } }); f.slit = true; helmet(f, 0x3a3a40); f.plates = addArmour(f, [.62, .5, .38]);
   setMood(f, 'calm'); f.name = 'Ironhide brute'; f.title = 'Armoured guard'; f.type = 'armour'; return f; }
@@ -54,37 +63,53 @@ export function makeArmourRaptor(i) { const r = makeRaptor(i); helmet(r, 0x3a3a4
 // a real pterosaur (Frank, 31 Dec: the flyers looked like raptors with wings flapping in their mouths): the raptor's skeleton still walks
 // and bites underneath, but its skin is hidden and it wears a pterosaur body: a small furry body, a long thin neck, a long beak with a
 // crest swept back, big skin wings from the arms (they flap), thin legs and a stub of a tail.
+// A pterosaur (Frank, 31 Dec and 1 Jan: the winged ones looked like raptors with wings in their mouths, then still looked broken).
+// It rides on a hidden raptor so fights, fainting and the poof all still work, but none of its parts hang on the raptor's bones:
+// it is its own little rig on the dino's root, flying a body-length off the ground, and army.flap moves it (wing beat, bob, lunge, fall).
 export function makePtero({ len = 4.4, body = 0x4a6a8a, wing = 0x6a5a8a, crest = 0xd8542a, belly = 0xd8e0e8, span = 1.35, crown = false } = {}) {
   const d = makeDino('raptor', { len, colors: { Brown: body, LightBrown: belly, Black: 0x1a1a2a } }); d.meshes.forEach(m => { m.visible = false; m.castShadow = false; });
-  const k = len / 4.4, M = c => new THREE.MeshStandardMaterial({ color: c, roughness: .8, flatShading: true }), Mw = new THREE.MeshStandardMaterial({ color: wing, roughness: .85, flatShading: true, side: THREE.DoubleSide });
+  (d.eyes || []).forEach(e => { if (e.g) e.g.visible = false; });
+  const k = len / 4.4, M = c => new THREE.MeshStandardMaterial({ color: c, roughness: .8, flatShading: true }), bm = M(body), dk = M(0x1a1a22), bone = M(0x2a2a36);
+  const skin = new THREE.MeshStandardMaterial({ color: wing, roughness: .85, flatShading: true, side: THREE.DoubleSide });
   const P = (x, y, z) => V(x * k, y * k, z * k);
-  const part = (geo, m, at, bone, rot) => { const o = new THREE.Mesh(geo, m); o.position.copy(at); if (rot) o.rotation.set(...rot); o.castShadow = true; d.attach(o, bone); return o; };
-  const rod = (a, b, r, m, bone) => { const dir = b.clone().sub(a), l = dir.length(), o = new THREE.Mesh(new THREE.CylinderGeometry(r * .8, r, l, 6), m); o.position.copy(a).add(b).multiplyScalar(.5);
-    o.quaternion.setFromUnitVectors(V(0, 1, 0), dir.normalize()); o.castShadow = true; d.attach(o, bone); return o; };
-  inRest(d, () => {
-    const bm = M(body), cm = M(crest), dk = M(0x1a1a22);
-    const tor = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 8), bm); tor.scale.set(.3 * k, .3 * k, .55 * k); tor.position.copy(P(0, 1.2, .85)); tor.castShadow = true; d.attach(tor, 'torso');
-    const bel = new THREE.Mesh(new THREE.SphereGeometry(1, 8, 6), M(belly)); bel.scale.set(.22 * k, .2 * k, .42 * k); bel.position.copy(P(0, 1.06, .9)); d.attach(bel, 'torso');
-    rod(P(0, 1.3, 1.25), P(0, 1.62, 1.8), .09 * k, bm, 'neck');
-    // the head: skull, a long pointed beak, a lower jaw, a crest swept back, eyes
-    part(new THREE.SphereGeometry(.17 * k, 8, 6), bm, P(0, 1.65, 1.88), 'head');
-    part(new THREE.ConeGeometry(.12 * k, 1.05 * k, 6), M(0xe8d8a8), P(0, 1.63, 2.5), 'head', [Math.PI / 2, 0, 0]);
-    part(new THREE.ConeGeometry(.07 * k, .85 * k, 5), M(0xd8c898), P(0, 1.53, 2.38), 'head', [Math.PI / 2 + .12, 0, 0]);
-    const cs = new THREE.Shape(); cs.moveTo(0, 0); cs.lineTo(-.75, .55); cs.lineTo(-.55, .1); cs.lineTo(-.2, -.05); cs.closePath();
-    const cr = new THREE.Mesh(new THREE.ShapeGeometry(cs), new THREE.MeshStandardMaterial({ color: crest, roughness: .7, side: THREE.DoubleSide, flatShading: true })); cr.scale.setScalar(k * (crown ? 1.3 : 1)); cr.rotation.y = -Math.PI / 2; cr.position.copy(P(0, 1.74, 1.95)); cr.castShadow = true; d.attach(cr, 'head');
-    if (crown) for (let j = -1; j <= 1; j++) part(new THREE.ConeGeometry(.05 * k, .3 * k, 5), new THREE.MeshStandardMaterial({ color: 0xe2b23c, metalness: .6, roughness: .35 }), P(j * .09, 1.86, 1.86), 'head');
-    [-1, 1].forEach(sd => { part(new THREE.SphereGeometry(.055 * k, 8, 6), M(0xffd21e), P(sd * .14, 1.7, 2.0), 'head'); part(new THREE.SphereGeometry(.03 * k, 6, 5), dk, P(sd * .185, 1.7, 2.03), 'head'); });
-    // thin legs and feet, a stub tail
-    [['L', 1], ['R', -1]].forEach(([s, sd]) => { rod(P(sd * .18, 1.08, .55), P(sd * .3, .55, .35), .05 * k, bm, 'BackUpLeg' + s); rod(P(sd * .3, .55, .35), P(sd * .33, .1, .3), .04 * k, bm, 'BackLowLeg' + s);
-      part(new THREE.BoxGeometry(.14 * k, .05 * k, .3 * k), dk, P(sd * .33, .05, .4), 'BackFoot' + s); });
-    rod(P(0, 1.15, .35), P(0, 1.1, -.35), .05 * k, bm, 'Tail1');
-    // the wings: skin from the arm out to a long finger, back to the hip; they flap (army.flap)
-    const L = len * .55 * span; d.wings = [-1, 1].map(sd => { const sh = new THREE.Shape(); sh.moveTo(0, .12 * L); sh.lineTo(L * .45, .2 * L); sh.lineTo(L, .02 * L); sh.lineTo(L * .62, -.2 * L); sh.lineTo(L * .28, -.3 * L); sh.lineTo(0, -.36 * L); sh.closePath();
-      const w = new THREE.Mesh(new THREE.ShapeGeometry(sh), Mw); w.rotation.x = Math.PI / 2; // leading edge forward w.castShadow = true;
-      const edge = new THREE.Mesh(new THREE.CylinderGeometry(.035 * k, .06 * k, 1, 5), bm); const e0 = V(0, 0, .12 * L), e1 = V(L * .45, 0, .2 * L), e2 = V(L, 0, .02 * L);
-      const seg = (a, b) => { const o = edge.clone(); const dir = b.clone().sub(a); o.scale.y = dir.length(); o.position.copy(a).add(b).multiplyScalar(.5); o.quaternion.setFromUnitVectors(V(0, 1, 0), dir.normalize()); return o; };
-      const piv = new THREE.Group(); piv.add(w, seg(e0, e1), seg(e1, e2)); piv.scale.x = sd; piv.position.copy(P(sd * .2, 1.32, 1.15)); d.attach(piv, 'shoulders'); return piv; });
-  });
+  const mesh = (geo, m, at, par, rot) => { const o = new THREE.Mesh(geo, m); o.position.copy(at); if (rot) o.rotation.set(...rot); o.castShadow = true; par.add(o); return o; };
+  const rod = (a, b, r, m, par) => { const dir = b.clone().sub(a), o = new THREE.Mesh(new THREE.CylinderGeometry(r * .7, r, dir.length(), 6), m); o.position.copy(a).add(b).multiplyScalar(.5);
+    o.quaternion.setFromUnitVectors(V(0, 1, 0), dir.normalize()); o.castShadow = true; par.add(o); return o; };
+  const sheet = (pts, par) => { const g = new THREE.BufferGeometry(), a = []; for (let i = 1; i < pts.length - 1; i++) a.push(...pts[0].toArray(), ...pts[i].toArray(), ...pts[i + 1].toArray());
+    g.setAttribute('position', new THREE.Float32BufferAttribute(a, 3)); g.computeVertexNormals(); const o = new THREE.Mesh(g, skin); o.castShadow = true; par.add(o); return o; };
+  const lift = 1.15 * k; // how high it flies above where the raptor would stand
+  const G = new THREE.Group(); G.position.set(0, 1.05 * k + lift, .2 * k); d.root.add(G);
+  const H = new THREE.Group(); G.add(H);
+  // body: a short deep chest, pale belly, a stub tail
+  const tor = mesh(new THREE.SphereGeometry(1, 12, 9), bm, P(0, 0, 0), H); tor.scale.set(.24 * k, .22 * k, .5 * k);
+  const bel = mesh(new THREE.SphereGeometry(1, 10, 8), M(belly), P(0, -.06, .05), H); bel.scale.set(.19 * k, .17 * k, .4 * k);
+  mesh(new THREE.ConeGeometry(.06 * k, .35 * k, 5), bm, P(0, .02, -.6), H, [-Math.PI / 2, 0, 0]);
+  // neck and head: long pointed beak, lower jaw, a crest swept far back, eyes
+  const head = new THREE.Group(); head.position.copy(P(0, .32, .62)); H.add(head);
+  rod(P(0, .05, .35), P(0, .32, .62), .085 * k, bm, H);
+  mesh(new THREE.SphereGeometry(.15 * k, 10, 8), bm, P(0, 0, 0), head).scale.set(1, .95, 1.25);
+  mesh(new THREE.ConeGeometry(.1 * k, 1.0 * k, 6), M(0xe8d8a8), P(0, -.02, .62), head, [Math.PI / 2 + .06, 0, 0]);
+  mesh(new THREE.ConeGeometry(.06 * k, .8 * k, 5), M(0xd4c490), P(0, -.1, .5), head, [Math.PI / 2 + .16, 0, 0]);
+  const cs = new THREE.Shape(); cs.moveTo(.05, .12); cs.lineTo(-.95, .42); cs.lineTo(-.62, .16); cs.lineTo(-.1, -.02); cs.closePath();
+  const cr = new THREE.Mesh(new THREE.ShapeGeometry(cs), new THREE.MeshStandardMaterial({ color: crest, roughness: .7, side: THREE.DoubleSide, flatShading: true }));
+  cr.scale.setScalar(k * (crown ? 1.25 : 1)); cr.rotation.y = -Math.PI / 2; cr.castShadow = true; head.add(cr);
+  if (crown) for (let j = -1; j <= 1; j++) mesh(new THREE.ConeGeometry(.045 * k, .26 * k, 5), new THREE.MeshStandardMaterial({ color: 0xe2b23c, metalness: .6, roughness: .35 }), P(j * .08, .16, .02), head);
+  [-1, 1].forEach(sd => { mesh(new THREE.SphereGeometry(.05 * k, 8, 6), M(0xffd21e), P(sd * .12, .05, .1), head); mesh(new THREE.SphereGeometry(.027 * k, 6, 5), dk, P(sd * .16, .05, .13), head); });
+  // legs tucked back under the tail, the way they fly
+  [-1, 1].forEach(sd => { rod(P(sd * .1, -.1, -.3), P(sd * .14, -.2, -.62), .04 * k, bm, H); mesh(new THREE.BoxGeometry(.09 * k, .04 * k, .16 * k), dk, P(sd * .14, -.21, -.7), H); });
+  // wings: arm to wrist, then the long fourth finger; skin from the finger back to the hip. Two joints, so the beat bends like a real wing
+  const L = len * .55 * span, a = .42 * L, b = .58 * L, wings = [-1, 1].map(sd => {
+    const root = new THREE.Group(); root.position.copy(P(sd * .2, .08, .22)); root.scale.x = sd; H.add(root);
+    const inner = new THREE.Group(); root.add(inner); const wr = V(a, 0, .06 * a);
+    rod(V(0, 0, .02 * k), wr, .06 * k, bone, inner);
+    sheet([V(0, 0, .02 * k), wr, V(a * .9, 0, -.28 * a), V(0, 0, -.62 * k)], inner);
+    const outer = new THREE.Group(); outer.position.copy(wr); inner.add(outer);
+    rod(V(0, 0, 0), V(b, 0, -.1 * b), .045 * k, bone, outer);
+    sheet([V(0, 0, 0), V(b, 0, -.1 * b), V(b * .5, 0, -.3 * b), V(-.1 * a, 0, -.34 * a)], outer);
+    [0, 1, 2].forEach(c => mesh(new THREE.ConeGeometry(.025 * k, .12 * k, 4), dk, V(0, 0, .03 * k + c * .04 * k), outer, [Math.PI / 2, 0, 0]));
+    return { root, inner, outer }; });
+  d.ptero = { G, H, head, wings, lift, y0: G.position.y, k, fall: 0, t: Math.random() * 9 }; d.wings = null;
+  d.onUpdate = dt => { d.ptero.t += dt; flyPtero(d, d.ptero.t); }; // runs every frame the game updates it, fights and fainting included
   d.slit = true; d.fly = true; return d; }
 export function makeSkyclaw(i) { const r = makePtero({ len: 4.4, body: [0x4a6a8a, 0x5a5a7a, 0x3a5a6a][i % 3], wing: [0x6a5a8a, 0x7a5a6a, 0x5a6a8a][i % 3], crest: [0xd8542a, 0xe2a23c, 0xc03a4a][i % 3] });
   r.seed = i * 1.7; setMood(r, 'fierce'); r.type = 'sky'; return r; }

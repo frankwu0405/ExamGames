@@ -119,6 +119,7 @@ export function updateDino(d, dt) {
   rotW(d.B.neck, UPx, a.neckYaw || 0, rq); rotW(d.B.neck, SIDE, a.neckPitch || 0, rq);
   rotW(d.B.head, UPx, a.headYaw || 0, rq); rotW(d.B.head, SIDE, a.headPitch || 0, rq); rotW(d.B.head, FWD, a.headRoll || 0, rq);
   if (a.tailYaw || a.tailPitch) d.B.tail.forEach((t, i) => { rotW(t, UPx, (a.tailYaw || 0) * (.6 + i * .25) * Math.sin((d.wave || 0) - i * .55 + 1.57), rq); rotW(t, SIDE, (a.tailPitch || 0) * (.5 + i * .2), rq); });
+  if (d.onUpdate) d.onUpdate(dt);
   // eyes
   if (d.moodT > 0) { d.moodT -= dt; if (d.moodT <= 0 && d.moodBack) { d.mood = d.moodBack; d.moodBack = null; } }
   const M = MOODS[d.mood] || MOODS.calm; d.blinkT -= dt; if (d.blinkT < 0) { d.blink = .14; d.blinkT = 1.8 + Math.random() * 3.5; } if (d.blink > 0) d.blink -= dt;
