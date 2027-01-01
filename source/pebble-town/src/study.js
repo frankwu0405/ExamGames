@@ -9,6 +9,18 @@ import { GHOMES } from './gramdata.js';
 import { PLACES as NPLACES, LOUDSOFT, FLOAT, LIVING } from './natureisle.js';
 import { PLACES as UPLACES } from './numberisle.js';
 import { shuffle } from './mathgen.js';
+import { K_STORY, K_PHONICS } from './kahoot.js';
+// Jan 1 2027: her five Cornerstone class stories. What each page says comes only from the teachers' Kahoot questions and answers.
+const STORY_NOTES = {
+  'The Ugly Duckling': ['🦢', ['Mama Duck sits on her nest to keep her eggs warm. The last egg is big. Mama Duck takes her ducklings to the farm.', 'The geese think the big duckling is ugly. The others are mean to him, so he runs away.', 'He is really a swan! The children throw bread to him.']],
+  'Fun on a Hot Day': ['☀️', ['It is hot and sunny. Mom wants Rosa and Joe to stay indoors, because it is too hot outside.', 'Rosa does not want to stay home again. Rosa thinks of going to Uncle Jake’s house, and Joe calls him.', 'They swim in Uncle Jake’s pool to stay cool. Rosa hopes to swim there again tomorrow.']],
+  'A Special Time': ['👨‍👧', ['Mr. Grimes’s family likes to eat and have fun. They are happy together.', 'Len and his dad hike. They rest by a big tree, and Dad tells a story to make Len smile.', 'Sam’s dad takes him to a baseball game. Tam and her mom play on the swings.']],
+  'Who Woke Up?': ['🐓', ['Mike and Jim eat eggs and toast. The eggs come from Joe’s farm.', 'Jane gets milk from Bell. Bell eats hay. Jan rides Rose in the park.', 'Kate gets honey from the beehive. Joe collects eggs from the hens’ nests.']],
+  'Playing Games': ['⚽', ['In soccer you kick a round ball and run fast. Dad holds the ball for his child to kick.', 'County fairs happen in June. People go on rides and eat treats.', 'Sue plays golf with a club.']],
+};
+const MORE_TIPS = { echo: ['Bats and dolphins use sound to find things. This is called echolocation.', 'Ultrasound is too high for our ears to hear.'],
+  mill: ['Wood comes from trees. Wool comes from sheep. Leather comes from animal skin.', 'Erasers are made of rubber. Towels are made of cotton. A ping-pong ball is plastic.'],
+  well: ['We measure lots of water in litres (L).', 'How much more? Take away. Altogether? Add. Pour from B into A: A gets more, B gets less.'] };
 import { photoEl, hasPhoto, SCI_PHOTO } from './photos.js';
 
 const st = () => (S.study = S.study || { st: {} });
@@ -52,21 +64,26 @@ function books() {
   const gramPages = Object.entries(GRAM).map(([L, [title, icon, tips]]) => {
     const G = GHOMES.find(g => g.L === +L); if (!G) return null;
     const ex = G.items.slice(0, 2).map(([t, , a]) => /___/.test(t) ? t.replace('___', a.toUpperCase()) : a);
-    return { id: 'g' + L, title, icon, tips, extra: ['For example', ex], q: () => { const [t, o, a] = any(G.items); return [t, shuffle(o.slice()), a]; } };
+    return { id: 'g' + L, title, icon, tips: tips.slice(), extra: ['For example', ex], q: () => { const [t, o, a] = any(G.items); return [t, shuffle(o.slice()), a]; } };
   }).filter(Boolean);
-  const numPages = UPLACES.map(P => ({ id: 'n:' + P.id, title: P.blurb, icon: P.pic, tips: [P.hint], extra: ['Say it with ' + P.who, P.hello || []],
+  const numPages = UPLACES.map(P => ({ id: 'n:' + P.id, title: P.blurb, icon: P.pic, tips: [P.hint, ...(MORE_TIPS[P.id] || [])], extra: ['Say it with ' + P.who, P.hello || []],
     q: () => { const it = P.gen(); return [it[0], it[1].slice(), it[2]]; } }));
   const sorter = (list, tag) => list.map(([t, v]) => ({ k: SCI_PHOTO[plain(t)], e: emo(t), label: plain(t), tag: tag(v) }));
-  const natPages = NPLACES.map(P => ({ id: 's:' + P.id, title: P.blurb, icon: P.pic, tips: [P.hint], extra: ['Say it with ' + P.who, P.hello || []],
+  const natPages = NPLACES.map(P => ({ id: 's:' + P.id, title: P.blurb, icon: P.pic, tips: [P.hint, ...(MORE_TIPS[P.id] || [])], extra: ['Say it with ' + P.who, P.hello || []],
     cards: P.id === 'band' ? sorter(LOUDSOFT, v => v) : P.id === 'farm' ? sorter(LIVING, v => v ? 'living' : 'non-living') : null,
     q: () => { const [t, o, a] = any(P.items); return [t, shuffle(o.slice()), a]; } }));
   natPages.push({ id: 's:float', title: 'Float or sink?', icon: '🛁', tips: ['Light things like wood, leaves and plastic bottles float.', 'Metal, stone and glass sink.'],
     cards: sorter(FLOAT, v => v), q: () => { const [t, v] = any(FLOAT); return [`Will ${plain(t)} float or sink?`, ['float', 'sink'], v]; } });
+  wordPages.push({ id: 'wm', title: 'What the words mean', icon: '💬', tips: ['The test asks what your words mean. Read each one and say it in a sentence.'],
+    extra: ['Word meanings', K_PHONICS.map(k => `${k.a}: ${k.d.toLowerCase()}`)], q: () => { const k = any(K_PHONICS); return [`Which word means: ${k.d}?`, shuffle(k.o.slice()), k.a]; } });
+  const storyPages = Object.entries(STORY_NOTES).map(([s, [icon, tips]], i) => ({ id: 'c' + (i + 1), title: s, icon, tips,
+    q: () => { const k = any(K_STORY.filter(x => x.s === s)); return [k.q, shuffle(k.o.slice()), k.a]; } }));
   BOOKS = [
     { id: 'word', name: 'Word Island', icon: '🔤', color: '#EF5B4C', pages: wordPages },
     { id: 'gram', name: 'Grammar Isle', icon: '✏️', color: '#4FB3D9', pages: gramPages },
     { id: 'num', name: 'Number Isle', icon: '🔢', color: '#7A5BA6', pages: numPages },
     { id: 'nat', name: 'Nature Isle', icon: '🌱', color: '#5DBA6B', pages: natPages },
+    { id: 'story', name: 'Class Stories', icon: '📖', color: '#E8833A', pages: storyPages },
   ];
   return BOOKS;
 }

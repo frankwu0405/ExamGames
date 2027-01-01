@@ -1,3 +1,4 @@
+import { K_GRAMMAR } from './kahoot.js';
 // GRAMMAR STREET — this term's grammar (Grammar in Mind, Lessons 8–15), one family per lesson on Grammar Isle.
 // Items: [sentence with ___, choices, answer]. "Which is right?" items show whole sentences as choices.
 // Her weak spots from the marked sheets: possessive pronouns (yours / mine / his), plurals after "there are",
@@ -75,5 +76,7 @@ export const GHOMES = [
       ['They have hamsters. → ___ they have hamsters?', ['Do', 'Does'], 'Do'], ['She goes to the mall. → Does she ___ to the mall?', ['go', 'goes'], 'go'],
       ['He rides a bike. → ___ he ride a bike?', ['Do', 'Does'], 'Does'], ['You listen to the radio. → ___ you listen to the radio?', ['Do', 'Does'], 'Do']] },
 ];
+// Jan 1 2027: the teachers' Kahoot grammar questions (80), each in the home for its lesson, word for word
+for (const k of K_GRAMMAR) GHOMES.find(g => g.L === k.L).items.push([k.q, k.o, k.a]);
 // the weak spot that comes up in every other home's rounds
 export const WEAK = GHOMES.find(g => g.L === 9).items;

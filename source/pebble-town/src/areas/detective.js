@@ -4,7 +4,12 @@ import { STORIES, TERMS, STORY_QS } from '../data.js';
 import { menu, playRound } from '../shell.js';
 import { askChoice } from '../widgets.js';
 import { shuffle, pick } from '../mathgen.js';
-import { natureQ, numberQ, askQ } from '../finalmix.js';
+import { natureQ, numberQ, askQ, storyQ } from '../finalmix.js';
+import { K_STORY } from '../kahoot.js';
+// Jan 1 2027: her five Cornerstone class stories, with the teachers' own Kahoot questions (34)
+const CLASS = ['The Ugly Duckling', 'Fun on a Hot Day', 'A Special Time', 'Who Woke Up?', 'Playing Games'];
+const CPIC = { 'The Ugly Duckling': '🦢', 'Fun on a Hot Day': '☀️', 'A Special Time': '👨‍👧', 'Who Woke Up?': '🐓', 'Playing Games': '⚽' };
+const kqOf = s => K_STORY.filter(k => k.s === s), knownK = k => (S.items['kc:' + k.n] || { box: 0 }).box >= 1;
 
 const ASK = {
   title: ['Find the TITLE.', 'The title is the name of the story.'],
@@ -45,13 +50,18 @@ function finalsMenu(ui) {
   setShelf(false);
   const n = CASES.filter(solved).length;
   menu(ui, DARK('Pick a case!'), [
-    { name: 'Reading case', desc: 'Title, author, character, setting, plot', pic: '📖', count: [n, CASES.length], countText: `${n}/${CASES.length} stories solved`, go: () => readCase(ui) },
+    ...CLASS.map(s => { const qs = kqOf(s), k = qs.filter(knownK).length; return { name: s, desc: 'Class story', pic: CPIC[s], color: '#FFE7B8', count: [k, qs.length], countText: `${k}/${qs.length} questions`, go: () => classCase(ui, s) }; }),
+    { name: 'Story detective', desc: 'Title, author, character, setting, plot', pic: '📖', count: [n, CASES.length], countText: `${n}/${CASES.length} stories solved`, go: () => readCase(ui) },
     { name: 'Science case', desc: 'Sound and things that are not alive', pic: '🔬', color: '#CFE8FF', go: () => isleCase(ui, 'sci') },
     { name: 'Maths case', desc: 'Capacity, × and ÷, word problems', pic: '🧮', color: '#FFE07A', go: () => isleCase(ui, 'ma') },
     { name: 'Story words', desc: 'What does each word mean?', pic: '🕵️', color: '#E2D7F5', go: () => storyWords(ui) },
     { name: 'Midterm shelf', desc: 'Old cases and detective words', pic: '📦', color: '#E9E4D6', noTrack: true, go: () => { setShelf(true); OLD.enter(ui); } },
   ]);
   pip('Read carefully. Find the clues!');
+}
+function classCase(ui, s) {
+  const qs = kqOf(s), list = [...shuffle(qs.filter(k => !knownK(k))), ...shuffle(qs.filter(knownK))];
+  playRound(ui, { n: list.length, again: () => classCase(ui, s), ask: (i, host) => askQ(host, storyQ(list[i])) });
 }
 // one story: find its title, author, a character and the setting in the book, then its plot and two questions
 function readCase(ui) {

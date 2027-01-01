@@ -10,6 +10,8 @@ import { GHOMES, WEAK } from './gramdata.js';
 import { PLACES as NPLACES } from './natureisle.js';
 import { PLACES as UPLACES } from './numberisle.js';
 import { shuffle } from './mathgen.js';
+import { askChoice } from './widgets.js';
+import { K_STORY, K_PHONICS } from './kahoot.js';
 
 const any = a => a[Math.floor(Math.random() * a.length)];
 const lab = t => t.replace('___', '__');
@@ -48,10 +50,14 @@ export function weakQs() {
   return [g(9, any(WEAK)), g(8, any(THERE_ARE)), g(11, any(THAN))];
 }
 
+// the teachers' Kahoot questions that have no island home: the class stories and the word meanings (Jan 1 2027)
+REPLAY.kq = (host, d) => askChoice(host, { prompt: d.q, options: shuffle(d.o.slice()), answer: d.a, id: d.id, long: d.o.some(o => o.length > 14), hint: d.hint });
+export const storyQ = k => ({ kind: 'kq', data: { q: `📖 “${k.s}” ${k.q}`, o: k.o, a: k.a, id: 'kc:' + k.n, hint: 'Think about the story.' }, label: `${k.s}: ${k.q}`, sub: 'en', ans: k.a });
+export const meaningQ = k => ({ kind: 'kq', data: { q: `Which word means: <b>${k.d}</b>?`, o: k.o, a: k.a, id: 'km:' + k.n, hint: 'Say each word. Which one fits?' }, label: `Meaning: ${k.a}`, sub: 'en', ans: k.a });
 // a villager's pop-up question (story.js): one question from the finals scope, about two English to one Math to one Science
 let lastV = '';
 export function villagerQ() {
-  for (let k = 0; k < 8; k++) { const r = Math.random(), q = r < 0.16 ? spellQ() : r < 0.3 ? vocabQ() : r < 0.4 ? soundQ() : r < 0.6 ? grammarQ() : r < 0.8 ? numberQ() : natureQ();
+  for (let k = 0; k < 8; k++) { const r = Math.random(), q = r < 0.12 ? spellQ() : r < 0.22 ? vocabQ() : r < 0.28 ? meaningQ(any(K_PHONICS)) : r < 0.36 ? storyQ(any(K_STORY)) : r < 0.58 ? grammarQ() : r < 0.8 ? numberQ() : natureQ();
     if (sameKey(q) !== lastV) { lastV = sameKey(q); return q; } }
   return grammarQ();
 }

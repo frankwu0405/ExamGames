@@ -4,6 +4,7 @@
 // lays one stretch of the Pebble Loop (railway.js), on from Nature Isle; the last one brings the Clock room key.
 // The questions are made fresh every round by the generators below (the standard Grade 2 content for each topic in her
 // finals scope). When the teacher's Coursebook pages arrive, adjust a generator to match their wording.
+import { K_MATH } from './kahoot.js';
 import { S, save, h, sfx, say, pip, wait, giveCoins, confetti, setQ, REPLAY } from './core.js';
 import { T, ISLES, overview, isleGrow } from './town3d.js';
 import { person } from './folk.js';
@@ -60,6 +61,10 @@ export const PLACES = [
   { id: 'signs', name: 'Sign Painter', pic: '🖌', who: 'Nora', shirt: 0x5DBA6B, hat: 'bun', color: 0x5DBA6B, blurb: 'Number words', gen: words, gift: 'bookshelf',
     hint: 'Forty-five is 45: forty is 4 tens, five is 5 ones. Mind the hyphen!', hello: ['Forty-five: 4 tens and 5 ones.', 'Seventy-two has a hyphen in the middle!', 'I paint numbers in words.'] },
 ];
+// Jan 1 2027: the teachers' Kahoot maths questions (80 in scope; ÷4, ÷7 and remainders left out), about half of each round
+const KTOPIC = { clock: 'tables', eggs: 'groups', picnic: 'share', well: 'cap', post: 'story' };
+for (const P of PLACES) { const pool = K_MATH.filter(k => k.t === KTOPIC[P.id] && !k.out); if (!pool.length) continue; const own = P.gen;
+  P.gen = () => Math.random() < 0.5 ? own() : (k => [k.q, k.o.slice(), k.a, 'k:' + k.n])(pool[Math.floor(Math.random() * pool.length)]); }
 // round the square (island-local, around SQ): 0° = east, where Line 3 comes in, is kept free for the path to the platform
 const SQ = [-6, -5], SLOTS = [80, 135, 185, 235, 285, 335], RING = 7.2;
 const LAND = { x: -7, z: -7, R: 17.5, seed: 5.9 };         // the island grows to the standard size, away from the main island

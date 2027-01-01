@@ -4,6 +4,7 @@
 // (with a gift for her house). Every finished place lays one stretch of the Pebble Loop (railway.js), from Pebble Town out to
 // Nature Isle's station; the last stretch opens the line and brings the Greenhouse key.
 // A new science topic = a new entry in PLACES (and a free slot round the square).
+import { K_SCIENCE } from './kahoot.js';
 import { S, save, h, sfx, say, pip, wait, giveCoins, confetti, setQ, REPLAY } from './core.js';
 import { T, ISLES, overview, isleGrow } from './town3d.js';
 import { person } from './folk.js';
@@ -75,6 +76,8 @@ export const PLACES = [
       ['We put big balls and small balls in groups. We sorted by ___.', ['size', 'colour', 'shape'], 'size'], ['We put rough and smooth stones in groups. We sorted by ___.', ['texture', 'size', 'colour'], 'texture'],
       ['We put triangles and circles in groups. We sorted by ___.', ['shape', 'texture', 'colour'], 'shape'], ['Texture is how something ___.', ['feels', 'sounds', 'smells'], 'feels']] },
 ];
+// Jan 1 2027: the teachers' Kahoot science questions, each at the place for its topic
+for (const k of K_SCIENCE) PLACES.find(P => P.id === k.p).items.push([k.q, k.o, k.a]);
 // round the square (island-local, around SQ): 0° = east, where Line 3 comes in, is kept free for the path to the platform
 const SQ = [-8, 1], SLOTS = [45, 95, 140, 185, 230, 275, 320], RING = 7.4;
 const LAND = { x: -8, z: 1, R: 19, seed: 4.6 };          // the island grows to the standard size, away from the main island

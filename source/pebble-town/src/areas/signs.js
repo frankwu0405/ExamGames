@@ -7,6 +7,8 @@ import { keyboard } from '../widgets.js';
 import { misspell, cloze } from '../questions.js';
 import { shuffle, pick } from '../mathgen.js';
 import { FINAL_SPELL, FINAL_LESSONS, FINAL_SOUNDS, finalWordsOf } from '../finals.js';
+import { K_PHONICS } from '../kahoot.js';
+import { meaningQ, askQ } from '../finalmix.js';
 
 const CUSTOMERS = [['🐻', 'Bear'], ['🐰', 'Bunny'], ['🦊', 'Fox'], ['🐐', 'Granny Goat'], ['🐼', 'Panda'], ['🐸', 'Frog'], ['🦉', 'Owl'], ['🐷', 'Pig']];
 const sp = w => 'sp:' + w;
@@ -31,6 +33,8 @@ function finalsMenu(ui) {
   const tricky = FINAL_SPELL.filter(s => { const r = S.items[sp(s.w)]; return r && r.w > 0 && r.box < 3; });
   cards.push({ name: 'Mixed bag', desc: 'Lessons 8–15', pic: '🎲', color: '#FFE07A', go: () => round(ui, choose(FINAL_SPELL, 8, s => sp(s.w))) });
   if (tricky.length >= 3) cards.push({ name: 'Tricky words', desc: `${tricky.length} words to fix`, pic: '🔧', color: '#FFD1CB', go: () => round(ui, choose(tricky, Math.min(8, tricky.length), s => sp(s.w))) });
+  const km = K_PHONICS.filter(k => (S.items['km:' + k.n] || { box: 0 }).box >= 1).length;
+  cards.push({ name: 'Word meanings', desc: 'What does the word mean?', pic: '💬', color: '#CFE8FF', count: [km, K_PHONICS.length], countText: `${km}/${K_PHONICS.length} words`, go: () => meanings(ui) });
   cards.push({ name: 'Listen & spell', desc: 'Listen and spell', pic: '🎧', sound: true, go: () => round(ui, choose(FINAL_SPELL, 8, s => sp(s.w)), true) });
   cards.push({ name: 'Midterm shelf', desc: 'Lessons 1–7', pic: '📦', color: '#E9E4D6', noTrack: true, go: () => midtermMenu(ui) });
   menu(ui, 'New signs for the new lessons!', cards);
@@ -51,6 +55,11 @@ const OLD = {
 };
 const midtermMenu = ui => { setShelf(true); OLD.enter(ui); };
 
+// Jan 1 2027: the teachers' phonics Kahoot: read what it means, pick the word (the ones she doesn't know yet first)
+function meanings(ui) {
+  const nk = K_PHONICS.filter(k => !((S.items['km:' + k.n] || { box: 0 }).box >= 1)), list = [...shuffle(nk), ...shuffle(K_PHONICS.filter(k => !nk.includes(k)))].slice(0, 8);
+  playRound(ui, { n: list.length, again: () => meanings(ui), ask: (i, host) => askQ(host, meaningQ(list[i])) });
+}
 function round(ui, words, listen = false) {
   const list = shuffle(words).slice(0, 8);
   playRound(ui, { n: list.length, again: () => round(ui, words, listen), ask: (i, host) => signTask(host, list[i], listen) });

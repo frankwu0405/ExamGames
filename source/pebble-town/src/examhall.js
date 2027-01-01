@@ -11,6 +11,7 @@ import { T } from './town3d.js';
 import { FINAL_SPELL, FINAL_VOCAB, FINAL_SENTENCES } from './finals.js';
 import { LESSONS } from './lessons.js';
 import { GHOMES } from './gramdata.js';
+import { K_STORY, K_PHONICS, K_MATH } from './kahoot.js';
 import { PLACES as NPLACES, LOUDSOFT, FLOAT, LIVING } from './natureisle.js';
 import { shuffle, rnd, pick, numWord3 } from './mathgen.js';
 import { photoEl, SCI_PHOTO } from './photos.js';
@@ -111,6 +112,8 @@ const enSections = () => {
       items: picUse.map(w => ({ key: 'pw:' + w, segs: [{ pic: photoEl(w, PIC_WORDS[w]) }, { br: 1 }, B(w, 1, 150)] })) },
     { name: 'Vocabulary Words', log: 'Vocabulary', ins: 'Complete the sentences with the vocabulary words. Each word is used ONCE.', pts: 5, bank: shuffle([...vocab.map(v => v.w), decoyV]),
       items: vocab.map(v => { const [a, b] = v.t.split('___'); return { key: 'vb:' + v.w, segs: [a, B(v.w, 1, 140), b] }; }) },
+    { name: 'Word Meanings', ins: 'What does it mean? Circle the word.', pts: 4,
+      items: choose(K_PHONICS.filter(k => !shown.has(k.a) && !vWords.has(k.a)), 4, k => 'km:' + k.n).map(k => ({ key: 'km:' + k.n, segs: [k.d, { br: 1 }, C(shuffle(k.o.slice()), k.a, 1, { abc: 1 })] })) },
     { name: 'Grammar', log: 'Grammar: there is / there are', ins: 'There is or there are? Circle the correct answer.', pts: 6, ...pickG(8, 6) },
     gram(9, 6, 'Circle the correct word: my or mine, your or yours, his, her or hers.'),
     gram(10, 6, 'Whose is it? Circle the correct answer.'),
@@ -121,13 +124,17 @@ const enSections = () => {
     gram(15, 7, 'Do or does? Circle the correct answer.'),
     { name: 'Reading Comprehension', ins: 'Read the story carefully. Circle the answer for each question.', pts: 5, story: R,
       items: R.q.map(([q, a, d], i) => ({ key: `rd:${R.title}:${i}`, segs: [q, { br: 1 }, C(shuffle([a, ...d]), a, 1, { abc: 1 })] })) },
+    // Jan 1 2027: her five class stories, from the teachers' Kahoot: one question on each
+    { name: 'Cornerstone Stories', ins: 'Think about the stories from class. Circle the best answer.', pts: 10,
+      items: ['The Ugly Duckling', 'Fun on a Hot Day', 'A Special Time', 'Who Woke Up?', 'Playing Games'].map(s => choose(K_STORY.filter(k => k.s === s), 1, k => 'kc:' + k.n)[0])
+        .map(k => ({ key: 'kc:' + k.n, segs: [`“${k.s}” ${k.q}`, { br: 1 }, C(shuffle(k.o.slice()), k.a, 2, { abc: 1 })] })) },
     { name: 'Pebble Town Letters', ins: `Read ${LT.from}’s letter. Circle the best answer for the questions below.`, pts: 8, letter: LT,
       items: choose(LT.quiz.map((x, i) => ({ x, i })), 4, o => `lt${letterL}:${o.i}`).map(({ x: [q, a, d], i }) => ({ key: `lt${letterL}:${i}`, segs: [q, { br: 1 }, C(shuffle([a, ...d]), a, 2, { abc: 1 })] })) },
   ];
   function pickG(L, n) { const s = gram(L, n, ''); return { items: s.items }; }
 };
 function gramItem([t, opts, ans], key) {
-  if (/^Which is right\?/.test(t)) return { key, segs: ['Which is right?', { br: 1 }, C(opts.slice(), ans, 1, { abc: 1 })] };
+  if (/^Which is right\?/.test(t) || !t.includes('___')) return { key, segs: ['Which is right?', { br: 1 }, C(opts.slice(), ans, 1, { abc: 1 })] };
   const [a, b] = t.split('___'); return { key, segs: [a || '', C(opts.slice(), ans, 1), b || ''] };
 }
 function orderItem(t, key) {
@@ -173,7 +180,10 @@ const maSections = () => {
       items: shuffle(CAP.slice(2, 5)).map(([e, nm]) => { const n = nm === 'a bucket' ? rnd(7, 12) : nm === 'a teapot' ? rnd(4, 6) : rnd(2, 4); return { key: `cc:${n}`, segs: [`${e} ${nm.replace(/^a /, 'The ')} holds `, { node: h('span', { class: 'ex-row' }, '☕'.repeat(n)) }, '. That is ', B(n, 2, 56, true), ' cups.'] }; }) },
     { name: '', log: 'Capacity: more or less than', ins: 'Write more than or less than.', pts: 4,
       items: distinct(4, () => { let i, j; for (let t = 0; t < 40; t++) { [i, j] = shuffle([...CAP.keys()]).slice(0, 2); if (!capUsed.has(i < j ? `${i}${j}` : `${j}${i}`)) break; } return { key: `ml:${i}${j}`, segs: [`${plain(CAP[i][1]).replace(/^a /, 'A ')} holds `, B(i > j ? 'more than' : 'less than', 1, 130), ` ${CAP[j][1]}.`] }; }, pairKey) },
-    { name: 'Part I - Word Problems', ins: 'Read these problems carefully. Should you multiply (×) or divide (÷)? Remember to understand, plan, answer and check your answer.', pts: 30,
+    // Jan 1 2027: litres, as the teachers' Kahoot asks it (more than, altogether, pour, how much is left)
+    { name: 'Part I - Capacity in Litres', ins: 'Read each problem. Circle the answer.', pts: 6,
+      items: choose(K_MATH.filter(k => k.t === 'cap'), 3, k => 'kl:' + k.n).map(k => ({ key: 'kl:' + k.n, segs: [k.q, { br: 1 }, C(shuffle(k.o.slice()), k.a, 2, { abc: 1 })] })) },
+    { name: 'Part J - Word Problems', ins: 'Read these problems carefully. Should you multiply (×) or divide (÷)? Remember to understand, plan, answer and check your answer.', pts: 30,
       items: (() => { const o = { t1: shuffle([0, 1, 2, 3, 4]), t2: shuffle([0, 1, 2, 3]), m: 0, d: 0 }; return Array.from({ length: 5 }, (_, i) => wordProblem(i, o)); })() },
   ];
 };
