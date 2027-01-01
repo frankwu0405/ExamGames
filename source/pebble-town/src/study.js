@@ -148,9 +148,11 @@ function check(B, p) {
     let answered = false;
     function pickIt(o) {
       if (answered) return; answered = true; const ok = o === ans;
-      optEls.forEach(e => { if (e.textContent === ans) e.classList.add('right'); else if (e.textContent === o) e.classList.add('wrong'); e.disabled = true; });
+      // Jan 1 2027 (Frank): right and wrong must be easy to see: bold colours, a ✓ or ✗ on the buttons, and a line saying which
+      optEls.forEach(e => { const t = e.textContent; e.classList.add('done'); if (t === ans) { e.classList.add('right'); e.prepend(h('span', { class: 'st-mark' }, '✓')); } else if (t === o) { e.classList.add('wrong'); e.prepend(h('span', { class: 'st-mark' }, '✗')); } });
+      host.append(h('div', { class: 'st-verdict ' + (ok ? 'ok' : 'no') }, ok ? '✓ Right!' : `✗ Not quite. The answer is: ${ans}`));
       dots.children[i].classList.add(ok ? 'ok' : 'oops'); sfx(ok ? 'good' : 'bad'); if (ok) right++;
-      i++; setTimeout(next, ok ? 700 : 1600);
+      i++; setTimeout(next, ok ? 1100 : 2600);
     }
   };
   const done = () => {

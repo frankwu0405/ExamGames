@@ -948,7 +948,12 @@ body.pp-body .stage{position:static!important;display:block;padding:16px;overflo
 .st-page>.btn.big{display:block;margin:10px auto}
 .st-q{background:var(--paper);border:3px solid var(--ink);border-radius:18px;padding:18px;margin-top:14px;text-align:center}
 .st-qt{font-size:26px;margin:6px 0 16px} .st-opts{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
-.st-opt{font-size:22px;min-width:120px} .st-opt.right{background:#BFEBC6;border-color:#2F8A47} .st-opt.wrong{background:#FFD3CC}
+.st-opt{font-size:22px;min-width:120px} .st-opt.done{pointer-events:none} .st-opt.done:not(.right):not(.wrong){opacity:.45}
+.st-opt.right{background:#3FB45A!important;border-color:#1E6E32!important;color:#fff!important;box-shadow:0 5px 0 #1E6E32!important;animation:pop .4s}
+.st-opt.wrong{background:#E8503F!important;border-color:#9E2A1E!important;color:#fff!important;box-shadow:0 5px 0 #9E2A1E!important;animation:stshake .4s}
+@keyframes stshake{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+.st-mark{font-size:26px;margin-right:8px;font-weight:900}
+.st-verdict{margin-top:16px;font-size:28px;font-weight:800;padding:10px 16px;border-radius:14px;border:3px solid var(--ink)} .st-verdict.ok{background:#D7F2DC;color:#1E6E32} .st-verdict.no{background:#FFE1DC;color:#9E2A1E}
 .ex-study{margin:4px 0 8px}
 @media (max-width:700px){.st-books{grid-template-columns:repeat(2,1fr)}}
 .st-card.nopic{justify-content:center;background:#FFF7E3} .st-card.nopic b{font-size:28px;font-family:var(--display)} .st-hear{font-size:26px;opacity:.7}
