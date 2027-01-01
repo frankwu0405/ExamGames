@@ -970,10 +970,14 @@ GM.ui = (v, box, end) => {
   if (v.k === 'build' || v.k === 'order') {
     const words = v.k === 'build' ? v.a : v.a, extra = v.k === 'build' ? (v.x || []) : [];
     const line = el('div', 'gq-line'); const row = el('div', 'gq-chips'); box.append(line, row); const got = [];
-    const draw = () => { line.innerHTML = ''; got.forEach(b => line.appendChild(el('span', 'gq-w', b.textContent))); if (!got.length) line.appendChild(el('span', 'gq-ph', 'Tap the words in order…')); };
-    shuf([...words, ...extra]).forEach(t => { const b = B(t); b.onclick = () => { if (done) return; got.push(b); b.disabled = true; draw();
-      if (got.length === words.length) fin(got.map(x => x.textContent).join(' ') === words.join(' '), line); }; row.appendChild(b); });
-    const u = B('Undo', 'undo'); u.onclick = () => { const l = got.pop(); if (l) l.disabled = false; draw(); }; row.appendChild(u); draw();
+    /* he builds the whole sentence first: Undo takes the last word back, tapping a word in the line takes that word back, and Check marks it */
+    const ctl = el('div', 'gq-ctl'), u = B('↩ Undo', 'undo'), ck = B('Check ✓', 'go');
+    const sync = () => { u.disabled = done || !got.length; ck.disabled = done || got.length !== words.length; };
+    const draw = () => { line.innerHTML = ''; got.forEach((b, i) => { const w = B(b.textContent, 'gq-w gq-back'); w.onclick = () => { if (done) return; got.splice(i, 1)[0].disabled = false; draw(); }; line.appendChild(w); }); if (!got.length) line.appendChild(el('span', 'gq-ph', 'Tap the words in order…')); sync(); };
+    shuf([...words, ...extra]).forEach(t => { const b = B(t); b.onclick = () => { if (done || got.length >= words.length) return; got.push(b); b.disabled = true; draw(); }; row.appendChild(b); });
+    u.onclick = () => { if (done) return; const l = got.pop(); if (l) l.disabled = false; draw(); };
+    ck.onclick = () => { if (done || got.length !== words.length) return; fin(got.map(x => x.textContent).join(' ') === words.join(' '), line); sync(); };
+    ctl.append(u, ck); box.append(ctl); draw();
     return;
   }
   if (v.k === 'match') {
@@ -996,6 +1000,8 @@ GM.css = `#qo.k-gap,#qo.k-fix,#qo.k-build{display:block!important;grid-template-
 .gq-step{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center}
 .gq-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 .gq-line{min-height:48px;padding:6px 10px;border-radius:12px;border:3px dashed #4A5280;background:#fff}
+.gq-line .gq-back{font:inherit;padding:2px 8px;border-radius:9px;border:2px solid #4A5280;background:#eef4ff;cursor:pointer;min-height:0}.gq-line .gq-back:disabled{cursor:default}
+.gq-ctl{display:flex;gap:10px;justify-content:center;margin-top:10px}.gq-ctl button{min-width:120px;font-weight:700}.gq-ctl button:disabled{opacity:.45}
 .mcol{display:flex;flex-direction:column;gap:8px;flex:1}`;
 
 /* ---------- grammar, part 1: Units 6–8 and Revision 1 (some/any/no/every, possessive case, possessive forms, a/an/the).

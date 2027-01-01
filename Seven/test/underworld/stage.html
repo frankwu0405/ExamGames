@@ -30,6 +30,9 @@ canvas{display:block;position:fixed;inset:0;width:100%;height:100%;touch-action:
 #say b{font-family:"Chakra Petch",sans-serif;color:var(--saber);margin-right:6px}
 #say.on{opacity:1}
 #tr{position:fixed}#tmenu{position:absolute;right:0;top:calc(100% + 6px);display:flex;flex-direction:column;gap:6px;align-items:stretch;min-width:190px}#tmenu[hidden]{display:none}
+#tr .leave{background:#ffd23f!important;color:#141b3d!important;font-weight:700}
+.joy{position:fixed;left:max(22px,env(safe-area-inset-left));bottom:max(24px,env(safe-area-inset-bottom));z-index:6;width:128px;height:128px;border-radius:50%;border:4px solid #ffffffb0;background:#ffffff26;touch-action:none;-webkit-user-select:none;user-select:none}
+.joy i{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px;border-radius:50%;background:#fff;box-shadow:0 4px 0 #0005;pointer-events:none}.joy.off{display:none}
 #hint{left:max(14px,env(safe-area-inset-left));bottom:max(14px,env(safe-area-inset-bottom));font:500 14px Barlow,sans-serif;color:var(--mute);background:#0008;padding:6px 10px}
 #hidden{left:50%;transform:translateX(-50%);bottom:max(18px,env(safe-area-inset-bottom));background:#14301f;border:1px solid #3ddc97;color:#bff5dc;padding:6px 14px;font-size:15px;display:none}
 #banner{left:0;right:0;top:34%;text-align:center;font-size:clamp(40px,7vw,86px);font-weight:700;letter-spacing:.02em;color:#fff;opacity:0;pointer-events:none;-webkit-text-stroke:2px #ff2442;text-shadow:0 0 24px #ff2442aa}
@@ -84,9 +87,9 @@ document.addEventListener('DOMContentLoaded',()=>{try{if(sessionStorage.getItem(
 <div class="bar" id="barT"></div><div class="bar" id="barB"></div>
 <div id="vig"></div><div id="cyan"></div>
 <div class="hud" id="tl"><h1 id="stTitle">The Underworld</h1><p id="obj">Watch the landing.</p></div>
-<div class="hud" id="tr"><span class="chip">Shield<span class="sh" id="shield"></span></span><span class="chip" id="crys">0 crystals</span><button class="btn" id="bMus">Music on</button><button class="btn" id="bSnd">Sound on</button><button class="btn" id="bTest" aria-expanded="false">Test ▾</button><div id="tmenu" hidden><button class="btn" id="bSkip">Skip to the camp</button><button class="btn" id="bHard">Hard Mode: off</button><button class="btn" id="bRe">Restart</button><button class="btn" id="bMap">Leave to the map</button></div></div>
+<div class="hud" id="tr"><button class="btn leave" id="bLeave">⟵ Leave</button><span class="chip">Shield<span class="sh" id="shield"></span></span><span class="chip" id="crys">0 crystals</span><button class="btn" id="bMus">Music on</button><button class="btn" id="bSnd">Sound on</button><button class="btn" id="bTest" aria-expanded="false">Test ▾</button><div id="tmenu" hidden><button class="btn" id="bSkip">Skip to the camp</button><button class="btn" id="bHard">Hard Mode: off</button><button class="btn" id="bRe">Restart</button><button class="btn" id="bMap">Leave to the map</button></div></div>
 <div class="hud" id="say"></div>
-<div class="hud" id="hint">Walk: WASD / arrows or tap the ground. Drag to turn the camera, pinch or scroll to zoom. Bushes hide you.</div>
+<div class="hud" id="hint">Walk: the joystick, WASD / arrows, or tap the ground. Drag to turn the camera, pinch or scroll to zoom. Bushes hide you.</div>
 <div class="hud" id="hidden">Hidden in the bushes</div>
 <div class="hud" id="banner"></div><div class="hud" id="sub"></div>
 <div class="hud" id="ebox"><div class="r"><b id="eName">Byte Mite</b><span class="lv" id="eLv">Lv 1</span></div><div class="hp"><i id="eHp" style="width:100%"></i></div><small id="eLeft"></small></div>
@@ -1009,10 +1012,14 @@ GM.ui = (v, box, end) => {
   if (v.k === 'build' || v.k === 'order') {
     const words = v.k === 'build' ? v.a : v.a, extra = v.k === 'build' ? (v.x || []) : [];
     const line = el('div', 'gq-line'); const row = el('div', 'gq-chips'); box.append(line, row); const got = [];
-    const draw = () => { line.innerHTML = ''; got.forEach(b => line.appendChild(el('span', 'gq-w', b.textContent))); if (!got.length) line.appendChild(el('span', 'gq-ph', 'Tap the words in order…')); };
-    shuf([...words, ...extra]).forEach(t => { const b = B(t); b.onclick = () => { if (done) return; got.push(b); b.disabled = true; draw();
-      if (got.length === words.length) fin(got.map(x => x.textContent).join(' ') === words.join(' '), line); }; row.appendChild(b); });
-    const u = B('Undo', 'undo'); u.onclick = () => { const l = got.pop(); if (l) l.disabled = false; draw(); }; row.appendChild(u); draw();
+    /* he builds the whole sentence first: Undo takes the last word back, tapping a word in the line takes that word back, and Check marks it */
+    const ctl = el('div', 'gq-ctl'), u = B('↩ Undo', 'undo'), ck = B('Check ✓', 'go');
+    const sync = () => { u.disabled = done || !got.length; ck.disabled = done || got.length !== words.length; };
+    const draw = () => { line.innerHTML = ''; got.forEach((b, i) => { const w = B(b.textContent, 'gq-w gq-back'); w.onclick = () => { if (done) return; got.splice(i, 1)[0].disabled = false; draw(); }; line.appendChild(w); }); if (!got.length) line.appendChild(el('span', 'gq-ph', 'Tap the words in order…')); sync(); };
+    shuf([...words, ...extra]).forEach(t => { const b = B(t); b.onclick = () => { if (done || got.length >= words.length) return; got.push(b); b.disabled = true; draw(); }; row.appendChild(b); });
+    u.onclick = () => { if (done) return; const l = got.pop(); if (l) l.disabled = false; draw(); };
+    ck.onclick = () => { if (done || got.length !== words.length) return; fin(got.map(x => x.textContent).join(' ') === words.join(' '), line); sync(); };
+    ctl.append(u, ck); box.append(ctl); draw();
     return;
   }
   if (v.k === 'match') {
@@ -1035,6 +1042,8 @@ GM.css = `#qo.k-gap,#qo.k-fix,#qo.k-build{display:block!important;grid-template-
 .gq-step{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center}
 .gq-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 .gq-line{min-height:48px;padding:6px 10px;border-radius:12px;border:3px dashed #4A5280;background:#fff}
+.gq-line .gq-back{font:inherit;padding:2px 8px;border-radius:9px;border:2px solid #4A5280;background:#eef4ff;cursor:pointer;min-height:0}.gq-line .gq-back:disabled{cursor:default}
+.gq-ctl{display:flex;gap:10px;justify-content:center;margin-top:10px}.gq-ctl button{min-width:120px;font-weight:700}.gq-ctl button:disabled{opacity:.45}
 .mcol{display:flex;flex-direction:column;gap:8px;flex:1}`;
 
 /* ---------- grammar, part 1: Units 6–8 and Revision 1 (some/any/no/every, possessive case, possessive forms, a/an/the).
@@ -1599,15 +1608,21 @@ function ask(m,mini){const it=pickQ(mini),qp=$('qp'),box=$('qo'),qm=$('qm'),id=G
     else if(v.k==='tiles'){const w=v.a,sl=document.createElement('div');sl.className='slots';[...w].forEach(()=>sl.appendChild(document.createElement('span')));box.appendChild(sl);
       const row=document.createElement('div');row.className='tiles';box.appendChild(row);const extra=(v.x||'ae').split('');let got=[];
       const draw=()=>[...sl.children].forEach((s,i)=>{s.textContent=got[i]?got[i].textContent:'';s.classList.toggle('f',!!got[i]);});
-      shuf([...w,...extra]).forEach(ch=>{const b=B(ch);b.onclick=()=>{got.push(b);b.disabled=true;draw();if(got.length===w.length)end(got.map(x=>x.textContent).join('')===w,sl);};row.appendChild(b);});
-      const u=B('Undo','undo');u.onclick=()=>{const l=got.pop();if(l)l.disabled=false;draw();};row.appendChild(u);}
+      const ck=B('Check ✓','go'),u=B('↩ Undo','undo'),sync=()=>{ck.disabled=done||got.length!==w.length;u.disabled=done||!got.length;};const draw2=()=>{draw();sync();};
+      shuf([...w,...extra]).forEach(ch=>{const b=B(ch);b.onclick=()=>{if(done||got.length>=w.length)return;got.push(b);b.disabled=true;draw2();};row.appendChild(b);});
+      u.onclick=()=>{if(done)return;const l=got.pop();if(l)l.disabled=false;draw2();};ck.onclick=()=>{if(done||got.length!==w.length)return;end(got.map(x=>x.textContent).join('')===w,sl);};
+      const ctl=document.createElement('div');ctl.className='gq-ctl';ctl.append(u,ck);box.appendChild(ctl);sync();}
     else if(v.k==='type'){const inp=document.createElement('input');inp.className='typein';inp.autocomplete='off';inp.setAttribute('autocapitalize','off');inp.spellcheck=false;inp.setAttribute('aria-label','Type your answer');
       const g=B('Slash!','go');const go=()=>{const t=inp.value.trim().toLowerCase();if(!t)return;end(GM.norm(t)===GM.norm(v.a)||(v.alts||[]).some(x=>GM.norm(t)===GM.norm(x))||(v.a==='apologize'&&t==='apologise'),inp);};g.onclick=go;inp.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')go();};
       box.append(inp,g);setTimeout(()=>inp.focus(),50);qm.textContent=`${v.a.length} letters. ${qm.textContent}`;}
     else if(v.k==='gap'||v.k==='fix'||v.k==='build'){GM.ui(v,box,(ok,e)=>end(ok,e));if(v.why)qm.dataset.why=v.why;}
     else if(v.k==='order'){const list=document.createElement('div');list.className='olist';v.a.forEach((_,i)=>{const s=document.createElement('div');s.textContent=(i+1)+'.';list.appendChild(s);});box.appendChild(list);
       const row=document.createElement('div');row.className='orow';box.appendChild(row);const got=[];
-      shuf(v.a).forEach(t=>{const b=B(t);b.onclick=()=>{got.push(t);b.disabled=true;list.children[got.length-1].textContent=got.length+'. '+t;list.children[got.length-1].classList.add('f');if(got.length===v.a.length)end(got.join()===v.a.join(),list);};row.appendChild(b);});}
+      const btn={},ck=B('Check ✓','go'),u=B('↩ Undo','undo'),sync=()=>{ck.disabled=done||got.length!==v.a.length;u.disabled=done||!got.length;};
+      const show=()=>{[...list.children].forEach((s,i)=>{s.textContent=(i+1)+'.'+(got[i]?' '+got[i]:'');s.classList.toggle('f',!!got[i]);});sync();};
+      shuf(v.a).forEach(t=>{const b=B(t);btn[t]=b;b.onclick=()=>{if(done||got.length>=v.a.length)return;got.push(t);b.disabled=true;show();};row.appendChild(b);});
+      u.onclick=()=>{if(done)return;const t=got.pop();if(t)btn[t].disabled=false;show();};ck.onclick=()=>{if(done||got.length!==v.a.length)return;end(got.join()===v.a.join(),list);};
+      const ctl=document.createElement('div');ctl.className='gq-ctl';ctl.append(u,ck);box.appendChild(ctl);sync();}
     else if(v.k==='match'){const L=document.createElement('div'),Rr=document.createElement('div');L.className=Rr.className='mcol';box.append(L,Rr);let sel=null,n=0;
       v.pairs.forEach(([l])=>{const b=B(l);b.onclick=()=>{L.querySelectorAll('button').forEach(x=>x.classList.remove('sel'));sel=b;b.classList.add('sel');};b.dataset.l=l;L.appendChild(b);});
       shuf(v.pairs).forEach(([l,r])=>{const b=B(r.trim());b.dataset.l=l;b.onclick=()=>{if(!sel)return;const ok=v.pairs.find(([a])=>a===sel.dataset.l)[1].trim()===b.textContent;
@@ -1665,8 +1680,16 @@ addEventListener('keydown',e=>{if(e.target&&e.target.tagName==='INPUT')return;if
 addEventListener('keyup',e=>{S.keys[e.code]=false;});
 
 /* ---------- travel ---------- */
+/* the joystick (touch screens): pushes him the same way the arrow keys do, relative to the camera */
+const JOY={x:0,y:0,id:null};let joyEl=null;
+try{if(matchMedia('(pointer:coarse)').matches||'ontouchstart' in window){const knob=document.createElement('i');joyEl=document.createElement('div');joyEl.className='joy off';joyEl.append(knob);document.body.append(joyEl);
+  const mv=e=>{if(e.pointerId!==JOY.id)return;const r=joyEl.getBoundingClientRect();let dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2);const L=Math.hypot(dx,dy),m=54;if(L>m){dx*=m/L;dy*=m/L;}JOY.x=dx/m;JOY.y=-dy/m;knob.style.transform=`translate(${dx}px,${dy}px)`;};
+  const end=e=>{if(e.pointerId!==JOY.id)return;JOY.id=null;JOY.x=JOY.y=0;knob.style.transform='';};
+  joyEl.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();JOY.id=e.pointerId;joyEl.setPointerCapture(e.pointerId);mv(e);});
+  joyEl.addEventListener('pointermove',mv);joyEl.addEventListener('pointerup',end);joyEl.addEventListener('pointercancel',end);}}catch(e){}
 function travel(dt,fight){const K=S.keys,fw=V3(0,0,-1).applyAxisAngle(UP,S.uyaw),rt=V3(1,0,0).applyAxisAngle(UP,S.uyaw);
-  const f=(K.KeyW||K.ArrowUp?1:0)-(K.KeyS||K.ArrowDown?1:0),s=(K.KeyD||K.ArrowRight?1:0)-(K.KeyA||K.ArrowLeft?1:0);
+  let f=(K.KeyW||K.ArrowUp?1:0)-(K.KeyS||K.ArrowDown?1:0),s=(K.KeyD||K.ArrowRight?1:0)-(K.KeyA||K.ArrowLeft?1:0);
+  if(JOY.id!=null&&Math.hypot(JOY.x,JOY.y)>.15){f=JOY.y;s=JOY.x;}
   let mx=fw.x*f+rt.x*s,mz=fw.z*f+rt.z*s;
   if(f||s)S.target=null;else if(S.target){mx=S.target.x-S.pos.x;mz=S.target.z-S.pos.z;if(Math.hypot(mx,mz)<.3){S.target=null;mx=mz=0;}}
   const L=Math.hypot(mx,mz);S.speed=lerp(S.speed,L>.01?(fight?3.4:4.6):0,1-Math.exp(-dt*10));
@@ -2746,6 +2769,7 @@ addEventListener('resize',size);size();
 const clock=new T.Clock();let t=0;
 function tick(){requestAnimationFrame(tick);const rdt=Math.min(.05,clock.getDelta());updTime(rdt);const dt=rdt*TS;t+=dt;
   for(let i=tweens.length-1;i>=0;i--){const w=tweens[i];w.t+=w.real?rdt:dt;const k=Math.min(1,w.t/w.dur);w.fn(w.ez(k));if(k>=1){tweens.splice(i,1);w.res();}}
+  if(joyEl){const on=S.mode==='travel'||(S.mode==='skirm'&&!S.act);joyEl.classList.toggle('off',!on);if(!on&&JOY.id!=null){JOY.id=null;JOY.x=JOY.y=0;}}
   if(S.mode==='travel')travel(dt);else if(S.mode==='skirm'&&!S.act){travel(dt,true);if(S.speed<.5&&S.skT&&S.skT.alive)faceTo(S.skT.pos);}
   if(S.mode!=='intro'&&S.mode!=='ko'){C.g.position.set(S.pos.x,gY(S.pos)+S.jy,S.pos.z);let fd=S.face-C.g.rotation.y;fd=Math.atan2(Math.sin(fd),Math.cos(fd));C.g.rotation.y+=fd*Math.min(1,dt*16);}
   if(S.mode!=='intro')walkPose(t,(S.mode==='travel'||S.mode==='skirm')&&!S.act?S.speed:S.run?4:0);
@@ -2784,6 +2808,9 @@ $('bSkip').onclick=()=>{if(S.mode!=='travel')return;S.pos.set(CAMP.x,0,CAMP.z+7.
 $('bRe').onclick=()=>start();
 $('bTest').onclick=()=>{const m=$('tmenu');m.hidden=!m.hidden;$('bTest').setAttribute('aria-expanded',String(!m.hidden));};
 $('bMap').onclick=()=>{location.href='index.html?from='+SID;};
+/* Leave: always on screen, in every fight too. In the final run it quits the run (it starts again from the first stop next time) */
+$('bLeave').onclick=()=>{const msg=RUN?'Quit the final run? Next time it starts again from the first stop.':'Leave this stage? You will start it again from the beginning, and its crystals are not kept.';
+  if(!confirm(msg))return;if(RUN)runClear();try{speechSynthesis.cancel();}catch(e){}location.href='index.html?from='+SID;};
 document.title=`The Underworld · ${CFG.n}`;$('stTitle').textContent=`The Underworld · ${CFG.n}`;
 $('bHard').onclick=()=>{S.hard=!S.hard;$('bHard').textContent='Hard Mode: '+(S.hard?'on':'off');$('bHard').classList.toggle('on',S.hard);};
 $('bSnd').onclick=()=>{soundOn=!soundOn;$('bSnd').textContent=soundOn?'Sound on':'Sound off';if(OUT)gainTo(OUT.gain,soundOn?1:0,.05);};
