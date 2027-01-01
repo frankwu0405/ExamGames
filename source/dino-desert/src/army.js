@@ -111,7 +111,7 @@ export function makePtero({ len = 4.4, body = 0x4a6a8a, wing = 0x6a5a8a, crest =
   d.ptero = { G, H, head, wings, lift, y0: G.position.y, k, fall: 0, t: Math.random() * 9 }; d.wings = null;
   d.onUpdate = dt => { d.ptero.t += dt; flyPtero(d, d.ptero.t); }; // runs every frame the game updates it, fights and fainting included
   d.slit = true; d.fly = true; return d; }
-export function makeSkyclaw(i) { const r = makePtero({ len: 4.4, body: [0x4a6a8a, 0x5a5a7a, 0x3a5a6a][i % 3], wing: [0x6a5a8a, 0x7a5a6a, 0x5a6a8a][i % 3], crest: [0xd8542a, 0xe2a23c, 0xc03a4a][i % 3] });
+export function makeSkyclaw(i) { const r = makePtero({ len: 5.8, body: [0x4a6a8a, 0x5a5a7a, 0x3a5a6a][i % 3], wing: [0x6a5a8a, 0x7a5a6a, 0x5a6a8a][i % 3], crest: [0xd8542a, 0xe2a23c, 0xc03a4a][i % 3] });
   r.seed = i * 1.7; setMood(r, 'fierce'); r.type = 'sky'; return r; }
 export function makeShriek() { const r = makePtero({ len: 11.5, body: 0x5a3a6a, wing: 0x7a4a8a, crest: 0xc03a8a, belly: 0xe0c8e8, span: 1.5, crown: true });
   r.name = 'Queen Shriek'; r.title = 'Queen of the Sky Spires'; r.type = 'sky'; setMood(r, 'proud'); return r; }
