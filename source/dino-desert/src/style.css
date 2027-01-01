@@ -4,6 +4,9 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #e8b77d; fon
 canvas { display: block; }
 .ui { position: fixed; inset: 0; pointer-events: none; z-index: 2; }
 .ui > * { pointer-events: auto; }
+/* messages never catch a touch, and the 3D view never scrolls or zooms the page (iPad stick, 1 Jan) */
+.ui > .banner, .ui > .say, .ui > .hint, .ui > .stick, .mtoast { pointer-events: none; }
+canvas { touch-action: none; -webkit-touch-callout: none; }
 .tag { position: absolute; top: calc(12px + env(safe-area-inset-top, 0px)); display: flex; flex-direction: column; gap: 4px; min-width: 210px; }
 .tag.me { left: 14px; } .tag.foe { right: 14px; align-items: flex-end; }
 .tag b { font: 400 24px var(--display); color: #fff; text-shadow: 0 2px 0 var(--ink), 0 0 10px rgba(0,0,0,.35); letter-spacing: .02em; }

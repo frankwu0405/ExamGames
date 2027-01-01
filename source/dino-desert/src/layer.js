@@ -51,15 +51,19 @@ const setPips = (tag, n, of) => { const p = tag.querySelector('.pips'); if (of !
 // ---------------- input: the same stick as the fight (touch or mouse), WASD / arrows, drag elsewhere to turn the camera
 const inp = { x: 0, y: 0, keys: {}, stickId: null, dragId: null, dragX: 0, dragging: 0 };
 addEventListener('keydown', e => inp.keys[e.key.toLowerCase()] = 1); addEventListener('keyup', e => inp.keys[e.key.toLowerCase()] = 0);
+const resetStick = () => { inp.stickId = inp.dragId = null; inp.x = inp.y = 0; knob.style.transform = ''; stick.classList.remove('on'); stick.style.left = stick.style.top = ''; };
+// iPad (Frank, 1 Jan): a finger lifted over something that was just taken away (a card, a message) never tells us it lifted, so the stick stayed held.
+// A first finger down means nothing else is touching: start clean. Leaving the page does the same.
+addEventListener('pointerdown', e => { if (e.isPrimary) resetStick(); }, true); addEventListener('blur', resetStick); document.addEventListener('visibilitychange', resetStick);
 addEventListener('pointerdown', e => { if (!controls || e.target.closest('button, .qp, input, .loasis')) return; const r = stick.getBoundingClientRect();
   if (e.clientX < innerWidth * .45 && e.clientY > innerHeight * .35) { inp.stickId = e.pointerId; stick.style.left = (e.clientX - r.width / 2) + 'px'; stick.style.top = (e.clientY - r.height / 2) + 'px'; stick.classList.add('on'); hint.classList.add('hidden'); moveStick(e); }
   else { inp.dragId = e.pointerId; inp.dragX = e.clientX; } });
-function moveStick(e) { const r = stick.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2, R0 = r.width * .42; let dx = e.clientX - cx, dy = e.clientY - cy; const l = Math.hypot(dx, dy); if (l > R0) { dx *= R0 / l; dy *= R0 / l; }
+function moveStick(e) { const r = stick.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2, R0 = r.width * .42; if (!R0) return; let dx = e.clientX - cx, dy = e.clientY - cy; const l = Math.hypot(dx, dy); if (l > R0) { dx *= R0 / l; dy *= R0 / l; }
   knob.style.transform = `translate(${dx}px, ${dy}px)`; inp.x = dx / R0; inp.y = -dy / R0; }
 addEventListener('pointermove', e => { if (e.pointerId === inp.stickId) moveStick(e); else if (e.pointerId === inp.dragId) { camYaw -= (e.clientX - inp.dragX) * .006; inp.dragX = e.clientX; inp.dragging = .8; } });
 const up = e => { if (e.pointerId === inp.stickId) { inp.stickId = null; inp.x = inp.y = 0; knob.style.transform = ''; stick.classList.remove('on'); stick.style.left = stick.style.top = ''; } if (e.pointerId === inp.dragId) inp.dragId = null; };
 addEventListener('pointerup', up); addEventListener('pointercancel', up);
-const setControls = on => { controls = on; stick.classList.toggle('hidden', !on); if (!on) { inp.x = inp.y = 0; inp.stickId = null; knob.style.transform = ''; stick.classList.remove('on'); stick.style.left = stick.style.top = ''; } };
+const setControls = on => { controls = on; stick.classList.toggle('hidden', !on); resetStick(); };
 
 // ---------------- building the world
 const std = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: .92, flatShading: true, ...o });

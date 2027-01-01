@@ -83,10 +83,14 @@ const showFightUI = on => { meTag.classList.toggle('hidden', !on); foeTag.classL
 const inp = { x: 0, y: 0, keys: {}, stickId: null, dragId: null, dragX: 0, dragging: 0 }; let camYaw = 0, controls = false;
 addEventListener('keydown', e => inp.keys[e.key.toLowerCase()] = 1); addEventListener('keyup', e => inp.keys[e.key.toLowerCase()] = 0);
 const stickR = () => stick.getBoundingClientRect();
+const resetStick = () => { inp.stickId = inp.dragId = null; inp.x = inp.y = 0; knob.style.transform = ''; stick.classList.remove('on'); stick.style.left = stick.style.top = ''; };
+// iPad (Frank, 1 Jan): a finger lifted over something that was just taken away (a card, a message) never tells us it lifted, so the stick stayed held.
+// A first finger down means nothing else is touching: start clean. Leaving the page does the same.
+addEventListener('pointerdown', e => { if (e.isPrimary) resetStick(); }, true); addEventListener('blur', resetStick); document.addEventListener('visibilitychange', resetStick);
 addEventListener('pointerdown', e => { if (!controls || e.target.closest('button, .qp, input')) return; const r = stickR();
   if (e.clientX < innerWidth * .45 && e.clientY > innerHeight * .35) { inp.stickId = e.pointerId; stick.style.left = (e.clientX - r.width / 2) + 'px'; stick.style.top = (e.clientY - r.height / 2) + 'px'; stick.classList.add('on'); hint.classList.add('hidden'); moveStick(e); }
   else { inp.dragId = e.pointerId; inp.dragX = e.clientX; } });
-function moveStick(e) { const r = stickR(), cx = r.left + r.width / 2, cy = r.top + r.height / 2, R0 = r.width * .42; let dx = e.clientX - cx, dy = e.clientY - cy; const l = Math.hypot(dx, dy); if (l > R0) { dx *= R0 / l; dy *= R0 / l; }
+function moveStick(e) { const r = stickR(), cx = r.left + r.width / 2, cy = r.top + r.height / 2, R0 = r.width * .42; if (!R0) return; let dx = e.clientX - cx, dy = e.clientY - cy; const l = Math.hypot(dx, dy); if (l > R0) { dx *= R0 / l; dy *= R0 / l; }
   knob.style.transform = `translate(${dx}px, ${dy}px)`; inp.x = dx / R0; inp.y = -dy / R0; }
 addEventListener('pointermove', e => { if (e.pointerId === inp.stickId) moveStick(e); else if (e.pointerId === inp.dragId) { camYaw -= (e.clientX - inp.dragX) * .006; inp.dragX = e.clientX; inp.dragging = .8; } });
 const up = e => { if (e.pointerId === inp.stickId) { inp.stickId = null; inp.x = inp.y = 0; knob.style.transform = ''; stick.classList.remove('on'); stick.style.left = stick.style.top = ''; } if (e.pointerId === inp.dragId) inp.dragId = null; };
@@ -519,7 +523,7 @@ export async function runFight(o = {}) {
 }
 // called when the start card is closed
 export function rideOff() {
-  mode = 'ride'; controls = true; S.shot = null; stick.classList.remove('hidden'); if (!AUTO) hint.classList.remove('hidden');
+  mode = 'ride'; controls = true; resetStick(); S.shot = null; stick.classList.remove('hidden'); if (!AUTO) hint.classList.remove('hidden');
   line(NEAR ? 'Scar\'s camp is just ahead. We can beat him this time!' : 'Look, Dash! Giant tracks. Follow them, but be careful…', NEAR ? 'That raider is just ahead. We can beat him this time!' : 'Giant tracks… The raiders went this way. Stay close to me!', 4200);
 }
 export function leaveFight() { controls = false; mode = 'idle'; stick.classList.add('hidden'); hint.classList.add('hidden'); showFightUI(false); me = null; }
