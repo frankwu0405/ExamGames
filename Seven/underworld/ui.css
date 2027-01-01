@@ -61,3 +61,8 @@ html,body{font-family:var(--gread)!important;font-size:18px}
 #hint{font:700 14px var(--gread)!important;color:#fff!important;background:#0E133099!important;border:2px dashed #ffffff55;border-radius:18px}
 /* Frank's test tools only show with ?test=1 */
 body:not(.dev) #bTest,body:not(.dev) #tmenu{display:none!important}
+
+/* story context, the rule after a miss, and its Got it button */
+#qq .qctx{display:block;font:600 15px/1.35 var(--gread);color:var(--gk2);background:#eaf2ff;border-left:4px solid var(--gteal);border-radius:8px;padding:4px 9px;margin:6px 0 8px}
+#qm .qrule{color:var(--gk)!important;font-weight:700;line-height:1.38;margin-bottom:8px;background:#fff3dc;border:2px solid #e8a33a;border-radius:10px;padding:7px 10px}
+#qm .gotit{font:700 17px var(--gread);background:var(--gyellow);border:3px solid var(--gk);border-radius:12px;padding:6px 20px;color:var(--gk);cursor:pointer;box-shadow:0 3px 0 var(--gk)}
