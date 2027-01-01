@@ -69,7 +69,7 @@ export function makeArmourRaptor(i) { const r = makeRaptor(i); helmet(r, 0x3a3a4
 export function makePtero({ len = 4.4, body = 0x4a6a8a, wing = 0x6a5a8a, crest = 0xd8542a, belly = 0xd8e0e8, span = 1.35, crown = false } = {}) {
   const d = makeDino('raptor', { len, colors: { Brown: body, LightBrown: belly, Black: 0x1a1a2a } }); d.meshes.forEach(m => { m.visible = false; m.castShadow = false; });
   (d.eyes || []).forEach(e => { if (e.g) e.g.visible = false; });
-  const k = len / 4.4, M = c => new THREE.MeshStandardMaterial({ color: c, roughness: .8, flatShading: true }), bm = M(body), dk = M(0x1a1a22), bone = M(0x2a2a36);
+  const k = len / 4.4, M = c => new THREE.MeshStandardMaterial({ color: c, roughness: .8, flatShading: true }), bm = M(body), dk = M(0x1a1a22), bone = M(new THREE.Color(wing).multiplyScalar(.6).getHex());
   const skin = new THREE.MeshStandardMaterial({ color: wing, roughness: .85, flatShading: true, side: THREE.DoubleSide });
   const P = (x, y, z) => V(x * k, y * k, z * k);
   const mesh = (geo, m, at, par, rot) => { const o = new THREE.Mesh(geo, m); o.position.copy(at); if (rot) o.rotation.set(...rot); o.castShadow = true; par.add(o); return o; };
@@ -81,31 +81,31 @@ export function makePtero({ len = 4.4, body = 0x4a6a8a, wing = 0x6a5a8a, crest =
   const G = new THREE.Group(); G.position.set(0, 1.05 * k + lift, .2 * k); d.root.add(G);
   const H = new THREE.Group(); G.add(H);
   // body: a short deep chest, pale belly, a stub tail
-  const tor = mesh(new THREE.SphereGeometry(1, 12, 9), bm, P(0, 0, 0), H); tor.scale.set(.24 * k, .22 * k, .5 * k);
-  const bel = mesh(new THREE.SphereGeometry(1, 10, 8), M(belly), P(0, -.06, .05), H); bel.scale.set(.19 * k, .17 * k, .4 * k);
-  mesh(new THREE.ConeGeometry(.06 * k, .35 * k, 5), bm, P(0, .02, -.6), H, [-Math.PI / 2, 0, 0]);
+  const tor = mesh(new THREE.SphereGeometry(1, 12, 9), bm, P(0, 0, 0), H); tor.scale.set(.29 * k, .27 * k, .72 * k);
+  const bel = mesh(new THREE.SphereGeometry(1, 10, 8), M(belly), P(0, -.09, .06), H); bel.scale.set(.22 * k, .19 * k, .56 * k);
+  mesh(new THREE.ConeGeometry(.08 * k, .4 * k, 5), bm, P(0, .02, -.75), H, [-Math.PI / 2, 0, 0]);
   // neck and head: long pointed beak, lower jaw, a crest swept far back, eyes
-  const head = new THREE.Group(); head.position.copy(P(0, .32, .62)); H.add(head);
-  rod(P(0, .05, .35), P(0, .32, .62), .085 * k, bm, H);
-  mesh(new THREE.SphereGeometry(.15 * k, 10, 8), bm, P(0, 0, 0), head).scale.set(1, .95, 1.25);
-  mesh(new THREE.ConeGeometry(.1 * k, 1.0 * k, 6), M(0xe8d8a8), P(0, -.02, .62), head, [Math.PI / 2 + .06, 0, 0]);
-  mesh(new THREE.ConeGeometry(.06 * k, .8 * k, 5), M(0xd4c490), P(0, -.1, .5), head, [Math.PI / 2 + .16, 0, 0]);
+  const head = new THREE.Group(); head.position.copy(P(0, .4, .78)); H.add(head);
+  rod(P(0, .08, .45), P(0, .4, .78), .12 * k, bm, H);
+  mesh(new THREE.SphereGeometry(.2 * k, 10, 8), bm, P(0, 0, 0), head).scale.set(1, .95, 1.25);
+  mesh(new THREE.ConeGeometry(.13 * k, 1.0 * k, 6), M(0xe8d8a8), P(0, -.02, .66), head, [Math.PI / 2 + .06, 0, 0]);
+  mesh(new THREE.ConeGeometry(.08 * k, .8 * k, 5), M(0xd4c490), P(0, -.12, .55), head, [Math.PI / 2 + .16, 0, 0]);
   const cs = new THREE.Shape(); cs.moveTo(.05, .12); cs.lineTo(-.95, .42); cs.lineTo(-.62, .16); cs.lineTo(-.1, -.02); cs.closePath();
   const cr = new THREE.Mesh(new THREE.ShapeGeometry(cs), new THREE.MeshStandardMaterial({ color: crest, roughness: .7, side: THREE.DoubleSide, flatShading: true }));
-  cr.scale.setScalar(k * (crown ? 1.25 : 1)); cr.rotation.y = -Math.PI / 2; cr.castShadow = true; head.add(cr);
-  if (crown) for (let j = -1; j <= 1; j++) mesh(new THREE.ConeGeometry(.045 * k, .26 * k, 5), new THREE.MeshStandardMaterial({ color: 0xe2b23c, metalness: .6, roughness: .35 }), P(j * .08, .16, .02), head);
-  [-1, 1].forEach(sd => { mesh(new THREE.SphereGeometry(.05 * k, 8, 6), M(0xffd21e), P(sd * .12, .05, .1), head); mesh(new THREE.SphereGeometry(.027 * k, 6, 5), dk, P(sd * .16, .05, .13), head); });
+  cr.scale.setScalar(k * (crown ? 1.4 : 1.15)); cr.rotation.y = -Math.PI / 2; cr.castShadow = true; head.add(cr);
+  if (crown) for (let j = -1; j <= 1; j++) mesh(new THREE.ConeGeometry(.045 * k, .26 * k, 5), new THREE.MeshStandardMaterial({ color: 0xe2b23c, metalness: .6, roughness: .35 }), P(j * .1, .21, .02), head);
+  [-1, 1].forEach(sd => { mesh(new THREE.SphereGeometry(.065 * k, 8, 6), M(0xffd21e), P(sd * .16, .06, .12), head); mesh(new THREE.SphereGeometry(.035 * k, 6, 5), dk, P(sd * .21, .06, .15), head); });
   // legs tucked back under the tail, the way they fly
-  [-1, 1].forEach(sd => { rod(P(sd * .1, -.1, -.3), P(sd * .14, -.2, -.62), .04 * k, bm, H); mesh(new THREE.BoxGeometry(.09 * k, .04 * k, .16 * k), dk, P(sd * .14, -.21, -.7), H); });
+  [-1, 1].forEach(sd => { rod(P(sd * .13, -.15, -.35), P(sd * .17, -.28, -.75), .055 * k, bm, H); mesh(new THREE.BoxGeometry(.12 * k, .05 * k, .2 * k), dk, P(sd * .17, -.29, -.84), H); });
   // wings: arm to wrist, then the long fourth finger; skin from the finger back to the hip. Two joints, so the beat bends like a real wing
-  const L = len * .55 * span, a = .42 * L, b = .58 * L, wings = [-1, 1].map(sd => {
-    const root = new THREE.Group(); root.position.copy(P(sd * .2, .08, .22)); root.scale.x = sd; H.add(root);
+  const L = len * .36 * span, a = .42 * L, b = .58 * L, wings = [-1, 1].map(sd => {
+    const root = new THREE.Group(); root.position.copy(P(sd * .27, .1, .25)); root.scale.x = sd; H.add(root);
     const inner = new THREE.Group(); root.add(inner); const wr = V(a, 0, .06 * a);
-    rod(V(0, 0, .02 * k), wr, .06 * k, bone, inner);
-    sheet([V(0, 0, .02 * k), wr, V(a * .9, 0, -.28 * a), V(0, 0, -.62 * k)], inner);
+    rod(V(0, 0, .02 * k), wr, .04 * k, bone, inner);
+    sheet([V(0, 0, .02 * k), wr, V(a * .92, 0, -.5 * a), V(0, 0, -.7 * k)], inner);
     const outer = new THREE.Group(); outer.position.copy(wr); inner.add(outer);
-    rod(V(0, 0, 0), V(b, 0, -.1 * b), .045 * k, bone, outer);
-    sheet([V(0, 0, 0), V(b, 0, -.1 * b), V(b * .5, 0, -.3 * b), V(-.1 * a, 0, -.34 * a)], outer);
+    rod(V(0, 0, 0), V(b, 0, -.12 * b), .03 * k, bone, outer);
+    sheet([V(0, 0, 0), V(b, 0, -.12 * b), V(b * .55, 0, -.42 * b), V(-.08 * a, 0, -.56 * a)], outer);
     [0, 1, 2].forEach(c => mesh(new THREE.ConeGeometry(.025 * k, .12 * k, 4), dk, V(0, 0, .03 * k + c * .04 * k), outer, [Math.PI / 2, 0, 0]));
     return { root, inner, outer }; });
   d.ptero = { G, H, head, wings, lift, y0: G.position.y, k, fall: 0, t: Math.random() * 9 }; d.wings = null;
